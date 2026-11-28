@@ -12,7 +12,7 @@ import {db} from '@/lib/db';
 import {Button} from '@/components/ui/button';
 import {Textarea} from '@/components/ui/textarea';
 import {toast} from 'sonner';
-import {iqaWorkspaceAllowed,independentReviewAllowed,reviewRubricComplete} from '@/lib/assessment/iqaReviewSafety';
+import {iqaWorkspaceAllowed,independentReviewAllowed,reviewRubricComplete,confirmedIqaAction} from '@/lib/assessment/iqaReviewSafety';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import {ClipboardCheck,ShieldCheck,FileCheck} from 'lucide-react';
 type Allocation={attempt_id:string;qa_reviewer_id:string;marker_id:string};
@@ -21,7 +21,7 @@ type Brief={id:string;title:string;lecturer_id:string;policy_reference:string;pe
 type Mark={attempt_id:string;marker_id:string;revision:number;criteria_scores:Array<{code:string;points:number;reason:string;evidence:string;missing:string}>;raw_score:number;penalty_points:number;adjusted_score:number;feedback:string};
 type Decision={attempt_id:string;reviewer_id:string;mark_revision:number;decision:string;rationale:string};
 type Criterion={id:string;brief_id:string;criterion_code:string;learning_outcome:string;criterion_description:string;scoring_guidance:string;max_points:number};
-type Result={attempt_id:string;released_at:string};
+type Result={attempt_id:string;released_at:string;student_id:string;brief_id:string;approved_mark_revision:number;released_by:string};
 export default function QualityAssessmentApproval(){const {user,loading}=useAuth();const scope=JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading)]);const latestScope=useRef(scope);latestScope.current=scope;return <QualityWorkspace key={scope} scope={scope} latestScope={latestScope} permitted={iqaWorkspaceAllowed(user,Boolean(loading))}/>;}
 function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScope:{current:string};permitted:boolean}){
  const [params,setParams]=useSearchParams();
@@ -47,7 +47,7 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
   ready.current=false;
   const token=++generation.current,currentRequest=()=>scopeCurrent()&&token===generation.current;
   let verified=false;
-  if(!permitted||!uid||!tenant){setError('Verified assigned IQA role and centre are required.');setLoading(false);return false;}
+  if(!permitted||!uid||!tenant){setError('A verified active IQA role and assigned centre are required. Switch to the IQA workspace.');setLoading(false);return false;}
   setLoading(true);setError('');setPage(0);
   try{
    const allocationsRes=await allocatedAssessmentRows('unipathway_assessment_allocations','attempt_id,qa_reviewer_id,marker_id',tenant,'qa_reviewer_id',uid,currentRequest);
@@ -55,25 +55,25 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
    const a=(allocationsRes.data||[]) as Allocation[];
    const ids=a.map(x=>x.attempt_id);
    if(new Set(ids).size!==ids.length||a.some(row=>!row.attempt_id||row.qa_reviewer_id!==uid||!row.marker_id))throw Error('Unverified IQA allocations');
-   if(!ids.length){setAllocations([]);setQueue([]);setMarks([]);setBriefs([]);setCriteria([]);setDecisions([]);setResults([]);verified=true;return true;}
+   if(!ids.length){setAllocations([]);setQueue([]);setMarks([]);setBriefs([]);setCriteria([]);setDecisions([]);setResults([]);verified=true;return {attempts:[],quality:[],results:[]};}
    const [at,m,d,r]=await Promise.all([
     assessmentRowsByIds('unipathway_assessment_attempts','id,brief_id,student_id,status,attempt_no,submitted_at,evidence_text',tenant,'id',ids,currentRequest),
     assessmentRowsByIds('unipathway_assessment_human_marks','attempt_id,marker_id,revision,criteria_scores,raw_score,penalty_points,adjusted_score,feedback',tenant,'attempt_id',ids,currentRequest,'attempt_id'),
     assessmentRowsByIds('unipathway_assessment_quality_decisions','attempt_id,reviewer_id,mark_revision,decision,rationale',tenant,'attempt_id',ids,currentRequest),
-    assessmentRowsByIds('unipathway_assessment_released_results','attempt_id,released_at',tenant,'attempt_id',ids,currentRequest,'attempt_id')
+    assessmentRowsByIds('unipathway_assessment_released_results','attempt_id,released_at,student_id,brief_id,approved_mark_revision,released_by',tenant,'attempt_id',ids,currentRequest,'attempt_id')
    ]);
    if(!currentRequest())return false;
    const bad=[at,m,d,r].find(x=>x.error);if(bad)throw Error(bad.error.message);
    const attempts=((at.data||[]) as Attempt[]).sort((a,b)=>(b.submitted_at||'').localeCompare(a.submitted_at||'')||a.id.localeCompare(b.id));
    const human=(m.data||[]) as Mark[],quality=(d.data||[]) as Decision[],releasedRows=(r.data||[]) as Result[];
    if(new Set(attempts.map(row=>row.id)).size!==attempts.length||attempts.some(row=>!ids.includes(row.id))||new Set(human.map(row=>row.attempt_id)).size!==human.length||human.some(row=>!ids.includes(row.attempt_id)||!Array.isArray(row.criteria_scores))||quality.some(row=>!ids.includes(row.attempt_id))||releasedRows.some(row=>!ids.includes(row.attempt_id)))throw Error('Unverified assessment records');
-   if(!attempts.length){setAllocations(a);setQueue([]);setMarks([]);setBriefs([]);setCriteria([]);setDecisions([]);setResults([]);verified=true;return true;}
+   if(!attempts.length){setAllocations(a);setQueue([]);setMarks([]);setBriefs([]);setCriteria([]);setDecisions([]);setResults([]);verified=true;return {attempts:[],quality:[],results:[]};}
    const idsBriefs=[...new Set(attempts.map(x=>x.brief_id))];
    const b=await assessmentRowsByIds('unipathway_assessment_briefs','id,title,lecturer_id,policy_reference,penalty_points_per_resubmission',tenant,'id',idsBriefs,currentRequest);
    const c=await assessmentRowsByIds('unipathway_assessment_criteria','id,brief_id,criterion_code,learning_outcome,criterion_description,scoring_guidance,max_points',tenant,'brief_id',idsBriefs,currentRequest);
    if(!currentRequest())return false;if(b.error||c.error)throw Error('Assessment brief or rubric unavailable');
    setAllocations(a);setQueue(attempts);setMarks(human);setDecisions(quality);setResults(releasedRows);setCriteria(c.data||[]);setBriefs((b.data||[]) as Brief[]);
-   verified=true;return true;
+   verified=true;return {attempts,quality,results:releasedRows};
   }catch{if(currentRequest()){setError('Allocated IQA records could not be verified. Refresh before continuing.');setQueue([]);setMarks([]);setBriefs([]);setCriteria([]);setAllocations([]);setDecisions([]);setResults([]);}return false;}
   finally{if(currentRequest()){ready.current=verified;setLoading(false);if(verified){setUncertain(false);setReadRevision(v=>v+1);}}}
  },[uid,tenant,permitted,scopeCurrent]);
@@ -88,7 +88,7 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
  const complete=reviewRubricComplete(mark,rubric,checked);
  const releaseReady=independent&&reviewed?.decision==='approved'&&reviewed.reviewer_id===uid&&reviewRubricComplete(mark,rubric,rubric.map(c=>c.criterion_code));
  const blocked=loading||!!error||!!busy||uncertain||!permitted||!independent;
- useEffect(()=>{setChecked([]);setRationale('');},[selected,mark?.revision,readRevision]);
+ useEffect(()=>{setChecked([]);setRationale('');},[selected,readRevision]);
  useEffect(()=>{if(!rationale)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[rationale]);
  const released=results.some(r=>r.attempt_id===selected);
  const refresh=()=>{
@@ -103,18 +103,21 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
   const question=action==='release'?'Release this verified final grade and feedback to the student? This cannot be undone through the dashboard.':action==='approve'?'Approve this independently marked grade for separate release?':'Reject this mark and require a revised independent marker decision?';
   if(!window.confirm(question))return;
   lock.current=true;setBusy(action==='release'?'release':'decision');setNotice('');
-  const target={id:attempt.id,revision:mark.revision,rationale:action==='release'?'':rationale.trim()};
+  const target={id:attempt.id,student:attempt.student_id,brief:attempt.brief_id,reviewer:uid!,revision:mark.revision,action,rationale:action==='release'?'':rationale.trim()};
   try{
    const reply=await db.rpc('review_uni_mark_revision',{p_attempt:target.id,p_revision:target.revision,p_action:action,p_rationale:target.rationale});
-   if(!scopeCurrent()||currentSelection.current!==target.id)return;
+   if(!scopeCurrent())return;
+   if(currentSelection.current!==target.id){ready.current=false;setUncertain(true);setNotice('Selection changed while a decision was pending. Refresh before any further action.');return;}
    if(!reply||reply.error!==null)throw Error(typeof reply?.error?.message==='string'?reply.error.message:'The decision response could not be confirmed.');
    // The deployed revision-bound RPC returns void on success. Refresh is
    // separate verification of the current allocation and release status.
-   const message=action==='release'?'Release request accepted by the server. Check the refreshed result record.':action==='approve'?'Approval accepted by the server; separate release required.':'Return decision accepted by the server.';
+   const snapshot=await load();
+   if(!scopeCurrent())return;
+   if(!snapshot||!confirmedIqaAction(snapshot,target)||currentSelection.current!==target.id){setUncertain(true);setNotice('The server accepted the request, but the exact decision or release record could not be confirmed. Refresh before any further action.');return;}
+   const message=action==='release'?'Approved result release verified for the assigned student.':action==='approve'?'Independent IQA approval verified; separate release required.':'Return decision verified for the independent marker.';
    toast.success(message);setNotice(message);
-   if(!await load()){if(scopeCurrent())setUncertain(true);}
   }catch(cause){
-   if(scopeCurrent()&&currentSelection.current===target.id){setUncertain(true);const message=cause instanceof Error?cause.message:'Quality decision could not be confirmed.';setNotice(message+' Refresh review before retrying; your rationale is retained.');toast.error(message);}
+   if(scopeCurrent()){setUncertain(true);const message=cause instanceof Error?cause.message:'Quality decision could not be confirmed.';setNotice(message+' Refresh review before retrying.');if(currentSelection.current===target.id)toast.error(message);}
   }finally{lock.current=false;if(scopeCurrent())setBusy('');}
  };
  const decide=(approve:boolean)=>void perform(approve?'approve':'return');
