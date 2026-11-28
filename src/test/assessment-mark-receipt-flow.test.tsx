@@ -314,11 +314,11 @@ describe('allocated assessment refresh and current rubric safety',()=>{
   fireEvent.click(refresh());await screen.findByLabelText('Individual written feedback');expect(send()).toBeEnabled();
  });
  it('keeps refresh blocked during review confirmation and retains independent IQA gating',async()=>{
-  await open();const dialog=await review();
-  expect(refresh()).toBeDisabled();
+  await open();const refreshControl=refresh();const dialog=await review();
+  expect(refreshControl).toBeDisabled();
   expect(mock.rpc).not.toHaveBeenCalled();
   fireEvent.click(within(dialog).getByRole('button',{name:'Keep editing'}));
-  expect(refresh()).toBeEnabled();
+  await waitFor(()=>expect(refresh()).toBeEnabled());
   expect(mock.rpc).not.toHaveBeenCalled();
  });
  it('blocks a mark or resubmission after an unconfirmed draft save until reconciliation',async()=>{
