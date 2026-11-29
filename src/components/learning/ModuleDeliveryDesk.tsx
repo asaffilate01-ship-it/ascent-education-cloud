@@ -8,14 +8,14 @@ import type {ProgrammeRow,ModuleRow,MaterialRow} from '@/lib/learning/courseCont
 import {moduleDeliveryRows,readDeliveryBatches,deliveryTotals,type DeliveryRow,type DeliveryRecord,type SyllabusRecord,type ObjectiveRecord} from '@/lib/learning/moduleDeliveryInventory';
 type Actor={id:string;tenantId:string;role:string};
 
-export default function ModuleDeliveryDesk({actor,programmes,modules,materials}:{actor:Actor;programmes:ProgrammeRow[];modules:ModuleRow[];materials:MaterialRow[]}){
+export default function ModuleDeliveryDesk({actor,programmes,modules}:{actor:Actor;programmes:ProgrammeRow[];modules:ModuleRow[]}){
  const [open,setOpen]=useState(false);
  return <section className="rounded-2xl border bg-card p-4 sm:p-5" aria-labelledby="delivery-desk-heading">
- <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Curriculum delivery</p><h2 id="delivery-desk-heading" className="mt-1 text-xl font-semibold">Module delivery workspace</h2><p className="mt-2 text-sm text-muted-foreground">See which modules have visible lessons, materials, assessments and syllabus evidence. Identify the next preparation task without treating a content count as academic approval.</p></div><Button variant="outline" aria-expanded={open} aria-controls="delivery-desk-content" onClick={()=>setOpen(v=>!v)}>{open?'Close delivery inventory':'Open delivery inventory'}</Button></div>
- {open&&<div id="delivery-desk-content" className="mt-4"><DeliveryInventory actor={actor} programmes={programmes} modules={modules} materials={materials}/></div>}
+ <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Curriculum delivery</p><h2 id="delivery-desk-heading" className="mt-1 text-xl font-semibold">Module delivery workspace</h2><p className="mt-2 text-sm text-muted-foreground">See which modules have visible lessons, materials, assessments and syllabus evidence. Identify the next preparation task without treating a content count as academic approval.</p></div><Button variant="outline" aria-expanded={open} aria-controls={open?'delivery-desk-content':undefined} onClick={()=>setOpen(v=>!v)}>{open?'Close delivery inventory':'Open delivery inventory'}</Button></div>
+ {open&&<div id="delivery-desk-content" className="mt-4"><DeliveryInventory actor={actor} programmes={programmes} modules={modules}/></div>}
  </section>;
 }
-function DeliveryInventory({actor,programmes,modules,materials}:{actor:Actor;programmes:ProgrammeRow[];modules:ModuleRow[];materials:MaterialRow[]}){
+function DeliveryInventory({actor,programmes,modules}:{actor:Actor;programmes:ProgrammeRow[];modules:ModuleRow[]}){
  const {id,tenantId,role}=actor;
  const [revision,setRevision]=useState(0);
  const [state,setState]=useState<{loading:boolean;error:boolean;rows:DeliveryRow[]}>({loading:true,error:false,rows:[]});
@@ -26,10 +26,11 @@ function DeliveryInventory({actor,programmes,modules,materials}:{actor:Actor;pro
   void(async()=>{
    try{
     const ids=modules.map(m=>m.id);
-    const [lessons,briefs,syllabuses]=await Promise.all([
+    const [lessons,briefs,syllabuses,materials]=await Promise.all([
      readDeliveryBatches<DeliveryRecord>(ids,group=>db.from('unipathway_lessons').select('id,tenant_id,module_id,status').eq('tenant_id',tenantId).in('module_id',group),current),
      readDeliveryBatches<DeliveryRecord>(ids,group=>db.from('unipathway_assessment_briefs').select('id,tenant_id,module_id,status').eq('tenant_id',tenantId).in('module_id',group),current),
      readDeliveryBatches<SyllabusRecord>(ids,group=>db.from('unipathway_exam_syllabuses').select('id,tenant_id,module_id,course_delivery_status,authorisation_status').eq('tenant_id',tenantId).in('module_id',group),current),
+     readDeliveryBatches<MaterialRow>(ids,group=>db.from('unipathway_module_materials').select('id,tenant_id,module_id,publication_status').eq('tenant_id',tenantId).in('module_id',group),current),
     ]);
     const objectives=await readDeliveryBatches<ObjectiveRecord>(syllabuses.map(s=>s.id),group=>db.from('unipathway_syllabus_objectives').select('id,tenant_id,syllabus_id,objective_code').eq('tenant_id',tenantId).in('syllabus_id',group),current);
     const rows=moduleDeliveryRows(programmes,modules,{id,tenantId,role},lessons,materials.map(m=>({id:m.id,tenant_id:m.tenant_id,module_id:m.module_id,status:m.publication_status})),briefs,syllabuses,objectives);
@@ -37,7 +38,7 @@ function DeliveryInventory({actor,programmes,modules,materials}:{actor:Actor;pro
    }catch{if(active)setState({loading:false,error:true,rows:[]});}
   })();
   return()=>{active=false;};
- },[id,tenantId,role,programmes,modules,materials,revision]);
+ },[id,tenantId,role,programmes,modules,revision]);
  const totals=useMemo(()=>deliveryTotals(state.rows),[state.rows]);
  const visible=state.rows.filter(row=>(!programme||row.programme.id===programme)&&matchesLocalSearch([row.module.title,row.programme.title,row.programme.awarding_body].join(' '),query)&&(
   filter==='all'||filter==='gaps'&&row.gaps.length>0||filter==='lessons'&&row.lessons.published===0||filter==='materials'&&row.materials.published===0||filter==='briefs'&&row.briefs.published===0||filter==='syllabus'&&row.reviewedSyllabuses===0
