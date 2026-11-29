@@ -13,7 +13,7 @@ export const objectiveEvidenceLabels:Record<ObjectiveEvidenceKind,string>={
  no_matching_practice:'No matching current practice',no_plan:'No individual plan',
 };
 const rank:Record<ObjectiveEvidenceKind,number>={help_requested:0,awaiting_review:1,check_evidence:2,needs_support:3,with_hints:4,not_attempted:5,practical_check:6,independent_practice:7,no_matching_practice:8,no_plan:9};
-export type ObjectiveEvidenceRow={learner:TeachingRosterRow;planId:string|null;kind:ObjectiveEvidenceKind;matching:number;independent:number;unmatchedReferences:number};
+export type ObjectiveEvidenceRow={learner:TeachingRosterRow;planId:string|null;taskId:string|null;kind:ObjectiveEvidenceKind;matching:number;independent:number;unmatchedReferences:number};
 type Snapshot={roster:readonly TeachingRosterRow[];plans:readonly EvidencePlan[];tasks:readonly EvidenceTask[];attempts:readonly EvidenceAttempt[]};
 const id=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=128;
 function unique<T extends {id:string}>(rows:readonly T[]){
@@ -90,13 +90,13 @@ export function objectiveEvidenceIndex(entries:readonly TeachingObjective[],snap
  const byPair=new Map(plans.map(p=>[learnerModuleKey(p.student_id,module),p]));
  const byTask=new Map<string,EvidenceAttempt[]>();
  for(const a of attempts){const group=byTask.get(a.task_id)||[];group.push(a);byTask.set(a.task_id,group);}
- const byPlan=new Map<string,Map<string,{kind:ObjectiveEvidenceKind;taskId:string}[]>>(),unmatched=new Map<string,number>();
+ const byPlan=new Map<string,Map<string,{kind:ObjectiveEvidenceKind;taskId:string;position:number}[]>>(),unmatched=new Map<string,number>();
  for(const task of tasks){
   const entry=matchCurrentObjective(task,source);
   if(!entry){if(task.instruction.startsWith('Shared curriculum reference: '))unmatched.set(task.plan_id,(unmatched.get(task.plan_id)||0)+1);continue;}
-  const objectives=byPlan.get(task.plan_id)||new Map<string,{kind:ObjectiveEvidenceKind;taskId:string}[]>();
+  const objectives=byPlan.get(task.plan_id)||new Map<string,{kind:ObjectiveEvidenceKind;taskId:string;position:number}[]>();
   const list=objectives.get(entry.objective.id)||[];
-  list.push({kind:taskKind(byTask.get(task.id)||[],now),taskId:task.id});
+  list.push({kind:taskKind(byTask.get(task.id)||[],now),taskId:task.id,position:task.position});
   objectives.set(entry.objective.id,list);byPlan.set(task.plan_id,objectives);
  }
  return {rowsFor:(objectiveId:string):ObjectiveEvidenceRow[]=>{
@@ -106,7 +106,8 @@ export function objectiveEvidenceIndex(entries:readonly TeachingObjective[],snap
    const list=plan?byPlan.get(plan.id)?.get(objectiveId)||[]:[];
    let kind:ObjectiveEvidenceKind=!plan?'no_plan':!list.length?'no_matching_practice':list.reduce((worst,item)=>rank[item.kind]<rank[worst]?item.kind:worst,'independent_practice' as ObjectiveEvidenceKind);
    if(kind==='independent_practice'&&entry.objective.requires_supervised_practical)kind='practical_check';
-   return {learner,planId:plan?.id||null,kind,matching:list.length,independent:list.filter(item=>item.kind==='independent_practice').length,unmatchedReferences:plan?unmatched.get(plan.id)||0:0};
+   const next=[...list].sort((a,b)=>rank[a.kind]-rank[b.kind]||a.position-b.position||a.taskId.localeCompare(b.taskId))[0];
+   return {learner,planId:plan?.id||null,taskId:next?.taskId||null,kind,matching:list.length,independent:list.filter(item=>item.kind==='independent_practice').length,unmatchedReferences:plan?unmatched.get(plan.id)||0:0};
   }).sort((a,b)=>rank[a.kind]-rank[b.kind]||a.learner.student_name.localeCompare(b.learner.student_name)||a.learner.student_id.localeCompare(b.learner.student_id));
  },unmatchedReferences:[...unmatched.values()].reduce((sum,n)=>sum+n,0)};
 }
