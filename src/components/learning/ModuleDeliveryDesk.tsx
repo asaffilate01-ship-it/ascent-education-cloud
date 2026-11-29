@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {db} from '@/lib/db';
+import ObjectivePracticeDesk from '@/components/learning/ObjectivePracticeDesk';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import type {ProgrammeRow,ModuleRow,MaterialRow} from '@/lib/learning/courseContentCatalog';
 import {moduleDeliveryRows,readDeliveryBatches,deliveryTotals,type DeliveryRow,type DeliveryRecord,type SyllabusRecord,type ObjectiveRecord} from '@/lib/learning/moduleDeliveryInventory';
@@ -18,12 +19,12 @@ export default function ModuleDeliveryDesk({actor,programmes,modules,initialProg
 }
 function DeliveryInventory({actor,programmes,modules,initialProgramme}:{actor:Actor;programmes:ProgrammeRow[];modules:ModuleRow[];initialProgramme:string}){
  const {id,tenantId,role}=actor;
- const [revision,setRevision]=useState(0);
+ const [revision,setRevision]=useState(0),[evidenceModule,setEvidenceModule]=useState('');
  const [state,setState]=useState<{loading:boolean;error:boolean;rows:DeliveryRow[]}>({loading:true,error:false,rows:[]});
  const [query,setQuery]=useState(''),[programme,setProgramme]=useState(initialProgramme),[filter,setFilter]=useState('all'),[page,setPage]=useState(0);
  useEffect(()=>{
   let active=true;const current=()=>active;
-  setState({loading:true,error:false,rows:[]});
+  setState({loading:true,error:false,rows:[]});setEvidenceModule('');
   void(async()=>{
    try{
     const ids=modules.map(m=>m.id);
@@ -74,12 +75,14 @@ function DeliveryInventory({actor,programmes,modules,initialProgramme}:{actor:Ac
  <Button size="sm" variant="outline" asChild><Link to={'/lecturer/materials'+context}>Prepare materials</Link></Button>
  <Button size="sm" variant="outline" asChild><Link to={'/lecturer/assessments'+context}>Prepare briefs</Link></Button>
  <Button size="sm" variant="outline" asChild><Link to={'/lecturer/learning-plans'+context}>Individual learning plans</Link></Button>
+ <Button size="sm" variant="outline" aria-expanded={evidenceModule===row.module.id} onClick={()=>setEvidenceModule(old=>old===row.module.id?'':row.module.id)}>{evidenceModule===row.module.id?'Hide objective evidence':'Review objective practice'}</Button>
  </>:<>
  <Button size="sm" variant="outline" asChild><Link to={registryPath}>Specification &amp; rights review</Link></Button>
  {role!=='superadmin'&&<><Button size="sm" variant="outline" asChild><Link to={syllabusPath}>Syllabus planner</Link></Button><Button size="sm" variant="outline" asChild><Link to={assessmentPath}>Assessment management</Link></Button></>}
  <Button size="sm" variant="outline" asChild><Link to={'/lecturer/lessons'+context}>Open lesson workspace</Link></Button>
  </>}
  </div>
+ {role==='lecturer'&&evidenceModule===row.module.id&&<ObjectivePracticeDesk key={row.module.id} moduleId={row.module.id}/>}
  </article>;})}</div>}
  {visible.length>12&&<nav aria-label="Delivery module pages" className="flex flex-wrap items-center gap-2"><Button variant="outline" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous modules</Button><span className="text-sm">Page {currentPage+1} of {last+1}</span><Button variant="outline" disabled={currentPage===last} onClick={()=>setPage(currentPage+1)}>Next modules</Button></nav>}
  </>}
