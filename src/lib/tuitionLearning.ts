@@ -20,6 +20,6 @@ export function latestLearningAttempts(attempts:readonly LearningAttempt[]){
 }
 export function latestAttempt(taskId:string,attempts:LearningAttempt[]){return latestLearningAttempts(attempts.filter(a=>a.task_id===taskId)).get(taskId);}
 export function nextLearningTask(tasks:LearningTask[],attempts:LearningAttempt[]){
- const sorted=[...tasks].sort((a,b)=>a.position-b.position);
- return sorted.find(t=>{const a=latestAttempt(t.id,attempts);return a?.outcome&&a.outcome!=='independent';})||sorted.find(t=>!latestAttempt(t.id,attempts));
+ const sorted=[...tasks].sort((a,b)=>a.position-b.position),latest=latestLearningAttempts(attempts);
+ return sorted.find(t=>{const a=latest.get(t.id);return a?.outcome&&a.outcome!=='independent';})||sorted.find(t=>!latest.has(t.id));
 }
