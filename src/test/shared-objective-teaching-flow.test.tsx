@@ -1,5 +1,5 @@
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
-import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import ReviewedObjectivePicker from '@/components/learning/ReviewedObjectivePicker';
@@ -117,7 +117,7 @@ const diagnostic='On the recorded class check, the learner needed help comparing
 it('prepares a group draft, blocks incomplete publication and saves the exact draft without automatic writes',async()=>{
  await prepareLesson();
  expect(screen.getByLabelText('Title')).toHaveValue('LO1 — Fractions');
- expect(screen.getByLabelText('Lesson instructions and content')).toHaveValue(expect.stringContaining(lessonPreparationMarker));
+ expect((screen.getByLabelText('Lesson instructions and content') as HTMLTextAreaElement).value).toContain(lessonPreparationMarker);
  expect(screen.getByRole('link',{name:'Prepare individual follow-up'})).toHaveAttribute('href','/lecturer/learning-plans?module=module&objective=objective');
  expect(screen.getByRole('button',{name:'Publish lesson'})).toBeDisabled();
  expect(mock.writes).toHaveLength(0);
@@ -131,7 +131,7 @@ it('does not write a lesson when its selected syllabus changed before saving',as
  fireEvent.click(screen.getByRole('button',{name:'Save as draft'}));
  await screen.findByText(/curriculum objective changed/);
  expect(mock.writes).toHaveLength(0);
- expect(screen.getByLabelText('Lesson instructions and content')).toHaveValue(expect.stringContaining(lessonPreparationMarker));
+ expect((screen.getByLabelText('Lesson instructions and content') as HTMLTextAreaElement).value).toContain(lessonPreparationMarker);
 });
 it('keeps unconfirmed lesson text locked against duplicate writes',async()=>{
  await prepareLesson();mock.writeReply.mockResolvedValue({data:null,error:null});
