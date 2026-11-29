@@ -36,6 +36,14 @@ export function individualPracticeDraft(entry:TeachingObjective,approach:Practic
  const instruction=[objectiveSource(entry),'Practice approach: '+variant.label,variant.guidance,entry.objective.requires_supervised_practical?'This objective requires supervised practical evidence. Complete practical work only with the approved tutor arrangements; written practice alone is not sufficient.':'','Tutor: specify the actual exercise, permitted resources and what the learner should demonstrate before assigning.'].filter(Boolean).join('\n\n');
  return {skill:(entry.objective.objective_code+' — '+entry.objective.topic).slice(0,160),instruction};
 }
+export function reviewedPracticeInstruction(entry:TeachingObjective,approach:PracticeApproach,authored:string){
+ const actual=authored.trim();
+ if(actual.length<15)throw Error('Specify the actual individual activity before assigning it.');
+ const instruction=[objectiveSource(entry),'Practice approach: '+practiceApproaches[approach].label,entry.objective.requires_supervised_practical?'Supervised practical evidence required; written practice alone does not establish competence.':'','Tutor-assigned activity:\n'+actual].filter(Boolean).join('\n\n');
+ if(instruction.length>6000)throw Error('The curriculum reference and activity together exceed the allowed length.');
+ return instruction;
+}
+export const lessonPreparationMarker='[TUTOR PREPARATION REQUIRED]';
 export function sharedLessonDraft(entry:TeachingObjective){
  return {title:(entry.objective.objective_code+' — '+entry.objective.topic).slice(0,200),body:[
  objectiveSource(entry),'Group learning session — tutor preparation draft',
@@ -46,6 +54,6 @@ export function sharedLessonDraft(entry:TeachingObjective){
  '5. Independent check: ask learners to explain or demonstrate the objective using an appropriate task.',
  '6. Feedback and next steps: record observed understanding in each individual learning plan and arrange reassessment as needed.',
  entry.objective.requires_supervised_practical?'Supervised practical evidence is required. Confirm equipment, safety and supervision before delivery.':'',
- 'Tutor preparation required: replace these planning prompts with subject-specific explanations, examples, timings, resources and success criteria before publication.'
+ lessonPreparationMarker+' Replace these planning prompts with subject-specific explanations, examples, timings, resources and success criteria before publication.'
  ].filter(Boolean).join('\n\n')};
 }
