@@ -5,7 +5,8 @@ import {BookOpen,ClipboardCheck,FileText,Layers,Search,ShieldCheck,Upload} from 
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import {useAuth} from '@/contexts/AuthContext';
 import {db} from '@/lib/db';
-import {pagedRows,rowsByIds} from '@/lib/pagedRows';
+import {readDeliveryRows,readDeliveryBatches,verifyDeliveryCatalogue} from '@/lib/learning/moduleDeliveryInventory';
+import ModuleDeliveryDesk from '@/components/learning/ModuleDeliveryDesk';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {
@@ -17,12 +18,12 @@ const allowedRoles=new Set(['lecturer','programme_leader','centre_director','sup
 const managerRoles=new Set(['programme_leader','centre_director','superadmin']);
 
 export default function CourseContentHub(){
- const {user}=useAuth();
- return <ContentWorkspace key={[user?.id,user?.tenantId,user?.role,user?.roles?.join(',')].join(':')}/>;
+ const {user,loading}=useAuth();
+ return <ContentWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading)])}/>;
 }
 function ContentWorkspace(){
- const {user}=useAuth();
- const permitted=Boolean(user?.id&&user?.tenantId&&allowedRoles.has(user.role)&&user.roles?.includes(user.role));
+ const {user,loading:authLoading}=useAuth();
+ const permitted=Boolean(!authLoading&&user?.id&&user?.tenantId&&allowedRoles.has(user.role)&&user.roles?.includes(user.role));
  const manager=Boolean(user&&managerRoles.has(user.role));
  const tenant=user?.tenantId||'';
  const [programmes,setProgrammes]=useState<ProgrammeRow[]>([]);
@@ -36,19 +37,22 @@ function ContentWorkspace(){
   setLoading(true);setError('');setProgrammes([]);setModules([]);setMaterials([]);
   try{
    const [courseRows,moduleRows]=await Promise.all([
-    pagedRows<ProgrammeRow>(()=>db.from('programmes')
+    readDeliveryRows<ProgrammeRow>(()=>db.from('programmes')
      .select('id,tenant_id,title,level,awarding_body,status,course_number').eq('tenant_id',tenant),current),
-    pagedRows<ModuleRow>(()=>{let q=db.from('modules')
+    readDeliveryRows<ModuleRow>(()=>{let q=db.from('modules')
      .select('id,tenant_id,programme_id,title,lecturer_id').eq('tenant_id',tenant);
      if(user.role==='lecturer')q=q.eq('lecturer_id',user.id);return q;},current)
    ]);
+   verifyDeliveryCatalogue(courseRows,moduleRows,{id:user.id,tenantId:tenant,role:user.role});
    const permittedModules=eligibleCourseModules(courseRows,moduleRows,tenant,user.id,user.role);
    const permittedProgrammeIds=new Set(permittedModules.map(m=>m.programme_id));
    const visibleProgrammes=courseRows.filter(p=>p.tenant_id===tenant&&(user.role!=='lecturer'||permittedProgrammeIds.has(p.id)));
    const ids=permittedModules.map(m=>m.id);
-   const materialRows=await rowsByIds<MaterialRow>(ids,chunk=>()=>db
+   const materialRows=await readDeliveryBatches<MaterialRow>(ids,chunk=>db
     .from('unipathway_module_materials').select('id,tenant_id,module_id,publication_status')
     .eq('tenant_id',tenant).in('module_id',chunk),current);
+   const seen=new Set<string>();const allowedIds=new Set(ids);
+   for(const record of materialRows){if(!record||record.tenant_id!==tenant||!record.id||seen.has(record.id)||!allowedIds.has(record.module_id)||!['draft','published','withdrawn'].includes(record.publication_status))throw Error('Unverified material record');seen.add(record.id);}
    if(!current())return;
    setProgrammes(visibleProgrammes);setModules(permittedModules);setMaterials(materialRows);
   }catch{
@@ -57,7 +61,6 @@ function ContentWorkspace(){
   }finally{if(current())setLoading(false);}
  },[permitted,tenant,user?.id,user?.role,user?.roles?.join(',')]);
  useEffect(()=>{let active=true;void load(()=>active);return()=>{active=false;};},[load,refresh]);
- const activeBoard=COURSE_BOARDS.find(b=>b.id===board);
  const summary=useMemo(()=>{
   return COURSE_BOARDS.map(authority=>{
    const courses=programmes.filter(p=>catalogueBoardFor(p)?.id===authority.id);
@@ -71,7 +74,7 @@ function ContentWorkspace(){
     ...x.courses.map(p=>p.title)].join(' '),query));
  const coverage=moduleMaterialCoverage(modules,materials,tenant);
  const unmatched=programmes.filter(p=>!catalogueBoardFor(p));
- const programmePath=user?.role==='programme_leader'?'/programme/modules':'/director/programmes';
+ const programmePath=user?.role==='programme_leader'?'/programme/modules':user?.role==='superadmin'?'/landlord/centres':'/director/programmes';
  const syllabusPath=user?.role==='programme_leader'?'/programme/syllabuses':'/director/syllabuses';
  const registryPath=user?.role==='programme_leader'?'/programme/specifications':user?.role==='superadmin'?'/landlord/specifications':'/director/specifications';
  return <DashboardLayout title="Course content library" subtitle="Organise qualified teaching resources by board, programme and module">
@@ -96,6 +99,7 @@ function ContentWorkspace(){
      <p className="mt-2 text-sm text-muted-foreground">Record the exact qualification and syllabus/unit code, edition or examination series, source/rights, intended audience and release decision. Upload centre-authored or properly licensed copies only. Link to an official publisher portal when redistribution is not authorised; do not copy its protected question bank into the LMS.</p>
      <p className="mt-2 text-xs text-muted-foreground">The qualification-version and redistribution-rights registry is built but remains inactive until an independently verified UniPathway schema rollout. These are not yet permanent records of copyright permission or external awarding-body approval.</p>
     </section>
+    {!loading&&!error&&user&&<ModuleDeliveryDesk actor={{id:user.id,tenantId:tenant,role:user.role}} programmes={programmes} modules={modules}/>}
     <FormativeQuestionLibrary/>
     <section className="rounded-xl border bg-card p-5 space-y-3" aria-label="Filter learning bodies">
      <div className="grid gap-3 sm:grid-cols-2">
@@ -152,9 +156,10 @@ function ContentWorkspace(){
      <p className="mt-2 text-sm text-muted-foreground">{unmatched.length} authorised programme records use a code outside this content grouping. Review each code before publishing. No board identity has been inferred.</p>
     </section>}
     <section className="flex flex-wrap gap-3 rounded-xl border bg-card p-5">
-     {manager&&<Link to={programmePath} className="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-accent"><FileText className="mr-2 size-4"/>Manage programme records</Link>}
+     {manager&&<Link to={programmePath} className="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-accent"><FileText className="mr-2 size-4"/>{user?.role==='superadmin'?'Manage centre records':'Manage programme records'}</Link>}
      {manager&&<Link to={registryPath} className="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-accent"><ClipboardCheck className="mr-2 size-4"/>Review specification versions &amp; rights</Link>}
-     {manager&&<p className="w-full text-sm text-muted-foreground">A separate syllabus planner exists at <code>{syllabusPath}</code>, but its database tables are not yet activated in this UniPathway backend. Do not mark a board specification as approved there until deployment is verified.</p>}
+     {manager&&user?.role!=='superadmin'&&<Link to={syllabusPath} className="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-accent">Open syllabus planner</Link>}
+     {manager&&<p className="w-full text-sm text-muted-foreground">Review syllabus records and their source evidence in the authorised academic workspace. Registry activation, qualification approval and learner access are separate verification steps.</p>}
      {!manager&&<p className="text-sm text-muted-foreground">Need a new programme or board? Ask the centre director or programme leader to verify the qualification and configure its modules.</p>}
      <p className="w-full text-xs text-muted-foreground"><ShieldCheck className="mr-1 inline size-3.5"/>Students can only view their own released learning resources through enrolled modules, independently enforced by database permissions.</p>
     </section>
