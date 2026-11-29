@@ -9,13 +9,13 @@ export function verifiedTeachingObjectives(syllabuses:unknown,objectives:unknown
  const parents=new Map<string,ReviewedSyllabus>(),ids=new Set<string>(),codes=new Set<string>(),positions=new Set<string>();
  for(const s of syllabuses){
   if(!s||!validText(s.id,128)||parents.has(s.id)||s.tenant_id!==tenant||s.module_id!==module||s.course_delivery_status!=='approved_for_tuition'||!validText(s.curriculum_reviewed_by,128)||parseZonedAcademicTimestamp(s.curriculum_reviewed_at)===null||!validText(s.awarding_body,160)||!validText(s.examination,160)||!validText(s.subject,160)||!validText(s.specification_version,120))throw Error('Unverified reviewed syllabus');
-  parents.set(s.id,s);
+  parents.set(s.id,{...s});
  }
  const rows:TeachingObjective[]=[];
  for(const o of objectives){
   const s=parents.get(o?.syllabus_id),key=JSON.stringify([o?.syllabus_id,o?.objective_code]),position=JSON.stringify([o?.syllabus_id,o?.display_order]);
   if(!o||!s||o.tenant_id!==tenant||!validText(o.id,128)||ids.has(o.id)||codes.has(key)||positions.has(position)||!validText(o.objective_code,40)||!validText(o.objective_text,2000,15)||!validText(o.topic,120,2)||!Number.isInteger(o.display_order)||o.display_order<1||o.display_order>200||typeof o.requires_supervised_practical!=='boolean')throw Error('Unverified curriculum objective');
-  ids.add(o.id);codes.add(key);positions.add(position);rows.push({syllabus:s,objective:o});
+  ids.add(o.id);codes.add(key);positions.add(position);rows.push({syllabus:{...s},objective:{...o}});
  }
  return rows.sort((a,b)=>a.syllabus.subject.localeCompare(b.syllabus.subject)||a.syllabus.specification_version.localeCompare(b.syllabus.specification_version)||a.objective.display_order-b.objective.display_order||a.objective.id.localeCompare(b.objective.id));
 }
