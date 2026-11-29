@@ -8,18 +8,19 @@ import type {ProgrammeRow,ModuleRow,MaterialRow} from '@/lib/learning/courseCont
 import {moduleDeliveryRows,readDeliveryBatches,deliveryTotals,type DeliveryRow,type DeliveryRecord,type SyllabusRecord,type ObjectiveRecord} from '@/lib/learning/moduleDeliveryInventory';
 type Actor={id:string;tenantId:string;role:string};
 
-export default function ModuleDeliveryDesk({actor,programmes,modules}:{actor:Actor;programmes:ProgrammeRow[];modules:ModuleRow[]}){
- const [open,setOpen]=useState(false);
+export default function ModuleDeliveryDesk({actor,programmes,modules,initialProgramme=''}:{actor:Actor;programmes:ProgrammeRow[];modules:ModuleRow[];initialProgramme?:string}){
+ const validProgramme=programmes.some(p=>p.id===initialProgramme)?initialProgramme:'';
+ const [open,setOpen]=useState(!!validProgramme);
  return <section className="rounded-2xl border bg-card p-4 sm:p-5" aria-labelledby="delivery-desk-heading">
  <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Curriculum delivery</p><h2 id="delivery-desk-heading" className="mt-1 text-xl font-semibold">Module delivery workspace</h2><p className="mt-2 text-sm text-muted-foreground">See which modules have visible lessons, materials, assessments and syllabus evidence. Identify the next preparation task without treating a content count as academic approval.</p></div><Button variant="outline" aria-expanded={open} aria-controls={open?'delivery-desk-content':undefined} onClick={()=>setOpen(v=>!v)}>{open?'Close delivery inventory':'Open delivery inventory'}</Button></div>
- {open&&<div id="delivery-desk-content" className="mt-4"><DeliveryInventory actor={actor} programmes={programmes} modules={modules}/></div>}
+ {open&&<div id="delivery-desk-content" className="mt-4"><DeliveryInventory actor={actor} programmes={programmes} modules={modules} initialProgramme={validProgramme}/></div>}
  </section>;
 }
-function DeliveryInventory({actor,programmes,modules}:{actor:Actor;programmes:ProgrammeRow[];modules:ModuleRow[]}){
+function DeliveryInventory({actor,programmes,modules,initialProgramme}:{actor:Actor;programmes:ProgrammeRow[];modules:ModuleRow[];initialProgramme:string}){
  const {id,tenantId,role}=actor;
  const [revision,setRevision]=useState(0);
  const [state,setState]=useState<{loading:boolean;error:boolean;rows:DeliveryRow[]}>({loading:true,error:false,rows:[]});
- const [query,setQuery]=useState(''),[programme,setProgramme]=useState(''),[filter,setFilter]=useState('all'),[page,setPage]=useState(0);
+ const [query,setQuery]=useState(''),[programme,setProgramme]=useState(initialProgramme),[filter,setFilter]=useState('all'),[page,setPage]=useState(0);
  useEffect(()=>{
   let active=true;const current=()=>active;
   setState({loading:true,error:false,rows:[]});
