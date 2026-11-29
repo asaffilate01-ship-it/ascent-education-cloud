@@ -50,6 +50,7 @@ function SyllabusWorkspace(){
  const [busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[notice,setNotice]=useState('');
  const [search,setSearch]=useState(''),[filter,setFilter]=useState('all'),[page,setPage]=useState(0),[practical,setPractical]=useState(false);
  const alive=useRef(true),lock=useRef(false),generation=useRef(0),ready=useRef(false);
+ const pendingReceipt=useRef<{verify:(snapshot:SyllabusSnapshot)=>boolean;message:string;clear?:()=>void}|null>(null);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;generation.current++;};},[]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
@@ -84,26 +85,38 @@ function SyllabusWorkspace(){
  const refresh=async()=>{
   if(lock.current||loading||!allowed)return;
   const snapshot=await reload();
-  if(snapshot&&alive.current){setUncertain(false);setNotice('Records refreshed. Check the stored outcome before making another change.');}
+  if(snapshot&&alive.current){
+   const pending=pendingReceipt.current;
+   if(pending){
+    if(pending.verify(snapshot)){pendingReceipt.current=null;pending.clear?.();setUncertain(false);setNotice(pending.message);toast.success(pending.message);}
+    else {setUncertain(true);setNotice('The previous action still cannot be confirmed from the stored records. Do not repeat it blindly. Review the action with academic management before dismissing this warning.');}
+   }else{setUncertain(false);setNotice('Curriculum records refreshed.');}
+  }
  };
  async function write(operation:()=>PromiseLike<{data?:unknown;error?:unknown}>,verify:(snapshot:SyllabusSnapshot)=>boolean,message:string,clear?:()=>void){
   if(!canWrite())return;
-  lock.current=true;setBusy(true);setNotice('');
+  lock.current=true;setBusy(true);setNotice('');pendingReceipt.current={verify,message,clear};
   try{
    const result=await operation();if(!alive.current)return;
    if(!result||result.error!==null)throw Error('Unconfirmed action');
    const snapshot=await reload();if(!alive.current)return;
    if(!snapshot||!verify(snapshot))throw Error('Stored outcome not verified');
-   clear?.();setNotice(message);toast.success(message);
+   pendingReceipt.current=null;clear?.();setUncertain(false);setNotice(message);toast.success(message);
   }catch{if(alive.current){setUncertain(true);setNotice('The action could not be confirmed. Your entries are retained. Refresh and inspect the recorded syllabus or mock before trying again.');toast.error('Curriculum action could not be verified');}}
   finally{lock.current=false;if(alive.current)setBusy(false);}
  }
+ const dismissUnconfirmed=()=>{
+  if(lock.current||loading||!ready.current||!uncertain)return;
+  if(!window.confirm('Only dismiss after checking the stored records with academic management. This does not confirm the previous action failed. Do not submit a duplicate. Continue?'))return;
+  pendingReceipt.current=null;setUncertain(false);setNotice('Unconfirmed action warning dismissed by the operator. No further write has been made.');
+ };
  const valid=(value:string,min:number,max:number)=>value.trim().length>=min&&value.trim().length<=max;
  const create=async()=>{
   if(!canWrite())return;
   if(!modules.some(m=>m.id===moduleId)||!familyMap[family]||!valid(body,2,160)||!valid(exam,2,160)||!valid(subject,2,160)||!valid(version,2,120)||!valid(source,5,1000)){
    toast.error('Select a verified module and provide valid authority, exam, subject, version and source details.');return;
   }
+  if((objCode||objTitle||objTopic||mockTitle||mockStart||practical)&&!window.confirm('Creating this syllabus opens its record. Discard unsent entries for the previous syllabus?'))return;
   const record={id:crypto.randomUUID(),tenant_id:tenant,module_id:moduleId,created_by:userId,family:familyMap[family],awarding_body:body.trim(),examination:exam.trim(),subject:subject.trim(),specification_version:version.trim(),specification_source:source.trim(),grading_model:grading,course_delivery_status:'planned',authorisation_status:'unverified',official_exam_registration_enabled:false};
   await write(()=>db.from('unipathway_exam_syllabuses').insert({...record,exam_delivery:'external'}),snapshot=>exactSyllabusRecord(snapshot.syllabuses,record),'Syllabus draft verified. This is not an awarding-body approval.',()=>{setSelected(record.id);setBody('');setExam('');setSubject('');setVersion('');setSource('');setObjCode('');setObjTitle('');setObjTopic('');setPractical(false);setMockTitle('');setMockStart('');setMockDuration(90);});
  };
@@ -148,7 +161,7 @@ function SyllabusWorkspace(){
    <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5"/>Teaching readiness is not examination authorisation</h2>
    <p className="mt-2 text-sm text-muted-foreground">Plan school examinations, language courses, professional certifications, practical qualifications and regulated diplomas separately. Record their current official syllabus versions and evidence sources. Management may approve UniPathway teaching and internal mock exams, never claim external exam registrations or awarding-body accreditation from this page.</p>
   </section>
-  <div className="mb-4 flex flex-wrap items-center gap-3"><Button variant="outline" disabled={busy||loading} onClick={()=>void refresh()}>Refresh curriculum records</Button>{notice&&<p role={uncertain?'alert':'status'} className="text-sm">{notice}</p>}</div>
+  <div className="mb-4 flex flex-wrap items-center gap-3"><Button variant="outline" disabled={busy||loading} onClick={()=>void refresh()}>Refresh curriculum records</Button>{notice&&<p role={uncertain?'alert':'status'} className="text-sm">{notice}</p>}{uncertain&&!loading&&!error&&<Button variant="outline" disabled={busy} onClick={dismissUnconfirmed}>Dismiss after reviewing records</Button>}</div>
   {loading&&<p role="status">Loading curriculum mappings…</p>}
   {error&&<p role="alert" className="rounded-xl border border-destructive p-4">{error} Verify the current backend and role permissions.</p>}
   {!loading&&!error&&<fieldset disabled={busy||uncertain} className="min-w-0 space-y-7">
