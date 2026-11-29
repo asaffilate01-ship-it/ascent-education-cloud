@@ -67,7 +67,7 @@ function Workspace({teacher,moduleFilter,initialObjective}:{teacher:boolean;modu
  const attemptHistory=useMemo(()=>{const map=new Map<string,LearningAttempt[]>();for(const a of attempts){const list=map.get(a.task_id)||[];list.push(a);map.set(a.task_id,list);}for(const list of map.values())list.sort((a,b)=>Date.parse(b.submitted_at)-Date.parse(a.submitted_at)||b.id.localeCompare(a.id));return map;},[attempts]);
  const summaries=useMemo(()=>individualLearningSummaries(plans,tasks,attempts),[plans,tasks,attempts]);
  const cohort=useMemo(()=>cohortLearningRows(roster,plans,summaries),[roster,plans,summaries]);
- const reload=()=>{if(active.current){setNow(Date.now());setRefresh(v=>v+1);}},plan=plans.find(p=>p.id===selected),ownTasks=tasks.filter(t=>t.plan_id===selected).sort((a,b)=>a.position-b.position),summary=plan?summaries.get(plan.id):undefined,next=summary?.next;
+ const reload=()=>{if(active.current){setNow(Date.now());setRefresh(v=>v+1);}},plan=plans.find(p=>p.id===selected),ownTasks=tasks.filter(t=>t.plan_id===selected).sort((a,b)=>a.position-b.position),summary=plan?summaries.get(plan.id):undefined,next=revisionRows.find(row=>row.plan.id===selected&&['reinforcement','guided_practice','retention_due','new_practice'].includes(row.kind))?.task;
  const scopedModule=plan&&modules.find(m=>m.id===plan.module_id&&m.tenant_id===user?.tenantId);
  const pending=attempts.filter(a=>!a.outcome),help=pending.filter(a=>a.help_requested);
  const name=(p:LearningPlan)=>`${modules.find(m=>m.id===p.module_id)?.title||'Module'}${teacher?' · '+(roster.find(r=>r.student_id===p.student_id&&r.module_id===p.module_id)?.student_name||p.student_id):''}`;
