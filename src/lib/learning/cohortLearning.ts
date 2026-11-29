@@ -63,7 +63,7 @@ export function verifyLearningTasks(raw:unknown,plans:readonly LearningPlan[]){
  const tasks=records<LearningTask>(raw,row=>row.id);
  for(const task of tasks){
   const key=JSON.stringify([task.plan_id,task.position]);
-  if(!ids.has(task.plan_id)||!Number.isSafeInteger(task.position)||task.position<1||positions.has(key)||!text(task.skill)||!Object.hasOwn(learningLabels,task.baseline)||!text(task.diagnostic_evidence)||!text(task.instruction))throw Error('Unverified learning activity');
+  if(!ids.has(task.plan_id)||!Number.isSafeInteger(task.position)||task.position<1||positions.has(key)||!text(task.skill)||!Object.prototype.hasOwnProperty.call(learningLabels,task.baseline)||!text(task.diagnostic_evidence)||!text(task.instruction))throw Error('Unverified learning activity');
   positions.add(key);
  }
  return tasks;
