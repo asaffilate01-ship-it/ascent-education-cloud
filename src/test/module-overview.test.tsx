@@ -60,3 +60,19 @@ it('prioritises open work above older closed assessments',async()=>{
  const result=await loadModuleOverview('student','centre','m',false);
  expect(result.panels.find(p=>p.title==='Coursework')?.items[0].title).toBe('Algebra evidence');
 });
+it('displays class and coursework instants in Pakistan time across a UTC date boundary',async()=>{
+ mock.tables.live_class_sessions[0].starts_at='2026-11-29T20:30:00Z';
+ mock.tables.unipathway_assessment_briefs[0].due_at='2026-11-29T21:00:00Z';
+ const result=await loadModuleOverview('student','centre','m',false);
+ expect(result.panels.find(panel=>panel.title==='Classes')?.items[0].detail).toBe('30 Nov 2026, 01:30 PKT · Scheduled');
+ expect(result.panels.find(panel=>panel.title==='Coursework')?.items[0].detail).toContain('Due 30 Nov 2026, 02:00 PKT');
+});
+it('requires verification for ambiguous, impossible or reversed submission dates',()=>{
+ const brief={id:'b',title:'Brief',status:'published',due_at:'2026-11-29T10:00:00Z',submission_cutoff:'2026-11-30T10:00:00Z'};
+ for(const change of [
+  {due_at:'2026-11-29T10:00:00'},
+  {submission_cutoff:'2026-11-30T10:00:00'},
+  {due_at:'2026-02-30T10:00:00Z'},
+  {submission_cutoff:'2026-11-28T10:00:00Z'},
+ ])expect(courseworkState({...brief,...change},[],Date.parse('2026-11-29T09:00:00Z'))).toMatch(/^Submission dates need verification/);
+});

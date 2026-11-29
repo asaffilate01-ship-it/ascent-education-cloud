@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, BriefcaseBusiness, GraduationCap, Globe2, School, Video, Search, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Seo from '@/components/Seo';
@@ -27,24 +27,47 @@ const allPathways = [
   { title: 'UniPathway Foundation', caption: 'Reduced or fully funded fees for talented students from less privileged backgrounds, with employer co-funding', to: '/scholarships', icon: GraduationCap, number: '12' },
 ];
 const pathways = byLaunchPhase(allPathways, p => routePhase(p.to));
+const learningAreas: {key: string; label: string; paths: string[]}[] = [
+  {key: 'all', label: 'All subjects', paths: []},
+  {key: 'school-tuition', label: 'School tuition', paths: ['/tuition', '/education-centre']},
+  {key: 'languages', label: 'Languages', paths: ['/ielts-preparation', '/german-preparation']},
+  {key: 'career-skills', label: 'Career skills', paths: ['/tech-academy', '/finance-academy', '/beauty-aesthetics', '/creative-crafts', '/funded-courses', '/careers']},
+  {key: 'qualifications-university', label: 'Qualifications & university', paths: ['/qualifications', '/europe', '/scholarships']},
+];
 
 export default function PromoHome() {
-  const [query, setQuery] = useState('');
-  const [area, setArea] = useState('All subjects');
+  const navigate = useNavigate();
+  const {hash} = useLocation();
+  const [params] = useSearchParams();
+  const query = (params.get('q') || '').slice(0, 120);
+  const area = learningAreas.find(item => item.key === params.get('area')) || learningAreas[0];
+  const hasFilters = params.has('q') || params.has('area');
   const searchInput = useRef<HTMLInputElement>(null);
+  const launchGuide = useRef<HTMLDetailsElement>(null);
+  const commitFilters = (next: URLSearchParams, replace = false) => {
+    navigate({search: next.toString() ? `?${next}` : '', hash}, {replace, preventScrollReset: true});
+  };
+  const updateFilter = (key: 'q' | 'area', value: string) => {
+    if (key === 'area' && !learningAreas.some(item => item.key === value)) return;
+    const next = new URLSearchParams(params);
+    const bounded = value.slice(0, 120);
+    if (bounded && (key !== 'area' || bounded !== 'all')) next.set(key, bounded);
+    else next.delete(key);
+    commitFilters(next, key === 'q');
+  };
   const clearSearch = () => {
-    setQuery('');
-    setArea('All subjects');
+    const next = new URLSearchParams(params);
+    next.delete('q'); next.delete('area');
+    commitFilters(next);
     searchInput.current?.focus();
   };
-  const areas: Record<string, string[]> = {
-    'All subjects': [],
-    'School tuition': ['/tuition', '/education-centre'],
-    'Languages': ['/ielts-preparation', '/german-preparation'],
-    'Career skills': ['/tech-academy', '/finance-academy', '/beauty-aesthetics', '/creative-crafts', '/funded-courses', '/careers'],
-    'Qualifications & university': ['/qualifications', '/europe', '/scholarships'],
-  };
-  const matches = pathways.filter(p => matchesLocalSearch(`${p.title} ${p.caption}`, query) && (area === 'All subjects' || areas[area].includes(p.to)));
+  useEffect(() => {
+    if (['#phase-one', '#phase-one-title'].includes(hash) && launchGuide.current) {
+      launchGuide.current.open = true;
+      document.getElementById(hash.slice(1))?.scrollIntoView({block: 'start'});
+    }
+  }, [hash]);
+  const matches = pathways.filter(p => matchesLocalSearch(`${p.title} ${p.caption}`, query) && (area.key === 'all' || area.paths.includes(p.to)));
   return <div className="public-site min-h-dvh bg-background text-foreground [overflow-wrap:anywhere]">
     <Seo title="UniPathway | Online & In-Class Learning in Pakistan" description="Explore tuition, languages, qualifications and skills. Learn online across Pakistan or in class in Jhelum." canonical="/" />
     <PublicNav />
@@ -56,13 +79,14 @@ export default function PromoHome() {
           ['International study & visa guidance', '/international-study', Globe2], ['Student portal', '/login', Video],
         ] as const).map(([label,to,Icon])=><Link key={to} to={to} className="group flex min-h-14 items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold hover:bg-success/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Icon className="size-5 shrink-0 text-success"/><span className="min-w-0 break-words">{label}</span><ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground"/></Link>)}</div>
       </nav>
-      <div className="mx-auto max-w-7xl px-5 pt-14 sm:px-8 sm:pt-20"><PhaseOneLaunch eyebrow="Now launching · Phase 1" /></div>
       <section id="study" className="scroll-mt-28 py-14 sm:py-20"><div className="mx-auto max-w-7xl px-5 sm:px-8">
         <p className="text-xs font-bold uppercase tracking-widest text-success">01 / Find your direction</p>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-6"><div className="min-w-0 flex-[1_1_24rem]"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">What would you like to learn?</h2><p className="mt-3 max-w-xl text-muted-foreground">Start with a subject. Check the course details, then speak to us about entry requirements, fees and the next intake.</p></div><div className="relative min-w-0 flex-[1_1_20rem]"><label htmlFor="home-course-search" className="sr-only">Search learning areas</label><Search className="pointer-events-none absolute left-4 top-4 size-5 text-muted-foreground" /><input ref={searchInput} id="home-course-search" type="search" maxLength={120} aria-describedby="home-course-results" value={query} onChange={e=>setQuery(e.target.value.slice(0,120))} placeholder="Try Python, IELTS or finance" className="h-14 w-full rounded-xl border bg-card pl-12 pr-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div></div>
-        <div role="group" aria-label="Filter learning areas" className="mt-7 flex flex-wrap gap-2">{Object.keys(areas).map(label => <button key={label} aria-pressed={area === label} onClick={() => setArea(label)} className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${area === label ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-accent'}`}>{label}</button>)}</div><p id="home-course-results" role="status" className="mt-4 text-sm text-muted-foreground">{query || area !== 'All subjects' ? `${matches.length} matching learning ${matches.length === 1 ? 'area' : 'areas'}` : 'Explore all learning areas'}</p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-6"><div className="min-w-0 flex-[1_1_24rem]"><h2 className="text-3xl font-bold tracking-tight sm:text-4xl">What would you like to learn?</h2><p className="mt-3 max-w-xl text-muted-foreground">Start with a subject. Check the course details, then speak to us about entry requirements, fees and the next intake.</p></div><div className="relative min-w-0 flex-[1_1_20rem]"><label htmlFor="home-course-search" className="sr-only">Search learning areas</label><Search aria-hidden="true" className="pointer-events-none absolute left-4 top-4 size-5 text-muted-foreground" /><input ref={searchInput} id="home-course-search" type="search" maxLength={120} aria-describedby="home-course-results" value={query} onChange={e=>updateFilter('q', e.target.value)} placeholder="Try Python, IELTS or finance" className="h-14 w-full rounded-xl border bg-card pl-12 pr-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" /></div></div>
+        <div role="group" aria-label="Filter learning areas" className="mt-7 flex flex-wrap gap-2">{learningAreas.map(item => <button key={item.key} type="button" aria-pressed={area.key === item.key} onClick={() => updateFilter('area', item.key)} className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${area.key === item.key ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-accent'}`}>{item.label}</button>)}</div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p id="home-course-results" role="status" aria-atomic="true" className="text-sm text-muted-foreground">{query || area.key !== 'all' ? `${matches.length} matching learning ${matches.length === 1 ? 'area' : 'areas'}` : 'Explore all learning areas'}</p>{hasFilters && <Button type="button" variant="ghost" onClick={clearSearch}>Clear learning filters</Button>}</div>
         <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">{matches.map(({title,caption,to,icon:Icon})=><Link to={to} key={to} className="group relative grid min-w-0 grid-cols-[1fr_auto] items-start gap-4 rounded-2xl border border-border/80 bg-card p-5 sm:p-6 transition-colors hover:border-success hover:bg-success/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="grid size-11 place-items-center rounded-xl bg-success/10 text-success"><Icon className="size-5" /></span><ArrowRight className="mt-1 size-4" /><div className="col-span-2 min-w-0"><LaunchPhaseBadge phase={routePhase(to)} className="mb-2" /><h3 className="font-bold leading-snug">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{caption}</p></div></Link>)}</div>
         {matches.length===0&&<div className="rounded-xl border p-8"><h3 className="font-bold">Let’s find the right option.</h3><p className="mt-2 text-muted-foreground">Try a broader subject or ask an adviser for guidance.</p><button onClick={clearSearch} className="mt-4 min-h-11 font-semibold underline">Show all learning areas</button></div>}
+        <details ref={launchGuide} className="mt-8 rounded-xl border bg-secondary/20 px-4 sm:px-5"><summary className="min-h-11 cursor-pointer py-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">First courses and launch phases<span className="mt-1 block text-sm font-normal text-muted-foreground">Phase 1 courses are enrolling first. Phase 2 courses are coming soon.</span></summary><div className="border-t py-5"><PhaseOneLaunch eyebrow="Now launching · Phase 1" /></div></details>
         <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2"><Link className="inline-flex min-h-11 items-center gap-2 font-semibold" to="/study">View the full course guide <ArrowRight className="size-4" /></Link><Link className="inline-flex min-h-11 items-center gap-2 font-semibold" to="/employer-learning">Learning for your team <ArrowRight className="size-4" /></Link></div>
       </div></section>
       <section id="how-it-works" className="scroll-mt-28 border-y bg-secondary/40 py-14 sm:py-20"><div className="mx-auto max-w-7xl px-5 sm:px-8"><p className="text-xs font-bold uppercase tracking-widest text-success">02 / Know what happens next</p><h2 className="mt-3 text-3xl font-bold sm:text-4xl">A clear path from interest to learning.</h2><div className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-8">{[
