@@ -3,10 +3,10 @@ import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import LearningPlans from '@/pages/tuition/LearningPlans';
 const mock=vi.hoisted(()=>({rpc:vi.fn()}));
-vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'student',tenantId:'centre'}})}));
+vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'student',tenantId:'centre',role:'student',roles:['student']}})}));
 vi.mock('@/components/layout/DashboardLayout',()=>({default:({children}:{children:React.ReactNode})=><main>{children}</main>}));
 vi.mock('@/components/assessment/ModuleJourney',()=>({default:()=>null}));
-vi.mock('@/lib/db',()=>({db:{rpc:mock.rpc,from:(table:string)=>{const rows:Record<string,unknown[]>={modules:[{id:'module',title:'Maths'}],unipathway_learning_plans:[{id:'plan',module_id:'module',student_id:'student',goal:'Understand equivalent fractions'}],unipathway_learning_tasks:[{id:'task',plan_id:'plan',position:1,skill:'Fractions',baseline:'needs_support',diagnostic_evidence:'Observed in tutor assessment',instruction:'Explain why two quarters equal one half.'}],unipathway_learning_attempts:[]};const q={select:()=>q,eq:()=>q,in:()=>q,order:()=>q,range:async()=>({data:rows[table]||[]})};return q;}}}));
+vi.mock('@/lib/db',()=>({db:{rpc:mock.rpc,from:(table:string)=>{const rows:Record<string,unknown[]>={modules:[{id:'module',title:'Maths',tenant_id:'centre',lecturer_id:'tutor'}],unipathway_learning_plans:[{id:'plan',module_id:'module',student_id:'student',goal:'Understand equivalent fractions'}],unipathway_learning_tasks:[{id:'task',plan_id:'plan',position:1,skill:'Fractions',baseline:'needs_support',diagnostic_evidence:'Observed in tutor assessment',instruction:'Explain why two quarters equal one half.'}],unipathway_learning_attempts:[]};const q={select:()=>q,eq:()=>q,in:()=>q,order:()=>q,range:async()=>({data:rows[table]||[]})};return q;}}}));
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 it('preserves learner work and the idempotency key after an uncertain submission',async()=>{
  mock.rpc.mockImplementation(async(name:string)=>name==='submit_unipathway_learning_attempt'?{error:{message:'Network interrupted'}}:{data:[]});
