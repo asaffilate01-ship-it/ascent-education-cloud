@@ -7,10 +7,19 @@ vi.mock('@/components/StudySavingsCalculator', () => ({default: () => {
   if (calculator.unavailable) throw new Error('Synthetic optional calculator failure');
   return <label>Own cost estimate<input /></label>;
 }}));
-afterEach(() => {cleanup(); vi.restoreAllMocks();});
+const initialAddress = window.location.href, initialHistoryState = window.history.state;
+afterEach(() => {
+  cleanup(); vi.restoreAllMocks();
+  window.history.replaceState(initialHistoryState, '', initialAddress);
+});
 
-it('keeps discovery available after an optional-tool failure and retries only on request', async () => {
+it.each(['#study-options', '#study-costs'])('keeps discovery available and reloads only on request while preserving filters and history from %s', async hash => {
   const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const historyState = {idx: 2, key: 'study-entry', usr: {source: 'discovery'}};
+  window.history.replaceState(historyState, '', '/study?q=chemistry&category=School+tuition&utm_source=centre' + hash);
+  const location = window.location, reload = vi.fn();
+  vi.spyOn(window, 'location', 'get').mockReturnValue({...location, reload});
+  const replace = vi.spyOn(window.history, 'replaceState');
   calculator.unavailable = true;
   render(<main><h1>Find a course</h1><DeferredStudyCalculator /></main>);
   expect(await screen.findByRole('alert', {name: 'Study cost comparison'})).toHaveTextContent('Study cost comparison unavailable');
@@ -19,8 +28,13 @@ it('keeps discovery available after an optional-tool failure and retries only on
   expect(reported).toHaveBeenCalled();
   calculator.unavailable = false;
   expect(screen.queryByLabelText('Own cost estimate')).toBeNull();
-  fireEvent.click(screen.getByRole('button', {name: 'Retry cost comparison'}));
-  expect(await screen.findByLabelText('Own cost estimate')).toBeInTheDocument();
-  expect(screen.queryByRole('alert')).toBeNull();
+  expect(reload).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', {name: 'Reload cost comparison'}));
+  expect(reload).toHaveBeenCalledOnce();
+  expect(replace).toHaveBeenCalledOnce();
+  expect(replace.mock.calls[0][0]).toEqual(historyState);
+  expect(location.href).toBe(location.origin + '/study?q=chemistry&category=School+tuition&utm_source=centre#study-costs');
+  expect(window.history.state).toEqual(historyState);
   expect(screen.getByRole('heading', {name: 'Find a course'})).toBeInTheDocument();
 });

@@ -82,14 +82,16 @@ describe('study priorities discovery', () => {
     expect(screen.getByLabelText('Calculator estimate')).toBe(estimate);
     expect(estimate).toHaveValue('2500');
   });
-  it.each(['#technology-training', '#accounting-finance', '#european-languages'])('opens the delivery guide and loads its calculator for %s', async hash => {
+  it.each(['#technology-training', '#accounting-finance', '#european-languages', '#study-costs'])('opens the delivery guide and loads its calculator for %s', async hash => {
     const original = HTMLElement.prototype.scrollIntoView;
-    HTMLElement.prototype.scrollIntoView = vi.fn();
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
     try {
       mount('/study' + hash);
       expect(screen.getByText('More about delivery, languages and progression', {exact: false}).closest('details')).toHaveAttribute('open');
       expect(await screen.findByLabelText('Calculator estimate')).toBeInTheDocument();
-      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({block: 'start'});
+      expect(scroll).toHaveBeenCalledWith({block: 'start'});
+      expect(scroll.mock.contexts[0]).toBe(document.getElementById(hash.slice(1)));
     } finally {
       HTMLElement.prototype.scrollIntoView = original;
     }

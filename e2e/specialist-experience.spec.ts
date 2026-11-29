@@ -190,25 +190,42 @@ test('study cost comparison stays inactive until the optional guide opens and re
   await smallCapture(page,info,'specialist-study-open-dark-200-360');
 });
 
-test('a failed optional calculator download leaves discovery usable and has a working explicit retry',async({context,page})=>{
+test('a failed optional calculator download preserves discovery and recovers through an explicit reload',async({context,page})=>{
   test.setTimeout(60_000);await isolate(context);
-  let downloads=0;
+  let downloads=0,documentRequests=0;
+  page.on('request',request=>{if(request.isNavigationRequest()&&request.frame()===page.mainFrame())documentRequests++;});
   await context.route('**/*StudySavingsCalculator*',route=>{
     downloads++;
     return downloads===1?route.abort('failed'):route.continue();
   });
   await context.route('https://open.er-api.com/v6/latest/USD',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({result:'success',rates:{USD:1,PKR:280,GBP:0.78,EUR:0.92,CAD:1.36,AUD:1.51},time_last_update_utc:new Date().toUTCString()})}));
-  await page.goto('/study');await dismissConsent(page);
+  await page.goto('/study?keep=quote&ref=guidance&ref=return');await dismissConsent(page);
   const guide=page.locator('summary').filter({hasText:'More about delivery, languages and progression'});
   await guide.click();
   await expect(page.getByRole('heading',{name:'Study cost comparison unavailable',exact:true})).toBeVisible();
   const search=page.getByRole('searchbox',{name:'Search subjects and training',exact:true});
   await search.fill('zz-no-course');await expect(page.getByRole('heading',{name:'No matching study options',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Clear filters',exact:true}).click();await expect(search).toBeFocused();
-  expect(downloads).toBe(1);
-  await page.getByRole('button',{name:'Retry cost comparison',exact:true}).click();
+  const languages=page.getByRole('group',{name:'Study categories',exact:true}).getByRole('button',{name:'Languages',exact:true});
+  await languages.click();await expect(languages).toHaveAttribute('aria-pressed','true');await search.fill('German');
+  await expect.poll(()=>query(page).get('q')).toBe('German');
+  const discoveryURL=new URL(page.url());
+  expect(query(page).get('category')).toBe('Languages');expect(query(page).getAll('ref')).toEqual(['guidance','return']);
+  const documentBefore=await page.evaluate(()=>({timeOrigin:performance.timeOrigin,state:history.state,length:history.length}));
+  // Discovery interactions must remain possible without any automatic module retry or reload.
+  expect(downloads).toBe(1);expect(documentRequests).toBe(1);
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.getByRole('button',{name:'Reload cost comparison',exact:true}).click(),
+  ]);
   await expect(page.getByRole('heading',{name:'Compare your study costs and progression options',exact:true})).toBeVisible();
-  expect(downloads).toBeGreaterThan(1);
+  await expect(guide.locator('..')).toHaveAttribute('open','');
+  await expect(search).toHaveValue('German');await expect(languages).toHaveAttribute('aria-pressed','true');
+  expect(new URL(page.url()).search).toBe(discoveryURL.search);expect(new URL(page.url()).hash).toBe('#study-costs');
+  const documentAfter=await page.evaluate(()=>({timeOrigin:performance.timeOrigin,state:history.state,length:history.length}));
+  expect(documentAfter.timeOrigin).not.toBe(documentBefore.timeOrigin);
+  expect(documentAfter.state).toEqual(documentBefore.state);expect(documentAfter.length).toBe(documentBefore.length);
+  expect(downloads).toBe(2);expect(documentRequests).toBe(2);
 });
 
 test('finance puts reviewable invoices before summaries and routes commissions to their own register',async({context,page},info)=>{
