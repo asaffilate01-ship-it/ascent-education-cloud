@@ -1,6 +1,6 @@
 import type {UserRole} from '@/types/platform';
 import {canUseActiveRole} from '@/lib/roleMembership';
-import {learningLabels,type LearningPlan,type LearningTask,type LearningAttempt} from '@/lib/tuitionLearning';
+import {learningLabels,latestLearningAttempts,type LearningPlan,type LearningTask,type LearningAttempt} from '@/lib/tuitionLearning';
 import {parseZonedAcademicTimestamp} from '@/lib/academicTime';
 
 export type TeachingRosterRow={module_id:string;module_title:string;student_id:string;student_name:string};
@@ -82,12 +82,7 @@ export function verifyLearningAttempts(raw:unknown,tasks:readonly LearningTask[]
 }
 export type LearningSummary={activities:number;independent:number;withHints:number;needsSupport:number;unattempted:number;awaitingReview:number;helpRequests:number;next:LearningTask|null};
 export function individualLearningSummaries(plans:readonly LearningPlan[],tasks:readonly LearningTask[],attempts:readonly LearningAttempt[]){
- const byTask=new Map<string,LearningAttempt>();
- for(const a of attempts){
-  const previous=byTask.get(a.task_id);
-  const time=Date.parse(a.submitted_at),old=previous?Date.parse(previous.submitted_at):-Infinity;
-  if(!previous||time>old||(time===old&&a.id>previous.id))byTask.set(a.task_id,a);
- }
+ const byTask=latestLearningAttempts(attempts);
  const result=new Map<string,LearningSummary>();
  const taskMap=new Map<string,LearningTask[]>();
  for(const task of tasks){const group=taskMap.get(task.plan_id)||[];group.push(task);taskMap.set(task.plan_id,group);}
