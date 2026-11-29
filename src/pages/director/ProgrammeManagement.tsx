@@ -12,6 +12,10 @@ import {Input} from '@/components/ui/input';
 import {matchesLocalSearch} from '@/lib/localSearch';
 
 export default function ProgrammeManagement() {
+  const {user,loading}=useAuth();
+  return <ProgrammeWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading)])}/>;
+}
+function ProgrammeWorkspace(){
   const {user,loading:authLoading}=useAuth();
   const verified=!authLoading&&!!user?.id&&!!user.tenantId&&user.roles?.includes(user.role)&&['centre_director','programme_leader'].includes(user.role);
   const filters=verified?[{column:'tenant_id',operator:'eq' as const,value:user!.tenantId!}]:[];
