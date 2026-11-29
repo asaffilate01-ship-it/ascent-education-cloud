@@ -8,8 +8,10 @@ import {Button} from '@/components/ui/button';
 import TuitionReports from '@/components/tuition/TuitionReports';
 import TuitionReportSharing from '@/components/tuition/TuitionReportSharing';
 import {tuitionReportsEnabled} from '@/lib/tuitionReports';
-import {learningLabels,latestAttempt,type LearningPlan,type LearningTask,type LearningAttempt} from '@/lib/tuitionLearning';
+import {learningLabels,latestLearningAttempts,type LearningPlan,type LearningTask,type LearningAttempt} from '@/lib/tuitionLearning';
 import CohortLearningDesk from '@/components/tuition/CohortLearningDesk';
+import RevisionPriorityDesk from '@/components/tuition/RevisionPriorityDesk';
+import {buildRevisionPriorities} from '@/lib/learning/revisionPriorities';
 import ReviewedObjectivePicker from '@/components/learning/ReviewedObjectivePicker';
 import {confirmReviewedObjective} from '@/lib/learning/reviewedObjectiveQueries';
 import {individualPracticeDraft,objectiveSource,practiceApproaches,reviewedPracticeInstruction,type TeachingObjective,type PracticeApproach} from '@/lib/learning/sharedTeachingObjectives';
@@ -36,7 +38,9 @@ function Workspace({teacher,moduleFilter,initialObjective}:{teacher:boolean;modu
  const allowed=learningWorkspaceAllowed(user,teacher,Boolean(authLoading));
  const [plans,setPlans]=useState<LearningPlan[]>([]),[tasks,setTasks]=useState<LearningTask[]>([]),[attempts,setAttempts]=useState<LearningAttempt[]>([]),[roster,setRoster]=useState<Roster[]>([]),[modules,setModules]=useState<Module[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0),[selected,setSelected]=useState(''),[helpOnly,setHelpOnly]=useState(false),[reportShareRevision,setReportShareRevision]=useState(0);
- const [prepare,setPrepare]=useState(''),[writing,setWriting]=useState(false);const writeLock=useRef(false),active=useRef(true);
+ const [prepare,setPrepare]=useState(''),[writing,setWriting]=useState(false),[focusedTask,setFocusedTask]=useState('');
+ const [now,setNow]=useState(()=>Date.now());
+ useEffect(()=>{const timer=window.setInterval(()=>setNow(Date.now()),60000);return()=>window.clearInterval(timer);},[]);const writeLock=useRef(false),active=useRef(true);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  const formDetails=useRef<HTMLDetailsElement>(null),planDetails=useRef<HTMLElement>(null);
  useEffect(()=>{
@@ -57,27 +61,49 @@ function Workspace({teacher,moduleFilter,initialObjective}:{teacher:boolean;modu
   }catch{if(current()){setPlans([]);setModules([]);setRoster([]);setTasks([]);setAttempts([]);setError('Learning records could not be verified. Retry or contact your centre.');}}
   finally{if(current())setLoading(false);}})();return()=>{active=false;};
  },[allowed,user?.id,user?.tenantId,teacher,moduleFilter,refresh]);
+ const revisionRows=useMemo(()=>buildRevisionPriorities(plans,tasks,attempts,now),[plans,tasks,attempts,now]);
+ const revisionByTask=useMemo(()=>new Map(revisionRows.map(row=>[row.task.id,row])),[revisionRows]);
+ const latestByTask=useMemo(()=>latestLearningAttempts(attempts),[attempts]);
+ const attemptHistory=useMemo(()=>{const map=new Map<string,LearningAttempt[]>();for(const a of attempts){const list=map.get(a.task_id)||[];list.push(a);map.set(a.task_id,list);}for(const list of map.values())list.sort((a,b)=>Date.parse(b.submitted_at)-Date.parse(a.submitted_at)||b.id.localeCompare(a.id));return map;},[attempts]);
  const summaries=useMemo(()=>individualLearningSummaries(plans,tasks,attempts),[plans,tasks,attempts]);
  const cohort=useMemo(()=>cohortLearningRows(roster,plans,summaries),[roster,plans,summaries]);
- const reload=()=>{if(active.current)setRefresh(v=>v+1);},plan=plans.find(p=>p.id===selected),ownTasks=tasks.filter(t=>t.plan_id===selected).sort((a,b)=>a.position-b.position),summary=plan?summaries.get(plan.id):undefined,next=summary?.next;
+ const reload=()=>{if(active.current){setNow(Date.now());setRefresh(v=>v+1);}},plan=plans.find(p=>p.id===selected),ownTasks=tasks.filter(t=>t.plan_id===selected).sort((a,b)=>a.position-b.position),summary=plan?summaries.get(plan.id):undefined,next=revisionRows.find(row=>row.plan.id===selected&&['reinforcement','guided_practice','retention_due','new_practice'].includes(row.kind))?.task;
  const scopedModule=plan&&modules.find(m=>m.id===plan.module_id&&m.tenant_id===user?.tenantId);
  const pending=attempts.filter(a=>!a.outcome),help=pending.filter(a=>a.help_requested);
  const name=(p:LearningPlan)=>`${modules.find(m=>m.id===p.module_id)?.title||'Module'}${teacher?' · '+(roster.find(r=>r.student_id===p.student_id&&r.module_id===p.module_id)?.student_name||p.student_id):''}`;
+ const moduleNames=useMemo(()=>new Map(modules.map(row=>[row.id,row.title])),[modules]);
+ const learnerNames=useMemo(()=>new Map(roster.map(row=>[learnerModuleKey(row.student_id,row.module_id),row.student_name])),[roster]);
+ const openPractice=(planId:string,taskId:string)=>{
+  if(writeLock.current||loading||error||!plans.some(row=>row.id===planId)||!tasks.some(row=>row.id===taskId&&row.plan_id===planId))return;
+  if(selected&&selected!==planId&&!window.confirm('Open another individual plan? Unsaved entries in the current plan will not be transferred.'))return;
+  setHelpOnly(false);setSelected(planId);setFocusedTask(taskId);
+ };
+ useEffect(()=>{
+  if(!focusedTask||loading||!tasks.some(row=>row.id===focusedTask&&row.plan_id===selected))return;
+  const frame=requestAnimationFrame(()=>{
+   const target=document.getElementById('learning-activity-'+encodeURIComponent(focusedTask));
+   if(target){target.focus({preventScroll:true});target.scrollIntoView?.({block:'start',behavior:'auto'});}
+   setFocusedTask('');
+  });
+  return()=>cancelAnimationFrame(frame);
+ },[focusedTask,selected,loading,tasks]);
  if(!allowed)return <DashboardLayout title={teacher?'Tuition teaching desk':'My learning plan'}><p role={authLoading?'status':'alert'}>{authLoading?'Verifying learning access…':teacher?'An active lecturer role and assigned centre are required. Centre leaders use Tuition progress.':'An active student role and assigned centre are required.'}</p></DashboardLayout>;
  return <DashboardLayout title={teacher?'Tuition teaching desk':'My learning plan'} subtitle="Individual practice, tutor support and demonstrated skills"><ModuleJourney moduleId={moduleFilter} teacher={teacher}/>
  <p className="mb-4 text-sm text-muted-foreground">Practice feedback supports learning. It is separate from official coursework, IQA approval and released grades. Tutors record diagnostic evidence and review your work; completing an activity alone does not prove understanding.</p>
  <Button variant="outline" disabled={loading||writing} onClick={reload}>Refresh learning plans</Button>{loading&&<p role="status">Loading your learning workspace…</p>}{error&&<p role="alert" className="mt-3 text-destructive">{error}</p>}
  {!loading&&!error&&<LearningWriteContext.Provider value={{writing,acquire:()=>{if(writeLock.current||!active.current)return false;writeLock.current=true;setWriting(true);return true;},release:()=>{writeLock.current=false;if(active.current)setWriting(false);},current:()=>active.current}}>
  {teacher&&<><CohortLearningDesk rows={cohort} disabled={writing} onOpen={id=>{if(writeLock.current)return;setHelpOnly(false);setSelected(id);requestAnimationFrame(()=>planDetails.current?.scrollIntoView?.({block:'start',behavior:'auto'}));}} onPrepare={row=>{if(writeLock.current)return;setPrepare(learnerModuleKey(row.student_id,row.module_id));if(formDetails.current){formDetails.current.open=true;formDetails.current.scrollIntoView?.({block:'start',behavior:'auto'});}}}/><section className="my-4 rounded-xl border p-4"><h2 className="font-semibold">Tutor attention</h2><p>{help.length} help requests · {pending.length} attempts awaiting review</p><label className="flex gap-2 mt-2"><input type="checkbox" checked={helpOnly} disabled={writing} onChange={e=>{if(writeLock.current)return;setHelpOnly(e.target.checked);setSelected('');}}/>Show learners requesting help</label></section><details ref={formDetails} className="my-4 rounded-xl border p-4"><summary className="cursor-pointer font-semibold">Create or open an individual plan</summary><PlanForm key={prepare} preselected={prepare} roster={roster} saved={id=>{setSelected(id);setHelpOnly(false);reload();}}/></details></>}
+ {!!plans.length&&<RevisionPriorityDesk rows={revisionRows} teacher={teacher} moduleTitle={id=>moduleNames.get(id)||'Module'} learnerName={(student,module)=>learnerNames.get(learnerModuleKey(student,module))||'Learner'} onOpen={openPractice} disabled={writing}/>}
  {!plans.length&&<p className="my-5">{teacher?'Create a plan for an actively enrolled learner.':'Your tutor has not created a learning plan yet.'}</p>}
  {!!plans.length&&<label className="my-4 block">Learning plan<select className={field} value={selected} disabled={writing} onChange={e=>{if(!writeLock.current)setSelected(e.target.value);}}><option value="">Choose a plan</option>{plans.filter(p=>!helpOnly||help.some(a=>tasks.some(t=>t.id===a.task_id&&t.plan_id===p.id))).map(p=><option key={p.id} value={p.id}>{name(p)}</option>)}</select></label>}
  {plan&&<><section ref={planDetails} className="my-4 scroll-mt-24 rounded-xl border bg-primary/5 p-3 sm:p-5"><h2 className="text-lg font-bold">{name(plan)}</h2><p className="mt-2 whitespace-pre-wrap">{plan.goal}</p><p className="mt-3 text-sm">{summary?.independent??0} of {ownTasks.length} assigned activities demonstrated independently on the latest attempt.</p>{summary&&<div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">{[['With hints',summary.withHints],['Needs support',summary.needsSupport],['Awaiting review',summary.awaitingReview],['Not attempted',summary.unattempted]].map(([label,count])=><div key={label} className="rounded-lg border bg-card p-2"><p className="text-xs text-muted-foreground">{label}</p><p className="text-lg font-semibold">{count}</p></div>)}</div>}{!teacher&&<p className="mt-2 font-semibold">{next?`Suggested next activity: ${next.skill}`:ownTasks.length?'Your tutor will review pending work or set your next challenge.':'Your tutor is preparing your first activity.'}</p>}<Link className="mt-3 inline-block underline" to={`${teacher?'/lecturer':'/student'}/classroom?module=${encodeURIComponent(plan.module_id)}`}>Open module classes</Link></section>
  {reportsEnabled&&scopedModule&&(teacher?scopedModule.lecturer_id===user?.id:plan.student_id===user?.id)&&<TuitionReports plan={plan.id} view={teacher?'tutor':'learner'}/>}
  {!writing&&reportsEnabled&&!teacher&&scopedModule&&plan.student_id===user?.id&&<TuitionReportSharing plan={plan.id} key={`${plan.id}:${reportShareRevision}`}/>}
  {teacher?<details className="my-4 rounded-xl border p-4"><summary className="cursor-pointer font-semibold">Record a diagnostic and assign practice</summary><TaskForm key={plan.id} plan={plan.id} moduleId={plan.module_id} initialObjective={plan.module_id===moduleFilter?initialObjective:''} saved={reload}/></details>:<Sharing key={plan.id} plan={plan.id} onChanged={reportsEnabled?()=>setReportShareRevision(value=>value+1):undefined}/>}
- {ownTasks.map(t=>{const latest=latestAttempt(t.id,attempts);return <article key={t.id} className="my-4 rounded-xl border bg-card p-5"><h3 className="font-bold">{t.position}. {t.skill}</h3><p className="mt-2 text-sm">Starting point: {learningLabels[t.baseline]} · Latest: {latest?.outcome?learningLabels[latest.outcome]:latest?'Awaiting tutor review':'No practice reviewed yet'}</p><details className="mt-2"><summary>Diagnostic evidence</summary><p className="whitespace-pre-wrap text-sm">{t.diagnostic_evidence}</p></details><p className="my-4 whitespace-pre-wrap">{t.instruction}</p>
- {attempts.filter(a=>a.task_id===t.id).sort((a,b)=>b.submitted_at.localeCompare(a.submitted_at)).map(a=><section key={a.id} className="my-3 rounded-lg bg-secondary/40 p-3"><p className="text-xs">{new Date(a.submitted_at).toLocaleString()}{a.help_requested?' · Help requested':''}</p><p className="mt-2 whitespace-pre-wrap text-sm">{a.response||'Learner requested help before attempting this activity.'}</p>{a.outcome?<><p className="mt-2 font-semibold">{learningLabels[a.outcome]}</p><p className="whitespace-pre-wrap text-sm">{a.feedback}</p></>:teacher?<ReviewForm attempt={a.id} saved={reload}/>:<p className="mt-2 text-sm">Your tutor will review this attempt.</p>}</section>)}
- {!teacher&&(!latest||latest.outcome)&&<AttemptForm key={`${t.id}:${latest?.id}`} task={t.id} saved={reload}/>}</article>;})}</>}
+ {ownTasks.map(t=>{const latest=latestByTask.get(t.id),priority=revisionByTask.get(t.id);return <article key={t.id} id={'learning-activity-'+encodeURIComponent(t.id)} tabIndex={-1} className="my-4 min-w-0 scroll-mt-24 rounded-xl border bg-card p-3 sm:p-5 [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><h3 className="font-bold">{t.position}. {t.skill}</h3><p className="mt-2 text-sm">Starting point: {learningLabels[t.baseline]} · Latest: {latest?.outcome?learningLabels[latest.outcome]:latest?'Awaiting tutor review':'No practice reviewed yet'}</p><details className="mt-2"><summary>Diagnostic evidence</summary><p className="whitespace-pre-wrap text-sm">{t.diagnostic_evidence}</p></details><p className="my-4 whitespace-pre-wrap">{t.instruction}</p>
+ {(attemptHistory.get(t.id)||[]).map(a=><section key={a.id} className="my-3 rounded-lg bg-secondary/40 p-3"><p className="text-xs">{new Date(a.submitted_at).toLocaleString()}{a.help_requested?' · Help requested':''}</p><p className="mt-2 whitespace-pre-wrap text-sm">{a.response||'Learner requested help before attempting this activity.'}</p>{a.outcome?<><p className="mt-2 font-semibold">{learningLabels[a.outcome]}</p><p className="whitespace-pre-wrap text-sm">{a.feedback}</p></>:teacher?<ReviewForm attempt={a.id} saved={reload}/>:<p className="mt-2 text-sm">Your tutor will review this attempt.</p>}</section>)}
+ {!teacher&&priority?.kind==='verify_evidence'&&<p role="status" className="text-sm">Ask your tutor to verify this activity’s review record before sending further practice.</p>}
+ {!teacher&&priority?.kind!=='verify_evidence'&&(!latest||latest.outcome)&&<AttemptForm key={`${t.id}:${latest?.id}`} task={t.id} saved={reload}/>}</article>;})}</>}
  </LearningWriteContext.Provider>}
  </DashboardLayout>;
 }
