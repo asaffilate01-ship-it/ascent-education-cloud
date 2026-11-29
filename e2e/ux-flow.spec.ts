@@ -256,7 +256,7 @@ test('dashboard keeps its phone header and notification controls reachable at en
 
   await bell.focus();
   await bell.press('Enter');
-  await expect(page.getByRole('menu', {name: 'Notifications'})).toBeInViewport({ratio: 1});
+  await expect(page.getByRole('dialog', {name: 'Recent notifications'})).toBeInViewport({ratio: 1});
   await expect(page.getByRole('link', {name: 'View all notifications'})).toBeInViewport({ratio: 1});
 });
 
