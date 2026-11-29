@@ -164,6 +164,8 @@ jobs:
         env:
           VITE_UNIPATHWAY_OFFICE_ACCESS_ENABLED: 'true'
         run: npx playwright test e2e/finance-staff-flow.spec.ts --workers=1 --output=test-results/finance-staff
+      - name: Reviewed cohort practice and interrupted assignment recovery (synthetic records only)
+        run: npx playwright test e2e/cohort-practice.spec.ts --workers=1 --output=test-results/cohort-practice
       - name: Retain UX flow screenshots and failure traces
         if: always()
         uses: actions/upload-artifact@v4

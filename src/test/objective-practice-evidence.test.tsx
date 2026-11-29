@@ -54,11 +54,11 @@ describe('current objective reference evidence',()=>{
  it('counts each enrolled learner once and never upgrades mixed or pending evidence to independent mastery',()=>{
   const rows=index().rowsFor('o1');
   expect(rows).toHaveLength(5);
-  expect(rows.find(r=>r.learner.student_id==='a')).toMatchObject({kind:'help_requested',matching:2,independent:1});
+  expect(rows.find(r=>r.learner.student_id==='a')).toMatchObject({kind:'help_requested',matching:2,independent:1,taskId:'a2'});
   expect(rows.find(r=>r.learner.student_id==='b')).toMatchObject({kind:'with_hints',matching:1});
   expect(rows.find(r=>r.learner.student_id==='c')).toMatchObject({kind:'no_matching_practice',matching:0});
   expect(rows.find(r=>r.learner.student_id==='d')).toMatchObject({kind:'no_matching_practice',unmatchedReferences:1});
-  expect(rows.find(r=>r.learner.student_id==='e')).toMatchObject({kind:'no_plan',planId:null});
+  expect(rows.find(r=>r.learner.student_id==='e')).toMatchObject({kind:'no_plan',planId:null,taskId:null});
   expect(index().unmatchedReferences).toBe(1);
   expect(index().rowsFor('o2').find(r=>r.learner.student_id==='c')).toMatchObject({kind:'practical_check',matching:1,independent:1});
  });
@@ -97,6 +97,9 @@ it('shows current evidence, filters individual learners and links to the selecte
  expect(within(desk).queryByText('Learner B')).toBeNull();
  expect(within(desk).getByText('1 of 5 enrolled learners shown for this objective')).toBeInTheDocument();
  expect(within(desk).getByRole('link',{name:'Open module learning plans for objective'})).toHaveAttribute('href','/lecturer/learning-plans?module=module&objective=o1');
+ expect(within(desk).getByRole('link',{name:'Open priority practice for Learner A'})).toHaveAttribute('href','/lecturer/learning-plans?module=module&objective=o1&plan=p-a&task=a2');
+ fireEvent.change(within(desk).getByLabelText('Objective evidence status'),{target:{value:'no_plan'}});
+ expect(within(desk).getByRole('link',{name:'Prepare individual plan for Learner E'})).toHaveAttribute('href','/lecturer/learning-plans?module=module&objective=o1&student=e');
  fireEvent.click(within(desk).getByRole('button',{name:/LO2 — Practical fractions/}));
  expect(within(desk).getByRole('link',{name:'Prepare group lesson for objective'})).toHaveAttribute('href','/lecturer/lessons?module=module&objective=o2');
  expect(within(desk).getByText('Supervised practical evidence required; written practice cannot establish practical competence.')).toBeInTheDocument();
