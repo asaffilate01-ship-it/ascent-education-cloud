@@ -1,5 +1,5 @@
 import PublicHero from '@/components/PublicHero';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import PublicNav from '@/components/PublicNav';
@@ -8,7 +8,7 @@ import Seo from '@/components/Seo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { programmePriorities, progressionDestinations } from '@/lib/programmePriorities';
-import StudySavingsCalculator from '@/components/StudySavingsCalculator';
+import DeferredStudyCalculator from '@/components/promo/DeferredStudyCalculator';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import LanguageAcademy from '@/components/tenant/LanguageAcademy';
 import LaunchPhaseBadge from '@/components/launch/LaunchPhaseBadge';
@@ -21,9 +21,11 @@ export default function StudyPriorities() {
   const searchRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const {hash} = useLocation();
+  const [guideVisited, setGuideVisited] = useState(false);
   useEffect(() => {
     if (['#technology-training', '#accounting-finance', '#european-languages'].includes(hash) && guideRef.current) {
       guideRef.current.open = true;
+      setGuideVisited(true);
       document.getElementById(hash.slice(1))?.scrollIntoView({block:'start'});
     }
     if (['#phase-one', '#phase-one-title'].includes(hash) && launchRef.current) {
@@ -66,7 +68,7 @@ export default function StudyPriorities() {
         </article>)}</div>
       </section>
 <section className="flex flex-col justify-between gap-4 rounded-xl bg-primary p-6 text-primary-foreground sm:flex-row sm:items-center"><div><h2 className="text-xl font-bold">Need help choosing?</h2><p className="mt-2 text-sm text-primary-foreground/80">Tell us your goal and current level. Admissions can help you compare your options.</p></div><Button variant="secondary" asChild><Link to="/contact">Ask an adviser</Link></Button></section>
-<details ref={guideRef} className="group rounded-xl border bg-card p-5"><summary className="cursor-pointer rounded-lg py-2 text-lg font-bold focus-visible:outline focus-visible:outline-2">More about delivery, languages and progression <span className="mt-1 block text-sm font-normal text-muted-foreground">Open this guide for programme details, study costs and residential learning.</span></summary><div className="mt-6 space-y-8">
+<details ref={guideRef} onToggle={event => {if (event.currentTarget.open) setGuideVisited(true);}} className="group rounded-xl border bg-card p-5"><summary className="cursor-pointer rounded-lg py-2 text-lg font-bold focus-visible:outline focus-visible:outline-2">More about delivery, languages and progression <span className="mt-1 block text-sm font-normal text-muted-foreground">Open this guide for programme details, study costs and residential learning.</span></summary><div className="mt-6 space-y-8">
 <section className="grid gap-5 lg:grid-cols-2">
   <article id="technology-training" className="scroll-mt-24 rounded-xl border bg-card p-6"><h2 className="text-2xl font-bold">Technology and digital skills</h2><p className="mt-2 text-sm text-muted-foreground">Planned taught modules: AI and machine learning, Python/Django, software coding, cybersecurity fundamentals and Cyber Essentials awareness, networking, cloud computing, DevOps, digital marketing and data skills. Cyber Essentials is a UK organisational certification scheme, not itself a UniPathway student qualification.</p><Button className="mt-4" variant="outline" asChild><Link to="/tech-academy">Explore technology courses</Link></Button></article>
   <article id="accounting-finance" className="scroll-mt-24 rounded-xl border bg-card p-6"><h2 className="text-2xl font-bold">Accounting and finance academy</h2><p className="mt-2 text-sm text-muted-foreground">Bookkeeping, financial accounting, management accounting, corporate finance, taxation fundamentals, business administration and tutor-led preparation for IFA and ACCA examinations. Professional institute registration and exemptions are assessed separately.</p><Button className="mt-4" variant="outline" asChild><Link to="/finance-academy">Explore finance courses</Link></Button></article>
@@ -87,7 +89,7 @@ export default function StudyPriorities() {
         <LanguageAcademy track="french" />
         <LanguageAcademy track="italian" />
       </section>
-      <StudySavingsCalculator />
+      {guideVisited && <DeferredStudyCalculator />}
       <section className="rounded-md bg-secondary p-6"><h2 className="text-2xl font-bold">UK diplomas: online learning, connected in person</h2><p className="mt-3">The planned delivery model combines 24/7 online LMS access with two 14-day centre visits each academic year for applicable programmes. In-centre teaching includes lectures, workshops, coursework support, presentations, supervised activities and field trips.</p><p className="mt-3 text-muted-foreground">The residential offer is planned to include three daily meals and supervised, secure, separately managed male and female accommodation for eligible adult learners, alongside 72 scheduled teaching hours and three hours of optional individual support. Safety arrangements, accessibility, dates, accommodation, programme requirements and actual inclusions must be verified in the signed offer before booking.</p></section>
       <section className="rounded-md border p-6"><h2 className="text-2xl font-bold">24/7 online learning and student services</h2><p className="mt-3 text-muted-foreground">A single student workspace for registration, admissions, fees, academic calendars, timetables, classes, recordings, materials, coursework submission, tutor marking, feedback, assessment history and communications. STEMCoach access is intended to be included for verified active UniPathway learners, while non-students can enquire about separate international subscriptions. Live activation and entitlement checks remain subject to testing.</p><div className="mt-4 flex flex-wrap gap-3"><Button asChild variant="outline"><Link to="/tuition">Explore Classes 9–12 tuition</Link></Button><Button asChild variant="outline"><Link to="/ielts-preparation">IELTS preparation</Link></Button></div></section>
       <section><h2 className="text-2xl font-bold">University progression destinations</h2><div className="my-4 flex flex-wrap gap-3">{progressionDestinations.map(country => <span key={country} className="rounded-md border px-4 py-2">{country}</span>)}</div><p className="mb-4 text-muted-foreground">These are our target destinations. Admission, credit transfer and funding depend on the institution and verified route; a destination listing does not establish a university partnership.</p><Button asChild><Link to="/pathways">Explore progression guidance</Link></Button></section>

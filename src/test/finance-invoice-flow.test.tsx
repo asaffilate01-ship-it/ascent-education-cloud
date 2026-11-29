@@ -97,6 +97,18 @@ describe('finance invoice handoff', () => {
     expect(screen.getByRole('status',{name:'Unlinked learner accounts'})).toHaveTextContent('no linked account');
     expect(screen.queryByRole('button', {name: /Record student payment for/})).toBeNull();
   });
+  it('opens the separate referral workflow from a commission record and returns focus to its tab', () => {
+    mock.rows = [row('commission', {type: 'commission', student_id: null, sponsor_amount: 0, sponsor_paid: 0})];
+    mount();
+    expect(screen.queryByRole('button', {name: /Record student payment for/})).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', {name: 'Open university referrals'})[0]);
+    const referrals = screen.getByRole('tab', {name: 'University referrals'});
+    expect(referrals).toHaveAttribute('aria-selected', 'true');
+    expect(referrals).toHaveFocus();
+    expect(screen.getByText(/Historical manually entered records are unverified/)).toBeInTheDocument();
+    expect(mock.payment?.open).toBe(false);
+    expect(mock.invoke).not.toHaveBeenCalled();
+  });
   it.each([
     {tenant_id: 'centre-b'}, {amount: Number.NaN}, {sponsor_amount: 1500}, {student_name: ''}, {status: 'unknown'},
   ])('fails closed on malformed or foreign records: %j', changes => {

@@ -53,6 +53,8 @@ function FinanceWorkspace() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [accountFilter,setAccountFilter]=useState('all');
+  const [financeSection, setFinanceSection] = useState('revenue');
+  const referralsTab = useRef<HTMLButtonElement>(null);
   const [pageIndex, setPageIndex] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
@@ -156,20 +158,20 @@ function FinanceWorkspace() {
     }
   }
 
-  if (authLoading) return <DashboardLayout title="Finance"><p role="status">Verifying your finance workspace…</p></DashboardLayout>;
-  if (!allowed) return <DashboardLayout title="Finance"><p role="alert">A verified finance or centre leadership role with an assigned centre is required.</p></DashboardLayout>;
+  if (authLoading) return <DashboardLayout title="Finance" showShortcuts={false}><p role="status">Verifying your finance workspace…</p></DashboardLayout>;
+  if (!allowed) return <DashboardLayout title="Finance" showShortcuts={false}><p role="alert">A verified finance or centre leadership role with an assigned centre is required.</p></DashboardLayout>;
 
   const paymentAction = (invoice: Invoice) => canRecord(invoice) ?
     <Button variant="outline" className="w-full max-sm:px-[12px] xl:w-auto" onClick={() => openPayment(invoice)} aria-label={'Record student payment for ' + invoice.student_name + ', invoice ' + invoice.id}>
       <Banknote aria-hidden="true"/>Record student payment
     </Button> : invoice.type === 'commission' ?
-      <p className="text-sm text-muted-foreground">Review through commission operations.</p> : !invoice.student_id ?
+      <Button variant="outline" className="w-full max-sm:px-[12px] xl:w-auto" onClick={() => {setFinanceSection('referrals'); referralsTab.current?.focus();}}>Open university referrals</Button> : !invoice.student_id ?
         <p className="text-sm text-muted-foreground">Account link missing. Finance review required before recording a student payment.</p> :
         !canWrite && ['pending', 'partial', 'overdue'].includes(invoice.status) && feeLiability(invoice).studentDue > 0 ?
         <p className="text-sm text-muted-foreground">Read-only access. Ask an authorised finance officer or centre director to record payment evidence.</p> :
         <p className="text-sm text-muted-foreground">{invoice.status === 'refunded' ? 'Refunded invoice' : 'No student payment due'}</p>;
 
-  return <DashboardLayout title="Finance Dashboard" subtitle="Student invoices, payment evidence and recorded commission invoices"
+  return <DashboardLayout title="Finance Dashboard" showShortcuts={false} subtitle="Student invoices, payment evidence and recorded commission invoices"
     actions={<Button onClick={() => setInvoiceOpen(true)} disabled={!canWrite || loading || !!dataError}><FileText aria-hidden="true"/>New student invoice</Button>}>
     <div className="space-y-5 text-base">
       <p className="max-w-prose text-sm text-muted-foreground">Link each new student invoice to the correct account. A recorded payment reference stays pending until verified; it does not reduce a learner’s balance by itself.</p>
@@ -179,35 +181,17 @@ function FinanceWorkspace() {
         {user?.role === 'finance_officer' && <Button asChild variant="outline"><Link to="/finance/payments">Review payment records</Link></Button>}
         {user?.role !== 'superadmin' && <Button asChild variant="outline"><Link to={user?.role === 'centre_director' ? '/director/funding' : '/finance/funding'}>Review sponsor funding</Link></Button>}
       </div>
-      <TeachingTimesheets/>
-      <TeachingRateRegister/>
-      <GrossPreparation/>
-      <TeachingRemunerationPlanner/>
       {loading ? <p role="status">Loading authorised centre invoices…</p> : dataError ?
         <section role="alert" className="space-y-3 rounded-xl border border-destructive p-4"><p>{dataError}</p><Button variant="outline" onClick={() => void refetch()}>Retry invoices</Button></section> :
-        <Tabs defaultValue="revenue" className="space-y-5">
+        <Tabs value={financeSection} onValueChange={setFinanceSection} className="space-y-5">
           <TabsList aria-label="Finance sections" className="flex h-auto w-full flex-wrap justify-start gap-1">
             <TabsTrigger value="revenue" className="min-h-11 min-w-0 whitespace-normal px-3 py-2">Student invoices</TabsTrigger>
             <TabsTrigger value="expenses" className="min-h-11 min-w-0 whitespace-normal px-3 py-2">Expenses</TabsTrigger>
-            <TabsTrigger value="referrals" className="min-h-11 min-w-0 whitespace-normal px-3 py-2">University referrals</TabsTrigger>
+            <TabsTrigger ref={referralsTab} value="referrals" className="min-h-11 min-w-0 whitespace-normal px-3 py-2">University referrals</TabsTrigger>
           </TabsList>
           <TabsContent value="revenue" className="space-y-5">
-            <section aria-label="Recorded invoice summary" className="space-y-3">
-              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
-                {[
-                  {label: 'Student charges billed', value: totalBilled},
-                  {label: 'Recorded payments', value: totalCollected},
-                  {label: 'Overdue student invoices', value: overdue},
-                  {label: 'Recorded commission invoices', value: recordedCommissions},
-                ].map(item => <div key={item.label} className="min-w-0 rounded-xl border bg-card p-4 max-sm:px-[16px]">
-                  <dt className="text-sm text-muted-foreground">{item.label}</dt>
-                  <dd className="mt-2 break-words text-2xl font-semibold tabular-nums">{fmt(item.value)}</dd>
-                </div>)}
-              </dl>
-              <p className="text-sm text-muted-foreground">Totals cover all loaded, non-refunded invoices in this centre. Student charges and their payments exclude commission invoices. Commission invoices are recorded amounts, not proof of earned or payable commission.</p>
-            </section>
-            {missingAccounts > 0 && <p role="status" aria-label="Unlinked learner accounts" className="rounded-lg border p-4 text-sm">{missingAccounts} existing student invoice(s) have no linked account. A matching name alone cannot make them visible in a learner’s fees page. Finance must review those account links.</p>}
             <section aria-label="Find invoices" className="min-w-0 space-y-3 rounded-xl border bg-card p-3 sm:p-4">
+              <h2 className="text-lg font-semibold">Find and review invoices</h2>
               <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-3">
                 <label className="min-w-0 text-sm font-medium" htmlFor="invoice-search">Search by learner or invoice reference
                   <span className="relative mt-1 block"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground"/>
@@ -235,6 +219,7 @@ function FinanceWorkspace() {
               {reportTooLarge && <p role="status" className="text-sm">The report service supports up to 5,000 invoices at a time. Choose a smaller status group or ask finance for a complete audited export.</p>}
               {exportError && <p role="alert" className="text-sm text-destructive">{exportError}</p>}
             </section>
+            {missingAccounts > 0 && <p role="status" aria-label="Unlinked learner accounts" className="rounded-lg border p-4 text-sm">{missingAccounts} existing student invoice(s) have no linked account. A matching name alone cannot make them visible in a learner’s fees page. Finance must review those account links.</p>}
             <section aria-labelledby="invoice-list-title" className="space-y-3">
               <h2 id="invoice-list-title" className="text-lg font-semibold">Invoices ({filtered.length})</h2>
               <p role="status" aria-label="Invoice results" className="text-sm text-muted-foreground">{filtered.length?`Showing ${page*PAGE_SIZE+1}–${Math.min((page+1)*PAGE_SIZE,filtered.length)} of ${filtered.length} matching invoices`:"No matching invoices"}</p>
@@ -279,6 +264,20 @@ function FinanceWorkspace() {
                   </nav>}
                 </>}
             </section>
+            <section aria-label="Recorded invoice summary" className="space-y-3">
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
+                {[
+                  {label: 'Student charges billed', value: totalBilled},
+                  {label: 'Recorded payments', value: totalCollected},
+                  {label: 'Overdue student invoices', value: overdue},
+                  {label: 'Recorded commission invoices', value: recordedCommissions},
+                ].map(item => <div key={item.label} className="min-w-0 rounded-xl border bg-card p-4 max-sm:px-[16px]">
+                  <dt className="text-sm text-muted-foreground">{item.label}</dt>
+                  <dd className="mt-2 break-words text-2xl font-semibold tabular-nums">{fmt(item.value)}</dd>
+                </div>)}
+              </dl>
+              <p className="text-sm text-muted-foreground">Totals cover all loaded, non-refunded invoices in this centre. Student charges and their payments exclude commission invoices. Commission invoices are recorded amounts, not proof of earned or payable commission.</p>
+            </section>
           </TabsContent>
           <TabsContent value="expenses"><ExpenseManagement tenantId={user?.tenantId || null} totalRevenue={expenseViewReceipts}/></TabsContent>
           <TabsContent value="referrals" className="space-y-4">
@@ -290,6 +289,16 @@ function FinanceWorkspace() {
             </details>
           </TabsContent>
         </Tabs>}
+      <details className="rounded-xl border bg-card p-4 sm:p-5">
+        <summary className="min-h-11 cursor-pointer rounded-lg py-2 text-lg font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Teaching pay and preparation</summary>
+        <p className="mt-2 text-sm text-muted-foreground">Review teaching time, agreed rates and preparation records through their separate workflows.</p>
+        <div className="mt-4 space-y-4">
+          <TeachingTimesheets/>
+          <TeachingRateRegister/>
+          <GrossPreparation/>
+          <TeachingRemunerationPlanner/>
+        </div>
+      </details>
     </div>
     <CreateInvoiceModal open={invoiceOpen} onOpenChange={setInvoiceOpen} onCreated={refetch}/>
     <RecordPaymentModal open={paymentOpen} onOpenChange={setPaymentOpen} invoice={selectedInvoice} onRecorded={refetch}/>

@@ -1,7 +1,7 @@
 import MicrosoftAccountReadiness from '@/components/classroom/MicrosoftAccountReadiness';
 import TeachingTimesheets from '@/components/lecturer/TeachingTimesheets';
 import {Link} from 'react-router-dom';
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import {BookOpen,ArrowRight} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -22,6 +22,7 @@ function TeachingHome(){
  const modules=data.filter(module=>module.tenant_id===user?.tenantId&&module.lecturer_id===user?.id);
  const [search,setSearch]=useState('');
  const [activeOnly,setActiveOnly]=useState(false);
+ const searchRef=useRef<HTMLInputElement>(null);
  const filtered=modules.filter(module=>(!activeOnly||module.status==='active')&&matchesLocalSearch([module.title,module.code,module.status].filter(Boolean).join(' '),search));
  const visible=filtered.slice(0,4);
  if(!verified)return <DashboardLayout showShortcuts={false} title="Teaching"><p role="alert">An active lecturer role and verified centre assignment are required.</p></DashboardLayout>;
@@ -48,9 +49,9 @@ function TeachingHome(){
     <Button variant="outline" asChild><Link to="/lecturer/teaching">All teaching modules</Link></Button>
    </div>
    {modules.length>0&&<div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border bg-background/60 p-3">
-    <label className="min-w-0 flex-[1_1_14rem] text-sm font-medium">Search assigned modules<input type="search" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Module title or code" className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3 py-2"/></label>
+    <label className="min-w-0 flex-[1_1_14rem] text-sm font-medium">Search assigned modules<input ref={searchRef} type="search" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Module title or code" className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3 py-2"/></label>
     <Button type="button" variant={activeOnly?'default':'outline'} aria-pressed={activeOnly} onClick={()=>setActiveOnly(v=>!v)}>Active only</Button>
-    {(search||activeOnly)&&<Button type="button" variant="ghost" onClick={()=>{setSearch('');setActiveOnly(false);}}>Clear filters</Button>}
+    {(search||activeOnly)&&<Button type="button" variant="ghost" onClick={()=>{setSearch('');setActiveOnly(false);searchRef.current?.focus();}}>Clear filters</Button>}
    </div>}
    {(search||activeOnly)&&<p role="status" className="mt-3 text-sm text-muted-foreground">{filtered.length} matching assigned modules</p>}
    {!modules.length?<p className="mt-5 text-sm text-muted-foreground">No modules are assigned to you yet. Contact your programme leader.</p>

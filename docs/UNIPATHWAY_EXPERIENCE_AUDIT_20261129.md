@@ -53,6 +53,8 @@ The release also runs the application TypeScript check, repository lint, complet
 
 These are remaining opportunities, not features delivered by this release.
 
+Follow-up: the specialist workspaces, public discovery, optional calculator loading and date/recovery items below are implemented in the subsequent phase documented in `UNIPATHWAY_SPECIALIST_EXPERIENCE_20261129.md`. This original audit retains the findings and scope of its own release.
+
 1. **Validate real-user task completion.** With authorised accounts, observe a Pakistan-based learner, parent, lecturer and centre operator completing enrolment, a lesson, coursework, feedback and intervention across affordable Android, tablet and desktop devices. Measure completion, errors and retries before adding more dashboard widgets.
 2. **Extend the task-priority approach to specialist roles.** Apply the reviewed next-action hierarchy to finance, admissions, assessment/IQA, exams and guardian screens using their verified queues. Their role routes are retained and covered by existing tests, but every specialist screen has not received a fresh visual redesign here.
 3. **Reduce duplicate public discovery.** The homepage still offers overlapping launch and learning-area routes. A subsequent pass can consolidate these and preserve a visitor's chosen subjects when returning from details, without changing eligibility, fee or approval claims.

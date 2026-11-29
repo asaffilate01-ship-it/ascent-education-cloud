@@ -3,7 +3,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import StudyPriorities from '@/pages/promo/StudyPriorities';
 vi.mock('@/components/Seo', () => ({ default: () => null }));
-vi.mock('@/components/StudySavingsCalculator', () => ({default: () => <div>Study cost calculator</div>}));
+vi.mock('@/components/StudySavingsCalculator', () => ({default: () => <div>Study cost calculator<label>Calculator estimate<input defaultValue="" /></label></div>}));
 afterEach(cleanup);
 function RouteProbe(){
   const location=useLocation(),navigate=useNavigate();
@@ -69,5 +69,29 @@ describe('study priorities discovery', () => {
     expect(guide?.querySelector('a[href="/ielts-preparation"]')).not.toBeNull();
     expect(guide?.querySelector('a[href="/tech-academy#certification-prep"]')).not.toBeNull();
     expect(guide).toHaveTextContent('Coming in Phase 2');
+  });
+  it('loads the optional calculator only on opening its guide and retains entered figures across close and reopen', async () => {
+    mount('/study');
+    const guide = screen.getByText('More about delivery, languages and progression', {exact: false}).closest('details')!;
+    expect(screen.queryByText('Study cost calculator')).toBeNull();
+    guide.open = true; fireEvent(guide, new Event('toggle'));
+    const estimate = await screen.findByLabelText('Calculator estimate');
+    fireEvent.change(estimate, {target: {value: '2500'}});
+    guide.open = false; fireEvent(guide, new Event('toggle'));
+    guide.open = true; fireEvent(guide, new Event('toggle'));
+    expect(screen.getByLabelText('Calculator estimate')).toBe(estimate);
+    expect(estimate).toHaveValue('2500');
+  });
+  it.each(['#technology-training', '#accounting-finance', '#european-languages'])('opens the delivery guide and loads its calculator for %s', async hash => {
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    try {
+      mount('/study' + hash);
+      expect(screen.getByText('More about delivery, languages and progression', {exact: false}).closest('details')).toHaveAttribute('open');
+      expect(await screen.findByLabelText('Calculator estimate')).toBeInTheDocument();
+      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledWith({block: 'start'});
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
   });
 });

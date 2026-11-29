@@ -34,7 +34,10 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
  const [results,setResults]=useState<Result[]>([]);
  const selected=params.get('attempt')||'';const [rationale,setRationale]=useState('');
  const currentSelection=useRef(selected);currentSelection.current=selected;
- const [criteria,setCriteria]=useState<Criterion[]>([]),[checked,setChecked]=useState<string[]>([]),[search,setSearch]=useState(''),[filter,setFilter]=useState('action');
+ const [criteria,setCriteria]=useState<Criterion[]>([]),[checked,setChecked]=useState<string[]>([]),[search,setSearch]=useState('');
+ const searchInput=useRef<HTMLInputElement>(null);
+ const stage=params.get('stage');
+ const filter=stage==='review'||stage==='release'||stage==='all'?stage:'action';
  const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [busy,setBusy]=useState('');
  const generation=useRef(0),mounted=useRef(true),ready=useRef(false),lock=useRef(false);const [page,setPage]=useState(0);
  const [uncertain,setUncertain]=useState(false),[notice,setNotice]=useState('');
@@ -126,20 +129,19 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
  const release=()=>void perform('release');
  const actionable=queue.filter(a=>['human_marked','qa_approved'].includes(a.status));
  const visible=queue.filter(a=>(filter==='all'||(filter==='review'?a.status==='human_marked':filter==='release'?a.status==='qa_approved':['human_marked','qa_approved'].includes(a.status)))&&matchesLocalSearch(`${briefs.find(b=>b.id===a.brief_id)?.title||''} ${a.id}`,search));
+ function setFilter(value:string){setParams(p=>{const next=new URLSearchParams(p);if(value==='review'||value==='release'||value==='all')next.set('stage',value);else next.delete('stage');return next;},{preventScrollReset:true});}
+ function clearFilters(){setSearch('');setFilter('action');searchInput.current?.focus();}
  function select(id:string){if(lock.current||!ready.current||uncertain||id===selected)return;if(rationale&&!window.confirm('Discard your unsent QA rationale and review another attempt?'))return;setParams(p=>{const next=new URLSearchParams(p);next.set('attempt',id);return next;},{replace:true});setNotice('');setRationale('');setChecked([]);}
- return <DashboardLayout title="Independent QA / IQA Verification" subtitle="Compare the human rubric score and evidence, document the QA decision, then separately release">
-  <section className="mb-5 rounded-xl border bg-primary/5 p-4"><h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5"/>No mark is final without human QA</h2>
-   <p className="mt-2 text-sm text-muted-foreground">The assigned independent assessor's individual marks and evidence must be checked against the published criteria. This reviewer is a different user from the marker and teaching lecturer. AI remains advisory; an IQA must record reasons and explicitly release the approved revision.</p>
-  </section>
-  {permitted&&<CentreFeedbackLibrary disabled={!!busy||loading||uncertain}/>}
+ return <DashboardLayout title="Independent QA / IQA Verification" subtitle="Compare the human rubric score and evidence, document the QA decision, then separately release" showShortcuts={false}><div className="text-sm">
   {permitted&&<div className="mb-3 flex flex-wrap gap-3 items-center"><Button variant="outline" disabled={loading||!!busy} onClick={refresh}>Refresh review</Button>{notice&&<p role="status" className="text-sm">{notice}</p>}</div>}
   {loading&&<p role="status">Verifying your own QA allocations…</p>}
   {error&&<p role="alert" className="rounded-xl border border-destructive p-4">{error}</p>}
   {!loading&&!error&&<div className="grid gap-5 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,1.7fr)]">
-   <section className="min-w-0 rounded-xl border bg-card p-3 sm:p-5 [overflow-wrap:anywhere]"><h2 className="font-semibold">Your QA queue ({actionable.length} need action)</h2>
-    <label className="mt-3 block text-sm">Find an assessment<Input type="search" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Title or attempt reference"/></label>
-    <label className="mt-3 block text-sm">Review stage<select className="mt-1 h-10 w-full rounded border bg-background px-3" value={filter} onChange={e=>setFilter(e.target.value)}><option value="action">Needs action</option><option value="review">Awaiting review</option><option value="release">Awaiting release</option><option value="all">All allocated work</option></select></label>
-    <p className="mt-2 text-sm text-muted-foreground">{visible.length} matching</p>
+   <section aria-label="Allocated QA queue" className="min-w-0 rounded-xl border bg-card p-3 sm:p-5 [overflow-wrap:anywhere]"><h2 className="font-semibold">Your QA queue ({actionable.length} need action)</h2>
+    <p className="mt-2 text-sm text-muted-foreground">Only work independently allocated to you in this centre appears here. Filtering the queue keeps your current review open.</p>
+    <label className="mt-3 block text-sm">Find an assessment<Input ref={searchInput} className="mt-1 min-h-11" type="search" maxLength={120} value={search} onChange={e=>setSearch(e.target.value.slice(0,120))} placeholder="Title or attempt reference"/></label>
+    <label className="mt-3 block text-sm">Review stage<select className="mt-1 min-h-11 w-full min-w-0 rounded border bg-background px-3 py-2" value={filter} onChange={e=>setFilter(e.target.value)}><option value="action">Needs action</option><option value="review">Awaiting review</option><option value="release">Awaiting release</option><option value="all">All allocated work</option></select></label>
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p role="status" aria-label="IQA queue results" className="text-sm text-muted-foreground">{visible.length} of {queue.length} allocated attempts match this view.</p>{(search||filter!=='action')&&<Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal" onClick={clearFilters}>Clear queue filters</Button>}</div>
     <div className="mt-3 space-y-2">{visible.slice(page*25,page*25+25).map(a=><button key={a.id} disabled={!!busy||uncertain} aria-pressed={selected===a.id} onClick={()=>select(a.id)}
      className={`w-full rounded-lg border p-3 text-left text-sm ${selected===a.id?'border-primary bg-primary/5':''}`}>
       <p className="font-semibold">{briefs.find(b=>b.id===a.brief_id)?.title||'Coursework'}</p>
@@ -187,5 +189,9 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
      {released&&<p className="rounded-lg border border-success/40 bg-success/5 p-4 text-sm font-semibold">This revision has been released to its authorised student.</p>}
     </>}</section>
   </div>}
- </DashboardLayout>;
+  <section className="my-5 rounded-xl border bg-primary/5 p-4"><h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 shrink-0"/>No mark is final without human QA</h2>
+   <p className="mt-2 text-sm text-muted-foreground">The assigned independent assessor's individual marks and evidence must be checked against the published criteria. This reviewer is a different user from the marker and teaching lecturer. AI remains advisory; an IQA must record reasons and explicitly release the approved revision.</p>
+  </section>
+  {permitted&&<CentreFeedbackLibrary disabled={!!busy||loading||uncertain}/>}
+  </div></DashboardLayout>;
 }
