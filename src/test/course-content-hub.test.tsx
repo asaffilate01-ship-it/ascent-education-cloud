@@ -115,3 +115,18 @@ it('does not show partial delivery totals after a lesson inventory failure and r
  state.failDelivery=false;fireEvent.click(screen.getByRole('button',{name:'Refresh delivery evidence'}));
  await screen.findByRole('article',{name:'Delivery: Business Foundations'});
 });
+
+it('opens a verified programme-specific delivery inventory from management navigation',async()=>{
+ render(<MemoryRouter initialEntries={['/director/course-content?programme=p1']}><CourseContentHub/></MemoryRouter>);
+ await screen.findByRole('article',{name:'Delivery: Business Foundations'});
+ expect(screen.getByLabelText('Delivery programme')).toHaveValue('p1');
+ expect(screen.getByRole('button',{name:'Close delivery inventory'})).toBeInTheDocument();
+ expect(screen.queryByRole('article',{name:'Delivery: Cross-centre'})).toBeNull();
+});
+it('does not use a foreign programme URL preference to load foreign modules',async()=>{
+ render(<MemoryRouter initialEntries={['/director/course-content?programme=p2']}><CourseContentHub/></MemoryRouter>);
+ fireEvent.click(await screen.findByRole('button',{name:'Open delivery inventory'}));
+ await screen.findByRole('article',{name:'Delivery: Business Foundations'});
+ expect(screen.getByLabelText('Delivery programme')).toHaveValue('');
+ expect(screen.queryByRole('article',{name:'Delivery: Cross-centre'})).toBeNull();
+});
