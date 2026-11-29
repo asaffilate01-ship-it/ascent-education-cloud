@@ -1,6 +1,6 @@
 import FormativeQuestionLibrary from '@/components/learning/FormativeQuestionLibrary';
 import {useCallback,useEffect,useMemo,useState} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import {BookOpen,ClipboardCheck,FileText,Layers,Search,ShieldCheck,Upload} from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import {useAuth} from '@/contexts/AuthContext';
@@ -18,10 +18,10 @@ const allowedRoles=new Set(['lecturer','programme_leader','centre_director','sup
 const managerRoles=new Set(['programme_leader','centre_director','superadmin']);
 
 export default function CourseContentHub(){
- const {user,loading}=useAuth();
- return <ContentWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading)])}/>;
+ const {user,loading}=useAuth();const [params]=useSearchParams();const programme=params.get('programme')||'';
+ return <ContentWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading),programme])} programme={programme}/>;
 }
-function ContentWorkspace(){
+function ContentWorkspace({programme}:{programme:string}){
  const {user,loading:authLoading}=useAuth();
  const permitted=Boolean(!authLoading&&user?.id&&user?.tenantId&&allowedRoles.has(user.role)&&user.roles?.includes(user.role));
  const manager=Boolean(user&&managerRoles.has(user.role));
@@ -99,7 +99,7 @@ function ContentWorkspace(){
      <p className="mt-2 text-sm text-muted-foreground">Record the exact qualification and syllabus/unit code, edition or examination series, source/rights, intended audience and release decision. Upload centre-authored or properly licensed copies only. Link to an official publisher portal when redistribution is not authorised; do not copy its protected question bank into the LMS.</p>
      <p className="mt-2 text-xs text-muted-foreground">The qualification-version and redistribution-rights registry is built but remains inactive until an independently verified UniPathway schema rollout. These are not yet permanent records of copyright permission or external awarding-body approval.</p>
     </section>
-    {!loading&&!error&&user&&<ModuleDeliveryDesk actor={{id:user.id,tenantId:tenant,role:user.role}} programmes={programmes} modules={modules}/>}
+    {!loading&&!error&&user&&<ModuleDeliveryDesk actor={{id:user.id,tenantId:tenant,role:user.role}} programmes={programmes} modules={modules} initialProgramme={programme}/>}
     <FormativeQuestionLibrary/>
     <section className="rounded-xl border bg-card p-5 space-y-3" aria-label="Filter learning bodies">
      <div className="grid gap-3 sm:grid-cols-2">
