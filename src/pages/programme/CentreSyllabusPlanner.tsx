@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import {useAuth} from '@/contexts/AuthContext';
 import {db} from '@/lib/db';
@@ -6,12 +6,11 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {toast} from 'sonner';
-import {BookOpen,ClipboardCheck,GraduationCap,ShieldCheck,Plus} from 'lucide-react';
+import {ClipboardCheck,ShieldCheck,Plus} from 'lucide-react';
 import {centrePathwayFamilies,centrePathways} from '@/lib/educationCentrePathways';
-type Module={id:string;title:string;programme_id:string;tenant_id:string};
-type Syllabus={id:string;module_id:string|null;family:string;awarding_body:string;examination:string;subject:string;qualification_level:string|null;specification_version:string;specification_source:string;course_delivery_status:string;authorisation_status:string;official_exam_registration_enabled:boolean};
-type Objective={id:string;syllabus_id:string;objective_code:string;objective_text:string;topic:string;display_order:number;requires_supervised_practical:boolean};
-type Mock={id:string;syllabus_id:string;title:string;status:string;starts_at:string|null;duration_minutes:number|null};
+import {readDeliveryRows,readDeliveryBatches} from '@/lib/learning/moduleDeliveryInventory';
+import {emptySyllabusSnapshot,verifySyllabusSnapshot,syllabusWorkspaceAllowed,syllabusDraftStatus,nextSyllabusObjectivePosition,mockLocalTimestamp,exactSyllabusRecord,type SyllabusSnapshot,type SyllabusModule as Module,type SyllabusRow as Syllabus,type SyllabusObjective as Objective,type SyllabusMock as Mock} from '@/lib/learning/syllabusPlanner';
+import {matchesLocalSearch} from '@/lib/localSearch';
 const familyMap:Record<string,string>={
  'Pakistan school & board exams':'pakistan_board',
  'International school qualifications':'international_school',
@@ -22,8 +21,13 @@ const familyMap:Record<string,string>={
  'Vocational & employment':'vocational','UK diploma progression':'uk_diploma'
 };
 export default function CentreSyllabusPlanner(){
- const {user}=useAuth();
- const [tenant,setTenant]=useState(user?.tenantId||'');
+ const {user,loading}=useAuth();
+ return <SyllabusWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading)])}/>;
+}
+function SyllabusWorkspace(){
+ const {user,loading:authLoading}=useAuth();
+ const tenant=user?.tenantId||'',userId=user?.id;
+ const allowed=syllabusWorkspaceAllowed(user,Boolean(authLoading));
  const [modules,setModules]=useState<Module[]>([]);
  const [syllabuses,setSyllabuses]=useState<Syllabus[]>([]);
  const [objectives,setObjectives]=useState<Objective[]>([]);
@@ -43,103 +47,112 @@ export default function CentreSyllabusPlanner(){
  const [mockTitle,setMockTitle]=useState('');
  const [mockStart,setMockStart]=useState('');
  const [mockDuration,setMockDuration]=useState(90);
- const [busy,setBusy]=useState(false);
+ const [busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false),[notice,setNotice]=useState('');
+ const [search,setSearch]=useState(''),[filter,setFilter]=useState('all'),[page,setPage]=useState(0),[practical,setPractical]=useState(false);
+ const alive=useRef(true),lock=useRef(false),generation=useRef(0),ready=useRef(false);
+ useEffect(()=>{alive.current=true;return()=>{alive.current=false;generation.current++;};},[]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
- const userId=user?.id;
- useEffect(()=>{
-  if(user?.tenantId){setTenant(user.tenantId);return;}
-  if(user?.roles.includes('superadmin'))void db.from('tenants').select('id').eq('slug','unipathway')
-   .maybeSingle().then(({data})=>setTenant(data?.id||''));
- },[user?.id,user?.tenantId]);
- const reload=useCallback(async()=>{
-  if(!userId||!tenant){setLoading(false);setError('Centre profile and authorised role are required.');return;}
-  setLoading(true);setError('');
+ const reload=useCallback(async():Promise<SyllabusSnapshot|null>=>{
+  const token=++generation.current,current=()=>alive.current&&token===generation.current;
+  ready.current=false;setLoading(true);setError('');
+  if(!allowed||!tenant||!userId){setLoading(false);return null;}
   try{
    const [m,s]=await Promise.all([
-    db.from('modules').select('id,title,programme_id,tenant_id').eq('tenant_id',tenant).order('title'),
-    db.from('unipathway_exam_syllabuses').select('id,module_id,family,awarding_body,examination,subject,qualification_level,specification_version,specification_source,course_delivery_status,authorisation_status,official_exam_registration_enabled').eq('tenant_id',tenant).order('created_at',{ascending:false}).limit(250)
+    readDeliveryRows<Module>(()=>db.from('modules').select('id,title,programme_id,tenant_id').eq('tenant_id',tenant),current),
+    readDeliveryRows<Syllabus>(()=>db.from('unipathway_exam_syllabuses').select('id,tenant_id,module_id,family,awarding_body,examination,subject,qualification_level,specification_version,specification_source,grading_model,course_delivery_status,authorisation_status,official_exam_registration_enabled,created_by,curriculum_reviewed_by,curriculum_reviewed_at').eq('tenant_id',tenant),current),
    ]);
-   if(m.error||s.error)throw Error(m.error?.message||s.error?.message);
-   const row=(s.data||[]) as Syllabus[];
-   setModules((m.data||[]) as Module[]);setSyllabuses(row);
-   if(!row.length){setObjectives([]);setMocks([]);return;}
-   const ids=row.map(x=>x.id);
+   verifySyllabusSnapshot({modules:m,syllabuses:s,objectives:[],mocks:[]},tenant);
+   const ids=s.map(row=>row.id);
    const [o,q]=await Promise.all([
-    db.from('unipathway_syllabus_objectives').select('id,syllabus_id,objective_code,objective_text,topic,display_order,requires_supervised_practical').in('syllabus_id',ids).order('display_order'),
-    db.from('unipathway_mock_exam_events').select('id,syllabus_id,title,status,starts_at,duration_minutes').in('syllabus_id',ids).order('starts_at',{ascending:false})
+    readDeliveryBatches<Objective>(ids,group=>db.from('unipathway_syllabus_objectives').select('id,tenant_id,syllabus_id,objective_code,objective_text,topic,display_order,requires_supervised_practical').eq('tenant_id',tenant).in('syllabus_id',group),current),
+    readDeliveryBatches<Mock>(ids,group=>db.from('unipathway_mock_exam_events').select('id,tenant_id,syllabus_id,title,status,starts_at,duration_minutes,created_by,approved_by,published_at').eq('tenant_id',tenant).in('syllabus_id',group),current),
    ]);
-   if(o.error||q.error)throw Error(o.error?.message||q.error?.message);
-   setObjectives((o.data||[]) as Objective[]);setMocks((q.data||[]) as Mock[]);
-  }catch(e){setError(e instanceof Error?e.message:'Unable to load accreditation-safe syllabus records');}
-  finally{setLoading(false);}
- },[userId,tenant]);
+   const snapshot=verifySyllabusSnapshot({modules:m,syllabuses:s,objectives:o,mocks:q},tenant);
+   if(!current())return null;
+   setModules(snapshot.modules);setSyllabuses(snapshot.syllabuses);setObjectives(snapshot.objectives);setMocks(snapshot.mocks);
+   setSelected(old=>snapshot.syllabuses.some(row=>row.id===old)?old:'');
+   ready.current=true;return snapshot;
+  }catch{
+   if(current()){const blank=emptySyllabusSnapshot();setModules(blank.modules);setSyllabuses(blank.syllabuses);setObjectives(blank.objectives);setMocks(blank.mocks);setError('The complete centre curriculum could not be verified. Refresh records before continuing.');}
+   return null;
+  }finally{if(current())setLoading(false);}
+ },[allowed,tenant,userId]);
  useEffect(()=>{void reload();},[reload]);
  const choices=useMemo(()=>centrePathways.filter(p=>familyMap[p.family]===familyMap[family]),[family]);
+ const canWrite=()=>allowed&&alive.current&&ready.current&&!lock.current&&!uncertain;
+ const refresh=async()=>{
+  if(lock.current||loading||!allowed)return;
+  const snapshot=await reload();
+  if(snapshot&&alive.current){setUncertain(false);setNotice('Records refreshed. Check the stored outcome before making another change.');}
+ };
+ async function write(operation:()=>PromiseLike<{data?:unknown;error?:unknown}>,verify:(snapshot:SyllabusSnapshot)=>boolean,message:string,clear?:()=>void){
+  if(!canWrite())return;
+  lock.current=true;setBusy(true);setNotice('');
+  try{
+   const result=await operation();if(!alive.current)return;
+   if(!result||result.error!==null)throw Error('Unconfirmed action');
+   const snapshot=await reload();if(!alive.current)return;
+   if(!snapshot||!verify(snapshot))throw Error('Stored outcome not verified');
+   clear?.();setNotice(message);toast.success(message);
+  }catch{if(alive.current){setUncertain(true);setNotice('The action could not be confirmed. Your entries are retained. Refresh and inspect the recorded syllabus or mock before trying again.');toast.error('Curriculum action could not be verified');}}
+  finally{lock.current=false;if(alive.current)setBusy(false);}
+ }
+ const valid=(value:string,min:number,max:number)=>value.trim().length>=min&&value.trim().length<=max;
  const create=async()=>{
-  if(!tenant||!userId||!moduleId||!body.trim()||!exam.trim()||!subject.trim()||!version.trim()||source.trim().length<5){
-   toast.error('Select a centre module and provide authority, exam, subject, syllabus version and source');return;
+  if(!canWrite())return;
+  if(!modules.some(m=>m.id===moduleId)||!familyMap[family]||!valid(body,2,160)||!valid(exam,2,160)||!valid(subject,2,160)||!valid(version,2,120)||!valid(source,5,1000)){
+   toast.error('Select a verified module and provide valid authority, exam, subject, version and source details.');return;
   }
-  setBusy(true);
-  const {error:e}=await db.from('unipathway_exam_syllabuses').insert({
-   tenant_id:tenant,module_id:moduleId,created_by:userId,family:familyMap[family],
-   awarding_body:body.trim(),examination:exam.trim(),subject:subject.trim(),
-   specification_version:version.trim(),specification_source:source.trim(),
-   grading_model:grading,course_delivery_status:'planned',authorisation_status:'unverified',
-   official_exam_registration_enabled:false,exam_delivery:'external'
-  });setBusy(false);
-  if(e)return toast.error('Syllabus draft rejected: '+e.message);
-  toast.success('Draft syllabus recorded, not an awarding-body approval.');await reload();
+  const record={id:crypto.randomUUID(),tenant_id:tenant,module_id:moduleId,created_by:userId,family:familyMap[family],awarding_body:body.trim(),examination:exam.trim(),subject:subject.trim(),specification_version:version.trim(),specification_source:source.trim(),grading_model:grading,course_delivery_status:'planned',authorisation_status:'unverified',official_exam_registration_enabled:false};
+  await write(()=>db.from('unipathway_exam_syllabuses').insert({...record,exam_delivery:'external'}),snapshot=>exactSyllabusRecord(snapshot.syllabuses,record),'Syllabus draft verified. This is not an awarding-body approval.',()=>{setSelected(record.id);setBody('');setExam('');setSubject('');setVersion('');setSource('');setObjCode('');setObjTitle('');setObjTopic('');setPractical(false);setMockTitle('');setMockStart('');setMockDuration(90);});
  };
  const addObjective=async(s:Syllabus)=>{
-  if(!tenant||!objCode.trim()||objTitle.trim().length<15||!objTopic.trim()){
-   toast.error('Add objective code, detailed outcome and topic');return;
-  }
-  const next=objectives.filter(x=>x.syllabus_id===s.id).length+1;
-  setBusy(true);
-  const {error:e}=await db.from('unipathway_syllabus_objectives').insert({
-   syllabus_id:s.id,tenant_id:tenant,objective_code:objCode.trim(),objective_text:objTitle.trim(),
-   topic:objTopic.trim(),display_order:next
-  });
-  setBusy(false);
-  if(e)return toast.error('Learning objective was not saved: '+e.message);
-  setObjCode('');setObjTitle('');setObjTopic('');await reload();
+  if(!canWrite()||!syllabuses.some(row=>row.id===s.id&&syllabusDraftStatus(row.course_delivery_status)))return;
+  if(!valid(objCode,1,40)||!valid(objTitle,15,2000)||!valid(objTopic,2,120)){toast.error('Add valid objective code, detailed outcome and topic.');return;}
+  if(objectives.some(o=>o.syllabus_id===s.id&&o.objective_code===objCode.trim())){toast.error('This objective code is already recorded.');return;}
+  const next=nextSyllabusObjectivePosition(objectives,s.id);
+  if(next===null){toast.error('This syllabus has reached its recorded objective position limit.');return;}
+  const record={id:crypto.randomUUID(),syllabus_id:s.id,tenant_id:tenant,objective_code:objCode.trim(),objective_text:objTitle.trim(),topic:objTopic.trim(),display_order:next,requires_supervised_practical:practical};
+  await write(()=>db.from('unipathway_syllabus_objectives').insert(record),snapshot=>exactSyllabusRecord(snapshot.objectives,record),'Learning outcome verified.',()=>{setObjCode('');setObjTitle('');setObjTopic('');setPractical(false);});
  };
  const approve=async(s:Syllabus)=>{
+  if(!canWrite()||!syllabuses.some(row=>row.id===s.id&&syllabusDraftStatus(row.course_delivery_status)&&!!row.module_id)||objectives.filter(o=>o.syllabus_id===s.id).length<2)return;
   if(!window.confirm('Approve this syllabus for UniPathway teaching only? This will not authorise official examination entries or qualification awards.'))return;
-  setBusy(true);
-  const {error:e}=await db.rpc('approve_unipathway_teaching_syllabus',{p_syllabus:s.id});
-  setBusy(false);
-  if(e)return toast.error('Academic review rejected: '+e.message);
-  toast.success('Syllabus approved for local teaching and mock preparation.');await reload();
+  await write(()=>db.rpc('approve_unipathway_teaching_syllabus',{p_syllabus:s.id}),snapshot=>snapshot.syllabuses.some(row=>row.id===s.id&&row.course_delivery_status==='approved_for_tuition'&&row.curriculum_reviewed_by===userId&&row.authorisation_status===s.authorisation_status&&row.official_exam_registration_enabled===s.official_exam_registration_enabled),'Local teaching approval verified. No external examination authority granted.');
  };
  const createMock=async(s:Syllabus)=>{
-  if(!tenant||mockTitle.trim().length<5){toast.error('Enter a mock exam title');return;}
-  setBusy(true);
-  const {error:e}=await db.from('unipathway_mock_exam_events').insert({
-   tenant_id:tenant,syllabus_id:s.id,title:mockTitle.trim(),created_by:userId,
-   duration_minutes:mockDuration,starts_at:mockStart?new Date(mockStart).toISOString():null,status:'draft'
-  });setBusy(false);
-  if(e)return toast.error('Mock schedule draft failed: '+e.message);
-  setMockTitle('');setMockStart('');await reload();
+  if(!canWrite()||!syllabuses.some(row=>row.id===s.id&&['planned','readiness_review','approved_for_tuition'].includes(row.course_delivery_status)))return;
+  if(!valid(mockTitle,5,180)||!Number.isSafeInteger(mockDuration)||mockDuration<15||mockDuration>360){toast.error('Enter a valid mock title and duration of 15–360 minutes.');return;}
+  let starts:string|null;try{starts=mockLocalTimestamp(mockStart);}catch{toast.error('Choose a valid device-local mock date and time.');return;}
+  const record={id:crypto.randomUUID(),tenant_id:tenant,syllabus_id:s.id,title:mockTitle.trim(),created_by:userId,duration_minutes:mockDuration,starts_at:starts,status:'draft'};
+  await write(()=>db.from('unipathway_mock_exam_events').insert(record),snapshot=>exactSyllabusRecord(snapshot.mocks,record),'Internal mock draft verified.',()=>{setMockTitle('');setMockStart('');});
  };
  const publishMock=async(id:string)=>{
-  setBusy(true);
-  const {error:e}=await db.rpc('publish_unipathway_mock',{p_mock:id});
-  setBusy(false);
-  if(e)return toast.error('Mock approval blocked: '+e.message);
-  await reload();
+  const mock=mocks.find(m=>m.id===id&&m.status==='draft');
+  if(!canWrite()||!mock||!syllabuses.some(row=>row.id===mock.syllabus_id&&row.course_delivery_status==='approved_for_tuition'))return;
+  if(!window.confirm('Publish this internal mock only? It does not register learners for an external examination.'))return;
+  await write(()=>db.rpc('publish_unipathway_mock',{p_mock:id}),snapshot=>snapshot.mocks.some(row=>row.id===id&&row.syllabus_id===mock.syllabus_id&&row.status==='published'&&row.approved_by===userId),'Internal mock publication verified.');
  };
+ const visible=syllabuses.filter(s=>(filter==='all'||s.course_delivery_status===filter)&&matchesLocalSearch([s.subject,s.examination,s.awarding_body,s.specification_version,modules.find(m=>m.id===s.module_id)?.title].filter(Boolean).join(' '),search));
+ const lastPage=Math.max(0,Math.ceil(visible.length/20)-1),currentPage=Math.min(page,lastPage);
+ const select=(id:string)=>{
+  if(lock.current||uncertain||id===selected)return;
+  if((objCode||objTitle||objTopic||mockTitle||mockStart||practical)&&!window.confirm('Discard unsent objective and mock entries and open another syllabus?'))return;
+  setObjCode('');setObjTitle('');setObjTopic('');setPractical(false);setMockTitle('');setMockStart('');setMockDuration(90);setSelected(id);
+ };
+ if(!allowed)return <DashboardLayout title="Curriculum & Examination Readiness"><p role={authLoading?'status':'alert'}>{authLoading?'Checking academic access…':'An active academic management role and verified centre assignment are required. No default centre is assumed.'}</p></DashboardLayout>;
  const selectedSyllabus=syllabuses.find(s=>s.id===selected)||null;
  return <DashboardLayout title="Curriculum & Examination Readiness" subtitle="Map each board, qualification, syllabus version and exam-specific learning outcomes">
   <section className="mb-5 rounded-xl border bg-primary/5 p-4">
    <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5"/>Teaching readiness is not examination authorisation</h2>
    <p className="mt-2 text-sm text-muted-foreground">Plan school examinations, language courses, professional certifications, practical qualifications and regulated diplomas separately. Record their current official syllabus versions and evidence sources. Management may approve UniPathway teaching and internal mock exams, never claim external exam registrations or awarding-body accreditation from this page.</p>
   </section>
+  <div className="mb-4 flex flex-wrap items-center gap-3"><Button variant="outline" disabled={busy||loading} onClick={()=>void refresh()}>Refresh curriculum records</Button>{notice&&<p role={uncertain?'alert':'status'} className="text-sm">{notice}</p>}</div>
   {loading&&<p role="status">Loading curriculum mappings…</p>}
-  {error&&<p role="alert" className="rounded-xl border border-destructive p-4">{error}. This staging feature requires database and role acceptance testing.</p>}
-  {!loading&&!error&&<div className="space-y-7">
-   <section className="rounded-xl border bg-card p-5"><h2 className="flex items-center gap-2 font-semibold"><Plus className="size-5"/>Register a syllabus draft</h2>
+  {error&&<p role="alert" className="rounded-xl border border-destructive p-4">{error} Verify the current backend and role permissions.</p>}
+  {!loading&&!error&&<fieldset disabled={busy||uncertain} className="min-w-0 space-y-7">
+   <section className="min-w-0 rounded-xl border bg-card p-3 sm:p-5 [overflow-wrap:anywhere]"><h2 className="flex items-center gap-2 font-semibold"><Plus className="size-5"/>Register a syllabus draft</h2>
     <div className="mt-3 grid gap-3 md:grid-cols-2">
      <label className="text-sm font-medium">Department<select value={family} onChange={e=>setFamily(e.target.value as typeof family)} className="mt-1 w-full rounded-md border bg-background p-2">{centrePathwayFamilies.map(f=><option key={f}>{f}</option>)}</select></label>
      <label className="text-sm font-medium">LMS teaching module<select value={moduleId} onChange={e=>setModuleId(e.target.value)} className="mt-1 w-full rounded-md border bg-background p-2"><option value="">Choose module</option>{modules.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
@@ -156,37 +169,40 @@ export default function CentreSyllabusPlanner(){
     <p className="mt-2 text-xs text-muted-foreground">Examples within this department: {choices.slice(0,3).map(p=>p.title).join(' · ')}. All records start unverified.</p>
    </section>
    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-    <section className="rounded-xl border bg-card p-5"><h2 className="font-semibold">Curriculum routes ({syllabuses.length})</h2>
-     <div className="mt-3 max-h-[36rem] space-y-2 overflow-y-auto">{syllabuses.map(s=><button key={s.id} className={`w-full rounded-lg border p-3 text-left text-sm ${selected===s.id?'border-primary bg-primary/5':''}`} onClick={()=>setSelected(s.id)}>
+    <section className="min-w-0 rounded-xl border bg-card p-3 sm:p-5 [overflow-wrap:anywhere]"><h2 className="font-semibold">Curriculum routes ({syllabuses.length})</h2>
+     <div className="mt-3 space-y-3"><label className="block text-sm font-medium">Find syllabus<Input type="search" maxLength={120} value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}/></label><label className="block text-sm font-medium">Curriculum status<select className="mt-1 block min-h-11 w-full rounded-md border bg-background p-2" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}><option value="all">All statuses</option>{['planned','readiness_review','approved_for_tuition','suspended','retired'].map(status=><option key={status} value={status}>{status.replace(/_/g,' ')}</option>)}</select></label><p role="status" className="text-xs text-muted-foreground">{visible.length} of {syllabuses.length} curriculum routes match.</p></div>
+     <div className="mt-3 space-y-2">{visible.slice(currentPage*20,currentPage*20+20).map(s=><button key={s.id} className={`w-full rounded-lg border p-3 text-left text-sm ${selected===s.id?'border-primary bg-primary/5':''}`} aria-pressed={selected===s.id} onClick={()=>select(s.id)}>
        <p className="font-semibold">{s.subject} · {s.examination}</p><p className="mt-1 text-xs text-muted-foreground">{s.awarding_body} · {s.specification_version} · {s.course_delivery_status.replace(/_/g,' ')}</p>
       </button>)}</div>
+     {visible.length>20&&<nav aria-label="Curriculum pages" className="mt-3 flex flex-wrap items-center gap-2"><Button variant="outline" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous syllabuses</Button><span className="text-sm">Page {currentPage+1} of {lastPage+1}</span><Button variant="outline" disabled={currentPage===lastPage} onClick={()=>setPage(currentPage+1)}>Next syllabuses</Button></nav>}
+     {syllabuses.length>0&&!visible.length&&<p className="mt-3 text-sm">No syllabus matches the filters.</p>}
      {!syllabuses.length&&<p className="mt-3 text-sm text-muted-foreground">No syllabus records. Begin by selecting an assigned programme module above.</p>}
     </section>
-    <section className="rounded-xl border bg-card p-5">
+    <section className="min-w-0 rounded-xl border bg-card p-3 sm:p-5 [overflow-wrap:anywhere]">
      {!selectedSyllabus?<div className="p-4 text-sm text-muted-foreground">Select a syllabus to map objectives, plan internal mocks and review teaching readiness.</div>:<>
       <h2 className="font-semibold">{selectedSyllabus.subject} — {selectedSyllabus.awarding_body}</h2>
       <p className="mt-2 text-sm text-muted-foreground">{selectedSyllabus.specification_source}</p>
-      <p className="mt-2 text-xs font-semibold">External examination authority: {selectedSyllabus.authorisation_status} · Exam registration: {selectedSyllabus.official_exam_registration_enabled?'Verified externally':'Not available through this portal'}</p>
+      <p className="mt-2 text-xs font-semibold">External examination authority: {selectedSyllabus.authorisation_status} · Exam registration: {selectedSyllabus.official_exam_registration_enabled?'External authorisation flag recorded; verify separately':'Not available through this portal'}</p>
       <h3 className="mt-5 font-semibold">Learning outcomes ({objectives.filter(o=>o.syllabus_id===selectedSyllabus.id).length})</h3>
-      <div className="mt-2 space-y-2">{objectives.filter(o=>o.syllabus_id===selectedSyllabus.id).map(o=><article key={o.id} className="rounded-lg border p-3 text-sm"><strong>{o.objective_code}: {o.topic}</strong><p className="mt-1">{o.objective_text}</p></article>)}</div>
-      {selectedSyllabus.course_delivery_status==='planned'&&<div className="mt-4 grid gap-2">
+      <div className="mt-2 space-y-2">{objectives.filter(o=>o.syllabus_id===selectedSyllabus.id).map(o=><article key={o.id} className="rounded-lg border p-3 text-sm"><strong>{o.objective_code}: {o.topic}</strong><p className="mt-1">{o.objective_text}</p>{o.requires_supervised_practical&&<p className="mt-1 text-xs font-medium">Supervised practical evidence required</p>}</article>)}</div>
+      {syllabusDraftStatus(selectedSyllabus.course_delivery_status)&&<div className="mt-4 grid gap-2">
        <Input aria-label="Objective code" placeholder="LO1" value={objCode} onChange={e=>setObjCode(e.target.value)} maxLength={40}/>
        <Input aria-label="Topic" placeholder="Topic / paper unit" value={objTopic} onChange={e=>setObjTopic(e.target.value)} maxLength={120}/>
        <Textarea aria-label="Learning outcome" placeholder="What learners must demonstrate" value={objTitle} onChange={e=>setObjTitle(e.target.value)} maxLength={2000} rows={2}/>
-       <Button size="sm" variant="outline" disabled={busy} onClick={()=>addObjective(selectedSyllabus)}>Add learning outcome</Button>
+       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={practical} onChange={e=>setPractical(e.target.checked)}/>Requires supervised practical evidence</label><Button size="sm" variant="outline" disabled={busy} onClick={()=>addObjective(selectedSyllabus)}>Add learning outcome</Button>
       </div>}
-      {selectedSyllabus.course_delivery_status!=='approved_for_tuition'&&<Button className="mt-3" disabled={busy} onClick={()=>approve(selectedSyllabus)}><ClipboardCheck className="mr-1 size-4"/>Academic approval for teaching</Button>}
+      {syllabusDraftStatus(selectedSyllabus.course_delivery_status)&&<Button className="mt-3" disabled={busy||!selectedSyllabus.module_id||objectives.filter(o=>o.syllabus_id===selectedSyllabus.id).length<2} onClick={()=>approve(selectedSyllabus)}><ClipboardCheck className="mr-1 size-4"/>Academic approval for teaching</Button>}
       <h3 className="mt-6 font-semibold">Internal mock exam timetable</h3>
-      <div className="mt-2 space-y-2">{mocks.filter(m=>m.syllabus_id===selectedSyllabus.id).map(m=><div key={m.id} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><strong>{m.title}</strong><p className="text-xs text-muted-foreground">{m.status} · {m.starts_at?new Date(m.starts_at).toLocaleString():'Unscheduled'}</p></div>{m.status==='draft'&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>publishMock(m.id)}>Approve mock</Button>}</div>)}</div>
-      <div className="mt-3 grid gap-2">
+      <div className="mt-2 space-y-2">{mocks.filter(m=>m.syllabus_id===selectedSyllabus.id).map(m=><div key={m.id} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm"><div><strong>{m.title}</strong><p className="text-xs text-muted-foreground">{m.status} · {m.starts_at?new Date(m.starts_at).toLocaleString():'Unscheduled'}</p></div>{m.status==='draft'&&<Button size="sm" variant="outline" disabled={busy||selectedSyllabus.course_delivery_status!=='approved_for_tuition'} onClick={()=>publishMock(m.id)}>Approve mock</Button>}</div>)}</div>
+      {['planned','readiness_review','approved_for_tuition'].includes(selectedSyllabus.course_delivery_status)&&<div className="mt-3 grid gap-2">
        <Input aria-label="Mock exam title" placeholder="Mock Paper 1" maxLength={180} value={mockTitle} onChange={e=>setMockTitle(e.target.value)}/>
-       <Input aria-label="Mock date and time" type="datetime-local" value={mockStart} onChange={e=>setMockStart(e.target.value)}/>
+       <Input aria-label="Mock date and time (device local time)" type="datetime-local" value={mockStart} onChange={e=>setMockStart(e.target.value)}/>
        <label className="text-sm">Duration (minutes)<Input type="number" min={15} max={360} value={mockDuration} onChange={e=>setMockDuration(Number(e.target.value))}/></label>
        <Button size="sm" disabled={busy} variant="outline" onClick={()=>createMock(selectedSyllabus)}>Create internal mock draft</Button>
-      </div>
+      </div>}
      </>}
     </section>
    </div>
-  </div>}
+  </fieldset>}
  </DashboardLayout>;
 }
