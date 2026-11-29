@@ -140,7 +140,7 @@ test('selected overseas university and awarding body stay in UniPathway enquiry'
   await expect(page.getByRole('heading',{name:/Find universities that list OTHM or Qualifi/i})).toBeVisible();
   // The App shell also wraps navigation, footer and public social links in a main element.
   // Restrict this assertion to the university directory's own content, not the public contact surfaces.
-  const directory=page.locator('#main-content main').filter({has:page.getByRole('heading',{name:/Find universities that list OTHM or Qualifi/i})});
+  const directory=page.getByRole('main').filter({has:page.getByRole('heading',{name:/Find universities that list OTHM or Qualifi/i})});
   await expect(directory).toHaveCount(1);
   await expect(directory.locator('a[href^="http"],a[href^="//"]')).toHaveCount(0);
   await page.getByRole('button',{name:'USA',exact:true}).click();

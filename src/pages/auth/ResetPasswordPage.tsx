@@ -9,7 +9,7 @@ import {INSTITUTIONAL_AUTH_ENABLED,INSTITUTIONAL_MIN_PASSWORD,institutionalEmail
 import {demoAccountActionsBlocked} from '@/lib/demoAccess';
 
 export default function ResetPasswordPage(){
- if(demoAccountActionsBlocked(null,window.location.hostname))return <main className="min-h-dvh grid place-items-center p-5"><section className="max-w-md space-y-4 rounded-xl border bg-card p-5"><h1 className="text-xl font-bold">Demo password changes are unavailable</h1><p>Contact the authorised demo administrator for access.</p><Button asChild><Link to="/login">Return to sign-in</Link></Button></section></main>;
+ if(demoAccountActionsBlocked(null,window.location.hostname))return <main tabIndex={-1} className="min-h-dvh grid place-items-center p-5"><section className="max-w-md space-y-4 rounded-xl border bg-card p-5"><h1 className="text-xl font-bold">Demo password changes are unavailable</h1><p>Contact the authorised demo administrator for access.</p><Button asChild><Link to="/login">Return to sign-in</Link></Button></section></main>;
  return <AccountPasswordReset/>;
 }
 function AccountPasswordReset() {
@@ -58,18 +58,18 @@ function AccountPasswordReset() {
 
   if (!isRecovery) {
     return (
-      <div className="min-h-dvh bg-background flex items-center justify-center p-8">
+      <main tabIndex={-1} className="min-h-dvh bg-background flex items-center justify-center p-8">
         <div className="text-center">
           <h2 className="text-xl font-bold mb-2">Invalid Reset Link</h2>
           <p className="text-muted-foreground text-sm mb-4">This link is invalid or has expired.</p>
           <Link to="/forgot-password" className="text-primary hover:underline text-sm">Request a new reset link</Link>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-background flex items-center justify-center p-8">
+    <main tabIndex={-1} className="min-h-dvh bg-background flex items-center justify-center p-8">
       <div className="w-full max-w-md">
         <div className="flex items-center gap-2 mb-8">
           <img src={unipathwayLogo} alt="UniPathway" className="h-10 w-auto" />
@@ -110,6 +110,6 @@ function AccountPasswordReset() {
           </Button>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

@@ -30,6 +30,24 @@ it('teacher overview omits learner result queries and links recording release to
  const result=await loadModuleOverview('tutor','centre','m',true);expect(result.module?.title).toBe('Maths');
  expect(mock.calls).not.toContain('unipathway_assessment_released_results');expect(result.panels.find(p=>p.title==='Materials and recordings')?.items[0].to).toBe('/lecturer/lesson-archive?module=m');
 });
+it('offers the student lesson workspace without claiming a saved next lesson',async()=>{
+ render(<MemoryRouter initialEntries={['/student/module?module=m']}><ModuleOverview/></MemoryRouter>);
+ const workspace=await screen.findByRole('region',{name:'Module workspace'});
+ expect(within(workspace).getByRole('link',{name:'Open lessons'})).toHaveAttribute('href','/student/lessons?module=m');
+ expect(screen.queryByRole('link',{name:'Continue your next lesson'})).toBeNull();
+ expect(screen.getByRole('link',{name:'Back to my courses'})).toHaveAttribute('href','/student/courses');
+ expect(screen.getByRole('link',{name:'My course'})).toHaveAttribute('aria-current','page');
+ expect(screen.getByRole('link',{name:'Today'})).not.toHaveAttribute('aria-current');
+});
+it('keeps lecturer preparation actions and destinations within the teaching module',async()=>{
+ mock.user={id:'tutor',tenantId:'centre'};render(<MemoryRouter initialEntries={['/lecturer/module?module=m']}><ModuleOverview teacher/></MemoryRouter>);
+ const workspace=await screen.findByRole('region',{name:'Module workspace'});
+ expect(within(workspace).getByRole('link',{name:'Build and publish lessons'})).toHaveAttribute('href','/lecturer/lessons?module=m');
+ expect(screen.queryByRole('link',{name:'Open lessons'})).toBeNull();expect(screen.queryByRole('region',{name:'Released results'})).toBeNull();
+ for(const link of screen.getAllByRole('link'))expect(link.getAttribute('href')).toMatch(/^\/lecturer(?:\?|\/|$)/);
+ expect(screen.getByRole('link',{name:'Module'})).toHaveAttribute('aria-current','page');
+ expect(mock.calls).not.toContain('unipathway_assessment_released_results');
+});
 it('distinguishes submission, resubmission, overdue and closed windows',()=>{
  const b={id:'b',title:'Brief',status:'published',due_at:'2026-01-01',submission_cutoff:'2026-02-01'};
  const time=Date.parse('2026-01-10');expect(courseworkState(b,[],time)).toMatch(/^Overdue/);

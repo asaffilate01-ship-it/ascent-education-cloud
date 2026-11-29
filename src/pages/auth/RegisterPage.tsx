@@ -98,7 +98,7 @@ function LegacyRegistration() {
   };
 
   return (
-    <div className="min-h-dvh bg-background flex">
+    <main tabIndex={-1} className="min-h-dvh bg-background flex">
       {/* Left: Branding */}
       <div className="hidden lg:flex lg:w-1/2 gradient-primary relative flex-col justify-between p-12">
         <div>
@@ -290,6 +290,6 @@ function LegacyRegistration() {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

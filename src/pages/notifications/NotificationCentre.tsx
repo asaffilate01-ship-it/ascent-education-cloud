@@ -97,7 +97,7 @@ export default function NotificationCentre() {
     return 'text-primary';
   };
 
-  if (loading) return <DashboardSkeleton />;
+  if (loading) return <main tabIndex={-1}><DashboardSkeleton /></main>;
 
   return (
     <DashboardLayout

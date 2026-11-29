@@ -559,12 +559,13 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
   const location = useLocation();
   const navigate = useNavigate();
   const asideRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   // Same-URL role switches (e.g. /office shared by secretary and HR) must not
   // preserve a previous role's search, open drawer or keyboard focus.
   useEffect(() => {
     setMobileOpen(false); setNavSearch('');
-  }, [location.pathname, user?.id, user?.tenantId, user?.role, user?.roles?.join(',')]);
+  }, [location.key, user?.id, user?.tenantId, user?.role, user?.roles?.join(',')]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -583,6 +584,16 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
     document.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', onKey); previous?.focus(); };
   }, [mobileOpen]);
+
+  // A tablet rotation or enlarged desktop window must release the drawer's
+  // scroll lock and focus trap as soon as the persistent sidebar is visible.
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => { if (desktop.matches) setMobileOpen(false); };
+    closeOnDesktop();
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
 
   // Swipe to close on mobile
   useEffect(() => {
@@ -628,8 +639,9 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
 
       {/* Nav */}
       <nav aria-label="Workspace navigation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 px-2.5">
-        {!collapsed && <input type="search" maxLength={120} aria-label="Find a page" aria-describedby="sidebar-search-count" placeholder="Find a page…" value={navSearch} onChange={e => setNavSearch(e.target.value)} className="mb-3 w-full rounded-lg border border-sidebar-border bg-sidebar-accent px-3 py-2 text-sm text-sidebar-foreground" />}
+        {!collapsed && <input type="search" ref={searchRef} maxLength={120} aria-label="Find a page" aria-describedby="sidebar-search-count" placeholder="Find a page…" value={navSearch} onChange={e => setNavSearch(e.target.value)} className="mb-3 w-full rounded-lg border border-sidebar-border bg-sidebar-accent px-3 py-2 text-sm text-sidebar-foreground" />}
         <p id="sidebar-search-count" role="status" className={navSearch.trim()?'mb-2 px-3 text-xs text-sidebar-foreground/70':'sr-only'}>{navSearch.trim()? `${sections.reduce((count,section)=>count+section.items.length,0)} matching pages`:'Search your authorised workspace pages by keyword.'}</p>
+        {navSearch && <button type="button" onClick={() => { setNavSearch(''); searchRef.current?.focus(); }} className="mb-2 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-sidebar-foreground underline underline-offset-4 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring">Clear page search</button>}
         {navSearch && !sections.some(s => s.items.length) && <p className="px-3 text-sm">No matching pages. Try another name.</p>}
         {sections.map((section, si) => (
           <details key={`${user.role}-${si}-${navSearch}`} open={collapsed || si === 0 || !!navSearch || section.items.some(i => i.path === location.pathname)} className={si > 0 ? (collapsed ? 'mt-2 border-t border-sidebar-border pt-2' : 'mt-5') : ''}>
@@ -648,10 +660,10 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
                   title={item.label}
                   aria-label={item.label}
                   className={({ isActive }) =>
-                    `flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-default ${
+                    `flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-default ${
                       isActive
-                        ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-sidebar-primary/20'
-                        : 'text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent'
+                        ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+                        : 'text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent'
                     } ${collapsed ? 'justify-center' : ''}`
                   }
                 >
@@ -720,9 +732,9 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
         aria-expanded={mobileOpen}
         aria-controls="unipathway-dashboard-nav"
         onClick={() => { setCollapsed(false); setMobileOpen(true); }}
-        className="lg:hidden fixed top-3 left-3 z-50 inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-lg bg-card/90 backdrop-blur-sm shadow-surface-md border border-border/50 hover:bg-card transition-default"
+        className="lg:hidden fixed top-[12px] left-[12px] z-50 inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-[8px] rounded-lg bg-card/90 backdrop-blur-sm shadow-surface-md border border-border/50 hover:bg-card transition-default"
       >
-        <Menu className="w-5 h-5 text-foreground" />
+        <Menu className="size-[20px] text-foreground" />
       </button>
 
       {/* Mobile overlay */}

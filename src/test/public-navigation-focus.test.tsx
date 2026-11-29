@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
+import {act,cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,expect,it} from 'vitest';
 import PublicNav from '@/components/PublicNav';
@@ -57,4 +57,32 @@ it('lets desktop visitors search all course options using reordered words and re
  expect(within(panel).getByText(/No matching course options/)).toBeInTheDocument();
  fireEvent.click(within(panel).getByRole('button',{name:'Clear course options'}));
  expect(input).toHaveValue('');expect(input).toHaveFocus();
+});
+
+it.each(['/study','/study?category=Funding#study-options'])('closes the mobile menu after selecting the same course route from %s',(initial)=>{
+ render(<MemoryRouter initialEntries={[initial]}><PublicNav/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:'Open menu'}));
+ const navigation=screen.getByRole('navigation',{name:'Mobile navigation'});
+ expect(screen.getByRole('button',{name:'Close menu'})).toHaveAttribute('aria-controls',navigation.id);
+ fireEvent.click(within(navigation).getByRole('link',{name:'All courses'}));
+ expect(screen.queryByRole('navigation',{name:'Mobile navigation'})).toBeNull();
+ expect(screen.getByRole('button',{name:'Open menu'})).toHaveAttribute('aria-expanded','false');
+});
+
+it('closes a desktop disclosure when keyboard focus leaves the header without stealing focus',()=>{
+ render(<MemoryRouter><PublicNav/><button type="button">Continue to page content</button></MemoryRouter>);
+ const navigation=screen.getByRole('navigation',{name:'Main navigation'});
+ fireEvent.click(within(navigation).getByRole('button',{name:'Courses'}));
+ expect(screen.getByRole('region',{name:'Course options'})).toBeInTheDocument();
+ const target=screen.getByRole('button',{name:'Continue to page content'});
+ act(()=>target.focus());
+ expect(screen.queryByRole('region',{name:'Course options'})).toBeNull();
+ expect(target).toHaveFocus();
+});
+
+it.each([['/tech-academy','Courses'],['/europe/france','Study Abroad']])('identifies the current desktop section for %s',(path,label)=>{
+ render(<MemoryRouter initialEntries={[path]}><PublicNav/></MemoryRouter>);
+ const navigation=screen.getByRole('navigation',{name:'Main navigation'});
+ expect(within(navigation).getByRole('button',{name:label})).toHaveAttribute('aria-current','location');
+ expect(navigation.querySelectorAll('[aria-current]')).toHaveLength(1);
 });

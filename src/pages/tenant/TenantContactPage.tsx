@@ -78,7 +78,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
       <Seo title="Contact UniPathway — Talk to an Admissions Adviser" description="Speak to a UniPathway adviser about UK and Germany study pathways, diplomas, language courses and visa guidance. Ask about online and in-class learning." canonical="/contact" />
       <TenantNav brandName={brandName} primaryColor={primaryColor} activePage="contact" />
 
-      <section className="py-12 sm:py-16">
+      <main id="main-content" tabIndex={-1} className="py-12 sm:py-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="mb-10"><PublicHero topic="guidance">
             <p className="text-label text-success">Talk to UniPathway</p>
@@ -184,7 +184,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
             </form>
           </div>
         </div>
-      </section>
+      </main>
       <PublicFooter />
     </div>
   );

@@ -1,3 +1,4 @@
+import WorkspaceShortcuts from '@/components/layout/WorkspaceShortcuts';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { BookOpen, Video, BarChart3, TrendingUp, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -71,9 +72,9 @@ function StudentDashboardContent() {
   },[modules]);
   const visibleProgrammes=programmes.filter(p=>matchesLocalSearch([p.title,p.level,p.awarding_body,...(modulesByProgramme.get(p.id)||[]).map(m=>[m.code,m.title].filter(Boolean).join(' '))].join(' '),programmeSearch));
 
-  if (!verified) return <DashboardLayout title="Today"><p role="alert">An active, verified Student role and assigned centre are required. No learning data is loaded.</p></DashboardLayout>;
-  if (loading) return <DashboardLayout title="Today"><DashboardSkeleton /></DashboardLayout>;
-  if (queries.some(query => query.error)) return <DashboardLayout title="Today"><p role="alert">Your learning records could not be loaded completely.</p><Button onClick={() => queries.forEach(query => void query.refetch())}>Retry learning records</Button></DashboardLayout>;
+  if (!verified) return <DashboardLayout showShortcuts={false} title="Today"><p role="alert">An active, verified Student role and assigned centre are required. No learning data is loaded.</p></DashboardLayout>;
+  if (loading) return <DashboardLayout showShortcuts={false} title="Today"><DashboardSkeleton /></DashboardLayout>;
+  if (queries.some(query => query.error)) return <DashboardLayout showShortcuts={false} title="Today"><p role="alert">Your learning records could not be loaded completely.</p><Button onClick={() => queries.forEach(query => void query.refetch())}>Retry learning records</Button></DashboardLayout>;
 
   const stats = [
     { label: 'Courses', value: String(programmes.length), icon: BookOpen },
@@ -82,9 +83,10 @@ function StudentDashboardContent() {
   ];
 
   return (
-    <DashboardLayout title="Today" subtitle={`Welcome back, ${user?.name || 'Student'}`}>
+    <DashboardLayout showShortcuts={false} title="Today" subtitle={`Welcome back, ${user?.name || 'Student'}`}>
       <ContinueLearning modules={modules} />
       <StudentLearningAgenda tenant={user.tenantId} student={user.id} moduleIds={moduleIds} />
+      <WorkspaceShortcuts />
       <section aria-labelledby="student-progress-heading" className="mb-5 rounded-xl border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="student-progress-heading" className="text-base font-semibold">Your learning overview</h2>

@@ -1,3 +1,4 @@
+import SkipToContent from '@/components/SkipToContent';
 import SecurityWorkspace from '@/pages/security/SecurityWorkspace';
 import NativeBridge from '@/components/native/NativeBridge';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -295,7 +296,7 @@ const ClassroomBoardR = ({ children }: { children: React.ReactNode }) => (
 
 function LoadingFallback() {
   return (
-    <div className="flex items-center justify-center min-h-dvh bg-background">
+    <main aria-busy="true" className="flex items-center justify-center min-h-dvh bg-background">
       <div className="flex flex-col items-center gap-4">
         <div className="relative w-10 h-10">
           <div className="absolute inset-0 rounded-full border-[3px] border-primary/15" />
@@ -306,7 +307,7 @@ function LoadingFallback() {
           <p className="text-[11px] text-muted-foreground mt-0.5">Please wait…</p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -324,8 +325,8 @@ function ApplyRedirect() {
 function AppRoutes() {
   return (
     <Suspense fallback={<LoadingFallback />}>
-      <a href="#main-content" className="skip-to-content">Skip to content</a>
-      <main id="main-content">
+      <SkipToContent />
+      <div id="app-content" tabIndex={-1}>
       <Routes>
         {/* ========== PUBLIC MARKETING (UniPathway) ========== */}
         <Route path="/" element={<PromoHome />} />
@@ -692,7 +693,7 @@ function AppRoutes() {
         <Route path="/actions" element={<ProtectedRoute><ActionCentre /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      </main>
+      </div>
     </Suspense>
   );
 }
