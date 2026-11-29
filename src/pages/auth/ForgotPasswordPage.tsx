@@ -34,9 +34,9 @@ export default function ForgotPasswordPage() {
     setSent(true);
   };
 
-  if(demoAccountActionsBlocked(null,window.location.hostname))return <main className="min-h-dvh grid place-items-center p-5"><section className="max-w-md space-y-4 rounded-xl border bg-card p-5"><h1 className="text-xl font-bold">Demo password recovery is unavailable</h1><p>Contact the authorised demo administrator for access.</p><Button asChild><Link to="/login">Return to sign-in</Link></Button></section></main>;
+  if(demoAccountActionsBlocked(null,window.location.hostname))return <main tabIndex={-1} className="min-h-dvh grid place-items-center p-5"><section className="max-w-md space-y-4 rounded-xl border bg-card p-5"><h1 className="text-xl font-bold">Demo password recovery is unavailable</h1><p>Contact the authorised demo administrator for access.</p><Button asChild><Link to="/login">Return to sign-in</Link></Button></section></main>;
   return (
-    <div className="min-h-dvh bg-background flex items-center justify-center p-8">
+    <main tabIndex={-1} className="min-h-dvh bg-background flex items-center justify-center p-8">
       <div className="w-full max-w-md">
         <div className="flex items-center gap-2 mb-8">
           <img src={unipathwayLogo} alt="UniPathway" className="h-10 w-auto" />
@@ -72,6 +72,6 @@ export default function ForgotPasswordPage() {
           <Link to="/login" className="hover:underline flex items-center justify-center gap-1"><ArrowLeft className="w-3 h-3" /> Back to Sign In</Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

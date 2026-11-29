@@ -1,5 +1,5 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {render,screen,cleanup} from '@testing-library/react';
+import {render,screen,cleanup,within} from '@testing-library/react';
 import {MemoryRouter,Route,Routes} from 'react-router-dom';
 import {KNOWN_UNIPATHWAY_ROLES,verifiedRoleMemberships,activeRoleVerified,canUseActiveRole} from '@/lib/roleMembership';
 
@@ -9,6 +9,7 @@ vi.mock('@/contexts/AuthContext',()=>({
  ROLE_HOME:{lecturer:'/lecturer',assessor:'/assessor',student:'/student'}
 }));
 import RoleGuard from '@/components/RoleGuard';
+import ProtectedRoute from '@/components/ProtectedRoute';
 beforeEach(()=>{state.user={role:'lecturer',roles:['lecturer','assessor']};state.loading=false;});
 afterEach(cleanup);
 it('uses the verified selected role rather than permitting every secondary membership',()=>{
@@ -29,7 +30,24 @@ it('refuses a selected role that is no longer in the verified memberships',()=>{
  state.user={role:'assessor',roles:['lecturer']};
  render(<MemoryRouter><RoleGuard allowed={['assessor']}><p>Restricted</p></RoleGuard></MemoryRouter>);
  expect(screen.getByRole('alert')).toHaveTextContent('could not be verified');
+ expect(screen.getAllByRole('main')).toHaveLength(1);expect(within(screen.getByRole('main')).getByRole('alert')).toHaveTextContent('could not be verified');
  expect(screen.queryByText('Restricted')).toBeNull();
+});
+it.each(['protected','role'])('keeps a focusable main and nested loading status in the %s guard',guard=>{
+ state.loading=true;
+ const child=<main>Private learning records</main>;
+ render(<MemoryRouter>{guard==='protected'?<ProtectedRoute>{child}</ProtectedRoute>:<RoleGuard allowed={['lecturer']}>{child}</RoleGuard>}</MemoryRouter>);
+ const main=screen.getByRole('main');expect(screen.getAllByRole('main')).toHaveLength(1);expect(main).toHaveAttribute('tabindex','-1');
+ expect(within(main).getByRole('status')).toHaveTextContent('Verifying workspace access');expect(screen.queryByText('Private learning records')).toBeNull();
+});
+it('preserves a main landmark when an unavailable role cannot redirect to another home',()=>{
+ render(<MemoryRouter initialEntries={['/lecturer']}><RoleGuard allowed={['assessor']}><main>Private assessment records</main></RoleGuard></MemoryRouter>);
+ const main=screen.getByRole('main');expect(screen.getAllByRole('main')).toHaveLength(1);expect(main).toHaveAttribute('tabindex','-1');
+ expect(within(main).getByRole('alert')).toHaveTextContent('not available for the active role');expect(screen.queryByText('Private assessment records')).toBeNull();
+});
+it('leaves landmark ownership to the authorised child page',()=>{
+ render(<MemoryRouter><ProtectedRoute><RoleGuard allowed={['lecturer']}><main>Verified teaching records</main></RoleGuard></ProtectedRoute></MemoryRouter>);
+ expect(screen.getAllByRole('main')).toHaveLength(1);expect(screen.getByRole('main')).toHaveTextContent('Verified teaching records');
 });
 it('never manufactures a student role when memberships are missing or invalid',()=>{
  for(const input of [[],null,[{role:'unknown'}],[{role:null}],[{}]]){

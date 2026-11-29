@@ -48,7 +48,7 @@ export default function PromoHome() {
   return <div className="public-site min-h-dvh bg-background text-foreground [overflow-wrap:anywhere]">
     <Seo title="UniPathway | Online & In-Class Learning in Pakistan" description="Explore tuition, languages, qualifications and skills. Learn online across Pakistan or in class in Jhelum." canonical="/" />
     <PublicNav />
-    <main id="main-content">
+    <main id="main-content" tabIndex={-1}>
       <LearningHero />
       <nav aria-label="Learning and student support" className="border-b bg-secondary/30">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-px px-5 py-3 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">{([

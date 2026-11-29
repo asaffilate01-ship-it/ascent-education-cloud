@@ -44,12 +44,11 @@ function DirectorWorkspace() {
   };
 
   const loading = enrolments.loading || progLoading || appLoading || invLoading || attLoading;
-  if (!verified) return <DashboardLayout title="Centre Director"><p role="alert">An active Centre Director role and a verified centre assignment are required.</p></DashboardLayout>;
-  if (loading) return <DashboardLayout title="Centre Director"><DashboardSkeleton /></DashboardLayout>;
-  if (enrolments.error || progError || appError || invError || attError) return <DashboardLayout title="Centre Director"><p role="alert">Dashboard data could not be loaded completely.</p><Button onClick={() => {void enrolments.refetch(); void progRefresh(); void appRefresh(); void invRefresh(); void attRefresh();}}>Retry dashboard</Button></DashboardLayout>;
+  if (!verified) return <DashboardLayout showShortcuts={false} title="Centre Director"><p role="alert">An active Centre Director role and a verified centre assignment are required.</p></DashboardLayout>;
+  if (loading) return <DashboardLayout showShortcuts={false} title="Centre Director"><DashboardSkeleton /></DashboardLayout>;
+  if (enrolments.error || progError || appError || invError || attError) return <DashboardLayout showShortcuts={false} title="Centre Director"><p role="alert">Dashboard data could not be loaded completely.</p><Button onClick={() => {void enrolments.refetch(); void progRefresh(); void appRefresh(); void invRefresh(); void attRefresh();}}>Retry dashboard</Button></DashboardLayout>;
 
   const totalStudents = new Set(enrolments.data.map(e=>e.student_id)).size;
-  const totalRevenue = invoices.reduce((s, i) => s + Number(i.paid), 0);
   const activeProgrammes = programmes.filter((p) => p.status === 'active');
 
   // Admissions funnel from real data
@@ -75,8 +74,9 @@ function DirectorWorkspace() {
 
   return (
     <DashboardLayout
+      showShortcuts={false}
       title="Centre Director"
-      subtitle="Full operations view"
+      subtitle="Admissions, teaching and centre operations"
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" onClick={()=>{void enrolments.refetch();void progRefresh();void appRefresh();void invRefresh();void attRefresh();}}>Refresh dashboard</Button>
@@ -85,26 +85,27 @@ function DirectorWorkspace() {
         </div>
       }
     >
-      <ApplicationReviewQueue kind="student" />
-      <ApplicationReviewQueue kind="lecturer" />
       <section aria-label="Next actions" className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link to="/director/admissions" className="rounded-xl border bg-card p-5 hover:bg-accent"><h2 className="font-semibold">Review admissions</h2><p className="mt-2 text-sm text-muted-foreground">{applications.filter(a=>['lead','applied','documents_submitted'].includes(a.stage)).length} application(s) awaiting initial review. {deposits} at deposit-paid stage need enrolment checks.</p></Link>
         <Link to="/director/finance" className="rounded-xl border bg-card p-5 hover:bg-accent"><h2 className="font-semibold">Follow up payments</h2><p className="mt-2 text-sm text-muted-foreground">{overdueCount} invoice(s) marked overdue. Check the payer and any government or employer funding before contacting learners.</p></Link>
         <Link to="/director/schedule" className="rounded-xl border bg-card p-5 hover:bg-accent"><h2 className="font-semibold">Check teaching cover</h2><p className="mt-2 text-sm text-muted-foreground">Review the timetable and assigned teaching staff.</p></Link>
         <Link to="/director/assessment-management" className="rounded-xl border bg-card p-5 hover:bg-accent"><h2 className="font-semibold">Review marking allocations</h2><p className="mt-2 text-sm text-muted-foreground">Check submitted work, marker assignments and independent quality approval.</p></Link>
       </section>
+      <div className="grid min-w-0 grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <StatCard label="Total Students" value={String(totalStudents)} icon={GraduationCap} />
+        <StatCard label="Active Programmes" value={String(activeProgrammes.length)} icon={BookOpen} />
+        <StatCard label="Paid on invoices" value={`Rs.${totalCollected.toLocaleString()}`} icon={CreditCard} />
+        <StatCard label="Invoices" value={String(invoices.length)} icon={FileCheck} />
+      </div>
+      <ApplicationReviewQueue kind="student" />
+      <ApplicationReviewQueue kind="lecturer" />
       <section aria-label="Academic quality and delivery readiness" className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[
        ['Qualification and board compliance','/director/compliance','OTHM, Qualifi, ATHE, Pearson, Cambridge, Pakistan and vocational approval evidence.'],
        ['Course and language content','/director/course-content','Verify real programme/module coverage and IELTS, languages, teaching sources and licences.'],
        ['Teams and cloud lab readiness','/director/tech-lab-access','Approve technology modules and learner-specific grants; Microsoft Graph and cloud lab providers need separate activation.'],
        ['Admission allocations','/director/allocations','Check KYC, offers, funding, correct modules, schedules and physical identity cards.']
       ].map(([title,to,description])=><Link key={to} to={to} className="rounded-xl border bg-card p-4 hover:bg-accent"><h2 className="font-semibold">{title}</h2><p className="mt-2 text-sm text-muted-foreground">{description}</p></Link>)}</section>
-      <div className="grid min-w-0 grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <StatCard label="Total Students" value={String(totalStudents)} icon={GraduationCap} />
-        <StatCard label="Active Programmes" value={String(activeProgrammes.length)} icon={BookOpen} />
-        <StatCard label="Revenue Collected" value={`Rs.${totalCollected.toLocaleString()}`} icon={CreditCard} />
-        <StatCard label="Invoices" value={String(invoices.length)} icon={FileCheck} />
-      </div>
+
 
       <div className="grid lg:grid-cols-3 gap-4 mb-6">
         <div className="surface-card min-w-0 p-3 sm:p-5">
@@ -147,8 +148,9 @@ function DirectorWorkspace() {
 
         <div className="surface-card min-w-0 p-3 sm:p-5">
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-primary" /> Financial Summary
+            <CreditCard className="w-4 h-4 text-primary" /> Invoice summary
           </h3>
+          <p className="mb-3 text-xs text-muted-foreground">All loaded centre invoices are included, including commission records. Paid amounts are recorded against invoices and do not confirm bank reconciliation or recognised revenue.</p>
           <div className="space-y-3">
             {[
               { label: 'Total Billed', value: `Rs.${totalBilled.toLocaleString()}` },

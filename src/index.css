@@ -416,3 +416,9 @@
 @media (max-width: 767px) {
   :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select) { font-size: max(1rem, 16px); }
 }
+
+
+/* Tabs keep their ordinary equal-width row and wrap as text grows. Their
+   intrinsic minimum preserves complete labels without a breakpoint query. */
+.mobile-tab-items { display: flex; flex-wrap: wrap; }
+.mobile-tab-items > * { flex: 1 1 3.5rem; min-inline-size: max-content; }
