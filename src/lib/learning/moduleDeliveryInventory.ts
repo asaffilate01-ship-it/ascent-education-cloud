@@ -16,8 +16,8 @@ function unique<T extends {id:string;tenant_id:string}>(rows:readonly T[],tenant
 }
 export function verifyDeliveryCatalogue(programmes:readonly ProgrammeRow[],modules:readonly ModuleRow[],actor:Actor){
  const parents=unique(programmes,actor.tenantId);unique(modules,actor.tenantId);
- if(programmes.some(p=>!validId(p.title)||typeof p.awarding_body!=='string'||typeof p.status!=='string')||
- modules.some(m=>!validId(m.title)||!parents.has(m.programme_id)||(actor.role==='lecturer'&&m.lecturer_id!==actor.id)))throw Error('Delivery catalogue relationship mismatch');
+ if(programmes.some(p=>typeof p.title!=='string'||!p.title.trim()||typeof p.awarding_body!=='string'||typeof p.status!=='string')||
+ modules.some(m=>typeof m.title!=='string'||!m.title.trim()||!parents.has(m.programme_id)||(actor.role==='lecturer'&&m.lecturer_id!==actor.id)))throw Error('Delivery catalogue relationship mismatch');
 }
 export function moduleDeliveryRows(programmes:readonly ProgrammeRow[],modules:readonly ModuleRow[],actor:Actor,lessons:readonly DeliveryRecord[],materials:readonly DeliveryRecord[],briefs:readonly DeliveryRecord[],syllabuses:readonly SyllabusRecord[],objectives:readonly ObjectiveRecord[]):DeliveryRow[]{
  verifyDeliveryCatalogue(programmes,modules,actor);
@@ -56,4 +56,27 @@ export function moduleDeliveryRows(programmes:readonly ProgrammeRow[],modules:re
   if(!row.briefs.published)row.gaps.push('No published assessment brief visible');
  }
  return [...rows.values()].sort((a,b)=>a.programme.title.localeCompare(b.programme.title)||a.module.title.localeCompare(b.module.title)||a.module.id.localeCompare(b.module.id));
+}
+
+type PageQuery={order:(key:string)=>{range:(from:number,to:number)=>PromiseLike<{data:unknown;error:unknown}>}};
+export async function readDeliveryRows<T>(query:()=>PageQuery,current:()=>boolean):Promise<T[]>{
+ const rows:T[]=[];
+ for(let offset=0;offset<=10000;offset+=250){
+  if(!current())throw Error('Delivery read superseded');
+  const result=await query().order('id').range(offset,offset+249);
+  if(!current()||result.error||!Array.isArray(result.data)||result.data.length>250||rows.length+result.data.length>10000)throw Error('Delivery records could not be fully verified');
+  rows.push(...result.data as T[]);
+  if(result.data.length<250)return rows;
+ }
+ throw Error('Delivery record limit reached');
+}
+export async function readDeliveryBatches<T>(ids:readonly string[],query:(ids:string[])=>PageQuery,current:()=>boolean):Promise<T[]>{
+ const unique=[...new Set(ids)];
+ if(unique.length>10000||unique.some(id=>!validId(id)))throw Error('Invalid delivery references');
+ const rows:T[]=[];
+ for(let offset=0;offset<unique.length;offset+=50){
+  rows.push(...await readDeliveryRows<T>(()=>query(unique.slice(offset,offset+50)),current));
+  if(rows.length>10000)throw Error('Delivery record limit reached');
+ }
+ return rows;
 }
