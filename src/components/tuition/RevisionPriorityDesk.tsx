@@ -38,7 +38,7 @@ export default function RevisionPriorityDesk({rows,teacher,moduleTitle,learnerNa
  {teacher&&<Button variant="outline" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Hide practice queue':'Open practice queue'}</Button>}
  </div>
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Practice priority totals">{[
- ['Needs tutor attention',totals.tutor],['Practice ready to review',totals.practice],['Suggested checks now',totals.revisitNow],['All retention suggestions',totals.revision]
+ ['Needs tutor attention',totals.tutor],['New or follow-up practice',totals.practice],['Suggested checks now',totals.revisitNow],['All retention suggestions',totals.revision]
  ].map(([label,n])=><div key={label} className="min-w-0 rounded-xl border p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums">{n}</p></div>)}</div>
  {open&&<>
  <div className="grid gap-3 sm:grid-cols-2">
