@@ -28,7 +28,7 @@ export function moduleDeliveryRows(programmes:readonly ProgrammeRow[],modules:re
   unique(items,actor.tenantId);
   for(const item of items){
    const row=rows.get(item.module_id);
-   if(!row||!['draft','published','archived','withdrawn'].includes(item.status))throw Error('Unverified module content record');
+   if(!row||!(kind==='materials'?['draft','published','withdrawn']:['draft','published','archived']).includes(item.status))throw Error('Unverified module content record');
    if(item.status==='draft'||item.status==='published')row[kind][item.status]++;
   }
  }
@@ -79,4 +79,16 @@ export async function readDeliveryBatches<T>(ids:readonly string[],query:(ids:st
   if(rows.length>10000)throw Error('Delivery record limit reached');
  }
  return rows;
+}
+
+/** Labels describe visible records; zero is not a finding of missing approval. */
+export function deliveryTotals(rows:readonly DeliveryRow[]){
+ return rows.reduce((total,row)=>({
+  modules:total.modules+1,
+  lessons:total.lessons+row.lessons.published,
+  materials:total.materials+row.materials.published,
+  briefs:total.briefs+row.briefs.published,
+  review:total.review+Number(row.reviewedSyllabuses>0),
+  gaps:total.gaps+Number(row.gaps.length>0),
+ }),{modules:0,lessons:0,materials:0,briefs:0,review:0,gaps:0});
 }
