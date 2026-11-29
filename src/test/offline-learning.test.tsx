@@ -7,7 +7,7 @@ import {persistLessonProgress} from '@/lib/learning/lessonProgress';
 import LessonBuilder from '@/pages/learning/LessonBuilder';
 const mock=vi.hoisted(()=>({calls:[] as any[],read:vi.fn(),write:vi.fn()}));
 const lesson={id:'lesson',module_id:'module',tenant_id:'centre',title:'Current lesson',body:'Current instructions for this learning activity.',position:1,video_url:null,resource_url:null,transcript:'',status:'published',revision:3};
-vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'teacher',tenantId:'centre'}})}));
+vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'teacher',tenantId:'centre',role:'lecturer',roles:['lecturer']}})}));
 vi.mock('@/components/layout/DashboardLayout',()=>({default:({children}:any)=><main>{children}</main>}));
 vi.mock('@/components/assessment/ModuleJourney',()=>({default:()=>null}));
 vi.mock('@/lib/db',()=>({db:{from:(table:string)=>{
@@ -15,7 +15,7 @@ vi.mock('@/lib/db',()=>({db:{from:(table:string)=>{
  const q:any={select:()=>q,eq:()=>q,ilike:()=>q,order:()=>q,limit:()=>q,
  insert:(v:any)=>{writing=true;values=v;mock.calls.push({table,kind:'insert',values:v});return q;},
  update:(v:any)=>{writing=true;values=v;mock.calls.push({table,kind:'update',values:v});return q;},
- maybeSingle:()=>mock.read(),single:async()=>({data:{...lesson,...values,revision:4},error:null}),
+ maybeSingle:()=>mock.read(),single:async()=>({data:{...lesson,...values,revision:values?.id?1:4},error:null}),
  then:(resolve:any)=>Promise.resolve(table==='unipathway_lesson_progress'?mock.write():{data:table==='unipathway_lessons'?[lesson]:[{revision:1,snapshot:{...lesson,title:'Earlier lesson',body:'The earlier instructions for this learning activity.',revision:1},created_at:'2026-10-25T12:00:00Z'}],error:null}).then(resolve)};
  return q;
 }}}));
@@ -60,6 +60,6 @@ describe('lesson authoring',()=>{
   fireEvent.click(await screen.findByText('Use as new draft'));expect(mock.calls).toHaveLength(0);
   fireEvent.click(screen.getByText('Save as draft'));
   await waitFor(()=>expect(mock.calls[0]).toMatchObject({table:'unipathway_lessons',kind:'insert',values:{module_id:'module',tenant_id:'centre',title:'Current lesson',status:'draft',position:2}}));
-  expect(mock.calls[0].values).not.toHaveProperty('id');
+  expect(mock.calls[0].values.id).toMatch(/^[0-9a-f-]{36}$/i);expect(mock.calls[0].values.id).not.toBe(lesson.id);
  });
 });
