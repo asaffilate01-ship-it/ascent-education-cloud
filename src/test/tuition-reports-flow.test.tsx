@@ -11,7 +11,7 @@ const mock = vi.hoisted(() => {
   const user = {id: 'actor', tenantId: 'centre', role: 'lecturer' as UserRole, roles: ['lecturer'] as UserRole[]};
   return {rpc: vi.fn(), from: vi.fn(), user, loading: false};
 });
-vi.mock('@/lib/db', () => ({db: {rpc: mock.rpc, from: mock.from}}));
+vi.mock('@/lib/db', () => ({db: {rpc: (name:string,args?:unknown) => name==='get_unipathway_tuition_roster' ? Promise.resolve({data:[{module_id:'module-a',module_title:'Maths',student_id:'learner',student_name:'Verified learner'},{module_id:'module-b',module_title:'English',student_id:'learner',student_name:'Verified learner'}],error:null}) : args===undefined?mock.rpc(name):mock.rpc(name,args), from: mock.from}}));
 vi.mock('@/contexts/AuthContext', () => ({useAuth: () => ({user: mock.user, loading: mock.loading})}));
 vi.mock('@/components/layout/DashboardLayout', () => ({
   default: ({title, children}: {title: string; children: ReactNode}) => <main><h1>{title}</h1>{children}</main>,
@@ -81,7 +81,7 @@ beforeEach(() => {
         {id: 'module-a', title: 'Maths', tenant_id: 'centre', lecturer_id: 'actor'},
         {id: 'module-b', title: 'English', tenant_id: 'centre', lecturer_id: 'actor'},
       ],
-      unipathway_learning_plans: plans,
+      unipathway_learning_plans: plans.map(plan=>({...plan,student_id:mock.user.role==='lecturer'?'learner':'actor'})),
     };
     const query = {select: () => query, eq: () => query, in: () => query, order: () => query, range: async () => ({data: rows[table] || []})};
     return query;
