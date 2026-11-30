@@ -19,6 +19,7 @@ INSERT INTO microsoft_education_accounts VALUES('${id(1)}','${id(10)}','${id(50)
 await db.exec(readFileSync('supabase/migrations/20261026134517_teams_calendar_connection.sql','utf8'));
 await db.exec(readFileSync('supabase/migrations/20261026140250_calendar_cancellation_without_active_mailbox.sql','utf8'));
 await db.exec(readFileSync('supabase/migrations/20261130142000_class_delivery_modes.sql','utf8'));
+await db.exec(readFileSync('supabase/migrations/20261130165000_uni_session_register.sql','utf8'));
 async function actor(n,sql){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id(n)]);await db.exec('SET ROLE authenticated');try{return await db.query(sql)}finally{await db.exec('RESET ROLE')}}
 async function denied(n,sql){await assert.rejects(()=>actor(n,sql));checks++;}
 const save=(n=40,revision=0,cancel=false)=>`SELECT save_uni_calendar_class('${id(n)}','${id(20)}','${id(1)}','Writing class',now()+interval '2 days',now()+interval '2 days 1 hour',ARRAY['${id(2)}']::uuid[],${revision},${cancel})`;
@@ -79,6 +80,26 @@ await actor(1,delivery(61,'in_class',empty,"'Room A'",1));
 await actor(1,`SELECT cancel_uni_calendar_class('${id(61)}')`);
 assert.equal((await actor(4,`SELECT id FROM live_class_sessions WHERE id='${id(61)}'`)).rows.length,0);checks++;
 assert.equal((await db.query(`SELECT claim_uni_calendar_job('${id(10)}') x`)).rows[0].x,null);checks++;
+// Register marks are per session, manually evidenced, revision checked and scoped.
+await actor(1,delivery(62,'in_class',empty,"'Room A'"));
+const mark=(student,n=0,source='room_observation',status='present')=>`SELECT mark_uni_session_attendance('${id(62)}','${id(student)}','${status}','${source}','Observed in class',${n}) x`;
+await denied(1,mark(2)); // future lesson
+await db.exec(`UPDATE live_class_sessions SET starts_at=now()-interval '1 hour',ends_at=now()+interval '1 hour' WHERE id='${id(62)}'`);
+await denied(2,mark(2));await denied(3,mark(2));await denied(1,mark(3));await denied(1,mark(2,0,'reviewed_teams_report'));
+assert.equal((await actor(1,mark(2))).rows[0].x,1);checks++;
+await denied(1,mark(2));
+assert.equal((await actor(1,mark(2,1,'staff_review','late'))).rows[0].x,2);checks++;
+const reg=n=>actor(n,`SELECT get_uni_session_register('${id(62)}') x`);
+const studentReg=(await reg(2)).rows[0].x;assert.equal(studentReg.rows.length,1);assert.equal(studentReg.rows[0].mark,'late');assert.equal(studentReg.rows[0].note,null);checks+=3;
+assert.equal((await reg(4)).rows[0].x.rows[0].mark,'unmarked');checks++;
+assert.equal((await reg(1)).rows[0].x.rows.length,2);checks++;
+await denied(3,`SELECT get_uni_session_register('${id(62)}')`);
+await denied(1,'SELECT * FROM uni_session_register_audit');await denied(1,'UPDATE uni_session_register SET mark=\'present\'');
+assert.equal((await db.query('SELECT count(*)::int n FROM uni_session_register_audit')).rows[0].n,2);checks++;
+await db.exec(`UPDATE student_enrolments SET status='withdrawn' WHERE student_id='${id(2)}'`);
+await denied(1,mark(2,2));await denied(2,`SELECT get_uni_session_register('${id(62)}')`);
+await actor(1,`SELECT cancel_uni_calendar_class('${id(62)}')`);
+await denied(1,mark(4));
 await denied(1,'DELETE FROM uni_calendar_audit');
 await db.exec('SET ROLE anon');await assert.rejects(db.query('SELECT * FROM live_class_sessions'));checks++;await db.exec('RESET ROLE');
 console.log(`${checks} calendar permission, clash, revision, lease, withdrawal and uncertain-delivery checks passed`);
