@@ -28,12 +28,16 @@ function RecordingPlayback({url}:{url:string}) {
   const audio = useRef<HTMLAudioElement>(null);
   const [rate,setRate] = useState(1);
   const [loop,setLoop] = useState(false);
+  const [start,setStart] = useState<number|null>(null);
+  const [end,setEnd] = useState<number|null>(null);
+  const [segment,setSegment] = useState(false);
+  const validSegment=start!==null && end!==null && end-start>=0.25;
   const seek = (delta:number) => {
     const el=audio.current;
     if(el && Number.isFinite(el.duration)) el.currentTime=Math.max(0,Math.min(el.duration,el.currentTime+delta));
   };
   return <section aria-label="Recording playback" className="w-full space-y-2 rounded-xl border bg-card p-3">
-    <audio ref={audio} controls src={url} loop={loop} className="w-full max-w-full" aria-label="Your recording" />
+    <audio ref={audio} controls src={url} loop={loop && !segment} onTimeUpdate={()=>{const el=audio.current;if(el && segment && start!==null && end!==null && el.currentTime>=end)el.currentTime=start;}} onEnded={()=>{const el=audio.current;if(el && segment && start!==null && validSegment){el.currentTime=start;void el.play().catch(()=>{});}}} className="w-full max-w-full" aria-label="Your recording" />
     <div className="flex flex-wrap items-center gap-2">
       <Button type="button" variant="outline" className="min-h-11" onClick={()=>seek(-5)}>Rewind 5s</Button>
       <Button type="button" variant="outline" className="min-h-11" onClick={()=>seek(5)}>Forward 5s</Button>
@@ -42,6 +46,13 @@ function RecordingPlayback({url}:{url:string}) {
       <label className="text-sm">Speed <select className="ml-1 min-h-11 rounded-md border bg-background px-2" value={rate} onChange={e=>{const next=Number(e.target.value);setRate(next);if(audio.current)audio.current.playbackRate=next;}}>
         {[0.5,0.75,1,1.25,1.5].map(v=><option key={v} value={v}>{v}×</option>)}
       </select></label>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+      <Button type="button" variant="outline" className="min-h-11" onClick={()=>{if(audio.current){setStart(audio.current.currentTime);setEnd(null);setSegment(false);}}}>Set A</Button>
+      <Button type="button" variant="outline" className="min-h-11" disabled={start===null} onClick={()=>{if(audio.current && start!==null && audio.current.currentTime-start>=0.25){setEnd(audio.current.currentTime);setSegment(false);}}}>Set B</Button>
+      <Button type="button" variant="outline" className="min-h-11" disabled={!validSegment} aria-pressed={segment} onClick={()=>{if(segment){setSegment(false);return;}if(audio.current && start!==null){audio.current.currentTime=start;setSegment(true);setLoop(false);}}}>{segment?'A–B loop on':'A–B loop off'}</Button>
+      <Button type="button" variant="ghost" className="min-h-11" onClick={()=>{setStart(null);setEnd(null);setSegment(false);}}>Clear markers</Button>
+      <p role="status" className="w-full text-xs text-muted-foreground">A: {start===null?'not set':start.toFixed(1)+'s'} · B: {end===null?'not set':end.toFixed(1)+'s'}. Set B at least 0.25 seconds after A.</p>
     </div>
   </section>;
 }
