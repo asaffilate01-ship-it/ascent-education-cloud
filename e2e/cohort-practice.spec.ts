@@ -54,7 +54,8 @@ async function startPreparation(page: Page): Promise<Locator> {
     await desk.getByRole('checkbox', {name: `Select ${learner.name}`, exact: true}).check();
     await desk.getByRole('combobox', {name: `Practice approach for ${learner.name}`, exact: true}).selectOption(index ? 'reinforcement' : 'guided');
     await desk.getByRole('combobox', {name: `Observed starting point for ${learner.name}`, exact: true}).selectOption(index ? 'needs_support' : 'with_hints');
-    await desk.getByLabel(`Diagnostic evidence for ${learner.name}`, {exact: true}).fill(diagnostics[index]);
+    await desk.getByLabel(`Task or question presented for ${learner.name}`, {exact: true}).fill(diagnosticTask);
+    await desk.getByLabel(`Learner response / demonstrated work for ${learner.name}`, {exact: true}).fill(diagnostics[index]);
   }
   await desk.getByLabel('Guided application activity', {exact: true}).fill(guidedActivity);
   await desk.getByLabel('Reinforcement activity', {exact: true}).fill(reinforcementActivity);
