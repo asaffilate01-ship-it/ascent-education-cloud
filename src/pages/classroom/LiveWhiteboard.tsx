@@ -19,7 +19,7 @@ import {
 } from '@/lib/whiteboardOperations';
 
 type Board={id:string;tenant_id:string;session_id:string;title:string;prepared_by:string|null;locked_after_class:boolean;current_sequence:number};
-type Snapshot={through_sequence:number;shapes:WhiteboardShape[]};
+type Snapshot={through_sequence:number;shapes:unknown};
 const PAGE=500;
 function BoardSurface({shapes,draft,onPointerDown,onPointerMove,onPointerUp,editable}:{
  shapes:WhiteboardShape[];draft:Point[];editable:boolean;
@@ -138,7 +138,7 @@ function ScopedWhiteboard({boardId}:{boardId?:string}){
    if(snapError)throw snapError;
    const snap=(latest||{through_sequence:0,shapes:[]}) as Snapshot;
    const start=Number(snap.through_sequence||0);
-   if(!Number.isSafeInteger(start)||start<0||!Array.isArray(snap.shapes)||snap.shapes.some(op=>!isWhiteboardOperation(op)||op.type==='clear'))throw Error('Whiteboard checkpoint invalid');
+   if(!Number.isSafeInteger(start)||start<0||!Array.isArray(snap.shapes)||snap.shapes.some((op:unknown)=>!isWhiteboardOperation(op)||op.type==='clear'))throw Error('Whiteboard checkpoint invalid');
    if(!mountedRef.current)return;
    seqRef.current=start;apply(restoreWhiteboardSnapshot(snap.shapes,[]));
    let page=0;
