@@ -48,8 +48,8 @@ function RecordingPlayback({url}:{url:string}) {
 
 function RecordControls({ rec, max }: { rec: ReturnType<typeof useRecorder>; max: number }) {
   return <div className="flex flex-wrap items-center gap-2">
-    {rec.state === 'recording'
-      ? <Button type="button" variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop recording ({fmt(rec.elapsed)} / {fmt(max)})</Button>
+    {(rec.state === 'recording' || rec.state === 'paused')
+      ? <><Button type="button" variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop recording ({fmt(rec.elapsed)} / {fmt(max)})</Button><Button type="button" variant="outline" className="min-h-11" onClick={rec.state==='paused'?rec.resume:rec.pause}>{rec.state==='paused'?'Resume recording':'Pause recording'}</Button><p className="w-full text-xs text-muted-foreground">The session time limit continues while paused. Your microphone remains connected until you stop.</p></>
       : <Button type="button" variant="outline" className="min-h-11" onClick={() => void rec.start()} disabled={rec.state === 'requesting'}><Mic className="mr-2 size-4" />{rec.state === 'requesting' ? 'Allow the microphone…' : rec.url ? 'Record again' : 'Record yourself'}</Button>}
     {rec.url && rec.state === 'idle' && <RecordingPlayback key={rec.url} url={rec.url} />}
     {rec.error && <p role="alert" className="w-full text-sm text-destructive">{rec.error}</p>}
@@ -220,7 +220,7 @@ export function ConversationPartner({ scenario, lang }: { scenario: Conversation
     <div className="flex flex-wrap items-end gap-2">
       <Textarea aria-label="Your reply" rows={2} className="min-w-0 flex-1 basis-60" value={draft} onChange={e => setDraft(e.target.value)} maxLength={1500} placeholder="Type or record your reply…"
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
-      {rec.state === 'recording' ? <Button variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop ({fmt(rec.elapsed)})</Button>
+      {(rec.state === 'recording' || rec.state === 'paused') ? <Button variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop ({fmt(rec.elapsed)})</Button>
         : <Button variant="outline" className="min-h-11" onClick={() => void rec.start()} disabled={!!busy}><Mic className="mr-2 size-4" />Speak</Button>}
       <Button className="min-h-11" onClick={() => void send()} disabled={!draft.trim() || !!busy}><Send className="mr-2 size-4" />Send</Button>
     </div>
