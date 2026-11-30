@@ -154,6 +154,7 @@ function ClassroomWorkspace({moduleId, sessionId}: {moduleId: string; sessionId:
       <h2 className="flex items-start gap-2 text-base font-bold"><ShieldCheck aria-hidden="true" className="mt-1 size-5 shrink-0"/>Invited students and allocated teachers only</h2>
       <p className="mt-2 text-sm text-muted-foreground">Only classes authorised for your signed-in centre and current role appear below. A valid invitation and permission are still required to join. The Teams link opens 20 minutes before the start. All times are Pakistan Standard Time (PKT). Have your microphone, headphones and course notes ready; your teacher controls access to the live board and released recordings.</p>
       {teacher && <p className="mt-2 text-xs text-muted-foreground">Microsoft Teams lobby, presenter and recording permissions must be configured separately.</p>}
+      <Link className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline" to="/classroom/studio">Open classroom studio</Link>
       {teacher && <div className="mt-3 flex flex-wrap gap-4">
         <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-bold underline" to="/lecturer/class-scheduler"><Calendar aria-hidden="true" className="size-4 shrink-0"/>Class scheduling and bulk invitations</Link>
         <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-bold underline" to="/lecturer/whiteboards"><PenTool aria-hidden="true" className="size-4 shrink-0"/>Whiteboard Studio</Link>

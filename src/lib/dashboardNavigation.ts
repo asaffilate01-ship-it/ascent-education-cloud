@@ -5,10 +5,10 @@ import type {UserRole} from '@/types/platform';
  * retains its own guarded route and backend permission checks.
  */
 export const DASHBOARD_SHORTCUTS: Record<UserRole, ReadonlyArray<readonly [string,string]>> = {
- student: [['Live classes','/student/classroom'],['Study materials','/student/materials'],['Assignments','/student/assignments'],['Identity documents','/onboarding']],
- lecturer: [['Live classes','/lecturer/classroom'],['Schedule a class','/lecturer/class-scheduler'],['Study materials','/lecturer/materials'],['Attendance','/lecturer/attendance']],
- centre_director: [['Admissions','/director/admissions'],['Students','/director/students'],['Staff','/director/staff'],['Schedule','/director/schedule']],
- superadmin: [['Centres','/landlord/centres'],['Accounts','/landlord/users'],['Readiness','/landlord/readiness'],['Finance','/landlord/finance']],
+ student: [['Classroom studio','/classroom/studio'],['Live classes','/student/classroom'],['Study materials','/student/materials'],['Assignments','/student/assignments'],['Identity documents','/onboarding']],
+ lecturer: [['Classroom studio','/classroom/studio'],['Live classes','/lecturer/classroom'],['Schedule a class','/lecturer/class-scheduler'],['Study materials','/lecturer/materials'],['Attendance','/lecturer/attendance']],
+ centre_director: [['Classroom studio','/classroom/studio'],['Admissions','/director/admissions'],['Students','/director/students'],['Staff','/director/staff'],['Schedule','/director/schedule']],
+ superadmin: [['Classroom studio','/classroom/studio'],['Centres','/landlord/centres'],['Accounts','/landlord/users'],['Readiness','/landlord/readiness'],['Finance','/landlord/finance']],
  agent: [['My leads','/agent/leads'],['Applications','/agent/applications'],['Messages','/messaging']],
  admissions_admin: [['Applications','/admissions/applications'],['Documents','/admissions/documents'],['Messages','/messaging']],
  office_admin: [['My permissions','/office/compliance-preparation'],['Communications','/communications'],['Workspace','/workspace']],
@@ -16,7 +16,7 @@ export const DASHBOARD_SHORTCUTS: Record<UserRole, ReadonlyArray<readonly [strin
  secretary: [['My permissions','/office/compliance-preparation'],['Communications','/communications'],['Workspace','/workspace']],
  security_officer: [['Visitor reception','/security/visitors'],['Emergency muster','/security/muster'],['Centre occupancy','/security/centre'],['CCTV access','/security']],
  assessor: [['My marking queue','/assessor/queue'],['Communications','/communications'],['Activity log','/my-activity']],
- programme_leader: [['Assessment approval','/programme/assessments'],['Modules','/programme/modules'],['Staff','/programme/lecturers'],['Schedule','/programme/schedule']],
+ programme_leader: [['Classroom studio','/classroom/studio'],['Assessment approval','/programme/assessments'],['Modules','/programme/modules'],['Staff','/programme/lecturers'],['Schedule','/programme/schedule']],
  iqa_officer: [['IQA decisions','/qa/assessment-approval'],['Sampling readiness','/qa/sampling'],['Appeal reviews','/qa/appeals'],['Audit trail','/qa/audit']],
  awarding_body_eqa: [['EQA access status','/eqa'],['Activity log','/my-activity'],['My workspace','/workspace']],
  welfare_officer: [['Learner support','/welfare/support'],['Health records','/health'],['Communications','/communications'],['Messages','/messaging']],
