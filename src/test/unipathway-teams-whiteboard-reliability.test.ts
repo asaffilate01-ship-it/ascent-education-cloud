@@ -5,7 +5,7 @@ import {
  mayEditWhiteboard,verifyClassroomRows
 } from '@/lib/classroomScope';
 import {
- whiteboardSvg,isWhiteboardOperation,replayWhiteboard,
+ whiteboardSvg,whiteboardPrintHtml,verifiedWhiteboardDelta,isWhiteboardOperation,replayWhiteboard,
  whiteboardTimelineMs,toCanvasPoint,type WhiteboardEvent
 } from '@/lib/whiteboardOperations';
 
@@ -95,5 +95,23 @@ describe('whiteboard replay and private educator export',()=>{
   expect(ui).toContain('aria-live="polite"');
   const teams=readFileSync('src/pages/classroom/TeamsTeachingDesk.tsx','utf8');
   expect(teams).toContain('Audio, cameras, screen sharing and room membership are controlled in Teams.');
+ });
+});
+
+describe('print and authoritative delta validation',()=>{
+ it('keeps the print page landscape and drawing-only, with hostile text escaped',()=>{
+  const html=whiteboardPrintHtml([pen,{...annotation,text:'</style><script>alert(1)</script>'}]);
+  expect(html).toContain('@page{size:A4 landscape');
+  expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+  expect(html).not.toContain('<script>');
+  expect(html).not.toContain('teacher-a');
+ });
+ it('rejects partial or invalid deltas instead of replaying over a missing operation',()=>{
+  const row={sequence:2,operation:pen,created_at:'2026-11-30T10:00:00Z'};
+  expect(verifiedWhiteboardDelta([row],1)).toEqual([row]);
+  expect(()=>verifiedWhiteboardDelta([row],0)).toThrow();
+  expect(()=>verifiedWhiteboardDelta([{...row,created_at:'invalid'}],1)).toThrow();
+  expect(()=>verifiedWhiteboardDelta([{...row,operation:{type:'unknown'}}],1)).toThrow();
+  expect(()=>verifiedWhiteboardDelta([row,row],1)).toThrow();
  });
 });
