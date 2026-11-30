@@ -48,6 +48,7 @@ jobs:
       - run: npm run test
       - run: npm run test:worker-operations
       - run: node --test scripts/tests/teams-attendance.test.mjs
+      - run: node --test scripts/tests/obs-recording-intake.test.mjs
       - name: Native dependency retry boundaries
         run: node --test scripts/ci/retry-native-downloads.test.mjs
   database-tests:
