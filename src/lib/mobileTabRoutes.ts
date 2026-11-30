@@ -22,14 +22,14 @@ export const isMobileTabActive=(target:string,current:string):boolean=>{
 // Never highlight a role home merely because every page shares its URL prefix.
 const aliases:Record<string,Record<string,readonly string[]>>={
  student:{
-  '/student/courses':['/student/module','/student/lessons','/student/library','/student/materials','/student/lesson-archive','/student/learning-plan','/student/labs','/student/managed-labs','/student/ielts','/student/classroom','/student/timeline','/student/downloads','/student/microsoft','/labs/tech','/labs/language'],
+  '/student/courses':['/student/module','/student/lessons','/student/library','/student/materials','/student/lesson-archive','/student/learning-plan','/student/labs','/student/managed-labs','/student/ielts','/student/classroom','/classroom/studio','/classroom/teaching','/classroom/whiteboard','/classroom/discussion','/student/timeline','/student/downloads','/student/microsoft','/labs/tech','/labs/language'],
   '/student/assignments':['/student/quizzes'],
   '/student/grades':['/student/gradebook','/student/appeals'],
   '/student/wellbeing':['/student/support','/student/family-sharing'],
  },
  lecturer:{
   '/lecturer/teaching':['/lecturer/module','/lecturer/lessons','/lecturer/materials','/lecturer/course-content','/lecturer/learning-plans','/lecturer/assessments','/lecturer/marking','/lecturer/gradebook','/lecturer/quizzes','/lecturer/lesson-archive','/lecturer/labs','/lecturer/managed-labs','/labs/teach','/labs/tech','/labs/language'],
-  '/lecturer/classroom':['/lecturer/class-scheduler','/lecturer/class-release','/lecturer/whiteboards','/classroom/teaching','/classroom/whiteboard','/classroom/discussion'],
+  '/lecturer/classroom':['/classroom/studio','/lecturer/class-scheduler','/lecturer/class-release','/lecturer/whiteboards','/classroom/teaching','/classroom/whiteboard','/classroom/discussion'],
   '/lecturer/students':['/lecturer/attendance','/lecturer/attendance-corrections','/lecturer/report-cards','/lecturer/guardian-support'],
   '/messaging':['/lecturer/messages'],
  },

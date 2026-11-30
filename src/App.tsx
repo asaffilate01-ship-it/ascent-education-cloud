@@ -104,6 +104,7 @@ const MarketingLeadInsights = lazy(() => import("./pages/marketing/MarketingLead
 const MicrosoftEducationAdmin = lazy(() => import("./pages/settings/MicrosoftEducationAdmin"));
 const TeamsTeachingDesk = lazy(() => import("./pages/classroom/TeamsTeachingDesk"));
 const LiveClassroom = lazy(() => import("./pages/classroom/TeamsClassroom"));
+const ClassroomStudio = lazy(() => import("./pages/classroom/ClassroomStudio"));
 const LiveClassScheduler = lazy(() => import("./pages/classroom/LiveClassScheduler"));
 const ClassReleaseManager = lazy(() => import("./pages/classroom/ClassReleaseManager"));
 const WhiteboardStudio = lazy(() => import("./pages/classroom/WhiteboardStudio"));
@@ -504,6 +505,7 @@ function AppRoutes() {
         <Route path="/lecturer/materials" element={<LecturerR><ModuleMaterials /></LecturerR>} />
         <Route path="/lecturer/course-content" element={<LecturerR><CourseContentHub /></LecturerR>} />
         <Route path="/lecturer/whiteboards" element={<LecturerR><WhiteboardStudio /></LecturerR>} />
+        <Route path="/classroom/studio" element={<ClassroomBoardR><ClassroomStudio /></ClassroomBoardR>} />
         <Route path="/classroom/whiteboard/:boardId" element={<ClassroomBoardR><LiveWhiteboard /></ClassroomBoardR>} />
         <Route path="/classroom/teaching/:sessionId" element={<ClassroomBoardR><TeamsTeachingDesk /></ClassroomBoardR>} />
         <Route path="/classroom/discussion/:sessionId" element={<ClassroomBoardR><LectureDiscussion /></ClassroomBoardR>} />

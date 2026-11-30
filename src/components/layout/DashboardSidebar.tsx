@@ -53,6 +53,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
     { title: 'Platform', items: [
       { label: 'Placements', icon: Briefcase, path: '/landlord/placements' },
       { label: 'Overview', icon: LayoutDashboard, path: '/landlord' },
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'CCTV live & playback', icon: Shield, path: '/security' },
       { label: 'All Centres', icon: Building2, path: '/landlord/centres' },
       { label: 'Employer Partnerships', icon: Briefcase, path: '/landlord/employers' },
@@ -89,6 +90,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Placements', icon: Briefcase, path: '/director/placements' },
       { label: 'Guardian support', icon: MessageSquare, path: '/director/guardian-support' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/director' },
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/director/managed-labs' },
       { label: 'Tech course lab permissions', icon: Shield, path: '/director/tech-lab-access' },
       { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
@@ -178,6 +180,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Placements', icon: Briefcase, path: '/lecturer/placements' },
       { label: 'Guardian support', icon: MessageSquare, path: '/lecturer/guardian-support' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/lecturer' },
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/lecturer/managed-labs' },
       { label: 'Teaching', icon: BookOpen, path: '/lecturer/teaching' },
       { label: 'Teams, labs & teaching readiness', icon: Shield, path: '/lecturer/delivery-readiness' },
@@ -244,6 +247,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
     { items: [
       { label: 'Placements', icon: Briefcase, path: '/programme/placements' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/programme' },
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/programme/managed-labs' },
       { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
       { label: 'Classroom screen', icon: Monitor, path: '/classroom-screen' },
@@ -345,6 +349,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
     { title: 'Learning', items: [
       { label: 'Placements', icon: Briefcase, path: '/student/placements' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/student' },
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/student/managed-labs' },
       { label: 'Courses', icon: BookOpen, path: '/student/courses' },
       { label: 'Tech Lab', icon: Monitor, path: '/labs/tech' },
@@ -452,6 +457,7 @@ const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:re
       '/director/syllabuses','/director/opportunity-fund',
     ]},
     {title:'Teaching & quality',paths:[
+      '/classroom/studio',
       '/director/course-content','/director/tuition-academy','/director/tuition-progress','/director/specifications','/director/assessment-management',
       '/director/assessment-appeals','/director/quality','/director/attendance-corrections',
       '/director/class-release','/director/exam-plans','/director/exam-rosters',
@@ -477,6 +483,7 @@ const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:re
   ],
   student: [
     {title:'Learn',paths:[
+      '/classroom/studio',
       '/labs/tech','/labs/language',
       '/student/classroom','/student/lesson-archive','/student/materials','/student/library',
       '/student/quizzes','/student/forums','/student/ielts','/student/labs',
@@ -496,6 +503,7 @@ const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:re
   ],
   lecturer: [
     {title:'Plan & teach',paths:[
+      '/classroom/studio',
       '/labs/teach','/classroom-screen','/labs/tech','/labs/language',
       '/lecturer/class-scheduler','/lecturer/delivery-readiness','/lecturer/class-release',
       '/lecturer/tuition-academy','/lecturer/learning-plans','/lecturer/materials','/lecturer/course-content',
