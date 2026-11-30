@@ -80,7 +80,7 @@ export function prepareCohortPracticeBatch(input:CohortPracticeInput,makeId:()=>
   if(!plan||!learner||plan.module_id!==module.id||seenPlans.has(plan.id)||seenStudents.has(plan.student_id))throw new CohortPracticeIssue('Each selected learner must have one verified existing plan in this module.');
   seenPlans.add(plan.id);seenStudents.add(plan.student_id);
   if(!owns(practiceApproaches,selection.approach)||!owns(learningLabels,selection.baseline))throw new CohortPracticeIssue('Choose a practice approach and observed starting point for every selected learner.');
-  if(!safeText(selection.diagnostic,15,4000)||!isCompleteStructuredDiagnostic(selection.diagnostic))throw new CohortPracticeIssue('Record the task presented and the learner response for every selected learner; keep the complete diagnostic within 4,000 characters.');
+  if(!safeText(selection.diagnostic,15,4000)||!isCompleteStructuredDiagnostic(selection.diagnostic))throw new CohortPracticeIssue('Record diagnostic evidence: the task presented and the learner response for every selected learner; keep the complete diagnostic within 4,000 characters.');
   const activity=input.activities?.[selection.approach];
   if(!safeText(activity,15,6000))throw new CohortPracticeIssue('Write a concrete activity of at least 15 characters for every selected practice approach.');
   let instruction:string;
