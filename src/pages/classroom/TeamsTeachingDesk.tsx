@@ -13,7 +13,7 @@ import {GuidedSession} from '@/components/ielts/GuidedAudioLab';
 import TeamsRecordingStatus from '@/components/classroom/TeamsRecordingStatus';
 import LectureInteractions from '@/components/classroom/LectureInteractions';
 
-type Session={id:string;tenant_id:string;title:string;join_url:string|null;starts_at:string;ends_at:string;status:string};
+type Session={id:string;tenant_id:string;title:string;delivery_mode?:'online'|'hybrid'|'in_class';room_name?:string|null;join_url:string|null;starts_at:string;ends_at:string;status:string};
 export default function TeamsTeachingDesk(){
  const {sessionId}=useParams();const {user}=useAuth();
  return <DashboardLayout title="Teams teaching desk" subtitle="Whole-class teaching, private tutor support and group work across all subjects">
@@ -42,7 +42,7 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
    if(p.error)throw Error('Your class invitation or teaching-plan permissions could not be verified.');
    const verifiedPlan=readTeachingPlan(p.data,activeClassroomTeacher(user));
    const [sess,boardsResponse]=await Promise.all([
-    db.from('live_class_sessions').select('id,tenant_id,title,join_url,starts_at,ends_at,status')
+    db.from('live_class_sessions').select('id,tenant_id,title,join_url,starts_at,ends_at,status,delivery_mode,room_name')
      .eq('id',sessionId).eq('tenant_id',centre).maybeSingle(),
     db.from('lesson_whiteboards').select('id,title,tenant_id,session_id')
      .eq('session_id',sessionId).eq('tenant_id',centre).order('created_at',{ascending:false}).limit(20)
@@ -90,14 +90,14 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
   {plan&&session&&!loading&&<>
    <section className="rounded-xl border bg-card p-3 sm:p-5 space-y-3">
     <h2 className="text-xl font-semibold">{session.title}</h2>
-    <p className="text-sm text-muted-foreground">Microsoft Teams Education / Enterprise is the live classroom. Audio, cameras, screen sharing and room membership are controlled in Teams. This desk prepares the teaching plan and course resources.</p>
-    {isTeamsMeetingUrl(session.join_url)&&joinable?<TeamsLink className="inline-block rounded-md bg-primary px-4 py-2 text-primary-foreground" target="_blank" rel="noopener noreferrer" href={session.join_url}>Open Teams classroom</TeamsLink>:<p className="text-sm">{!isTeamsMeetingUrl(session.join_url)?'A verified Teams meeting link is required.':'Joining is available from 20 minutes before the class until 30 minutes after it ends.'}</p>}
-    <p className="text-sm">Join with your institutional work or school account. The lecturer appears in the participant list when joining your room. You control when to unmute or share your screen.</p>
+    <p className="text-sm text-muted-foreground">{session.delivery_mode==='in_class'?'Physical classroom teaching. Use the interactive board and LMS resources in the room. No Teams meeting is required.':'Microsoft Teams Education / Enterprise is the live classroom. Audio, cameras, screen sharing and room membership are controlled in Teams. This desk prepares the teaching plan and course resources.'}</p>
+    {session.delivery_mode==='in_class'?<p className="text-sm font-semibold">Classroom: {session.room_name || 'Contact your centre'}</p>:isTeamsMeetingUrl(session.join_url)&&joinable?<TeamsLink className="inline-block rounded-md bg-primary px-4 py-2 text-primary-foreground" target="_blank" rel="noopener noreferrer" href={session.join_url}>Open Teams classroom</TeamsLink>:<p className="text-sm">{!isTeamsMeetingUrl(session.join_url)?'A verified Teams meeting link is required.':'Joining is available from 20 minutes before the class until 30 minutes after it ends.'}</p>}
+    {session.delivery_mode!=='in_class'&&<p className="text-sm">Join with your institutional work or school account. The lecturer appears in the participant list when joining your room. You control when to unmute or share your screen.</p>}
    </section>
    <section className="rounded-xl border p-3 sm:p-5 space-y-4">
     <h2 className="font-semibold">{plan.can_manage?'Pair and group teaching plan':'My group activity'}</h2>
     {plan.can_manage?<>
-     <p className="text-sm text-muted-foreground">Plan assignments here, then create matching rooms and assign learners in the Teams desktop app. These are planned groups, not a live attendance or microphone monitor.</p>
+     <p className="text-sm text-muted-foreground">{session.delivery_mode==='in_class'?'Plan assignments here and organise learners into groups in the classroom. These are planned groups, not attendance records.':'Plan assignments here, then create matching rooms and assign learners in the Teams desktop app. These are planned groups, not a live attendance or microphone monitor.'}</p>
      <label className="block text-sm">Class instructions<textarea aria-label="Class instructions" className="mt-1 w-full rounded border bg-background p-2" maxLength={4000} disabled={!editable||saving} value={instructions} onChange={e=>{setInstructions(e.target.value);setDirty(true);}}/></label>
      <div className="flex flex-wrap items-end gap-3">
       <label>Minutes<input aria-label="Activity minutes" className="ml-2 min-h-11 w-20 rounded border bg-background p-2" type="number" min={1} max={180} disabled={!editable||saving} value={duration} onChange={e=>{setDuration(Number(e.target.value));setDirty(true);}}/></label>
