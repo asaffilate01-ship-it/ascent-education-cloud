@@ -24,12 +24,34 @@ export function PlayButtons({ text, lang }: { text: string; lang: LabLanguage })
   </div>;
 }
 
+function RecordingPlayback({url}:{url:string}) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [rate,setRate] = useState(1);
+  const [loop,setLoop] = useState(false);
+  const seek = (delta:number) => {
+    const el=audio.current;
+    if(el && Number.isFinite(el.duration)) el.currentTime=Math.max(0,Math.min(el.duration,el.currentTime+delta));
+  };
+  return <section aria-label="Recording playback" className="w-full space-y-2 rounded-xl border bg-card p-3">
+    <audio ref={audio} controls src={url} loop={loop} className="w-full max-w-full" aria-label="Your recording" />
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" variant="outline" className="min-h-11" onClick={()=>seek(-5)}>Rewind 5s</Button>
+      <Button type="button" variant="outline" className="min-h-11" onClick={()=>seek(5)}>Forward 5s</Button>
+      <Button type="button" variant="outline" className="min-h-11" onClick={()=>{if(audio.current){audio.current.pause();audio.current.currentTime=0;}}}>Stop</Button>
+      <Button type="button" variant="outline" className="min-h-11" aria-pressed={loop} onClick={()=>setLoop(v=>!v)}>{loop?'Loop on':'Loop off'}</Button>
+      <label className="text-sm">Speed <select className="ml-1 min-h-11 rounded-md border bg-background px-2" value={rate} onChange={e=>{const next=Number(e.target.value);setRate(next);if(audio.current)audio.current.playbackRate=next;}}>
+        {[0.5,0.75,1,1.25,1.5].map(v=><option key={v} value={v}>{v}×</option>)}
+      </select></label>
+    </div>
+  </section>;
+}
+
 function RecordControls({ rec, max }: { rec: ReturnType<typeof useRecorder>; max: number }) {
   return <div className="flex flex-wrap items-center gap-2">
     {rec.state === 'recording'
       ? <Button type="button" variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop recording ({fmt(rec.elapsed)} / {fmt(max)})</Button>
       : <Button type="button" variant="outline" className="min-h-11" onClick={() => void rec.start()} disabled={rec.state === 'requesting'}><Mic className="mr-2 size-4" />{rec.state === 'requesting' ? 'Allow the microphone…' : rec.url ? 'Record again' : 'Record yourself'}</Button>}
-    {rec.url && rec.state === 'idle' && <audio controls src={rec.url} className="h-11 max-w-full" aria-label="Your recording" />}
+    {rec.url && rec.state === 'idle' && <RecordingPlayback key={rec.url} url={rec.url} />}
     {rec.error && <p role="alert" className="w-full text-sm text-destructive">{rec.error}</p>}
   </div>;
 }
