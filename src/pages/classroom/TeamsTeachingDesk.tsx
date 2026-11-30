@@ -14,6 +14,7 @@ import TeamsRecordingStatus from '@/components/classroom/TeamsRecordingStatus';
 import TeamsAttendanceEvidence from '@/components/classroom/TeamsAttendanceEvidence';
 import LectureInteractions from '@/components/classroom/LectureInteractions';
 import SessionRegister from '@/components/classroom/SessionRegister';
+import LessonLabs from '@/components/classroom/LessonLabs';
 
 type Session={id:string;tenant_id:string;title:string;delivery_mode?:'online'|'hybrid'|'in_class';room_name?:string|null;join_url:string|null;starts_at:string;ends_at:string;status:string};
 export default function TeamsTeachingDesk(){
@@ -97,6 +98,7 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
     {session.delivery_mode!=='in_class'&&<p className="text-sm">Join with your institutional work or school account. The lecturer appears in the participant list when joining your room. You control when to unmute or share your screen.</p>}
    </section>
    {plan.can_manage&&activeClassroomTeacher(user)&&<nav className="flex flex-wrap gap-2 rounded-xl border p-3" aria-label="Teaching studio tools"><Link className="underline p-2" to="/classroom-screen">Screen and audio setup</Link><Link className="underline p-2" to="/labs/teach">Live labs</Link><Link className="underline p-2" to="/lecturer/whiteboards">Whiteboards</Link><Link className="underline p-2" to="/lecturer/lesson-archive">Recordings archive</Link><a className="underline p-2" href="#session-register">Lesson register</a></nav>}
+   <LessonLabs sessionId={sessionId} title={session.title}/>
    <SessionRegister sessionId={sessionId}/>
    <section className="rounded-xl border p-3 sm:p-5 space-y-4">
     <h2 className="font-semibold">{plan.can_manage?'Pair and group teaching plan':'My group activity'}</h2>
