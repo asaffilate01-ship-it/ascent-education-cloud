@@ -23,6 +23,8 @@ Records are read in bounded pages and ID batches. Counts represent assigned acti
 
 Basic plan/task/attempt/review writes check the stored record before refreshing. An ambiguous response retains the original form payload for a same-request retry. Existing server-generated plan IDs and task/attempt idempotency contracts remain in place. The separate tuition-report and guardian-sharing workflows retain their existing contracts and activation gates.
 
+The 30 November learning-continuity phase adds visible receipts, read-only status checks and immutable retry payloads for individual learning saves. Practice controls remain locked while a possible write is unresolved. Tutor reviews require the original activity, response, help flag and submission time to match the stored pending record before sending. The learner/tutor evidence view separates pending work, latest feedback and earlier attempts with Pakistan-time dates; factual repeated practice is described without a retention or mastery claim. Cohort reconciliation can now confirm original saved assignments after display-name or enrolment changes while continuing to block stale new writes. Details and release evidence are in `UNIPATHWAY_LEARNING_CONTINUITY_20261130.md`.
+
 ## Remaining academic work
 Reviewed group objectives now feed tutor-authored reinforcement, guided and extension activities through an explicit cohort preparation and individual diagnostic review. Each selected learner receives a separate task using the existing plan and receipt contracts; see `UNIPATHWAY_COHORT_PRACTICE_PREPARATION.md`. The objective evidence desk links to the precise learner and priority practice task.
 

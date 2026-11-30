@@ -166,6 +166,11 @@ jobs:
         run: npx playwright test e2e/finance-staff-flow.spec.ts --workers=1 --output=test-results/finance-staff
       - name: Reviewed cohort practice and interrupted assignment recovery (synthetic records only)
         run: npx playwright test e2e/cohort-practice.spec.ts --workers=1 --output=test-results/cohort-practice
+      - name: Practice evidence, tutor review and exact learning-save recovery (synthetic records only)
+        env:
+          VITE_UNIPATHWAY_TUITION_REPORTS_ENABLED: 'false'
+          VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED: 'false'
+        run: npx playwright test e2e/learning-continuity.spec.ts --workers=1 --output=test-results/learning-continuity
       - name: Responsive discovery, dashboards and learning navigation (synthetic records only)
         run: npx playwright test e2e/navigation-experience.spec.ts --workers=1 --output=test-results/navigation-experience
       - name: Specialist work queues, guardian context and optional study tools (synthetic records only)

@@ -109,7 +109,32 @@ function requireCurrent(batch:CohortPracticeBatch,actor:LearningActor,current:()
  if(!current()||!learningWorkspaceAllowed(actor,true)||actor.id!==batch.actorId||actor.tenantId!==batch.tenantId)throw new CohortPracticeIssue('The active lecturer account or class workspace changed. No further activities were sent.');
 }
 
-/** Recheck the active roster and exact plan identities before reading receipts or writing. */
+/**
+ * A saved activity belongs to the original plan, even after a display-name
+ * change or enrolment withdrawal. Reconcile only this batch's exact IDs while
+ * the original lecturer still has the same assigned module and plan identities.
+ * Current enrolment and reviewed labels remain mandatory for every new write.
+ */
+async function verifyReceiptContext(batch:CohortPracticeBatch,actor:LearningActor,current:()=>boolean){
+ const scoped=()=>current()&&learningWorkspaceAllowed(actor,true)&&actor.id===batch.actorId&&actor.tenantId===batch.tenantId;
+ requireCurrent(batch,actor,current);
+ try{
+  const modules=verifyLearningModules(await readDeliveryRows<LearningModule>(()=>db.from('modules').select('id,title,tenant_id,lecturer_id').eq('id',batch.moduleId).eq('tenant_id',batch.tenantId).eq('lecturer_id',batch.actorId),scoped),actor,true,batch.moduleId);
+  if(modules.length!==1)throw new CohortPracticeIssue(scopeMessage);
+  requireCurrent(batch,actor,current);
+  const expected=new Map(batch.assignments.map(row=>[row.planId,row.studentId]));
+  const plans=await readDeliveryBatches<Pick<LearningPlan,'id'|'module_id'|'student_id'>>([...expected.keys()],ids=>db.from('unipathway_learning_plans').select('id,module_id,student_id').eq('module_id',batch.moduleId).in('id',ids),scoped);
+  requireCurrent(batch,actor,current);
+  if(plans.length!==expected.size)throw new CohortPracticeIssue(scopeMessage);
+  const seen=new Set<string>();
+  for(const plan of plans){
+   if(!plan||!expected.has(plan.id)||seen.has(plan.id)||plan.module_id!==batch.moduleId||plan.student_id!==expected.get(plan.id))throw new CohortPracticeIssue(scopeMessage);
+   seen.add(plan.id);
+  }
+ }catch(cause){if(cause instanceof CohortPracticeIssue)throw cause;throw new CohortPracticeIssue(scopeMessage);}
+}
+
+/** Recheck the full active roster, reviewed labels and exact plans before writing. */
 async function verifyLiveClass(batch:CohortPracticeBatch,actor:LearningActor,current:()=>boolean){
  const scoped=()=>current()&&learningWorkspaceAllowed(actor,true)&&actor.id===batch.actorId&&actor.tenantId===batch.tenantId;
  requireCurrent(batch,actor,current);
@@ -177,7 +202,7 @@ async function executeBatch(batch:CohortPracticeBatch,actor:LearningActor,curren
  try{
   requireCurrent(batch,actor,current);
   publish();
-  await verifyLiveClass(batch,actor,current);
+  await verifyReceiptContext(batch,actor,current);
   // Finish recovery checks for the entire reviewed batch before new writes.
   for(index=0;index<batch.assignments.length;index++){
    const found=await readReceipt(batch,batch.assignments[index],actor,current);
