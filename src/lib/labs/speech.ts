@@ -23,7 +23,7 @@ export function speak(text: string, lang: string, rate = 1): Promise<void> {
 }
 export const stopSpeaking = () => { if (speechSupported()) window.speechSynthesis.cancel(); };
 
-export type RecorderState = 'idle' | 'requesting' | 'recording';
+export type RecorderState = 'idle' | 'requesting' | 'recording' | 'paused';
 /** Microphone recorder with a hard time limit. Audio stays on the device until the learner submits it. */
 export function useRecorder(maxSeconds = 120) {
   const [state, setState] = useState<RecorderState>('idle');
@@ -38,6 +38,8 @@ export function useRecorder(maxSeconds = 120) {
   const clear = useCallback(() => { generation.current++; requesting.current=false; if(rec.current && rec.current.state !== 'inactive') { rec.current.onstop=null; rec.current.stop(); } rec.current=null; release(); setState('idle'); if (urlRef.current) URL.revokeObjectURL(urlRef.current); urlRef.current = ''; setUrl(''); setBlob(null); setElapsed(0); }, []);
   useEffect(() => () => { generation.current++; requesting.current=false; if (rec.current && rec.current.state !== 'inactive') { rec.current.onstop=null; rec.current.stop(); } release(); if (urlRef.current) URL.revokeObjectURL(urlRef.current); }, []);
   const stop = useCallback(() => { if (rec.current && rec.current.state !== 'inactive') rec.current.stop(); }, []);
+  const pause = useCallback(() => { if(rec.current?.state==='recording'){rec.current.pause();setState('paused');} }, []);
+  const resume = useCallback(() => { if(rec.current?.state==='paused'){rec.current.resume();setState('recording');} }, []);
   const start = useCallback(async () => {
     if (state !== 'idle' || requesting.current) return;
     setError(''); clear();
@@ -71,5 +73,5 @@ export function useRecorder(maxSeconds = 120) {
       setError('Microphone permission was blocked. Allow the microphone in your browser settings, then try again.');
     }
   }, [state, clear, maxSeconds]);
-  return { state, blob, url, error, elapsed, start, stop, clear };
+  return { state, blob, url, error, elapsed, start, stop, clear, pause, resume };
 }
