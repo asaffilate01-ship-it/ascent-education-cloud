@@ -6,16 +6,25 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { describeDisplay, panelSystem } from '@/lib/labs/classroomScreen';
 
+const deliveryModes = [
+  { id: 'online', label: 'Online only', description: 'Tutor and learners join remotely.', steps: ['Open the scheduled class in Teams classes and join from your own Windows computer.', 'Select your headset and camera in Teams; share the UniPathway whiteboard or OpenBoard window.', 'Invite learners to the same lab activity through their LMS account.'] },
+  { id: 'hybrid', label: 'Hybrid', description: 'Centre and remote learners attend together.', steps: ['Use the classroom Windows PC as the room’s single Teams audio endpoint; mute microphones and speakers on additional in-room devices.', 'Select the USB camera and echo-cancelling room microphone/speaker. Share the board window and include computer sound for listening activities.', 'Open a live lab; learners join from home or in class with their own LMS accounts.'] },
+  { id: 'in_class', label: 'In-class only', description: 'Everyone attends in the room; a Teams call is not needed.', steps: ['Open the LMS whiteboard or OpenBoard on the Windows PC and use the calibrated touchscreen.', 'Use the LMS live lab for activities and the authorised class register for attendance.', 'If recording is authorised, capture the teaching window and tutor audio locally with OBS; submit through the approved private lesson-media workflow, not personal cloud storage.'] },
+] as const;
+type DeliveryMode = typeof deliveryModes[number]['id'];
+
 const linkClass = 'inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-accent';
 
 export default function ClassroomScreenSetup() {
   const system = panelSystem(navigator.userAgent);
+  const [mode, setMode] = useState<DeliveryMode>('hybrid');
+  const selectedMode = deliveryModes.find(item => item.id === mode)!;
   return (
-    <DashboardLayout title="Classroom screen" subtitle="Set up and check the Hikvision interactive screen for Teams lessons, recordings, live labs and whiteboard teaching">
+    <DashboardLayout title="Classroom screen" subtitle="Set up a Windows touchscreen, Teams lessons, recordings, live labs and whiteboard teaching">
       <div className="space-y-6">
         <section className="rounded-xl border bg-card p-4 sm:p-5">
           <h2 className="flex items-center gap-2 font-semibold"><MonitorSmartphone className="size-5" />How one screen covers every kind of lesson</h2>
-          <p className="mt-2 text-sm text-muted-foreground">The Hikvision Ultra screen is the teacher’s board in the room. Its built-in camera and microphones bring home learners into the same lesson through Teams. The plug-in Windows computer (OPS) runs Teams and the website. Students in the room use their own phones, laptops or lab computers for labs, and students at home use the same links.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Use either an interactive panel or a 43-inch 4K TV with a matching USB infrared touch frame and Windows mini-PC. Connect HDMI for display, USB for touch, and a camera and room audio device for Teams. Students in the room and at home use their own LMS accounts for labs. Touch response, palm rejection and recording performance depend on the actual equipment.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link className={linkClass} to="/labs/teach">Run a live lab</Link>
             <Link className={linkClass} to="/lecturer/classroom">Teams classes</Link>
@@ -24,6 +33,33 @@ export default function ClassroomScreenSetup() {
           </div>
         </section>
 
+        <section className="rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="delivery-setup">
+          <h2 id="delivery-setup" className="font-semibold">Teaching mode setup</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Choose a local equipment checklist. This does not change the timetable, invitations or recording permissions.</p>
+          <fieldset className="mt-4 grid gap-2 sm:grid-cols-3">
+            <legend className="sr-only">Teaching mode</legend>
+            {deliveryModes.map(item => <label key={item.id} className={`flex cursor-pointer gap-2 rounded-lg border p-3 ${mode === item.id ? 'border-primary bg-primary/5' : ''}`}>
+              <input type="radio" name="classroom-setup-mode" checked={mode === item.id} onChange={() => setMode(item.id)} />
+              <span><strong className="block text-sm">{item.label}</strong><span className="text-xs text-muted-foreground">{item.description}</span></span>
+            </label>)}
+          </fieldset>
+          <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm">{selectedMode.steps.map(step => <li key={step}>{step}</li>)}</ol>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {mode !== 'in_class' && <Link className={linkClass} to="/lecturer/classroom">Open Teams classes</Link>}
+            <Link className={linkClass} to="/lecturer/whiteboards">Open whiteboards</Link>
+            <Link className={linkClass} to="/labs/teach">Open live labs</Link>
+          </div>
+        </section>
+        <section className="rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="hardware-setup">
+          <h2 id="hardware-setup" className="font-semibold">Windows classroom hardware</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+            <li>Connect the mini-PC to the TV using HDMI; select PC mode and verify 3840 × 2160 at 60 Hz in Windows display settings.</li>
+            <li>Connect the matching USB HID touch frame, align it with the active display, calibrate touch in Windows and test the corners and writing surface.</li>
+            <li>Install the Teams desktop app, OpenBoard and OBS on the approved classroom computer. Use Microsoft Whiteboard for collaborative editing where available.</li>
+            <li>Use wired Ethernet where possible. Test actual Teams audio and screen sharing with a remote participant before teaching.</li>
+            <li>For local recording, start with 1080p at 30 fps and hardware encoding where supported; verify audio, dropped frames, privacy and storage before using 4K.</li>
+          </ul>
+        </section>
         <section aria-labelledby="check-heading" className="rounded-xl border bg-card p-4 sm:p-5">
           <h2 id="check-heading" className="font-semibold">Check this screen</h2>
           <p className="mt-1 text-sm text-muted-foreground">Open this page in the browser on the classroom screen before the first lesson of the day. Nothing is recorded or saved.</p>
@@ -39,8 +75,8 @@ export default function ClassroomScreenSetup() {
           <h2 id="guide-heading" className="font-semibold">Teaching with the screen</h2>
           <div className="grid gap-4 lg:grid-cols-2">
             <Guide icon={Video} title="Teams lessons (in class and online together)" steps={[
-              'Use the Teams app on the Windows computer (OPS) and sign in with the teacher’s school Microsoft account.',
-              'In Teams settings › Devices, choose the Hikvision camera, microphone array and speakers. Turn on the screen’s auto-framing so the whole room is seen.',
+              'Use the Teams app on the Windows mini-PC or OPS computer and sign in with the teacher’s school Microsoft account.',
+              'In Teams settings › Devices, choose the connected room camera, microphone and speakers. Use auto-framing if supported.',
               'Open the class from Teams classes in this site and join the meeting. Home learners join the same meeting from their own Teams classes page.',
               'Share the screen in Teams when you write on the board or show a lab, so home learners see exactly what the room sees.',
             ]} />
@@ -48,7 +84,7 @@ export default function ClassroomScreenSetup() {
               'Tell the class before you start, and record only lessons that the class has been told are recorded.',
               'In the Teams meeting, choose More › Record and transcribe › Start recording. Teams saves it to the school’s Microsoft account, not to the screen.',
               'Release it to students from Recorded lessons. Recordings stay private to the invited class.',
-              'Do not use the screen’s own screen recorder or USB drives for lessons with students in them.',
+              'For authorised local-only recording, use OBS with the teaching window and tutor microphone; keep files private and follow the lesson-media approval workflow. Never record learners without the required notice and permissions.',
             ]} />
             <Guide icon={MonitorSmartphone} title="Live tech and language labs" steps={[
               'Open Run a live lab on the screen, start a session and press Show on classroom screen.',
@@ -57,16 +93,16 @@ export default function ClassroomScreenSetup() {
               'Watch individual progress and raised hands on your own laptop or tablet with the same session open.',
             ]} />
             <Guide icon={PenLine} title="Whiteboard and casting" steps={[
-              'Use the screen’s whiteboard for quick working in the room, or the Whiteboards page when the board should be saved for the class.',
-              'Save board work to the school Microsoft account. Do not let students scan the board onto personal phones if it shows names or marks.',
-              'Students can cast to the screen wirelessly when you allow it. Stop casting before sharing anything private.',
+              'Use OpenBoard for local writing and PDF export, or the LMS Whiteboards page when the board should be saved for the class. Share its window in Teams for remote viewing.',
+              'Save board work to the approved class resource location. Do not let students scan the board onto personal phones if it shows names or marks.',
+              'Use Teams screen sharing or an approved compatible wireless receiver. Miracast and AirPlay support vary; LocalSend transfers files rather than mirroring screens.',
             ]} />
           </div>
-          {system === 'android' && <p role="note" className="rounded-xl border border-primary/40 bg-primary/5 p-4 text-sm">This page is open on the screen’s built-in Android system. Labs and the website work in Chrome here, but Hikvision recommends the Windows computer (OPS) for Teams calls and recording.</p>}
+          {system === 'android' && <p role="note" className="rounded-xl border border-primary/40 bg-primary/5 p-4 text-sm">This page is open on Android. Use the connected Windows mini-PC or OPS computer for Teams desktop, calibrated touch and approved local recording.</p>}
           <section className="rounded-xl border bg-card p-4 sm:p-5">
             <h3 className="font-semibold">Start-of-day checklist</h3>
             <ul className="mt-2 space-y-2 text-sm">
-              {['Screen switched to the Windows (OPS) input and signed in to the teacher account', 'Check this screen: camera, microphones, speakers and connection all green', 'Teams meeting open for the timetabled class (online learners)', 'Live lab session opened if the lesson uses the tech or language lab', 'Sign out of Teams and this site at the end of the day'].map(t => <li key={t} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />{t}</li>)}
+              {['Screen switched to the Windows PC input and signed in to the teacher account', 'Check this screen: camera, microphones, speakers and connection all green', 'Teams meeting open for the timetabled class (online learners)', 'Live lab session opened if the lesson uses the tech or language lab', 'Sign out of Teams and this site at the end of the day'].map(t => <li key={t} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />{t}</li>)}
             </ul>
           </section>
         </section>
@@ -95,7 +131,7 @@ function DisplayCheck({ system }: { system: ReturnType<typeof panelSystem> }) {
   return <CheckCard icon={MonitorSmartphone} title="Display and touch">
     <p>Resolution: <strong>{info.pixels}</strong>{info.isUltraHd ? ' (4K)' : ''}</p>
     <p>Touch: <strong>{info.touchLabel}</strong></p>
-    <p>System: <strong>{system === 'windows' ? 'Windows computer (OPS)' : system === 'android' ? 'Built-in Android' : 'Other device'}</strong></p>
+    <p>System: <strong>{system === 'windows' ? 'Windows mini-PC or OPS' : system === 'android' ? 'Built-in Android' : 'Other device'}</strong></p>
     <Button variant="outline" className="min-h-11" onClick={() => document.documentElement.requestFullscreen?.().catch(() => undefined)}>Test full screen</Button>
   </CheckCard>;
 }
@@ -113,7 +149,7 @@ function ConnectionCheck() {
   return <CheckCard icon={Wifi} title="Connection">
     {state.busy && <p role="status">Checking…</p>}
     {state.error && <p role="alert" className="text-destructive">{state.error}</p>}
-    {state.ms !== undefined && <p role="status">Site responded in <strong>{state.ms} ms</strong> — {state.ms < 400 ? 'good for live lessons' : state.ms < 1200 ? 'usable; video may drop quality' : 'slow; prefer the network cable for Teams'}.</p>}
+    {state.ms !== undefined && <p role="status">Site responded in <strong>{state.ms} ms</strong> — LMS response time only; verify Teams bandwidth, jitter and packet loss separately.</p>}
     <Button variant="outline" className="min-h-11" disabled={state.busy} onClick={() => void run()}>Check again</Button>
   </CheckCard>;
 }
