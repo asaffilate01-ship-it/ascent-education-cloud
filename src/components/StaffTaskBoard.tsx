@@ -7,13 +7,14 @@ import {ActionButton} from '@/components/portfolio-ui';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {TASK_ROLES,pakistanDay,sortTasks,taskOverdue,type StaffTask} from '@/lib/staffTasks';
-export default function StaffTaskBoard(){const {user}=useAuth();return user&&TASK_ROLES.includes(user.role)?<Board key={`${user.id}:${user.tenantId}:${user.role}`}/>:null;}
+import {verifiedQueueScope,verifyQueueRows} from '@/lib/dashboardQueueScope';
+export default function StaffTaskBoard(){const {user}=useAuth();return user&&verifiedQueueScope(user,TASK_ROLES)?<Board key={JSON.stringify([user.id,user.tenantId,user.role,user.roles])}/>:null;}
 function Board(){
  const {user}=useAuth(),cache=useQueryClient();const [filter,setFilter]=useState('active'),[search,setSearch]=useState(''),[editing,setEditing]=useState<StaffTask|null|undefined>(),[error,setError]=useState('');
  const key=['staff-followups',user?.id,user?.tenantId,user?.role,filter];
- const tasks=useQuery({queryKey:key,enabled:!!user?.tenantId,queryFn:async()=>{let q=db.from('unipathway_staff_tasks').select('*').eq('tenant_id',user!.tenantId);if(filter==='active')q=q.in('status',['open','in_progress','blocked']);if(filter==='mine')q=q.eq('assigned_to',user!.id);const r=await q.order('due_on').limit(250);if(r.error)throw r.error;return sortTasks(r.data);}});
+ const tasks=useQuery({queryKey:key,enabled:!!user?.tenantId,queryFn:async()=>{let q=db.from('unipathway_staff_tasks').select('*').eq('tenant_id',user!.tenantId);if(filter==='active')q=q.in('status',['open','in_progress','blocked']);if(filter==='mine')q=q.eq('assigned_to',user!.id);const r=await q.order('due_on').limit(250);if(r.error)throw r.error;return sortTasks(verifyQueueRows<StaffTask>(r.data,user!.tenantId!,t=>typeof t.title==='string'&&typeof t.detail==='string'&&typeof t.due_on==='string'&&typeof t.assigned_to==='string'&&['open','in_progress','blocked','done','cancelled'].includes(t.status)&&(filter!=='mine'||t.assigned_to===user!.id)));}});
  const directory=useQuery({queryKey:['task-assignees',user?.id,user?.tenantId,user?.role],enabled:!!user?.tenantId,queryFn:async()=>{const r=await db.rpc('unipathway_task_assignees');if(r.error)throw r.error;return r.data as {user_id:string;full_name:string}[];}});
- const people=new Map(directory.data?.map(p=>[p.user_id,p.full_name]));
+ const people=new Map((directory.isError?[]:directory.data)?.map(p=>[p.user_id,p.full_name]));
  // Search is deliberately limited to the centre- and role-scoped rows already returned by the server.
  // Never imply this client-side search covers records outside the 250-row query window.
  const term=search.trim().toLocaleLowerCase();
@@ -41,7 +42,7 @@ function Editor({task,people,onClose,onSaved}:{task:StaffTask|null;people:{user_
  async function save(e:React.FormEvent){e.preventDefault();if(busy)return;setBusy(true);setMessage('');
   try{if(['blocked','done','cancelled'].includes(form.status)&&form.outcome.trim().length<5)throw Error('Record the outcome or blocker in at least 5 characters.');
    const q=task?db.from('unipathway_staff_tasks').update(form).eq('id',task.id).eq('version',task.version):db.from('unipathway_staff_tasks').insert({...form,id,tenant_id:user!.tenantId,created_by:user!.id});
-   const r=await q.select('id').single();if(r.error)throw Error(task?'This task could not be saved, or another person changed it. Close and refresh before trying again.':'Task creation was not confirmed. Close and refresh to check whether it saved before starting another task.');onSaved();
+   const r=await q.select('id,tenant_id').single();if(r.error||r.data?.id!==(task?.id||id)||r.data?.tenant_id!==user!.tenantId)throw Error(task?'This task could not be saved, or another person changed it. Close and refresh before trying again.':'Task creation was not confirmed. Close and refresh to check whether it saved before starting another task.');onSaved();
   }catch(e){setMessage(e instanceof Error?e.message:'Task could not be saved.');}finally{setBusy(false);}
  }
  return <form onSubmit={save} className="rounded-xl border bg-card p-4 sm:p-5"><h3 className="mb-4 text-lg font-semibold">{task?'Review task':'Create follow-up'}</h3><fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2"><legend className="sr-only">Follow-up details</legend>

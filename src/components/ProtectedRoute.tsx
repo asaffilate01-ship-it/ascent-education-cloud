@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+import { activeRoleVerified } from '@/lib/roleMembership';
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
 
@@ -19,5 +21,6 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     return <Navigate to="/login" replace />;
   }
 
-  return <>{children}</>;
+  if (!activeRoleVerified(user)) return <main tabIndex={-1} className="mx-auto max-w-xl p-6"><p role="alert">Your active workspace role could not be verified. Refresh your account or contact your centre.</p></main>;
+  return <Fragment key={JSON.stringify([user.id,user.tenantId,user.role,[...user.roles].sort()])}>{children}</Fragment>;
 }
