@@ -34,7 +34,7 @@ function EvidencePanel({sessionId,ended}:{sessionId:string;ended:boolean}){
  <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy} onClick={()=>void run(false)}>Check Teams attendance evidence</Button><Button disabled={busy||!ended||data?.status==='queued'||data?.status==='processing'} onClick={()=>void run(true)}>Request attendance import</Button></div>
  {!ended&&<p className="text-xs">Available after the scheduled lesson ends.</p>}
  {notice&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}
- {data&&<><p className="text-sm font-medium">Import status: {data.status.replaceAll('_',' ')}{data.error_code?' · '+data.error_code.replaceAll('_',' '):''}</p>
+ {data&&<><p className="text-sm font-medium">Import status: {data.status.replace(/_/g,' ')}{data.error_code?' · '+data.error_code.replace(/_/g,' '):''}</p>
  {data.imported_at&&<p className="text-xs text-muted-foreground">Last successful evidence snapshot (may predate the latest request).</p>}
  {data.rows.length?<ul className="divide-y rounded-lg border">{data.rows.map(row=><li className="flex flex-wrap justify-between gap-2 p-3 text-sm" key={row.student_id}><span>{row.name}</span><span>{row.seconds===null?'No matched evidence':Math.floor(row.seconds/60)+' min '+row.seconds%60+' sec'}</span></li>)}</ul>:<p className="text-sm">No eligible remote learners in this roster.</p>}
  </>}
