@@ -60,6 +60,8 @@ jobs:
         with: {node-version: 24, cache: npm}
       - run: npm ci --ignore-scripts
       - run: npm run test:db
+      - name: Lesson-linked interactive lab invitation and cross-centre isolation
+        run: node scripts/test-lesson-labs-db.mjs
       - name: Teams attendance evidence permission and lease checks
         run: node scripts/test-teams-attendance-db.mjs
       - name: Verify course specification and material rights RLS in two test centres
