@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate, useLocation } from 'react-router-dom';
 import type { UserRole } from '@/types/platform';
@@ -44,5 +45,5 @@ export default function RoleGuard({ children, allowed }: RoleGuardProps) {
     return <Navigate to={home} replace />;
   }
 
-  return <>{children}</>;
+  return <Fragment key={JSON.stringify([user.id,user.tenantId,user.role,[...user.roles].sort()])}>{children}</Fragment>;
 }
