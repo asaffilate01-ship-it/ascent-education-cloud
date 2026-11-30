@@ -45,7 +45,8 @@ function openPreparation(){
 }
 function selectLearner(name:string,diagnostic:string){
  fireEvent.click(screen.getByRole('checkbox',{name:'Select '+name}));
- fireEvent.change(screen.getByLabelText('Diagnostic evidence for '+name),{target:{value:diagnostic}});
+ fireEvent.change(screen.getByLabelText('Task or question presented for '+name),{target:{value:'Explain equivalent fractions using a diagram.'}});
+ fireEvent.change(screen.getByLabelText('Learner response / demonstrated work for '+name),{target:{value:diagnostic}});
 }
 function prepareTwo(){
  openPreparation();
@@ -69,7 +70,7 @@ describe('reviewed cohort practice preparation',()=>{
   selectLearner('Aisha Khan','Needed a diagram to compare fractions with different denominators.');
   fireEvent.change(screen.getByLabelText('Find learner for cohort practice'),{target:{value:'Hamza'}});
   expect(screen.queryByRole('checkbox',{name:'Select Aisha Khan'})).toBeNull();
-  expect(screen.getByLabelText('Diagnostic evidence for Aisha Khan')).toHaveValue('Needed a diagram to compare fractions with different denominators.');
+  expect(screen.getByLabelText('Learner response / demonstrated work for Aisha Khan')).toHaveValue('Needed a diagram to compare fractions with different denominators.');
   expect(screen.getByLabelText('Observed starting point for Aisha Khan')).toHaveValue('not_assessed');
   fireEvent.change(screen.getByLabelText('Practice approach for Aisha Khan'),{target:{value:'reinforcement'}});
   expect(screen.getByLabelText('Reinforcement activity',{exact:true})).toHaveValue('');
@@ -119,7 +120,7 @@ describe('reviewed cohort practice preparation',()=>{
   await screen.findByRole('button',{name:'Resume remaining assignments'});
   fireEvent.click(screen.getByRole('button',{name:'Back to editing'}));
   expect(mock.release).toHaveBeenCalledTimes(1);expect(mock.complete).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('Diagnostic evidence for Hamza Ali')).toHaveValue('Converted simple fractions accurately without a prompt.');
+  expect(screen.getByLabelText('Learner response / demonstrated work for Hamza Ali')).toHaveValue('Converted simple fractions accurately without a prompt.');
  });
  it('requires explicit confirmation to finish only saved assignments when all remaining learners were never sent',async()=>{
   mock.run.mockImplementation(async(batch:CohortPracticeBatch,_actor:unknown,_current:unknown,onProgress:(p:CohortPracticeProgress[])=>void)=>{
