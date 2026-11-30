@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { UserRole } from '@/types/platform';
 
 const state = vi.hoisted(() => ({
   user: { id: 'learner', tenantId: 'centre', name: 'Learner One', role: 'student' as UserRole, roles: ['student'] as UserRole[] },
   toggleTheme: vi.fn(),
+  setRole: vi.fn(),
 }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ user: state.user }),
+  useAuth: () => ({ user: state.user, setRole: state.setRole }),
   ROLE_HOME: { student: '/student', lecturer: '/lecturer', centre_director: '/director' },
   ROLE_LABELS: { student: 'Student', lecturer: 'Lecturer', centre_director: 'Centre Director' },
 }));
@@ -24,7 +25,7 @@ import SkipToContent from '@/components/SkipToContent';
 
 beforeEach(() => {
   state.user = { id: 'learner', tenantId: 'centre', name: 'Learner One', role: 'student', roles: ['student'] };
-  state.toggleTheme.mockClear();
+  state.toggleTheme.mockClear();state.setRole.mockClear();
 });
 afterEach(cleanup);
 
@@ -55,7 +56,7 @@ describe('workspace context and keyboard utilities', () => {
     const menu = await screen.findByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: 'All services' })).toHaveAttribute('href', '/workspace');
     expect(within(menu).getByRole('menuitem', { name: 'Saved learning' })).toHaveAttribute('href', '/student/downloads');
-    expect(within(menu).queryByRole('menuitem', { name: 'Switch role' })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: 'Switch to Lecturer' })).toBeNull();
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Switch to dark mode' }));
     expect(state.toggleTheme).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
@@ -66,7 +67,7 @@ describe('workspace context and keyboard utilities', () => {
     state.user.roles = ['student', 'lecturer'];
     const view = render(<MemoryRouter><WorkspaceOptions /></MemoryRouter>);
     fireEvent.keyDown(screen.getByRole('button', { name: 'Workspace options' }), { key: 'Enter' });
-    expect(await screen.findByRole('menuitem', { name: 'Switch role' })).toHaveAttribute('href', '/login');
+    expect(await screen.findByRole('menuitem', { name: 'Switch to Lecturer' })).toBeInTheDocument();
     state.user.role = 'lecturer';
     view.rerender(<MemoryRouter><WorkspaceOptions /></MemoryRouter>);
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
@@ -97,4 +98,15 @@ describe('skip navigation', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Skip to content' }));
     expect(frame).toHaveFocus();
   });
+});
+
+it('switches directly to the selected verified role home, with no old module context',async()=>{
+ state.user.roles=['student','lecturer'];
+ function Current(){const l=useLocation();return <output>{l.pathname+l.search}</output>;}
+ render(<MemoryRouter initialEntries={['/student/materials?module=old']}><WorkspaceOptions/><Current/></MemoryRouter>);
+ fireEvent.keyDown(screen.getByRole('button',{name:'Workspace options'}),{key:'Enter'});
+ fireEvent.click(await screen.findByRole('menuitem',{name:'Switch to Lecturer'}));
+ expect(state.setRole).toHaveBeenCalledWith('lecturer');
+ expect(screen.getByText('/lecturer')).toBeInTheDocument();
+ expect(screen.queryByText('/student/materials?module=old')).toBeNull();
 });
