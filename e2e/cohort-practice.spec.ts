@@ -14,6 +14,7 @@ const learners = [
 ];
 const guidedActivity = 'Use fraction strips to explain why three sixths equal one half. Draw both fractions and justify each step before checking without hints.';
 const reinforcementActivity = 'Draw one whole split into four equal pieces. Shade two pieces, explain why this is one half, and then show the same relationship with sixths.';
+const diagnosticTask = 'Explain equivalent fractions using a diagram, then solve one new example independently.';
 const diagnostics = [
   '29 November: Aisha explained equal parts correctly but needed one prompt to connect equivalent denominators in the class diagnostic.',
   '29 November: Hamza counted shaded parts correctly but did not yet distinguish the denominator from the numerator in the class diagnostic.',
@@ -53,7 +54,8 @@ async function startPreparation(page: Page): Promise<Locator> {
     await desk.getByRole('checkbox', {name: `Select ${learner.name}`, exact: true}).check();
     await desk.getByRole('combobox', {name: `Practice approach for ${learner.name}`, exact: true}).selectOption(index ? 'reinforcement' : 'guided');
     await desk.getByRole('combobox', {name: `Observed starting point for ${learner.name}`, exact: true}).selectOption(index ? 'needs_support' : 'with_hints');
-    await desk.getByLabel(`Diagnostic evidence for ${learner.name}`, {exact: true}).fill(diagnostics[index]);
+    await desk.getByLabel(`Task or question presented for ${learner.name}`, {exact: true}).fill(diagnosticTask);
+    await desk.getByLabel(`Learner response / demonstrated work for ${learner.name}`, {exact: true}).fill(diagnostics[index]);
   }
   await desk.getByLabel('Guided application activity', {exact: true}).fill(guidedActivity);
   await desk.getByLabel('Reinforcement activity', {exact: true}).fill(reinforcementActivity);
@@ -147,7 +149,8 @@ test('a reviewed teaching group keeps individual diagnostics and recovers partia
   expect(tables.unipathway_learning_plans).toEqual(originalPlans);
   for (const [index, learner] of learners.slice(0, 2).entries()) {
     const row = tables.unipathway_learning_tasks.find(task => task.plan_id === learner.plan)!;
-    expect(row.diagnostic_evidence).toBe(diagnostics[index]);
+    expect(row.diagnostic_evidence).toContain(diagnosticTask);
+    expect(row.diagnostic_evidence).toContain(diagnostics[index]);
     expect(row.instruction).toContain(index ? reinforcementActivity : guidedActivity);
     expect(row.instruction).toContain(`Objective reference: ${objectiveId}`);
     expect(row.instruction).toContain(index ? 'Practice approach: Reinforcement' : 'Practice approach: Guided application');

@@ -3,6 +3,7 @@ import {labReceiptId} from '@/lib/practicalLabScope';
 import {learningLabels,type LearningPlan} from '@/lib/tuitionLearning';
 import {learningWorkspaceAllowed,learnerModuleKey,scopedTeachingRoster,verifyIndividualPlans,verifyLearningModules,type LearningActor,type LearningModule,type TeachingRosterRow} from '@/lib/learning/cohortLearning';
 import {readDeliveryBatches,readDeliveryRows} from '@/lib/learning/moduleDeliveryInventory';
+import {isCompleteStructuredDiagnostic} from '@/lib/learning/structuredDiagnostic';
 import {confirmReviewedObjective} from '@/lib/learning/reviewedObjectiveQueries';
 import {individualPracticeDraft,practiceApproaches,reviewedPracticeInstruction,verifiedTeachingObjectives,type PracticeApproach,type TeachingObjective} from '@/lib/learning/sharedTeachingObjectives';
 
@@ -79,7 +80,7 @@ export function prepareCohortPracticeBatch(input:CohortPracticeInput,makeId:()=>
   if(!plan||!learner||plan.module_id!==module.id||seenPlans.has(plan.id)||seenStudents.has(plan.student_id))throw new CohortPracticeIssue('Each selected learner must have one verified existing plan in this module.');
   seenPlans.add(plan.id);seenStudents.add(plan.student_id);
   if(!owns(practiceApproaches,selection.approach)||!owns(learningLabels,selection.baseline))throw new CohortPracticeIssue('Choose a practice approach and observed starting point for every selected learner.');
-  if(!safeText(selection.diagnostic,15,4000))throw new CohortPracticeIssue('Record 15–4,000 characters of actual diagnostic evidence for every selected learner.');
+  if(!safeText(selection.diagnostic,15,4000)||!isCompleteStructuredDiagnostic(selection.diagnostic))throw new CohortPracticeIssue('Record diagnostic evidence: the task presented and the learner response for every selected learner; keep the complete diagnostic within 4,000 characters.');
   const activity=input.activities?.[selection.approach];
   if(!safeText(activity,15,6000))throw new CohortPracticeIssue('Write a concrete activity of at least 15 characters for every selected practice approach.');
   let instruction:string;
@@ -99,7 +100,7 @@ function validateBatch(batch:CohortPracticeBatch){
  try{verifiedTeachingObjectives([batch.objective?.syllabus],[batch.objective?.objective],batch.tenantId,batch.moduleId);}catch{throw new CohortPracticeIssue(sourceMessage);}
  const requests=new Set<string>(),plans=new Set<string>(),students=new Set<string>();
  for(const row of batch.assignments){
-  if(!row||!labReceiptId(row.requestId)||requests.has(row.requestId)||!validId(row.planId)||plans.has(row.planId)||!validId(row.studentId)||students.has(row.studentId)||!safeText(row.studentName,1,1000)||!owns(practiceApproaches,row.approach)||!owns(learningLabels,row.baseline)||!safeText(row.diagnostic,15,4000)||row.diagnostic!==row.diagnostic.trim()||!safeText(row.instruction,15,6000))throw new CohortPracticeIssue('The reviewed learner activities could not be verified. Prepare and review them again.');
+  if(!row||!labReceiptId(row.requestId)||requests.has(row.requestId)||!validId(row.planId)||plans.has(row.planId)||!validId(row.studentId)||students.has(row.studentId)||!safeText(row.studentName,1,1000)||!owns(practiceApproaches,row.approach)||!owns(learningLabels,row.baseline)||!safeText(row.diagnostic,15,4000)||!isCompleteStructuredDiagnostic(row.diagnostic)||row.diagnostic!==row.diagnostic.trim()||!safeText(row.instruction,15,6000))throw new CohortPracticeIssue('The reviewed learner activities could not be verified. Prepare and review them again.');
   const marker=row.instruction.indexOf(authoredMarker);
   if(marker<0||row.skill!==individualPracticeDraft(batch.objective,row.approach).skill||reviewedPracticeInstruction(batch.objective,row.approach,row.instruction.slice(marker+authoredMarker.length))!==row.instruction)throw new CohortPracticeIssue('An activity no longer matches its reviewed curriculum reference. Prepare and review it again.');
   requests.add(row.requestId);plans.add(row.planId);students.add(row.studentId);
