@@ -40,7 +40,7 @@ export function studioActions(role:StudioRole,hasCentre:boolean):readonly Studio
  const management:StudioAction[]=role==='lecturer'?[{label:'Delivery readiness',to:'/lecturer/delivery-readiness',description:'Check assigned teaching and service readiness.',icon:'shield'},{label:'Confirm lesson end',to:'/lecturer/class-release',description:'Confirm actual delivery and resource release.',icon:'check'}]:
  role==='programme_leader'?[{label:'Programme class release',to:'/programme/class-release',description:'Review release readiness and teaching oversight.',icon:'check'},{label:'Managed labs',to:'/programme/managed-labs',description:'Manage authorised cloud lab operations.',icon:'monitor'}]:
  [{label:'Microsoft education setup',to:'/director/microsoft-education',description:'Review Teams and Microsoft account configuration.',icon:'shield'},{label:'Class release approvals',to:'/director/class-release',description:'Review release requests and evidence.',icon:'check'},{label:'Technology lab access',to:'/director/tech-lab-access',description:'Approve module and learner-specific access.',icon:'monitor'}];
- return [...staffActions,...management];
+ return [...staffActions,...management,...(role==='superadmin'?[]:[{label:'My classroom host assignments',to:'/classroom/host',description:'Prepare rooms and confirm the tutor handoff.',icon:'monitor' as const}])];
 }
 export type StudioSession={id:string;tenant_id:string;title:string;module_id:string|null;starts_at:string;ends_at:string;delivery_mode:DeliveryMode;room_name:string|null;status:string};
 export function verifyStudioSessions(rows:unknown,tenant:string):StudioSession[]{
