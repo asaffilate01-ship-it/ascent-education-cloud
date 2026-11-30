@@ -283,6 +283,7 @@ BEGIN
  SELECT * INTO l FROM public.uni_lesson_labs WHERE lab_id=p_lab;
  IF NOT FOUND THEN RETURN true;END IF;
  RETURN unipathway_acl.linked_lab_scope(p_lab,p_tenant,auth.uid(),false)
+ AND EXISTS(SELECT 1 FROM public.interactive_lab_sessions x WHERE x.id=p_lab AND x.tenant_id=p_tenant AND x.kind=l.kind AND x.status='live')
  AND EXISTS(SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND r.tenant_id=l.tenant_id AND r.role::text='student')
  AND EXISTS(SELECT 1 FROM public.live_class_sessions s JOIN public.live_class_invitations i ON i.session_id=s.id AND i.tenant_id=s.tenant_id
  WHERE s.id=l.lesson_id AND s.tenant_id=l.tenant_id AND s.status IN ('scheduled','live') AND now() BETWEEN s.starts_at-interval '20 minutes' AND s.ends_at
@@ -384,3 +385,16 @@ GRANT EXECUTE ON FUNCTION unipathway_acl.linked_lab_audio_scope(text) TO authent
 CREATE POLICY lesson_lab_audio_boundary ON storage.objects AS RESTRICTIVE FOR SELECT TO authenticated USING(bucket_id<>'language-lab-recordings' OR unipathway_acl.linked_lab_audio_scope(name));
 REVOKE ALL ON FUNCTION public.join_interactive_lab(text,text),public.touch_interactive_lab(uuid,text,boolean,text) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.join_interactive_lab(text,text),public.touch_interactive_lab(uuid,text,boolean,text) TO authenticated;
+
+CREATE FUNCTION public.get_uni_lab_lesson(p_lab uuid) RETURNS uuid
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE l public.uni_lesson_labs;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in required';END IF;
+ SELECT * INTO l FROM public.uni_lesson_labs WHERE lab_id=p_lab;
+ IF NOT FOUND THEN RETURN NULL;END IF;
+ IF l.tenant_id IS DISTINCT FROM public.get_user_tenant_id(auth.uid()) OR NOT public.uni_calendar_manage(l.lesson_id) THEN RAISE EXCEPTION 'Assigned educator required' USING ERRCODE='42501';END IF;
+ RETURN l.lesson_id;
+END $$;
+REVOKE ALL ON FUNCTION public.get_uni_lab_lesson(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.get_uni_lab_lesson(uuid) TO authenticated;

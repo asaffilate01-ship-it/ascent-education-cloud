@@ -38,6 +38,8 @@ await denied(2,create('tech'));await denied(3,create('tech'));await denied(5,cre
 const tech=(await actor(1,create('tech'))).rows[0].x;
 assert.equal((await actor(1,create('tech'))).rows[0].x,tech);checks++;
 const lang=(await actor(1,create('language'))).rows[0].x;assert.notEqual(lang,tech);checks++;
+assert.equal((await actor(1,`SELECT get_uni_lab_lesson('${tech}') x`)).rows[0].x,id(40));checks++;
+await denied(5,`SELECT get_uni_lab_lesson('${tech}')`);
 const get=`SELECT get_uni_lesson_labs('${id(40)}') x`;
 const student=(await actor(2,get)).rows[0].x;assert.equal(student.rows.length,2);assert.equal(student.can_manage,false);checks+=2;
 await denied(4,get);await denied(5,get);await denied(3,get);
@@ -50,6 +52,9 @@ assert.equal((await actor(1,`SELECT id FROM interactive_lab_participants WHERE s
 assert.equal((await actor(5,`SELECT id FROM interactive_lab_participants WHERE session_id='${tech}'`)).rows.length,0);checks++;
 await actor(2,`INSERT INTO interactive_lab_attempts(tenant_id,user_id,session_id,lab_kind,activity_id) VALUES('${id(10)}','${id(2)}','${tech}','tech','python')`);
 assert.equal((await actor(5,'SELECT id FROM interactive_lab_attempts')).rows.length,0);checks++;
+await actor(1,`UPDATE interactive_lab_sessions SET status='ended' WHERE id='${tech}'`);
+await denied(2,join);
+await denied(2,`INSERT INTO interactive_lab_attempts(tenant_id,user_id,session_id,lab_kind,activity_id) VALUES('${id(10)}','${id(2)}','${tech}','tech','python')`);
 await db.exec(`UPDATE student_enrolments SET status='withdrawn' WHERE student_id='${id(2)}'`);
 await denied(2,get);await denied(2,join);
 assert.equal((await actor(2,`SELECT id FROM interactive_lab_sessions WHERE id='${tech}'`)).rows.length,0);checks++;
