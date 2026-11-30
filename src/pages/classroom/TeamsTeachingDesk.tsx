@@ -11,6 +11,7 @@ import {db} from '@/lib/db';
 import {arrangeTeachingGroups,isTeamsMeetingUrl,teachingPlanText,readTeachingPlan,teachingPlanIssue,moveTeachingLearner,type TeachingGroup,type TeachingPlan} from '@/lib/teamsTeaching';
 import {GuidedSession} from '@/components/ielts/GuidedAudioLab';
 import TeamsRecordingStatus from '@/components/classroom/TeamsRecordingStatus';
+import TeamsAttendanceEvidence from '@/components/classroom/TeamsAttendanceEvidence';
 import LectureInteractions from '@/components/classroom/LectureInteractions';
 import SessionRegister from '@/components/classroom/SessionRegister';
 
@@ -144,6 +145,7 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
     {!boards.length&&!boardError&&<p className="text-sm">No saved board created for this lesson.</p>}{plan.can_manage&&<Link className="block underline" to="/lecturer/whiteboards">Create or manage lesson boards</Link>}
    </section>
    <details className="rounded-xl border p-3 sm:p-5"><summary className="cursor-pointer font-semibold">Shared practice recording controls</summary><p className="my-3 text-sm">Optional recorded practice for any subject. Use Teams Include sound for shared playback in the meeting, or let each student listen through this player. Avoid playing both audio paths together.</p><GuidedSession session={sessionId}/></details>
+   {plan.can_manage&&activeClassroomTeacher(user)&&session.delivery_mode!=='in_class'&&<TeamsAttendanceEvidence sessionId={sessionId} ended={Date.now()>=Date.parse(session.ends_at)}/>}
    <TeamsRecordingStatus sessionId={sessionId} manager={plan.can_manage}/>
    <LectureInteractions sessionId={sessionId} compact/>
    <p className="text-sm text-muted-foreground">Teams licences, meeting policies, recording notices and institutional sign-in must be configured by your Microsoft administrator. A saved plan does not verify those settings. <a className="underline" href="https://support.microsoft.com/en-gb/teams/meetings/manage-breakout-rooms-in-microsoft-teams" target="_blank" rel="noopener noreferrer">Microsoft breakout room guide</a></p>
