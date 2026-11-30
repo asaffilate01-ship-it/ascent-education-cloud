@@ -134,6 +134,45 @@ describe('scoped sequential class assignment and recovery',()=>{
   expect(writes()).toHaveLength(1);expect(writes()[0][1].p_id).toBe(uuid(3));
   expect(result[0].writeAttempted).toBe(false);
  });
+ it.each(['learner name','module title','withdrawn learner'])('confirms all original receipts after a changed %s without requiring a current roster or sending new work',async(kind)=>{
+  const review=batch();mock.tables.unipathway_learning_tasks=review.assignments.map((_,i)=>savedRow(review,i));
+  if(kind==='learner name')mock.roster[1].student_name='Updated learner display name';
+  if(kind==='module title')mock.tables.modules[0].title='Updated mathematics module title';
+  if(kind==='withdrawn learner')mock.roster=mock.roster.filter(row=>row.student_id!=='student-1');
+  const result=await runCohortPracticeBatch(review,actor,()=>true);
+  expect(result.map(row=>row.status)).toEqual(['confirmed','confirmed','confirmed']);
+  expect(result.every(row=>row.writeAttempted===false)).toBe(true);
+  expect(mock.rpc).not.toHaveBeenCalled();
+  const moduleRead=mock.queries.find(row=>row.table==='modules');
+  expect(moduleRead?.filters).toEqual({id:review.moduleId,tenant_id:review.tenantId,lecturer_id:review.actorId});
+  const planRead=mock.queries.find(row=>row.table==='unipathway_learning_plans');
+  expect(planRead?.filters).toEqual({module_id:review.moduleId,id:review.assignments.map(row=>row.planId)});
+  expect(mock.queries.filter(row=>row.table==='unipathway_learning_tasks').map(row=>row.filters.id)).toEqual(review.assignments.map(row=>row.requestId));
+ });
+ it.each(['learner name','module title','withdrawn learner'])('preserves confirmed receipts but blocks every unsent activity after a changed %s',async(kind)=>{
+  const review=batch();mock.tables.unipathway_learning_tasks=[savedRow(review,0)];
+  if(kind==='learner name')mock.roster[1].student_name='Updated learner display name';
+  if(kind==='module title')mock.tables.modules[0].title='Updated mathematics module title';
+  if(kind==='withdrawn learner')mock.roster=mock.roster.filter(row=>row.student_id!=='student-1');
+  const result=await runCohortPracticeBatch(review,actor,()=>true);
+  expect(result.map(row=>row.status)).toEqual(['confirmed','uncertain','pending']);
+  expect(result.every(row=>row.writeAttempted===false)).toBe(true);
+  expect(result[1].message).toContain('could not be verified');
+  expect(writes()).toHaveLength(0);
+  expect(mock.tables.unipathway_learning_tasks).toEqual([savedRow(review,0)]);
+ });
+ it.each(['missing plan','plan learner','plan module','module lecturer','module tenant'])('refuses receipt reads when the original %s identity is no longer verified',async(kind)=>{
+  const review=batch();mock.tables.unipathway_learning_tasks=review.assignments.map((_,i)=>savedRow(review,i));
+  if(kind==='missing plan')mock.tables.unipathway_learning_plans=mock.tables.unipathway_learning_plans.filter(row=>row.id!=='plan-1');
+  if(kind==='plan learner')mock.tables.unipathway_learning_plans[1].student_id='different-learner';
+  if(kind==='plan module')mock.tables.unipathway_learning_plans[1].module_id='different-module';
+  if(kind==='module lecturer')mock.tables.modules[0].lecturer_id='different-tutor';
+  if(kind==='module tenant')mock.tables.modules[0].tenant_id='different-centre';
+  const result=await runCohortPracticeBatch(review,actor,()=>true);
+  expect(result.map(row=>row.status)).toEqual(['uncertain','pending','pending']);
+  expect(mock.queries.some(row=>row.table==='unipathway_learning_tasks')).toBe(false);
+  expect(mock.rpc).not.toHaveBeenCalled();
+ });
  it('stops on a lost second receipt, then resumes the same batch without duplicating saved learners',async()=>{
   const review=batch();let failRead=false;
   mock.rpcHook.mockImplementation((name:string,args:Row)=>{
@@ -163,6 +202,29 @@ describe('scoped sequential class assignment and recovery',()=>{
   mock.rpcHook.mockReset();const retry=await runCohortPracticeBatch(review,actor,()=>true);
   expect(retry.every(row=>row.status==='confirmed')).toBe(true);
   expect(writes().map(([,args])=>args.p_id)).toEqual([uuid(1),uuid(1),uuid(2),uuid(3)]);
+ });
+ it('retains an unresolved possible write through withdrawal and retries until its exact receipt becomes visible',async()=>{
+  const review=batch();
+  mock.rpcHook.mockImplementation((name:string,args:Row)=>name==='add_unipathway_learning_task'&&args.p_id===uuid(2)?{data:null,error:{message:'Connection outcome unknown'}}:undefined);
+  const first=await runCohortPracticeBatch(review,actor,()=>true);
+  expect(first.map(row=>row.status)).toEqual(['confirmed','uncertain','pending']);
+  expect(first[1]).toMatchObject({requestId:uuid(2),writeAttempted:true});
+  mock.roster=mock.roster.filter(row=>row.student_id!=='student-1');
+  for(let retry=0;retry<2;retry++){
+   const result=await runCohortPracticeBatch(review,actor,()=>true);
+   expect(result.map(row=>row.status)).toEqual(['confirmed','uncertain','pending']);
+   expect(result[1]).toMatchObject({requestId:uuid(2),writeAttempted:true});
+   expect(result[2]).toMatchObject({requestId:uuid(3),writeAttempted:false});
+   expect(writes().map(([,args])=>args.p_id)).toEqual([uuid(1),uuid(2)]);
+  }
+  // A late matching stored result is recoverable even though enrolment ended.
+  // The final unsent learner still needs a freshly reviewed, current batch.
+  mock.tables.unipathway_learning_tasks.push(savedRow(review,1));
+  const recovered=await runCohortPracticeBatch(review,actor,()=>true);
+  expect(recovered.map(row=>row.status)).toEqual(['confirmed','confirmed','uncertain']);
+  expect(recovered[1]).toMatchObject({requestId:uuid(2),writeAttempted:true});
+  expect(recovered[2]).toMatchObject({requestId:uuid(3),writeAttempted:false});
+  expect(writes()).toHaveLength(2);
  });
  it.each(['created_by','plan_id','skill','baseline','diagnostic_evidence','instruction'])('blocks a stored UUID with mismatching %s before sending any new activity',async(key)=>{
   const review=batch();mock.tables.unipathway_learning_tasks=[{...savedRow(review,1),[key]:'unexpected private value'}];

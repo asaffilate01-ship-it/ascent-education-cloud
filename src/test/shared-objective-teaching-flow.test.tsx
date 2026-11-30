@@ -44,7 +44,7 @@ beforeEach(()=>{
  mock.tables={modules:[{id:'module',tenant_id:'centre',lecturer_id:'teacher',title:'Maths'}],unipathway_exam_syllabuses:[{...syllabus}],unipathway_syllabus_objectives:[{...objective}],unipathway_lessons:[],unipathway_learning_plans:[{id:'plan',module_id:'module',student_id:'student',goal:'Understand fractions'}],unipathway_learning_tasks:[],unipathway_learning_attempts:[]};
  mock.rpc.mockReset().mockImplementation(async(name:string,args:Row)=>{
   if(name==='get_unipathway_tuition_roster')return {data:[{module_id:'module',module_title:'Maths',student_id:'student',student_name:'Synthetic learner'}],error:null};
-  if(name==='add_unipathway_learning_task'){mock.tables.unipathway_learning_tasks=[{id:args.p_id,plan_id:args.p_plan,skill:args.p_skill,baseline:args.p_baseline,diagnostic_evidence:args.p_diagnostic,instruction:args.p_instruction,position:1}];return {data:args.p_id,error:null};}
+  if(name==='add_unipathway_learning_task'){mock.tables.unipathway_learning_tasks=[{id:args.p_id,plan_id:args.p_plan,skill:args.p_skill,baseline:args.p_baseline,diagnostic_evidence:args.p_diagnostic,instruction:args.p_instruction,position:1,created_by:mock.user.id}];return {data:args.p_id,error:null};}
   return {data:[],error:null};
  });
  mock.writeReply.mockReset().mockImplementation(async(payload:Row)=>{const row={...payload,revision:1};mock.tables.unipathway_lessons.push(row);return {data:row,error:null};});
