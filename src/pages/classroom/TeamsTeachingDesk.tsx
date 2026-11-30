@@ -12,11 +12,12 @@ import {arrangeTeachingGroups,isTeamsMeetingUrl,teachingPlanText,readTeachingPla
 import {GuidedSession} from '@/components/ielts/GuidedAudioLab';
 import TeamsRecordingStatus from '@/components/classroom/TeamsRecordingStatus';
 import LectureInteractions from '@/components/classroom/LectureInteractions';
+import SessionRegister from '@/components/classroom/SessionRegister';
 
 type Session={id:string;tenant_id:string;title:string;delivery_mode?:'online'|'hybrid'|'in_class';room_name?:string|null;join_url:string|null;starts_at:string;ends_at:string;status:string};
 export default function TeamsTeachingDesk(){
  const {sessionId}=useParams();const {user}=useAuth();
- return <DashboardLayout title="Teams teaching desk" subtitle="Whole-class teaching, private tutor support and group work across all subjects">
+ return <DashboardLayout title="Smart teaching studio" subtitle="Whole-class teaching, private tutor support and group work across all subjects">
   {sessionId&&<ClassJourney sessionId={sessionId}/>}
   <Link className="underline" to={activeClassroomTeacher(user)?'/lecturer/classroom':'/student/classroom'}>Back to my classes</Link>
   {sessionId&&user?<TeachingDesk key={`${sessionId}:${user.id}:${user.tenantId}:${user.role}:${user.roles?.join(',')}`} sessionId={sessionId}/>:<p role="alert">Select an invited class first.</p>}
@@ -75,7 +76,7 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
    if(!mounted.current)return;
    if(r.error||!Number.isSafeInteger(r.data)||r.data!==plan.revision+1)throw Error('Plan receipt did not confirm the expected next revision');
    setPlan({...plan,revision:r.data,groups,instructions,duration_minutes:duration});setDirty(false);
-   setNotice('Plan saved in UniPathway. Apply the assignments in Teams Rooms; live rooms have not been changed.');
+   setNotice(session?.delivery_mode==='in_class'?'Plan saved in UniPathway. Apply the assignments in the physical classroom.':'Plan saved in UniPathway. Apply the assignments in Teams Rooms; live rooms have not been changed.');
   }catch{if(mounted.current){setSaveUncertain(true);setError('The plan save could not be confirmed. Your edits remain visible. Refresh to reconcile the stored revision before saving again.');}}finally{saveLock.current=false;if(mounted.current)setSaving(false);}
  }
  function editGroups(next:TeachingGroup[]){if(saveLock.current||saveUncertain)return;setGroups(next);setDirty(true);setNotice('');}
@@ -94,6 +95,8 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
     {session.delivery_mode==='in_class'?<p className="text-sm font-semibold">Classroom: {session.room_name || 'Contact your centre'}</p>:isTeamsMeetingUrl(session.join_url)&&joinable?<TeamsLink className="inline-block rounded-md bg-primary px-4 py-2 text-primary-foreground" target="_blank" rel="noopener noreferrer" href={session.join_url}>Open Teams classroom</TeamsLink>:<p className="text-sm">{!isTeamsMeetingUrl(session.join_url)?'A verified Teams meeting link is required.':'Joining is available from 20 minutes before the class until 30 minutes after it ends.'}</p>}
     {session.delivery_mode!=='in_class'&&<p className="text-sm">Join with your institutional work or school account. The lecturer appears in the participant list when joining your room. You control when to unmute or share your screen.</p>}
    </section>
+   {plan.can_manage&&activeClassroomTeacher(user)&&<nav className="flex flex-wrap gap-2 rounded-xl border p-3" aria-label="Teaching studio tools"><Link className="underline p-2" to="/classroom-screen">Screen and audio setup</Link><Link className="underline p-2" to="/labs/teach">Live labs</Link><Link className="underline p-2" to="/lecturer/whiteboards">Whiteboards</Link><Link className="underline p-2" to="/lecturer/lesson-archive">Recordings archive</Link><a className="underline p-2" href="#session-register">Lesson register</a></nav>}
+   <SessionRegister sessionId={sessionId}/>
    <section className="rounded-xl border p-3 sm:p-5 space-y-4">
     <h2 className="font-semibold">{plan.can_manage?'Pair and group teaching plan':'My group activity'}</h2>
     {plan.can_manage?<>
