@@ -1,7 +1,7 @@
 /** Shared pure checks for managed AWS launch. No provider credentials or network calls. */
 export const managedLabStatuses=['provisioning','ready','active','paused'] as const;
 export const validLabId=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v);
-export function awsStreamingUserId(id:string){if(!validLabId(id))throw Error('Invalid learner identity');return id.replaceAll('-','').toLowerCase();}
+export function awsStreamingUserId(id:string){if(!validLabId(id))throw Error('Invalid learner identity');return id.replace(/-/g,'').toLowerCase();}
 export function approvedStreamOrigin(raw:unknown):string{
  if(typeof raw!=='string')throw Error('Stream origin required');
  const u=new URL(raw);
