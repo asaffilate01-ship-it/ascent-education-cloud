@@ -22,7 +22,7 @@ export const isMobileTabActive=(target:string,current:string):boolean=>{
 // Never highlight a role home merely because every page shares its URL prefix.
 const aliases:Record<string,Record<string,readonly string[]>>={
  student:{
-  '/student/courses':['/student/module','/student/lessons','/student/library','/student/materials','/student/lesson-archive','/student/learning-plan','/student/labs','/student/managed-labs','/student/ielts','/student/classroom','/classroom/studio','/classroom/teaching','/classroom/whiteboard','/classroom/discussion','/student/timeline','/student/downloads','/student/microsoft','/labs/tech','/labs/language'],
+  '/student/courses':['/student/module','/student/lessons','/student/library','/student/study-tools','/student/materials','/student/lesson-archive','/student/learning-plan','/student/labs','/student/managed-labs','/student/ielts','/student/classroom','/classroom/studio','/classroom/teaching','/classroom/whiteboard','/classroom/discussion','/student/timeline','/student/downloads','/student/microsoft','/labs/tech','/labs/language'],
   '/student/assignments':['/student/quizzes'],
   '/student/grades':['/student/gradebook','/student/appeals'],
   '/student/wellbeing':['/student/support','/student/family-sharing'],

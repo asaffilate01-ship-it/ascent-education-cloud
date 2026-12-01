@@ -22,6 +22,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   group('Learn',[
    ['Courses, modules and subjects','/student/courses','Your enrolled programmes and module learning journeys.'],
    ['Materials and recorded lessons','/student/library','Authorised course resources and released recordings.'],
+   ['Source-backed study tools','/student/study-tools','Read your own programme, coursework and released resource metadata; no model call.'],
    ['Guides and knowledge','/student/knowledge','Published learning and progression guidance.'],
    ['Tech Lab','/labs/tech','Marked AI, coding, web, SQL, data and cyber exercises; join live class sessions with a code.'],
    ['Language Lab','/labs/language','Listen and repeat, dictation, speaking feedback and conversation practice, in class or at home.'],

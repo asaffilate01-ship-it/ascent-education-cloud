@@ -14,6 +14,7 @@ const studentActions:StudioAction[]=[
  {label:'Technology lab',to:'/labs/tech',description:'Join a live lab or practise independently.',icon:'code'},
  {label:'Language lab',to:'/labs/language',description:'Listening, speaking and tutor-led practice.',icon:'headphones'},
  {label:'Lesson archive',to:'/student/lesson-archive',description:'Watch recordings released to you.',icon:'archive'},
+ {label:'Source-backed study tools',to:'/student/study-tools',description:'Review verified learning records without a model call.',icon:'book'},
  {label:'Learning materials',to:'/student/materials',description:'Access authorised module resources.',icon:'book'},
  {label:'My attendance',to:'/student/attendance',description:'Review recorded attendance and raise concerns.',icon:'check'},
  {label:'Microsoft account',to:'/student/microsoft',description:'Check your institutional sign-in readiness.',icon:'shield'},

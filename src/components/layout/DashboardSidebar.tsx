@@ -375,6 +375,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Calendar', icon: CalendarDays, path: '/calendar' },
       { label: 'Timeline', icon: Clock, path: '/student/timeline' },
       { label: 'Library', icon: Library, path: '/student/library' },
+      { label: 'Source-backed study tools', icon: BookOpen, path: '/student/study-tools' },
       { label: 'Quizzes', icon: ClipboardList, path: '/student/quizzes' },
       { label: 'Forums', icon: BookOpen, path: '/student/forums' },
       { label: 'Gradebook', icon: BarChart3, path: '/student/gradebook' },
@@ -491,7 +492,7 @@ const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:re
     {title:'Learn',paths:[
       '/classroom/studio',
       '/labs/tech','/labs/language',
-      '/student/classroom','/student/lesson-archive','/student/materials','/student/library',
+      '/student/classroom','/student/lesson-archive','/student/materials','/student/library','/student/study-tools',
       '/student/quizzes','/student/forums','/student/ielts','/student/labs',
       '/student/managed-labs','/student/microsoft','/student/knowledge','/coding',
     ]},

@@ -120,6 +120,7 @@ const CourseSpecifications = lazy(() => import("./pages/learning/CourseSpecifica
 
 // Student
 const StudentDashboard = lazy(() => import("./pages/student/StudentDashboard"));
+const StudentStudyTools = lazy(() => import("./pages/student/StudentStudyTools"));
 const LearningDownloads = lazy(() => import('./pages/learning/LearningDownloads'));
 const LessonWorkspace = lazy(() => import('./pages/learning/LessonWorkspace'));
 const LessonBuilder = lazy(() => import('./pages/learning/LessonBuilder'));
@@ -610,6 +611,7 @@ function AppRoutes() {
         <Route path="/lecturer/lessons" element={<LecturerR><LessonBuilder /></LecturerR>} />
         <Route path="/student/module" element={<StudentR><ModuleOverview /></StudentR>} />
         <Route path="/lecturer/module" element={<LecturerR><ModuleOverview teacher /></LecturerR>} />
+        <Route path="/student/study-tools" element={<RoleGuard allowed={['student']}><StudentStudyTools /></RoleGuard>} />
         <Route path="/student/courses" element={<StudentR><StudentCourses /></StudentR>} />
         <Route path="/student/applications" element={<StudentR><StudentApplications /></StudentR>} />
         <Route path="/student/ielts" element={<StudentR><IELTSAcademy /></StudentR>} />
