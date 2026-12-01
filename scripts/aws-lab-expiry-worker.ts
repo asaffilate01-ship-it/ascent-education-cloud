@@ -1,6 +1,6 @@
 // Trusted external scheduler command. Not an HTTP endpoint; no browser inputs.
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
-import {AppStreamClient,DescribeSessionsCommand,ExpireSessionCommand} from 'npm:@aws-sdk/client-appstream';
+import {AppStreamClient,DescribeFleetsCommand,DescribeSessionsCommand,ExpireSessionCommand} from 'npm:@aws-sdk/client-appstream';
 import {readCleanupClaim,reconcileOwnedStreams,type CleanupScope} from '../supabase/functions/_shared/aws-lab-cleanup.ts';
 import {validLabId} from '../supabase/functions/_shared/managed-lab-launch.ts';
 const get=(key:string)=>Deno.env.get(key)||'';
@@ -12,6 +12,7 @@ async function main(){
  const db=createClient(url.origin,key,{auth:{persistSession:false,autoRefreshToken:false},global:{fetch:(input,init)=>fetch(input,{...init,signal:AbortSignal.timeout(12000)})}});
  const client=new AppStreamClient({region:scope.region,maxAttempts:2});
  const started=Date.now();let checked=0,errors=0;
+ const report=async(healthy:boolean)=>{const r=await db.rpc('report_uni_aws_worker_health',{p_tenant:scope.tenant_id,p_region:scope.region,p_stack:scope.stack_name,p_fleet:scope.fleet_name,p_healthy:healthy});if(r.error||r.data!==true)throw Error('Worker health receipt unavailable');};
  try{
   for(let n=0;n<5&&Date.now()-started<90000;n++){
    const r=await db.rpc('claim_uni_aws_lab_cleanup',{p_tenant:scope.tenant_id,p_region:scope.region,p_stack:scope.stack_name,p_fleet:scope.fleet_name});
@@ -26,7 +27,12 @@ async function main(){
    if(done.error||!['pending','verified_absent'].includes(done.data))throw Error('Cleanup receipt could not be confirmed');
    checked++;
   }
- }finally{client.destroy();}
+  // Probe the configured fleet even if the queue was empty. Do cleanup first: a
+  // stopped/unavailable fleet must not prevent attempts from being reconciled.
+  const probe=await client.send(new DescribeFleetsCommand({Names:[scope.fleet_name]}),{abortSignal:AbortSignal.timeout(12000)});
+  const healthy=errors===0&&probe.Fleets?.length===1&&probe.Fleets[0].Name===scope.fleet_name&&probe.Fleets[0].State==='RUNNING';
+  await report(healthy);if(!healthy)Deno.exitCode=1;
+ }catch(e){try{await report(false);}catch{/* Previous successful heartbeat expires independently. */}throw e;}finally{client.destroy();}
  console.log(JSON.stringify({checked,errors,mode:'aws-attempt-expiry',note:'No billing or fleet shutdown certification'}));
  if(errors)Deno.exitCode=1;
 }
