@@ -64,6 +64,8 @@ jobs:
         run: node scripts/test-lesson-labs-db.mjs
       - name: Classroom host scope and handoff checks
         run: node scripts/test-classroom-host-db.mjs
+      - name: Classroom equipment register isolation and audit
+        run: node scripts/test-classroom-devices-db.mjs
       - name: Teams attendance evidence permission and lease checks
         run: node scripts/test-teams-attendance-db.mjs
       - name: Verify course specification and material rights RLS in two test centres
