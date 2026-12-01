@@ -18,7 +18,7 @@ export const connectionCoverage=[
     "name": "Omniqora AI",
     "state": "Credentials and deployment required",
     "detail": "Tutor, communications and assessment advisory code use Omniqora. Successful live gateway operation is unverified; marking suggestions require human review.",
-    "next": "Configure compatible endpoint, tenant binding, credentials, approved model and budget; deploy and verify each AI purpose."
+    "next": "Configure compatible endpoint, tenant binding, credentials, approved model and budget. Assessment AI additionally requires a matching model receipt and explicit institutional activation. Review offline benchmark evidence and verify each purpose."
   },
   {
     "name": "Teams and recordings",
