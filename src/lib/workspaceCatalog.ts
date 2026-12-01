@@ -87,6 +87,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['Employers and opportunities','/director/employers','Review employer relationships and published opportunities.'],
   ['Guardian support','/director/guardian-support','Manage authorised guardian communication.'],
   ['Class resource release approvals','/director/class-release','Review actual delivery and documented urgent 12-hour exceptions.'],
+  ['Cloud lab operations','/director/cloud-lab-operations','Review provider records, worker observations and closure status.'],
   ['Teams setup','/director/microsoft-education','Configure classroom organiser readiness.'],
   ['Academic operations review','/ai-recommendations','Review centre-scoped attendance, submitted work and teaching cover with human oversight.'],
   ['Reports','/director/reports','Inspect available centre reports.'],
