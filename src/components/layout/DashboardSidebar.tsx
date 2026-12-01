@@ -33,6 +33,7 @@ interface NavSection {
 const NAV_CONFIG: Record<UserRole, NavSection[]> = {
   office_admin: [{title:'Office administration',items:[
     {label:'Office dashboard',icon:LayoutDashboard,path:'/office'},
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
     {label:'My approved capabilities',icon:Shield,path:'/office/compliance-preparation'},
   ]}],
   hr_officer: [{title:'People & HR',items:[
@@ -40,6 +41,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
   ]}],
   secretary: [{title:'Centre secretary',items:[
     {label:'Secretary dashboard',icon:Calendar,path:'/office'},
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
   ]}],
   security_officer: [{title: 'Centre security',items:[
     {label:'Operations command',icon:Shield,path:'/security/operations'},
@@ -90,6 +92,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Placements', icon: Briefcase, path: '/director/placements' },
       { label: 'Guardian support', icon: MessageSquare, path: '/director/guardian-support' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/director' },
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
       { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/director/managed-labs' },
       { label: 'Tech course lab permissions', icon: Shield, path: '/director/tech-lab-access' },
@@ -180,6 +183,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Placements', icon: Briefcase, path: '/lecturer/placements' },
       { label: 'Guardian support', icon: MessageSquare, path: '/lecturer/guardian-support' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/lecturer' },
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
       { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/lecturer/managed-labs' },
       { label: 'Teaching', icon: BookOpen, path: '/lecturer/teaching' },
@@ -247,6 +251,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
     { items: [
       { label: 'Placements', icon: Briefcase, path: '/programme/placements' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/programme' },
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
       { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/programme/managed-labs' },
       { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
