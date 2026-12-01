@@ -14,7 +14,8 @@ REVOKE ALL ON FUNCTION public.can_manage_education_knowledge(uuid),unipathway_ac
 GRANT EXECUTE ON FUNCTION public.can_manage_education_knowledge(uuid),unipathway_acl.can_read_reviewed_knowledge(uuid,text) TO authenticated;
 -- Keep existing approved material available only after independent review of the current revision.
 ALTER TABLE public.omniqora_knowledge_documents ADD COLUMN last_edited_by uuid;
-UPDATE public.omniqora_knowledge_documents SET last_edited_by=created_by WHERE source_type='reviewed_text';
+-- Historical editor identities cannot be inferred from the original author.
+-- Leave legacy revisions unverified until explicitly edited and independently reviewed.
 CREATE FUNCTION unipathway_acl.reviewed_knowledge_current(d public.omniqora_knowledge_documents) RETURNS boolean
 LANGUAGE sql STABLE SET search_path='' AS $$
  SELECT d.source_type='reviewed_text' AND d.approval_status='approved' AND d.content_revision>0
