@@ -12,7 +12,7 @@ CREATE TABLE lab_provider_configs(tenant_id uuid,provider text,enabled boolean,c
 CREATE TABLE lab_class_runs(id uuid PRIMARY KEY,tenant_id uuid,template_id uuid,status text,starts_at timestamptz,ends_at timestamptz);
 CREATE TABLE lms_lab_class_invitations(run_id uuid,tenant_id uuid,student_id uuid,status text);
 CREATE TABLE test_entitlements(student_id uuid,tenant_id uuid,module_id uuid,allowed boolean);
-CREATE FUNCTION unipathway_acl.tech_lab_allowed(u uuid,t uuid,m uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $SELECT EXISTS(SELECT 1 FROM public.test_entitlements WHERE student_id=u AND tenant_id=t AND module_id=m AND allowed)$;
+CREATE FUNCTION unipathway_acl.tech_lab_allowed(u uuid,t uuid,m uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $fn$SELECT EXISTS(SELECT 1 FROM public.test_entitlements WHERE student_id=u AND tenant_id=t AND module_id=m AND allowed)$fn$;
 CREATE TABLE lab_sessions(id uuid PRIMARY KEY,tenant_id uuid,student_id uuid,template_id uuid,offering_id uuid,status text,expires_at timestamptz,stop_requested_at timestamptz,broker_ready_at timestamptz,launch_mode text DEFAULT 'self_study',class_run_id uuid);
 GRANT USAGE ON SCHEMA public,auth TO authenticated,service_role;
 INSERT INTO profiles VALUES('${id(1)}','${id(10)}'),('${id(2)}','${id(10)}');
