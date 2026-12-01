@@ -179,6 +179,7 @@ Deno.serve(async req=>{
   // The URL is a 60-second bearer capability: don't log or persist it.
   const client=new AppStreamClient({region:Deno.env.get('AWS_REGION')!,maxAttempts:2});
   let receipt:{url:string;validitySeconds:number}|undefined;
+  let receiptDeadline=0;
   try{
    const fleetName=Deno.env.get('AWS_LAB_FLEET_NAME')!;
    const signal=AbortSignal.timeout(15000);
@@ -192,7 +193,9 @@ Deno.serve(async req=>{
     Validity:60,
     SessionContext:'unipathway-lab:'+session.id
    }),{abortSignal:signal});
-   receipt=streamReceipt(outcome.StreamingURL,outcome.Expires,origin);
+   const receivedAt=Date.now();
+   receipt=streamReceipt(outcome.StreamingURL,outcome.Expires,origin,receivedAt);
+   receiptDeadline=receivedAt+receipt.validitySeconds*1000;
   }catch{
    return json({error:'AWS streaming capacity or provider access unavailable; retry later'},503);
   }finally{client.destroy();}
@@ -207,7 +210,9 @@ Deno.serve(async req=>{
    .is('stop_requested_at',null).gt('expires_at',stamp).select('id').maybeSingle();
   if(updateError||confirmed?.id!==session.id)return json({error:'Lab access changed or could not be audited; no link returned'},409);
   // AWS-issued bearer capability remains valid until its own expiry; no provider shutdown is claimed.
-  return json({status:'launch_url_issued',url:receipt.url,validitySeconds:Math.max(0,receipt.validitySeconds-10),
+  const remaining=Math.floor((receiptDeadline-Date.now())/1000);
+  if(remaining<1)return json({error:'Provider link expired before confirmation; request a fresh link'},409);
+  return json({status:'launch_url_issued',url:receipt.url,validitySeconds:remaining,
     sessionId:session.id,note:'Session link issued; actual AWS streaming connection and task completion are not yet verified.'});
  }catch{
   return json({error:'Lab gateway unavailable. Contact course administration.'},503);
