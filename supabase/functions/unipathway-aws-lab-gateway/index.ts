@@ -27,7 +27,8 @@ const awsReady=()=>Deno.env.get('AWS_LAB_ENABLED')==='true'
  && !!Deno.env.get('AWS_REGION')
  && !!Deno.env.get('AWS_ACCESS_KEY_ID')
  && !!Deno.env.get('AWS_SECRET_ACCESS_KEY')
- && !!Deno.env.get('AWS_LAB_STREAM_ORIGIN');
+ && !!Deno.env.get('AWS_LAB_STREAM_ORIGIN')
+ && Deno.env.get('AWS_LAB_LIFECYCLE_ENABLED')==='true';
 
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers:corsHeaders});
@@ -174,8 +175,11 @@ Deno.serve(async req=>{
   };
   if(!await authorised())return json({error:'Lab access or class invitation is no longer valid'},403);
 
-  // WorkSpaces Applications is an AWS-hosted streamed lab, not the public EC2
-  // console. UserId is derived solely from the signed-in user's stable UUID.
+  // Bind the provider identity to the immutable LMS attempt, not a learner-wide identity.
+  // A separate worker can expire this attempt without touching another valid lab.
+  const binding=await admin.rpc('prepare_uni_aws_lab_broker',{p_session:session.id,p_tenant:profile.tenant_id,p_student:actor,p_region:Deno.env.get('AWS_REGION')!,p_stack:Deno.env.get('AWS_LAB_STACK_NAME')!,p_fleet:Deno.env.get('AWS_LAB_FLEET_NAME')!});
+  if(binding.error||binding.data!==session.id)return json({error:'Broker unavailable, already issuing a link or legacy attempt requires reconciliation'},409);
+  // WorkSpaces Applications is an AWS-hosted streamed lab, not the public EC2 console.
   // The URL is a 60-second bearer capability: don't log or persist it.
   const client=new AppStreamClient({region:Deno.env.get('AWS_REGION')!,maxAttempts:2});
   let receipt:{url:string;validitySeconds:number}|undefined;
@@ -189,7 +193,7 @@ Deno.serve(async req=>{
    const outcome=await client.send(new CreateStreamingURLCommand({
     FleetName:Deno.env.get('AWS_LAB_FLEET_NAME')!,
     StackName:Deno.env.get('AWS_LAB_STACK_NAME')!,
-    UserId:uid(actor),
+    UserId:uid(session.id),
     Validity:60,
     SessionContext:'unipathway-lab:'+session.id
    }),{abortSignal:signal});

@@ -21,7 +21,7 @@ type Module={id:string;programme_id:string;title:string;lecturer_id:string|null;
 type Run={id:string;template_id:string;cohort_reference:string;starts_at:string|null;ends_at:string|null;
  max_concurrent:number;status:string;lead_instructor_id:string;tenant_id:string};
 type Session={id:string;student_id:string;template_id:string;offering_id:string|null;class_run_id:string|null;
- launch_mode:Mode|null;status:string;created_at:string;expires_at:string|null;minutes_used:number;tenant_id:string};
+ launch_mode:Mode|null;status:string;created_at:string;expires_at:string|null;minutes_used:number;tenant_id:string;stop_requested_at?:string|null};
 type Task={id:string;template_id:string;title:string;instructions:string|null;sequence_no:number;points:number};
 type Help={id:string;session_id:string;student_id:string;message:string|null;status:string;claimed_by:string|null};
 type TaskProgress={id:string;session_id:string;task_id:string;status:string;verification_result:Record<string,unknown>};
@@ -87,7 +87,7 @@ function LMSVirtualLabsContent(){
     db.from('lab_templates').select('id,module_id,provider,title,duration_minutes,active').eq('tenant_id',tenant).limit(250),
     db.from('modules').select('id,programme_id,title,lecturer_id,tenant_id').eq('tenant_id',tenant).limit(300),
     db.from('lab_class_runs').select('id,template_id,cohort_reference,starts_at,ends_at,max_concurrent,status,lead_instructor_id,tenant_id').eq('tenant_id',tenant).limit(300),
-    db.from('lab_sessions').select('id,student_id,template_id,offering_id,class_run_id,launch_mode,status,created_at,expires_at,minutes_used,tenant_id').eq('tenant_id',tenant).eq(staff?'tenant_id':'student_id',staff?tenant:user.id).order('created_at',{ascending:false}).limit(300),
+    db.from('lab_sessions').select('id,student_id,template_id,offering_id,class_run_id,launch_mode,status,created_at,expires_at,minutes_used,tenant_id,stop_requested_at').eq('tenant_id',tenant).eq(staff?'tenant_id':'student_id',staff?tenant:user.id).order('created_at',{ascending:false}).limit(300),
     db.from('lab_tasks').select('id,template_id,title,instructions,sequence_no,points').eq('tenant_id',tenant).order('sequence_no').limit(500),
     db.from('lab_help_requests').select('id,session_id,student_id,message,status,claimed_by').eq('tenant_id',tenant).eq(staff?'tenant_id':'student_id',staff?tenant:user.id)
       .in('status',['waiting','claimed','assisting']).limit(200),
@@ -178,10 +178,17 @@ function LMSVirtualLabsContent(){
   finally{launchLock.current=false;if(mounted.current)setBusy(false);}
  };
  const request=()=>{
-  if(!selected||!providerReady||!user?.id)return;
+  if(!selected||!providerReady||!user?.id||ownSession?.stop_requested_at)return;
   if(possibleMode!=='self_study'&&!classRun){toast.error('Choose an available lecturer-led practical first');return;}
   void call('request_and_launch',{offeringId:selected.id,mode:possibleMode,
    classRunId:possibleMode==='self_study'?null:classRun});
+ };
+ const requestStop=async()=>{
+  if(staff||!ownSession||ownSession.stop_requested_at||busy||!window.confirm('Request closure of this lab? Save your work first. Provider closure is asynchronous.'))return;
+  launchGeneration.current++;setLaunch(null);setBusy(true);
+  try{const r=await db.rpc('request_uni_aws_lab_stop',{p_session:ownSession.id});if(r.error||r.data!==ownSession.id)throw Error();toast.success('Closure requested. Provider cleanup is not yet confirmed.');await reload();}
+  catch{toast.error('Closure request could not be confirmed. Refresh or contact your instructor.');}
+  finally{if(mounted.current)setBusy(false);}
  };
  const askHelp=async()=>{
   if(!ownSession||!helpText.trim())return;
@@ -364,8 +371,9 @@ function LMSVirtualLabsContent(){
        </div>}
        {ownSession&&<div className="mt-3 rounded-lg border p-3">
         <p className="font-semibold text-sm">Latest lab attempt: {ownSession.status}</p>
+        {ownSession.stop_requested_at?<p className="text-sm text-muted-foreground">Closure requested — waiting for provider confirmation.</p>:<Button className="mt-2" variant="outline" disabled={busy||!managedProvider} onClick={()=>void requestStop()}>Request workspace closure</Button>}
         <p className="mt-1 text-xs text-muted-foreground">{ownSession.launch_mode} · expires {ownSession.expires_at?new Date(ownSession.expires_at).toLocaleString():'Not supplied'} · {ownSession.minutes_used||0} verified minutes recorded (provider telemetry pending).</p>
-        <Button className="mt-2" variant="outline" size="sm" disabled={busy||!providerReady} onClick={()=>void call('launch_existing',{sessionId:ownSession.id})}>
+        <Button className="mt-2" variant="outline" size="sm" disabled={busy||!providerReady||!!ownSession.stop_requested_at} onClick={()=>void call('launch_existing',{sessionId:ownSession.id})}>
          Get a fresh 60-second launch link
         </Button>
        </div>}
