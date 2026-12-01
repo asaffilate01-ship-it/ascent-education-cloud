@@ -163,30 +163,38 @@ function CameraMicCheck() {
   const [devices, setDevices] = useState<{ cameras: string[]; mics: string[] }>({ cameras: [], mics: [] });
   const [error, setError] = useState('');
   const [on, setOn] = useState(false);
+  const [starting,setStarting]=useState(false);
+  const active=useRef(false),generation=useRef(0),pending=useRef(false);
   const stop = () => {
+    generation.current++;pending.current=false;
     cancelAnimationFrame(frame.current);
     stream.current?.getTracks().forEach(t => t.stop()); stream.current = null;
     void audioCtx.current?.close().catch(() => undefined); audioCtx.current = null;
-    setOn(false); setLevel(0);
+    if(video.current)video.current.srcObject=null;
+    if(active.current){setOn(false);setLevel(0);setStarting(false);}
   };
-  useEffect(() => stop, []);
+  useEffect(()=>{active.current=true;return()=>{active.current=false;stop();};},[]);
   const start = async () => {
-    setError('');
+    if(!active.current||pending.current||stream.current)return;
+    pending.current=true;setStarting(true);setError('');const token=++generation.current;
+    const current=()=>active.current&&generation.current===token;
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      if(!current()){s.getTracks().forEach(t=>t.stop());return;}
       stream.current = s; setOn(true);
       if (video.current) { video.current.srcObject = s; void video.current.play().catch(() => undefined); }
       const list = await navigator.mediaDevices.enumerateDevices();
+      if(!current())return;
       setDevices({ cameras: list.filter(d => d.kind === 'videoinput').map(d => d.label || 'Camera'), mics: list.filter(d => d.kind === 'audioinput').map(d => d.label || 'Microphone') });
       const ctx = new AudioContext(); audioCtx.current = ctx;
       const analyser = ctx.createAnalyser(); analyser.fftSize = 512;
       ctx.createMediaStreamSource(s).connect(analyser);
       const data = new Uint8Array(analyser.fftSize);
-      const tick = () => { analyser.getByteTimeDomainData(data); let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v - 128)); setLevel(Math.min(100, Math.round(peak / 1.28))); frame.current = requestAnimationFrame(tick); };
+      const tick = () => { if(!current())return;analyser.getByteTimeDomainData(data); let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v - 128)); setLevel(Math.min(100, Math.round(peak / 1.28))); frame.current = requestAnimationFrame(tick); };
       tick();
     } catch {
-      setError('The camera or microphones could not be opened. Allow access in the browser, and close Teams if it is using them.');
-    }
+      if(current()){stop();setError('The camera or microphones could not be opened. Allow access in the browser, and close Teams if it is using them.');}
+    } finally {if(current()){pending.current=false;setStarting(false);}}
   };
   return <CheckCard icon={Camera} title="Camera and microphones">
     <video ref={video} muted playsInline className={on ? 'aspect-video max-h-72 w-full rounded-lg border bg-muted object-cover' : 'hidden'} aria-label="Camera preview" />
@@ -196,7 +204,7 @@ function CameraMicCheck() {
       <p className="text-muted-foreground">Cameras: {devices.cameras.join(', ') || 'none'}<br />Microphones: {devices.mics.join(', ') || 'none'}</p>
     </>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
-    <Button variant="outline" className="min-h-11" onClick={() => (on ? stop() : void start())}>{on ? 'Stop test' : 'Test camera and microphones'}</Button>
+    <Button variant="outline" className="min-h-11" onClick={() => (on||starting ? stop() : void start())}>{on||starting ? 'Stop test' : 'Test camera and microphones'}</Button>
   </CheckCard>;
 }
 

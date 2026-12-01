@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import ClassroomDevicesPanel from '@/components/classroom/ClassroomDevicesPanel';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import {Button} from '@/components/ui/button';
 import {useAuth} from '@/contexts/AuthContext';
@@ -39,6 +40,6 @@ function Task({row,refresh}:{row:HostTask;refresh:()=>void}){
  <label className="block text-sm">Report status<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background p-2" value={state} onChange={e=>setState(e.target.value as HostState)}>{['assigned','ready','blocked',...(row.state==='ready'||row.state==='completed'?['completed']:[])].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
  <label className="block text-sm">Operational note<textarea className="mt-1 block w-full rounded-lg border bg-background p-2" maxLength={500} placeholder="Describe equipment or room issues only; no student details." value={note} onChange={e=>setNote(e.target.value)}/></label>
  <Button disabled={!valid} onClick={()=>void save()}>{busy?'Saving…':'Save readiness report'}</Button></fieldset>
- {error&&<p role="alert">{error}</p>}<p className="text-xs text-muted-foreground">Ready can be confirmed from 20 minutes before the lesson. Completion records host activity only, not actual teaching duration or attendance.</p>
+ {error&&<p role="alert">{error}</p>}{row.current&&row.editable&&row.state!=='completed'&&<ClassroomDevicesPanel tenant={row.tenant_id} lessonId={row.lesson_id}/>}<p className="text-xs text-muted-foreground">Ready can be confirmed from 20 minutes before the lesson. Completion records host activity only, not actual teaching duration or attendance.</p>
  </article>;
 }
