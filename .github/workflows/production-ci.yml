@@ -66,6 +66,8 @@ jobs:
         run: node scripts/test-classroom-host-db.mjs
       - name: Classroom equipment register isolation and audit
         run: node scripts/test-classroom-devices-db.mjs
+      - name: AWS broker lifecycle ownership and expiry checks
+        run: node scripts/test-aws-lab-lifecycle-db.mjs
       - name: Reviewed knowledge source and independent approval boundaries
         run: node scripts/test-reviewed-knowledge-db.mjs
       - name: Teams attendance evidence permission and lease checks
@@ -115,7 +117,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with: {deno-version: v2.9.6}
       - run: npm run check:intelligence
-      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-aws-lab-gateway/index.ts supabase/functions/aws-lab-manager/index.ts
+      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-aws-lab-gateway/index.ts supabase/functions/aws-lab-manager/index.ts scripts/aws-lab-expiry-worker.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/create-checkout/index.ts supabase/functions/webhook-stripe/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/invite-staff/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/ai-assessment-agent/index.ts supabase/functions/omniqora-assessment-advisory/index.ts supabase/functions/ai-study-assistant/index.ts

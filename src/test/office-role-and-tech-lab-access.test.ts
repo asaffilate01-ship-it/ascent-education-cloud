@@ -99,7 +99,9 @@ describe('Tech course entitlements are per-module and per-student',()=>{
   expect(sql).toContain('check_my_unipathway_tech_lab');
   const gateway=readFileSync('supabase/functions/unipathway-aws-lab-gateway/index.ts','utf8');
   expect(gateway).toContain("UNIPATHWAY_TECH_LAB_ENTITLEMENTS_ENABLED')!=='true'");
-  expect(gateway.match(/check_my_unipathway_tech_lab/g)?.length).toBe(2);
+  expect(gateway.match(/check_my_unipathway_tech_lab/g)?.length).toBe(3);
+  expect(gateway.indexOf('if(!await authorised())')).toBeLessThan(gateway.indexOf('new CreateStreamingURLCommand'));
+  expect(gateway.indexOf('!receipt||!await authorised()')).toBeGreaterThan(gateway.indexOf('new CreateStreamingURLCommand'));
   expect(gateway.indexOf('check_my_unipathway_tech_lab')).toBeLessThan(gateway.indexOf('request_unipathway_managed_lab'));
  });
 });

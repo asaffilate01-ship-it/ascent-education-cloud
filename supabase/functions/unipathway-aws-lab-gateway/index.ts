@@ -1,7 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { AppStreamClient, CreateStreamingURLCommand } from 'npm:@aws-sdk/client-appstream';
+import { AppStreamClient, CreateStreamingURLCommand, DescribeFleetsCommand } from 'npm:@aws-sdk/client-appstream';
 import { authenticateRequest } from '../_shared/auth.ts';
 import { corsHeaders, rateLimit } from '../_shared/cors.ts';
+import {awsStreamingUserId,approvedStreamOrigin,fleetFitsSession,streamReceipt} from '../_shared/managed-lab-launch.ts';
 
 /**
  * UniPathway AWS lab gateway: authenticated student-owned AppStream/
@@ -16,7 +17,7 @@ const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{
  status,headers:{...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store'}
 });
 type Action='readiness'|'request_and_launch'|'launch_existing';
-const uid=(id:string)=>'u'+id.replaceAll('-','').slice(0,30);
+const uid=awsStreamingUserId;
 const validId=(id:unknown):id is string=>typeof id==='string'&&
  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 const awsReady=()=>Deno.env.get('AWS_LAB_ENABLED')==='true'
@@ -25,7 +26,9 @@ const awsReady=()=>Deno.env.get('AWS_LAB_ENABLED')==='true'
  && !!Deno.env.get('AWS_LAB_FLEET_NAME')
  && !!Deno.env.get('AWS_REGION')
  && !!Deno.env.get('AWS_ACCESS_KEY_ID')
- && !!Deno.env.get('AWS_SECRET_ACCESS_KEY');
+ && !!Deno.env.get('AWS_SECRET_ACCESS_KEY')
+ && !!Deno.env.get('AWS_LAB_STREAM_ORIGIN')
+ && Deno.env.get('AWS_LAB_LIFECYCLE_ENABLED')==='true';
 
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers:corsHeaders});
@@ -42,13 +45,12 @@ Deno.serve(async req=>{
   const action=body.action as Action|undefined;
   if(!action||!['readiness','request_and_launch','launch_existing'].includes(action))
    return json({error:'Invalid lab gateway operation'},400);
-  if(action==='readiness')
-   return json({aws_managed_configured:awsReady(),code:awsReady()?'configured':'connector_setup_required',
-    note:'This checks configured server credentials, not fleet capacity, billing or a completed AWS lab session.'});
+  const allowed=action==='readiness'?['action']:action==='request_and_launch'?['action','offeringId','mode','classRunId']:['action','sessionId'];
+  if(Object.keys(body).some(k=>!allowed.includes(k)))return json({error:'Unexpected lab request field'},400);
 
   // A student role and ordinary programme enrolment are not sufficient for a
   // paid technology lab. The per-student module grants must be deployed first.
-  if(Deno.env.get('UNIPATHWAY_TECH_LAB_ENTITLEMENTS_ENABLED')!=='true')
+  if(action!=='readiness'&&Deno.env.get('UNIPATHWAY_TECH_LAB_ENTITLEMENTS_ENABLED')!=='true')
    return json({error:'Course-specific technology lab entitlements are not yet activated.'},503);
   const url=Deno.env.get('SUPABASE_URL'),anon=Deno.env.get('SUPABASE_ANON_KEY');
   const serviceKey=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -61,9 +63,19 @@ Deno.serve(async req=>{
   const {data:profile,error:profileError}=await admin.from('profiles')
    .select('tenant_id').eq('user_id',actor).maybeSingle();
   if(profileError||!profile?.tenant_id)return json({error:'Approved centre assignment required'},403);
-  const {data:isStudent,error:roleError}=await admin.rpc('has_role',
-    {_user_id:actor,_role:'student'});
-  if(roleError||isStudent!==true)return json({error:'Enrolled student role required'},403);
+  if(authenticated.claims.is_anonymous===true||!validId(actor))return json({error:'Verified account required'},403);
+  const roles=await admin.from('user_roles').select('role,tenant_id').eq('user_id',actor).limit(100);
+  const student=roles.data?.some(r=>r.role==='student'&&r.tenant_id===profile.tenant_id);
+  const staff=roles.data?.some(r=>['lecturer','programme_leader','centre_director'].includes(r.role)&&r.tenant_id===profile.tenant_id||r.role==='superadmin'&&r.tenant_id===null);
+  if(roles.error||(!student&&!staff))return json({error:'Verified centre learning or teaching role required'},403);
+  const provider=await admin.from('lab_provider_configs').select('enabled,credential_status,budget_monthly').eq('tenant_id',profile.tenant_id).eq('provider','aws_managed').maybeSingle();
+  const budgetApproved=!provider.error&&provider.data?.enabled===true&&provider.data.credential_status==='verified'&&Number.isFinite(Number(provider.data.budget_monthly))&&Number(provider.data.budget_monthly)>0;
+  let origin='';try{origin=approvedStreamOrigin(Deno.env.get('AWS_LAB_STREAM_ORIGIN'));}catch{/* Missing or invalid config blocks launch. */}
+  const configured=awsReady()&&!!origin&&Deno.env.get('AWS_LAB_TENANT_ID')===profile.tenant_id&&budgetApproved&&Deno.env.get('UNIPATHWAY_TECH_LAB_ENTITLEMENTS_ENABLED')==='true';
+  if(action==='readiness')return json({aws_managed_configured:configured,code:configured?'configured':'connector_setup_required',
+   note:'Centre-scoped configuration and positive recorded budget only. Fleet limits are checked at launch; billing, capacity and actual connection require separate verification.'});
+  if(!student)return json({error:'Enrolled student role required'},403);
+  if(!configured)return json({error:'Approved centre AWS configuration required'},409);
   let sessionId:unknown=body.sessionId;
   if(action==='request_and_launch'){
    if(!validId(body.offeringId))return json({error:'Invalid course lab reference'},400);
@@ -86,7 +98,7 @@ Deno.serve(async req=>{
     return json({error:'This learner does not have a current approved technology lab allocation.'},403);
    const {data:template,error:templateError}=await admin.from('lab_templates')
     .select('id,tenant_id,provider,active').eq('id',offering.template_id).maybeSingle();
-   if(templateError||!template||template.provider!=='aws_managed'||!template.active)
+   if(templateError||!template||template.provider!=='aws_managed'||!template.active||template.tenant_id!==profile.tenant_id)
     return json({error:'Direct launch is only available for a verified managed AWS lab'},409);
    const {data:cfg,error:cfgError}=await admin.from('lab_provider_configs')
     .select('enabled,credential_status').eq('tenant_id',profile.tenant_id)
@@ -109,10 +121,10 @@ Deno.serve(async req=>{
    return json({error:'No permitted lab session found'},403);
   if(!session.offering_id||!['provisioning','ready','active','paused'].includes(session.status)
      ||session.stop_requested_at || !session.expires_at
-     ||Date.parse(session.expires_at)<Date.now())
+     ||!Number.isFinite(Date.parse(session.expires_at))||Date.parse(session.expires_at)<=Date.now())
    return json({error:'Lab attempt is inactive or expired'},409);
   const {data:offering,error:offeringError}=await admin.from('lms_lab_offerings')
-   .select('id,template_id,module_id,tenant_id,published,launch_enabled')
+   .select('id,template_id,module_id,tenant_id,published,launch_enabled,session_minutes')
    .eq('id',session.offering_id).maybeSingle();
   if(offeringError||!offering||offering.tenant_id!==profile.tenant_id
     ||session.template_id!==offering.template_id
@@ -142,39 +154,69 @@ Deno.serve(async req=>{
     ||!awsReady()||Deno.env.get('AWS_LAB_TENANT_ID')!==profile.tenant_id)
    return json({error:'Approved AWS managed lab is not configured'},409);
 
-  // Revalidate invitations, class window and enrolment on every relaunch too.
-  const {data:authorisedSession,error:accessError}=await userClient.rpc(
-   'request_unipathway_managed_lab',{
-    p_offering:session.offering_id,p_mode:session.launch_mode,p_class_run:session.class_run_id
-   });
-  if(accessError||authorisedSession!==session.id)
-   return json({error:'Lab access or class invitation is no longer valid'},403);
+  // A relaunch is a read-only entitlement recheck, never a second reservation.
+  const authorised=async()=>{
+   const [entitled,currentOffering,currentRole,currentEnrolment]=await Promise.all([
+    userClient.rpc('check_my_unipathway_tech_lab',{p_module:offering.module_id}),
+    admin.from('lms_lab_offerings').select('id,tenant_id,module_id,template_id,published,launch_enabled,modes,session_minutes').eq('id',session.offering_id).maybeSingle(),
+    admin.from('user_roles').select('role,tenant_id').eq('user_id',actor).eq('tenant_id',profile.tenant_id).eq('role','student').limit(1),
+    admin.from('student_enrolments').select('id').eq('tenant_id',profile.tenant_id).eq('student_id',actor).eq('programme_id',module.programme_id).eq('status','active').limit(1)
+   ]);
+   const v=currentOffering.data;
+   if(entitled.error||entitled.data!==true||currentOffering.error||!v||v.tenant_id!==profile.tenant_id||v.template_id!==session.template_id||v.module_id!==offering.module_id||!v.published||!v.launch_enabled||v.session_minutes!==offering.session_minutes||!Array.isArray(v.modes)||!v.modes.includes(session.launch_mode)||currentRole.error||!currentRole.data?.length||currentEnrolment.error||!currentEnrolment.data?.length)return false;
+   if(session.launch_mode==='self_study')return session.class_run_id===null;
+   if(!['online','in_centre'].includes(session.launch_mode)||!validId(session.class_run_id))return false;
+   const [run,invite]=await Promise.all([
+    admin.from('lab_class_runs').select('id,tenant_id,template_id,status,starts_at,ends_at').eq('id',session.class_run_id).maybeSingle(),
+    admin.from('lms_lab_class_invitations').select('run_id,tenant_id,student_id,status').eq('run_id',session.class_run_id).eq('tenant_id',profile.tenant_id).eq('student_id',actor).eq('status','invited').maybeSingle()
+   ]);
+   const r=run.data,now=Date.now();
+   return !run.error&&!!r&&r.tenant_id===profile.tenant_id&&r.template_id===session.template_id&&['scheduled','active'].includes(r.status)&&Number.isFinite(Date.parse(r.starts_at))&&Number.isFinite(Date.parse(r.ends_at))&&now>=Date.parse(r.starts_at)-20*60000&&now<=Date.parse(r.ends_at)+20*60000&&!invite.error&&!!invite.data;
+  };
+  if(!await authorised())return json({error:'Lab access or class invitation is no longer valid'},403);
 
-  // WorkSpaces Applications is an AWS-hosted streamed lab, not the public EC2
-  // console. UserId is derived solely from the signed-in user's stable UUID.
+  // Bind the provider identity to the immutable LMS attempt, not a learner-wide identity.
+  // A separate worker can expire this attempt without touching another valid lab.
+  const binding=await admin.rpc('prepare_uni_aws_lab_broker',{p_session:session.id,p_tenant:profile.tenant_id,p_student:actor,p_region:Deno.env.get('AWS_REGION')!,p_stack:Deno.env.get('AWS_LAB_STACK_NAME')!,p_fleet:Deno.env.get('AWS_LAB_FLEET_NAME')!});
+  if(binding.error||binding.data!==session.id)return json({error:'Broker unavailable, already issuing a link or legacy attempt requires reconciliation'},409);
+  // WorkSpaces Applications is an AWS-hosted streamed lab, not the public EC2 console.
   // The URL is a 60-second bearer capability: don't log or persist it.
-  const client=new AppStreamClient({region:Deno.env.get('AWS_REGION')!});
-  let streamingURL:string|undefined;
+  const client=new AppStreamClient({region:Deno.env.get('AWS_REGION')!,maxAttempts:2});
+  let receipt:{url:string;validitySeconds:number}|undefined;
+  let receiptDeadline=0;
   try{
+   const fleetName=Deno.env.get('AWS_LAB_FLEET_NAME')!;
+   const signal=AbortSignal.timeout(15000);
+   const fleet=await client.send(new DescribeFleetsCommand({Names:[fleetName]}),{abortSignal:signal});
+   if(fleet.Fleets?.length!==1||!fleetFitsSession(fleet.Fleets[0],fleetName,offering.session_minutes,session.expires_at))
+    return json({error:'Fleet is not running with approved duration, idle and disconnect limits for the remaining lab window'},409);
    const outcome=await client.send(new CreateStreamingURLCommand({
     FleetName:Deno.env.get('AWS_LAB_FLEET_NAME')!,
     StackName:Deno.env.get('AWS_LAB_STACK_NAME')!,
-    UserId:uid(actor),
+    UserId:uid(session.id),
     Validity:60,
     SessionContext:'unipathway-lab:'+session.id
-   }));
-   streamingURL=outcome.StreamingURL;
+   }),{abortSignal:signal});
+   const receivedAt=Date.now();
+   receipt=streamReceipt(outcome.StreamingURL,outcome.Expires,origin,receivedAt);
+   receiptDeadline=receivedAt+receipt.validitySeconds*1000;
   }catch{
    return json({error:'AWS streaming capacity or provider access unavailable; retry later'},503);
   }finally{client.destroy();}
-  if(!streamingURL || !streamingURL.startsWith('https://'))
-   return json({error:'AWS did not issue a secure streaming session link'},503);
-  const {error:updateError}=await admin.from('lab_sessions').update({
-   status:'ready',broker_ready_at:new Date().toISOString(),
-   last_activity_at:new Date().toISOString()
-  }).eq('id',session.id).eq('student_id',actor).eq('tenant_id',profile.tenant_id);
-  if(updateError)return json({error:'Lab access could not be audited; retry launch'},503);
-  return json({status:'launch_url_issued',url:streamingURL,validitySeconds:60,
+  if(!receipt||!await authorised())return json({error:'Lab access changed; no launch link returned'},403);
+  // Never reset an already active/paused provider state or resurrect a stopped row.
+  const stamp=new Date().toISOString();
+  const {data:confirmed,error:updateError}=await admin.from('lab_sessions').update({
+   ...(session.status==='provisioning'?{status:'ready'}:{}),broker_ready_at:stamp,
+   last_activity_at:stamp
+  }).eq('id',session.id).eq('student_id',actor).eq('tenant_id',profile.tenant_id).eq('status',session.status)
+   .eq('offering_id',session.offering_id).eq('template_id',session.template_id).eq('expires_at',session.expires_at)
+   .is('stop_requested_at',null).gt('expires_at',stamp).select('id').maybeSingle();
+  if(updateError||confirmed?.id!==session.id)return json({error:'Lab access changed or could not be audited; no link returned'},409);
+  // AWS-issued bearer capability remains valid until its own expiry; no provider shutdown is claimed.
+  const remaining=Math.floor((receiptDeadline-Date.now())/1000);
+  if(remaining<1)return json({error:'Provider link expired before confirmation; request a fresh link'},409);
+  return json({status:'launch_url_issued',url:receipt.url,validitySeconds:remaining,
     sessionId:session.id,note:'Session link issued; actual AWS streaming connection and task completion are not yet verified.'});
  }catch{
   return json({error:'Lab gateway unavailable. Contact course administration.'},503);
