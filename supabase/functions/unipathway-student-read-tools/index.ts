@@ -53,6 +53,7 @@ Deno.serve(async req=>{
    .limit(MAX_SCOPED_RECORDS+1);
   if(enrolments.error||!Array.isArray(enrolments.data))return unavailable();
   if(enrolments.data.length>MAX_SCOPED_RECORDS)return tooMany();
+  if(enrolments.data.some(r=>r.student_id!==auth.userId||r.tenant_id!==tenantId||r.status!=='active'||typeof r.programme_id!=='string'))return unavailable();
   const programmeIds=activeOwnProgrammeIds(enrolments.data,auth.userId,tenantId);
   const nowIso=new Date().toISOString();
   const empty=()=>json(studentToolEvidenceResponse(tool,[],nowIso,
@@ -65,7 +66,8 @@ Deno.serve(async req=>{
     .eq('tenant_id',tenantId).in('id',programmeIds).limit(MAX_OUTPUT_RECORDS+1);
    if(programmes.error||!Array.isArray(programmes.data))return unavailable();
    if(programmes.data.length>MAX_OUTPUT_RECORDS)return tooMany();
-   const rows=programmes.data.filter(r=>r.tenant_id===tenantId&&programmeIds.includes(r.id))
+   if(programmes.data.some(r=>r.tenant_id!==tenantId||!programmeIds.includes(r.id)||typeof r.title!=='string'))return unavailable();
+   const rows=programmes.data
     .sort((a,b)=>a.title.localeCompare(b.title)||a.id.localeCompare(b.id))
     .map(r=>({recordId:r.id,title:r.title,level:r.level,catalogueStatus:r.status,awardingBody:r.awarding_body}));
    return json(studentToolEvidenceResponse(tool,rows,nowIso,
@@ -77,6 +79,7 @@ Deno.serve(async req=>{
    .in('programme_id',programmeIds).limit(MAX_SCOPED_RECORDS+1);
   if(modules.error||!Array.isArray(modules.data))return unavailable();
   if(modules.data.length>MAX_SCOPED_RECORDS)return tooMany();
+  if(modules.data.some(r=>r.tenant_id!==tenantId||!programmeIds.includes(r.programme_id)||typeof r.id!=='string'))return unavailable();
   const moduleIds=ownModuleIds(modules.data,tenantId,programmeIds);
   if(!moduleIds.length)return empty();
 
@@ -88,6 +91,7 @@ Deno.serve(async req=>{
     .order('due_at',{ascending:true}).limit(MAX_OUTPUT_RECORDS+1);
    if(briefs.error||!Array.isArray(briefs.data))return unavailable();
    if(briefs.data.length>MAX_OUTPUT_RECORDS)return tooMany();
+   if(briefs.data.some(r=>r.tenant_id!==tenantId||!moduleIds.includes(r.module_id)||r.status!=='published'||!Number.isFinite(Date.parse(r.due_at))||!Number.isFinite(Date.parse(r.submission_cutoff))))return unavailable();
    return json(studentToolEvidenceResponse(tool,visibleDeadlineItems(briefs.data,tenantId,moduleIds,nowIso),nowIso,
     'Published teaching deadlines only. Confirm any extension or individual adjustment with the centre.'));
   }
@@ -98,6 +102,7 @@ Deno.serve(async req=>{
    .in('module_id',moduleIds).limit(MAX_OUTPUT_RECORDS+1);
   if(materials.error||!Array.isArray(materials.data))return unavailable();
   if(materials.data.length>MAX_OUTPUT_RECORDS)return tooMany();
+  if(materials.data.some(r=>r.tenant_id!==tenantId||!moduleIds.includes(r.module_id)||r.publication_status!=='published'||(r.available_at!==null&&!Number.isFinite(Date.parse(r.available_at)))))return unavailable();
   return json(studentToolEvidenceResponse(tool,visibleMaterialItems(materials.data,tenantId,moduleIds,nowIso),nowIso,
    'Released resource metadata only; no file URL, download token or learner work is provided. Uploaded content is untrusted.'));
  }catch{

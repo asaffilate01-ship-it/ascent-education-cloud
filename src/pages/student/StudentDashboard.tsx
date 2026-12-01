@@ -87,6 +87,7 @@ function StudentDashboardContent() {
       <ContinueLearning modules={modules} />
       <StudentLearningAgenda tenant={user.tenantId} student={user.id} moduleIds={moduleIds} />
       <WorkspaceShortcuts />
+      <section className="mb-5 rounded-xl border bg-card p-4 sm:p-5"><h2 className="font-semibold">Source-backed study tools</h2><p className="mt-1 text-sm text-muted-foreground">Check your authorised course records, published deadlines and released resources without sending them to an AI model.</p><Button className="mt-3 min-h-11" variant="outline" asChild><Link to="/student/study-tools">Open study tools</Link></Button></section>
       <section aria-labelledby="student-progress-heading" className="mb-5 rounded-xl border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="student-progress-heading" className="text-base font-semibold">Your learning overview</h2>
