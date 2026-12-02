@@ -6,6 +6,7 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { courseEnquiryPrefill, courseInterestEditUrl } from '@/lib/courseInterest';
 import { internationalAdvicePrefill } from '@/lib/internationalAdvice';
 import { consultationPrefill } from '@/lib/consultationRequest';
+import { campaignPrefill,campaignContact,campaignWhatsApp } from '@/lib/januaryCampaign';
 import { Button } from '@/components/ui/button';
 import { Mail, Clock, Send, Globe } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -19,21 +20,22 @@ export default function TenantContactPage() {
   const {slug}=useParams();
   const [query]=useSearchParams();
   const location=useLocation();
-  const interestKey=['course','area','mode','level','advice','request'].map(key=>query.get(key)||'').join(':');
+  const interestKey=['course','area','mode','level','advice','request','campaign','interest'].map(key=>query.get(key)||'').join(':');
   return <ContactWorkspace key={`${slug||'unipathway'}:${interestKey}:${location.key}`} slug={slug}/>;
 }
 function ContactWorkspace({slug}:{slug?:string}) {
   const [params] = useSearchParams();
   const interest=courseEnquiryPrefill(params);
+  const campaign=(slug||'unipathway')==='unipathway'?campaignPrefill(params):null;
   const location=useLocation();
-  const allowAdvice=(slug||'unipathway')==='unipathway'&&!interest.summary;
+  const allowAdvice=(slug||'unipathway')==='unipathway'&&!interest.summary&&!campaign;
   const consultation=allowAdvice?consultationPrefill(params,location.state):null;
   const advice=allowAdvice?(consultation??internationalAdvicePrefill(params)):null;
   const secureContact=import.meta.env.VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED==='true'&&(slug||'unipathway')==='unipathway';
   const [privacyAcknowledged,setPrivacyAcknowledged]=useState(false);
   const [captchaToken,setCaptchaToken]=useState('');
   const [challengeRevision,setChallengeRevision]=useState(0);
-  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: advice?.subject??interest.subject, message: advice?.message??interest.message });
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: campaign?.subject??advice?.subject??interest.subject, message: campaign?.message??advice?.message??interest.message });
   const [sending, setSending] = useState(false);
   const pending=useRef(false),alive=useRef(true);
   const [feedback,setFeedback]=useState<{kind:'success'|'error';message:string}|null>(null);
@@ -58,7 +60,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
       const {data,error}=await supabase.functions.invoke(endpoint,{body});
       if(!alive.current)return;
       if(error||(secureContact?data?.ok!==true:data?.success!==true))throw new Error('Your message could not be confirmed. Please try again.');
-      const message='Message sent. Our admissions team will reply using your contact details.';
+      const message=campaign?.kind==='recruitment'?'Message sent. UniPathway will review your recruitment enquiry and reply using your contact details.':'Message sent. Our admissions team will reply using your contact details.';
       setFeedback({kind:'success',message});toast.success(message);
       setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
       if(secureContact)setPrivacyAcknowledged(false);
@@ -125,8 +127,9 @@ function ContactWorkspace({slug}:{slug?:string}) {
 
             {/* Form */}
             <form id="contact-form" aria-busy={sending} onSubmit={handleSubmit} className="scroll-mt-28 min-w-0 lg:col-span-2 surface-card p-4 sm:p-6">
-              <h3 className="text-lg font-bold mb-4">{interest.summary?'Review your course enquiry':consultation?'Review your consultation request':advice?'Review your advice enquiry':'Send us a message'}</h3>
-              {interest.summary&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">Your selected study interest</p><p className="mt-1 break-words">{interest.summary}</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" to={courseInterestEditUrl(params)}>Change study choices</Link><p className="mt-1 text-muted-foreground">Please review the course, level and study format in your message before sending. Admissions must confirm approval, fees and the next available intake. This is an enquiry, not an application or confirmed place.</p></div>}
+              <h3 className="text-lg font-bold mb-4">{campaign?.kind==='recruitment'?'Review your recruitment enquiry':campaign?'Review your January 2027 enquiry':interest.summary?'Review your course enquiry':consultation?'Review your consultation request':advice?'Review your advice enquiry':'Send us a message'}</h3>
+              {campaign&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">{campaign.title}</p><p className="mt-1">{campaign.kind==='recruitment'?'Tell us which role and subject you are interested in. Do not upload identity documents or sensitive personal information at this stage.':'Confirm your preferred course and format. Admission is subject to programme availability and eligibility.'}</p><a href={campaignWhatsApp(campaign.kind)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">WhatsApp {campaignContact.whatsapp}</a><p><a href={'mailto:'+campaignContact.email} className="inline-flex min-h-11 items-center underline">{campaignContact.email}</a></p></div>}
+              {!campaign&&interest.summary&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">Your selected study interest</p><p className="mt-1 break-words">{interest.summary}</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" to={courseInterestEditUrl(params)}>Change study choices</Link><p className="mt-1 text-muted-foreground">Please review the course, level and study format in your message before sending. Admissions must confirm approval, fees and the next available intake. This is an enquiry, not an application or confirmed place.</p></div>}
               {advice&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">Your selected advice topic</p><p className="mt-1">{advice.title}</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" to={consultation?"/consultation":"/international-study"} state={consultation?location.state:undefined}>{consultation?"Change consultation preferences":"Change advice topic"}</Link><p className="mt-1 text-muted-foreground">Review or edit your message before sending. This is an enquiry, not a service agreement or immigration assessment. Do not include passports, bank statements or other sensitive documents.</p></div>}
               {feedback&&<p role={feedback.kind==='error'?'alert':'status'} className="mb-4 rounded-lg border p-3 text-sm">{feedback.message}</p>}
               <fieldset disabled={sending} className="min-w-0">
@@ -172,7 +175,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
               {secureContact&&<div className="mb-4 space-y-3">
                 <label className="flex min-h-11 items-start gap-3 text-sm">
                   <input type="checkbox" required className="mt-1 size-4 shrink-0" checked={privacyAcknowledged} onChange={e=>setPrivacyAcknowledged(e.target.checked)}/>
-                  <span>I have read the <Link to="/privacy" className="font-semibold underline underline-offset-4">UniPathway privacy notice</Link> and understand that admissions will use these details to respond to my enquiry.</span>
+                  <span>I have read the <Link to="/privacy" className="font-semibold underline underline-offset-4">UniPathway privacy notice</Link> and understand that UniPathway will use these details to respond to my enquiry.</span>
                 </label>
                 <TurnstileChallenge onToken={setCaptchaToken} resetSignal={challengeRevision}/>
                 {!import.meta.env.VITE_TURNSTILE_SITE_KEY&&<p role="status" className="text-sm text-muted-foreground">Secure enquiry verification is not configured. Please contact admissions by email while this service is being activated.</p>}

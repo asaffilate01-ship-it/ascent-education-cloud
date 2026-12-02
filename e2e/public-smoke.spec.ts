@@ -319,3 +319,22 @@ test('UK visa transition and TOEFL enquiry survive the country-to-academic deep 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await expect(page.getByRole('link', { name: /NetherlandsWorldwide/ })).toBeVisible();
 });
+
+// Existing navigation scenarios are independent of the announcement; the dedicated
+// January campaign scenario below (public smoke) uses a fresh, unsuppressed visit.
+test.beforeEach(async({page},testInfo)=>{if(testInfo.title==='January 2027 campaign closes and preserves both enquiry routes')return;await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));});
+
+test('January 2027 campaign closes and preserves both enquiry routes',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(()=>localStorage.setItem('cookie_consent_v2',JSON.stringify({essential:true,analytics:false,marketing:false,timestamp:'2026-12-02T00:00:00.000Z'})));
+ await page.goto('/');
+ const popup=page.getByRole('dialog',{name:'January 2027 · Enrol & join our team'});
+ await expect(popup).toBeVisible();await expect(popup.getByRole('button',{name:'Close January 2027 announcement'})).toBeVisible();
+ await expect(popup.getByText('Part-time tutors')).toBeVisible();
+ await popup.getByRole('button',{name:'Close January 2027 announcement'}).click();await expect(popup).toHaveCount(0);
+ const banner=page.getByRole('region',{name:'January 2027 enrolment and recruitment'});
+ await expect(banner).toBeVisible();
+ for(const size of [{width:390,height:844},{width:768,height:1024},{width:1440,height:900}]){await page.setViewportSize(size);await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+ await banner.getByRole('link',{name:/IELTS preparation/}).click();await expect(page).toHaveURL(/campaign=jan2027/);await expect(page.locator('#contact-message')).toHaveValue(/IELTS preparation/);
+ await page.goBack();await expect(popup).toHaveCount(0);await banner.getByRole('link',{name:'Register your interest'}).click();await expect(page.locator('#contact-message')).toHaveValue(/full-time course coordinator/);
+});

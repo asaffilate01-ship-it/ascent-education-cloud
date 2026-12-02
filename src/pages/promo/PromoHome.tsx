@@ -6,6 +6,7 @@ import Seo from '@/components/Seo';
 import PublicNav from '@/components/PublicNav';
 import PublicFooter from '@/components/PublicFooter';
 import LearningHero from '@/components/promo/LearningHero';
+import JanuaryCampaign from '@/components/promo/JanuaryCampaign';
 import { matchesLocalSearch } from '@/lib/localSearch';
 import LaunchPhaseBadge from '@/components/launch/LaunchPhaseBadge';
 import PhaseOneLaunch from '@/components/launch/PhaseOneLaunch';
@@ -73,6 +74,7 @@ export default function PromoHome() {
     <PublicNav />
     <main id="main-content" tabIndex={-1}>
       <LearningHero />
+      <JanuaryCampaign />
       <nav aria-label="Learning and student support" className="border-b bg-secondary/30">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-px px-5 py-3 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">{([
           ['Explore courses', '/study', BookOpen], ['Funding & Foundation', '/scholarships', GraduationCap],
