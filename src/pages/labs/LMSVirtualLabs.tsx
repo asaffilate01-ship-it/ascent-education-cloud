@@ -305,6 +305,7 @@ function LMSVirtualLabsContent(){
    <p className="text-sm"><strong>AWS managed lab:</strong> {awsReady?'Server configuration detected (fleet, cost and identity checks still required).':'Not activated — students cannot start paid cloud workspaces.'}</p>
    <Button size="sm" variant="outline" onClick={refreshLabs}><RefreshCcw className="mr-1 size-4"/>Refresh labs</Button>
    {gatewayNote&&<p className="w-full text-xs text-muted-foreground">{gatewayNote}</p>}
+   {user?.role==='centre_director'&&user.roles?.includes('centre_director')&&<Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to="/director/cloud-lab-operations">Cloud provider operations and cleanup evidence</Link>}
   </div>
   {loading&&<p role="status">Loading your authorised lab catalogue…</p>}
   {error&&<section role="alert" className="space-y-3 rounded-xl border border-destructive p-5">

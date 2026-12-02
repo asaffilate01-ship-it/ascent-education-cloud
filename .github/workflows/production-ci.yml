@@ -70,6 +70,8 @@ jobs:
         run: node scripts/test-aws-lab-lifecycle-db.mjs
       - name: AWS worker health and revoked entitlement safety
         run: node scripts/test-aws-lab-worker-health-db.mjs
+      - name: Cloud laboratory operations projection and scope
+        run: node scripts/test-cloud-lab-operations-db.mjs
       - name: Reviewed knowledge source and independent approval boundaries
         run: node scripts/test-reviewed-knowledge-db.mjs
       - name: Teams attendance evidence permission and lease checks

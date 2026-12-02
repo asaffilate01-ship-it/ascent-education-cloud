@@ -216,6 +216,7 @@ const AICourseBuilder = lazy(() => import("./pages/ai/AICourseBuilder"));
 const QuizDashboard = lazy(() => import("./pages/quiz/QuizDashboard"));
 const ForumPage = lazy(() => import("./pages/forums/ForumPage"));
 const LMSVirtualLabs = lazy(() => import("./pages/labs/LMSVirtualLabs"));
+const LabProviderAdmin = lazy(() => import("./pages/labs/LabProviderAdmin"));
 const LabLearningHub = lazy(() => import("./pages/labs/LabLearningHub"));
 const LabInstructorPlanner = lazy(() => import("./pages/labs/LabInstructorPlanner"));
 const TechLabStudio = lazy(() => import("./pages/labs/TechLabStudio"));
@@ -432,6 +433,7 @@ function AppRoutes() {
         <Route path="/landlord/attendance-corrections" element={<Landlord><AttendanceCorrections /></Landlord>} />
         {/* ========== CENTRE DIRECTOR ========== */}
         <Route path="/director/microsoft-education" element={<Director><MicrosoftEducationAdmin /></Director>} />
+        <Route path="/director/cloud-lab-operations" element={<RoleGuard allowed={['centre_director']}><LabProviderAdmin /></RoleGuard>} />
         <Route path="/director/managed-labs" element={<Director><LMSVirtualLabs /></Director>} />
         <Route path="/director/tech-lab-access" element={<Director><TechLabAssignments /></Director>} />
         <Route path="/director/guardian-support" element={<Director><GuardianStaffDesk /></Director>} />

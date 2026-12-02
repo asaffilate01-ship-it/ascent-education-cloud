@@ -96,6 +96,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
       { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/director/managed-labs' },
+      { label: 'Cloud lab operations', icon: Cloud, path: '/director/cloud-lab-operations' },
       { label: 'Tech course lab permissions', icon: Shield, path: '/director/tech-lab-access' },
       { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
       { label: 'Classroom screen', icon: Monitor, path: '/classroom-screen' },
@@ -482,7 +483,7 @@ const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:re
       '/director/funding','/director/finance',
     ]},
     {title:'Systems & communications',paths:[
-      '/labs/teach','/classroom-screen','/director/managed-labs','/director/tech-lab-access','/director/microsoft-education',
+      '/labs/teach','/classroom-screen','/director/managed-labs','/director/cloud-lab-operations','/director/tech-lab-access','/director/microsoft-education',
       '/director/knowledge','/ai-course-builder','/predictive-analytics',
       '/documents','/email-campaigns','/director/domains','/director/page-builder',
       '/director/branding','/director/settings','/communications','/messaging',
