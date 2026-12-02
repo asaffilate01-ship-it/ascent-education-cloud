@@ -70,6 +70,7 @@ const ProgrammeManagement = lazy(() => import("./pages/director/ProgrammeManagem
 const StaffManagement = lazy(() => import("./pages/director/StaffManagement"));
 const StaffAccessManager = lazy(() => import("./pages/office/StaffAccessManager"));
 const OfficeStaffDashboard = lazy(() => import("./pages/office/OfficeStaffDashboard"));
+const RecruitmentQueue = lazy(() => import("./pages/office/RecruitmentQueue"));
 const OfficeCompliancePreparation = lazy(() => import("./pages/office/OfficeCompliancePreparation"));
 const DirectorAgentAllocationOverview = lazy(() => import("./pages/director/DirectorAgentAllocationOverview"));
 const TechLabAccessGate = lazy(() => import("./components/labs/TechLabAccessGate"));
@@ -478,6 +479,7 @@ function AppRoutes() {
 
         {/* ========== ADMISSIONS ========== */}
         <Route path="/office" element={<Office><OfficeStaffDashboard /></Office>} />
+        <Route path="/office/recruitment" element={<RoleGuard allowed={['hr_officer','centre_director']}><RecruitmentQueue /></RoleGuard>} />
         <Route path="/office/compliance-preparation" element={<Office><OfficeCompliancePreparation /></Office>} />
         <Route path="/admissions" element={<Admissions><AdmissionsCRM /></Admissions>} />
         <Route path="/admissions/applications" element={<Admissions><AdmissionsCRM /></Admissions>} />
