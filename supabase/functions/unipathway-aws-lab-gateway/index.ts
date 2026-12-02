@@ -71,9 +71,11 @@ Deno.serve(async req=>{
   const provider=await admin.from('lab_provider_configs').select('enabled,credential_status,budget_monthly').eq('tenant_id',profile.tenant_id).eq('provider','aws_managed').maybeSingle();
   const budgetApproved=!provider.error&&provider.data?.enabled===true&&provider.data.credential_status==='verified'&&Number.isFinite(Number(provider.data.budget_monthly))&&Number(provider.data.budget_monthly)>0;
   let origin='';try{origin=approvedStreamOrigin(Deno.env.get('AWS_LAB_STREAM_ORIGIN'));}catch{/* Missing or invalid config blocks launch. */}
-  const configured=awsReady()&&!!origin&&Deno.env.get('AWS_LAB_TENANT_ID')===profile.tenant_id&&budgetApproved&&Deno.env.get('UNIPATHWAY_TECH_LAB_ENTITLEMENTS_ENABLED')==='true';
+  const configuredBase=awsReady()&&!!origin&&Deno.env.get('AWS_LAB_TENANT_ID')===profile.tenant_id&&budgetApproved&&Deno.env.get('UNIPATHWAY_TECH_LAB_ENTITLEMENTS_ENABLED')==='true';
+  const workerHealth=async()=>{const r=await admin.rpc('uni_aws_worker_ready',{p_tenant:profile.tenant_id,p_region:Deno.env.get('AWS_REGION')!,p_stack:Deno.env.get('AWS_LAB_STACK_NAME')!,p_fleet:Deno.env.get('AWS_LAB_FLEET_NAME')!});return !r.error&&r.data===true;};
+  const configured=configuredBase&&await workerHealth();
   if(action==='readiness')return json({aws_managed_configured:configured,code:configured?'configured':'connector_setup_required',
-   note:'Centre-scoped configuration and positive recorded budget only. Fleet limits are checked at launch; billing, capacity and actual connection require separate verification.'});
+   note:'Requires centre configuration, recorded budget and a recent independent cleanup-worker check. Fleet limits are checked at launch; actual billing, capacity and connection require separate verification.'});
   if(!student)return json({error:'Enrolled student role required'},403);
   if(!configured)return json({error:'Approved centre AWS configuration required'},409);
   let sessionId:unknown=body.sessionId;
@@ -203,7 +205,7 @@ Deno.serve(async req=>{
   }catch{
    return json({error:'AWS streaming capacity or provider access unavailable; retry later'},503);
   }finally{client.destroy();}
-  if(!receipt||!await authorised())return json({error:'Lab access changed; no launch link returned'},403);
+  if(!receipt||!await authorised()||!await workerHealth())return json({error:'Lab access changed; no launch link returned'},403);
   // Never reset an already active/paused provider state or resurrect a stopped row.
   const stamp=new Date().toISOString();
   const {data:confirmed,error:updateError}=await admin.from('lab_sessions').update({
