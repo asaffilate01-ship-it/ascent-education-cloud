@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useLocation} from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import {ArrowRight,BookOpen,BriefcaseBusiness,CalendarDays,Check,GraduationCap,MapPin,Monitor,Headphones,Mail,Globe,Video,X} from 'lucide-react';
 import BrandLogo from '@/components/BrandLogo';
@@ -55,17 +55,19 @@ function CampaignContent({modal=false,onNavigate}:{modal?:boolean;onNavigate?:()
 }
 export default function JanuaryCampaign(){
  const [open,setOpen]=useState(false);
+ const {hash,search}=useLocation();
  const shown=useRef(false),banner=useRef<HTMLElement>(null),closedByAction=useRef(false);
  useEffect(()=>{
   // No competing dialog before the visitor has made their cookie choice.
   const show=()=>{
-   if(shown.current||!getConsent())return;
+   // Respect deep links and existing study filters; the banner remains available.
+   if(shown.current||hash||new URLSearchParams(search).has('q')||new URLSearchParams(search).has('area')||!getConsent())return;
    try{if(sessionStorage.getItem(CAMPAIGN_KEY)==='1'){shown.current=true;return;}sessionStorage.setItem(CAMPAIGN_KEY,'1');}catch{/* Session storage may be unavailable; still show once per mount. */}
    shown.current=true;closedByAction.current=false;setOpen(true);
   };
   show();window.addEventListener('unipathway:cookie-consent-changed',show);
   return()=>window.removeEventListener('unipathway:cookie-consent-changed',show);
- },[]);
+ },[hash,search]);
  useEffect(()=>{if(!open)return;const timer=window.setTimeout(()=>setOpen(false),CAMPAIGN_DURATION_MS);return()=>window.clearTimeout(timer);},[open]);
  return <>
   <section id="january-2027-campaign" ref={banner} tabIndex={-1} aria-label="January 2027 enrolment and recruitment" className="mx-auto max-w-7xl scroll-mt-24 px-3 py-5 sm:px-6 sm:py-8"><CampaignContent/></section>
