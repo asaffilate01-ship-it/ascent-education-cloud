@@ -16,11 +16,11 @@ export function campaignPrefill(params:URLSearchParams){
  if(params.get('campaign')!=='jan2027')return null;
  if(params.get('interest')==='study'){
   const course=campaignCourses.find(c=>c.area===params.get('area'));
-  return {kind:'study' as const,subject:'Course Enquiry',title:'January 2027 intake',message:'I would like to enquire about the planned January 2027 intake'+(course?' for '+course.title:'')+'.\nPreferred course: '+(course?.title||'')+'\nPreferred format (Jhelum centre / online): \nPlease confirm course availability, approval where applicable, entry requirements, fees and timetable.'};
+  return {kind:'study' as const,subject:'Course Enquiry',title:'Starting from January 2027',message:'I would like to enquire about courses starting from January 2027'+(course?' for '+course.title:'')+'.\nPreferred course: '+(course?.title||'')+'\nPreferred format (Jhelum centre / online): \nPlease confirm course availability, approval where applicable, entry requirements, fees and timetable.'};
  }
  if(params.get('interest')==='recruitment')return {kind:'recruitment' as const,subject:'Other',title:'Join the UniPathway team',message:'I am interested in joining UniPathway for January 2027.\nRole of interest (part-time tutor / full-time course coordinator / IQA): \nSubject or specialism: \nPreferred teaching format (online / Jhelum centre, where applicable): \nRelevant qualifications and experience (brief summary): \nPlease advise on the recruitment process.'};
  return null;
 }
 export function campaignWhatsApp(kind:'study'|'recruitment'='study'){
- return 'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent(kind==='study'?'Hello UniPathway, I would like to enquire about the January 2027 intake.':'Hello UniPathway, I would like to enquire about January 2027 recruitment.');
+ return 'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent(kind==='study'?'Hello UniPathway, I would like to enquire about courses starting from January 2027.':'Hello UniPathway, I would like to enquire about January 2027 recruitment.');
 }
