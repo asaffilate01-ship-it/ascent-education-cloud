@@ -5,7 +5,7 @@ export type SecureContact={
 const SUBJECTS=new Set([
  'General Enquiry','Course Enquiry','Admissions Enquiry','Fee Information',
  'Programme Details','University Progression','Agent Partnership',
- 'Technical Support','Other'
+ 'Technical Support','Other','Recruitment Enquiry'
 ]);
 const read=(v:unknown,max:number):string|null=>typeof v==='string'&&v.length<=max?v.trim():null;
 export function validateSecureContact(input:unknown):SecureContact|null{
@@ -18,5 +18,6 @@ export function validateSecureContact(input:unknown):SecureContact|null{
  if(name===null||name.length<2||email===null||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||
     phone===null||(phone.length>0&&phone.length<7)||subject===null||!SUBJECTS.has(subject)||
     message===null||message.length<10||captchaToken===null||captchaToken.length<20)return null;
+ if(subject==='Recruitment Enquiry'&&(/[\r\n]/.test(name)||/[\r\n]/.test(phone)))return null;
  return {name,email:email.toLowerCase(),phone,subject,message,captchaToken};
 }

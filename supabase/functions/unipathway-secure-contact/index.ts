@@ -53,6 +53,12 @@ Deno.serve(async(req:Request)=>{
   if(quota.data!==true)return json({error:'Too many enquiries. Please try again later.'},429);
   const tenant=await admin.from('tenants').select('id').eq('slug','unipathway').eq('status','active').maybeSingle();
   if(tenant.error||!tenant.data?.id)return json({error:'Admissions are temporarily unavailable.'},503);
+  if(data.subject==='Recruitment Enquiry'){
+   if(Deno.env.get('UNIPATHWAY_RECRUITMENT_INTAKE_ENABLED')!=='true')return json({error:'Secure recruitment intake is not activated. Please contact UniPathway directly.'},503);
+   const saved=await admin.from('uni_staff_recruitment_enquiries').insert({tenant_id:tenant.data.id,candidate_name:data.name,email:data.email,phone:data.phone||null,message:data.message}).select('id').single();
+   if(saved.error||!saved.data?.id)return json({error:'Recruitment enquiry could not be confirmed.'},503);
+   return json({ok:true,kind:'recruitment',message:'Your recruitment enquiry has been recorded for HR review.'});
+  }
   const notes=[
     'Subject: '+data.subject,
     'Applicant message: '+data.message,

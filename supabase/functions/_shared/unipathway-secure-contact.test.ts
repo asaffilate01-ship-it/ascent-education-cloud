@@ -31,3 +31,5 @@ Deno.test('invalid, cross-tenant, consentless, malformed and forged requests fai
  ];
  for(const value of bad)if(validateSecureContact(value)!==null)throw new Error('Invalid contact request was accepted');
 });
+
+Deno.test('secure recruitment subject is allowlisted',()=>{if(validateSecureContact({...valid,subject:'Recruitment Enquiry'})?.subject!=='Recruitment Enquiry')throw Error('Recruitment topic rejected');});

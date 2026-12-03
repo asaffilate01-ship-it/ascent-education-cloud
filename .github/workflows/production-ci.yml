@@ -72,6 +72,8 @@ jobs:
         run: node scripts/test-aws-lab-worker-health-db.mjs
       - name: Cloud laboratory operations projection and scope
         run: node scripts/test-cloud-lab-operations-db.mjs
+      - name: Private recruitment intake and review boundaries
+        run: node scripts/test-private-recruitment-db.mjs
       - name: Reviewed knowledge source and independent approval boundaries
         run: node scripts/test-reviewed-knowledge-db.mjs
       - name: Teams attendance evidence permission and lease checks
@@ -123,7 +125,7 @@ jobs:
       - run: npm run check:intelligence
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-aws-lab-gateway/index.ts supabase/functions/aws-lab-manager/index.ts scripts/aws-lab-expiry-worker.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/create-checkout/index.ts supabase/functions/webhook-stripe/index.ts
-      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/invite-staff/index.ts
+      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/invite-staff/index.ts supabase/functions/unipathway-secure-contact/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/ai-assessment-agent/index.ts supabase/functions/omniqora-assessment-advisory/index.ts supabase/functions/ai-study-assistant/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-student-read-tools/index.ts supabase/functions/ai-tutor/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/teaching-scheduler-agent/index.ts

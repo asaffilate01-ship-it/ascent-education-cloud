@@ -31,7 +31,8 @@ function ContactWorkspace({slug}:{slug?:string}) {
   const allowAdvice=(slug||'unipathway')==='unipathway'&&!interest.summary&&!campaign;
   const consultation=allowAdvice?consultationPrefill(params,location.state):null;
   const advice=allowAdvice?(consultation??internationalAdvicePrefill(params)):null;
-  const secureContact=import.meta.env.VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED==='true'&&(slug||'unipathway')==='unipathway';
+  const recruitment=campaign?.kind==='recruitment';
+  const secureContact=(recruitment||import.meta.env.VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED==='true')&&(slug||'unipathway')==='unipathway';
   const [privacyAcknowledged,setPrivacyAcknowledged]=useState(false);
   const [captchaToken,setCaptchaToken]=useState('');
   const [challengeRevision,setChallengeRevision]=useState(0);
@@ -55,18 +56,18 @@ function ContactWorkspace({slug}:{slug?:string}) {
     try {
       const endpoint=secureContact?'unipathway-secure-contact':'contact-form';
       const body=secureContact
-        ? {...formData,tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken}
+        ? {...formData,...(recruitment?{subject:'Recruitment Enquiry'}:{}),tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken}
         : {...formData,tenant_slug:slug||'unipathway'};
       const {data,error}=await supabase.functions.invoke(endpoint,{body});
       if(!alive.current)return;
-      if(error||(secureContact?data?.ok!==true:data?.success!==true))throw new Error('Your message could not be confirmed. Please try again.');
+      if(error||(secureContact?data?.ok!==true:data?.success!==true)||(recruitment&&data?.kind!=='recruitment'))throw new Error('Your message could not be confirmed. Please try again.');
       const message=campaign?.kind==='recruitment'?'Message sent. UniPathway will review your recruitment enquiry and reply using your contact details.':'Message sent. Our admissions team will reply using your contact details.';
       setFeedback({kind:'success',message});toast.success(message);
       setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
       if(secureContact)setPrivacyAcknowledged(false);
     } catch {
       if(!alive.current)return;
-      const message='Your message could not be confirmed. Your details are still here. Please retry or contact admissions by email.';
+      const message=recruitment?'Your recruitment enquiry could not be confirmed. Your details are still here. Please retry or contact info@unipathway.pk.':'Your message could not be confirmed. Your details are still here. Please retry or contact admissions by email.';
       setFeedback({kind:'error',message});toast.error(message);
     } finally {
       pending.current=false;
@@ -85,7 +86,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
           <div className="mb-10"><PublicHero topic="guidance">
             <p className="text-label text-success">Talk to UniPathway</p>
             <h1 className="mt-3 text-3xl font-bold sm:text-5xl">Let’s find your next step.</h1>
-            <p className="mt-4 text-muted-foreground">For students based in Pakistan. Ask about subjects, entry requirements, class times or fees, with online learning across Pakistan and in-class learning in Jhelum.</p>
+            <p className="mt-4 text-muted-foreground">{recruitment?'Express your interest in teaching or centre-based academic roles. Tell us about your qualifications and experience; do not send identity documents or sensitive information.':'For students based in Pakistan. Ask about subjects, entry requirements, class times or fees, with online learning across Pakistan and in-class learning in Jhelum.'}</p>
             <a href="#contact-form" className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground">Send an enquiry</a>
             <p className="mt-4 text-sm text-muted-foreground">Use the form below for general questions. Please do not include identity documents or bank details.</p>
           </PublicHero></div>
@@ -133,7 +134,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
               {advice&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">Your selected advice topic</p><p className="mt-1">{advice.title}</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" to={consultation?"/consultation":"/international-study"} state={consultation?location.state:undefined}>{consultation?"Change consultation preferences":"Change advice topic"}</Link><p className="mt-1 text-muted-foreground">Review or edit your message before sending. This is an enquiry, not a service agreement or immigration assessment. Do not include passports, bank statements or other sensitive documents.</p></div>}
               {feedback&&<p role={feedback.kind==='error'?'alert':'status'} className="mb-4 rounded-lg border p-3 text-sm">{feedback.message}</p>}
               <fieldset disabled={sending} className="min-w-0">
-              <legend className="sr-only">Admissions enquiry details</legend>
+              <legend className="sr-only">{recruitment?'Recruitment enquiry details':'Admissions enquiry details'}</legend>
               <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-4 mb-4 [&>div]:min-w-0">
                 <div>
                   <label htmlFor="contact-name" className="text-label mb-1.5 block">Full Name *</label>
@@ -149,7 +150,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
                 </div>
                 <div>
                   <label htmlFor="contact-subject" className="text-label mb-1.5 block">Subject</label>
-                  <select id="contact-subject" name="subject" value={formData.subject} onChange={(e) => setFormData(p => ({ ...p, subject: e.target.value }))} className="w-full min-w-0 max-w-full bg-secondary text-base sm:text-sm px-3 py-2.5 rounded-lg outline-none focus:ring-2 focus:ring-primary/20">
+                  <select id="contact-subject" name="subject" disabled={recruitment} value={recruitment?'Recruitment Enquiry':formData.subject} onChange={(e) => setFormData(p => ({ ...p, subject: e.target.value }))} className="w-full min-w-0 max-w-full bg-secondary text-base sm:text-sm px-3 py-2.5 rounded-lg outline-none focus:ring-2 focus:ring-primary/20">
                     <option value="">Select a topic</option>
                     <option>Course Enquiry</option>
                     <option>Admissions Enquiry</option>
@@ -158,6 +159,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
                     <option>University Progression</option>
                     <option>Agent Partnership</option>
                     <option>Technical Support</option>
+                    {recruitment&&<option>Recruitment Enquiry</option>}
                     <option>Other</option>
                   </select>
                 </div>
@@ -178,7 +180,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
                   <span>I have read the <Link to="/privacy" className="font-semibold underline underline-offset-4">UniPathway privacy notice</Link> and understand that UniPathway will use these details to respond to my enquiry.</span>
                 </label>
                 <TurnstileChallenge onToken={setCaptchaToken} resetSignal={challengeRevision}/>
-                {!import.meta.env.VITE_TURNSTILE_SITE_KEY&&<p role="status" className="text-sm text-muted-foreground">Secure enquiry verification is not configured. Please contact admissions by email while this service is being activated.</p>}
+                {!import.meta.env.VITE_TURNSTILE_SITE_KEY&&<p role="status" className="text-sm text-muted-foreground">{recruitment?'Secure recruitment verification is not configured. Please use info@unipathway.pk or WhatsApp above while this service is being activated.':'Secure enquiry verification is not configured. Please contact admissions by email while this service is being activated.'}</p>}
               </div>}
               <Button className="w-full px-3 sm:w-auto sm:px-8" type="submit" disabled={sending||(secureContact&&(!privacyAcknowledged||!captchaToken))}>
                 {sending ? 'Sending...' : <><Send aria-hidden="true" className="hidden w-4 h-4 mr-1.5 sm:block" /><span className="whitespace-normal [overflow-wrap:normal]">Send Message</span></>}

@@ -20,6 +20,7 @@ export function validateLegacyContact(input:unknown):LegacyContact|null{
 export async function processLegacyContact(input:unknown,store:ContactStore,requireSecureUniPathway=false):Promise<PublicResult>{
  const data=validateLegacyContact(input);
  if(!data)return {status:400,body:{error:'Check your contact details and enquiry message.'}};
+ if(data.tenantSlug==='unipathway'&&data.subject.toLowerCase()==='recruitment enquiry')return {status:403,body:{error:'Please use the secure UniPathway recruitment enquiry form.'}};
  if(requireSecureUniPathway&&data.tenantSlug==='unipathway')return {status:403,body:{error:'Please use the secure UniPathway enquiry form.'}};
  try{
   const tenant=await store.resolveActiveTenant(data.tenantSlug);
