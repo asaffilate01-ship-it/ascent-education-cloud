@@ -10,13 +10,36 @@ export const campaignCourses=[
  {title:'UK qualification pathways · Levels 3–6',detail:'Progression towards UK degree-level study',area:'qualifications'},
 ] as const;
 export const campaignTutorSubjects=['STEM tuition','IELTS','Accountancy','Business','Technology'] as const;
-export const campaignEnquiryUrl=(area?:string)=>'/contact?'+new URLSearchParams({campaign:'jan2027',interest:'study',...(campaignCourses.some(c=>c.area===area)?{area:area!}:{})})+'#contact-form';
+export const acquisitionMarkets=['pakistan','jhelum'] as const;
+export const acquisitionChannels=['facebook','instagram','tiktok','google','youtube','whatsapp','flyer'] as const;
+export type AcquisitionMarket=typeof acquisitionMarkets[number];
+export type AcquisitionChannel=typeof acquisitionChannels[number];
+export function acquisitionContext(params:URLSearchParams){
+ const market=acquisitionMarkets.find(m=>m===params.get('market'));
+ const mode=params.get('mode');
+ const delivery=market==='pakistan'&&mode==='online'?'online':market==='jhelum'&&(mode==='online'||mode==='centre')?mode:undefined;
+ const channel=acquisitionChannels.find(c=>c===params.get('channel'));
+ return market&&delivery?{market,delivery,channel}:null;
+}
+export function campaignEnquiryUrl(area?:string,market?:AcquisitionMarket,mode?:'online'|'centre',channel?:AcquisitionChannel){
+ const params=new URLSearchParams({campaign:'jan2027',interest:'study',...(campaignCourses.some(c=>c.area===area)?{area:area!}:{})});
+ const context=acquisitionContext(new URLSearchParams({market:market||'',mode:mode||'',channel:channel||''}));
+ if(context){params.set('market',context.market);params.set('mode',context.delivery);if(context.channel)params.set('channel',context.channel);}
+ return '/contact?'+params+'#contact-form';
+}
+export function acquisitionLandingUrl(market:AcquisitionMarket,channel?:AcquisitionChannel){
+ const path=market==='jhelum'?'/jhelum':'/online';
+ return channel&&acquisitionChannels.includes(channel)?path+'?'+new URLSearchParams({channel}):path;
+}
 export const campaignRecruitmentUrl='/contact?campaign=jan2027&interest=recruitment#contact-form';
 export function campaignPrefill(params:URLSearchParams){
  if(params.get('campaign')!=='jan2027')return null;
  if(params.get('interest')==='study'){
   const course=campaignCourses.find(c=>c.area===params.get('area'));
-  return {kind:'study' as const,subject:'Course Enquiry',title:'Starting from January 2027',message:'I would like to enquire about courses starting from January 2027'+(course?' for '+course.title:'')+'.\nPreferred course: '+(course?.title||'')+'\nPreferred format (Jhelum centre / online): \nPlease confirm course availability, approval where applicable, entry requirements, fees and timetable.'};
+  const context=acquisitionContext(params);
+  const format=context?.delivery==='online'?'Online across Pakistan':context?.delivery==='centre'?'In class in Jhelum':' ';
+  const campaignNote=context?'\nCampaign interest: '+(context.market==='jhelum'?'Jhelum':'Pakistan-wide online')+(context.channel?' (advertised via '+context.channel+'; unverified source)':''):'';
+  return {kind:'study' as const,subject:'Course Enquiry',title:'Starting from January 2027',message:'I would like to enquire about courses starting from January 2027'+(course?' for '+course.title:'')+'.\nPreferred course: '+(course?.title||'')+'\nPreferred format (Jhelum centre / online): '+format+campaignNote+'\nPlease confirm course availability, approval where applicable, entry requirements, fees and timetable.'};
  }
  if(params.get('interest')==='recruitment')return {kind:'recruitment' as const,subject:'Recruitment Enquiry',title:'Join the UniPathway team',message:'I am interested in joining UniPathway for January 2027.\nRole of interest (part-time tutor / full-time course coordinator / IQA): \nSubject or specialism: \nPreferred teaching format (online / Jhelum centre, where applicable): \nRelevant qualifications and experience (brief summary): \nPlease advise on the recruitment process.'};
  return null;
