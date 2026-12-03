@@ -4,7 +4,7 @@ export const recruitmentSubjects=[{id:'stem',label:'STEM tuition'},{id:'ielts',l
 export const recruitmentModes=[{id:'online',label:'Online'},{id:'centre',label:'In class · Jhelum'},{id:'both',label:'Online and in class'}] as const;
 export const recruitmentLevels=[{id:'school',label:'Years 9–12'},{id:'language',label:'IELTS / language preparation'},{id:'certification',label:'Professional certification preparation'},{id:'level3',label:'Level 3'},{id:'level4',label:'Level 4'},{id:'level5',label:'Level 5'},{id:'level6',label:'Level 6'},{id:'professional',label:'Professional qualifications'},{id:'unsure',label:'Discuss with UniPathway'}] as const;
 export type CandidateProfile={role:string;subject:string;location:string;mode:string;qualifications:string;experience_years:number;availability:string;maximum_level:string};
-const text=(v:unknown,min:number,max:number):v is string=>typeof v==='string'&&v.trim().length>=min&&v.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(v);
+const text=(v:unknown,min:number,max:number):v is string=>typeof v==='string'&&v.trim().length>=min&&v.length<=max&&!Array.from(v).some(character=>{const code=character.charCodeAt(0);return code<=8||code===11||code===12||(code>=14&&code<=31)||code===127;});
 const known=(v:unknown,options:readonly {id:string}[])=>typeof v==='string'&&options.some(o=>o.id===v);
 export function readCandidateProfile(value:unknown):CandidateProfile|null{
  if(!value||typeof value!=='object'||Array.isArray(value))return null;
