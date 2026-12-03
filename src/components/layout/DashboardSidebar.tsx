@@ -39,6 +39,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
   hr_officer: [{title:'People & HR',items:[
     {label:'HR dashboard',icon:Users,path:'/office'},
     {label:'Recruitment enquiries',icon:Users,path:'/office/recruitment'},
+    {label:'Recruitment evidence',icon:Shield,path:'/office/recruitment-evidence'},
   ]}],
   secretary: [{title:'Centre secretary',items:[
     {label:'Secretary dashboard',icon:Calendar,path:'/office'},
@@ -117,6 +118,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Sponsor funding', icon: Handshake, path: '/director/funding' },
       { label: 'Staff', icon: Users, path: '/director/staff' },
       { label: 'Recruitment enquiries', icon: Users, path: '/office/recruitment' },
+      { label: 'Recruitment evidence', icon: Shield, path: '/office/recruitment-evidence' },
       { label: 'Office & HR permissions', icon: Shield, path: '/director/staff-access' },
       { label: 'Students', icon: GraduationCap, path: '/director/students' },
       { label: 'Employer Partnerships', icon: Briefcase, path: '/director/employers' },
