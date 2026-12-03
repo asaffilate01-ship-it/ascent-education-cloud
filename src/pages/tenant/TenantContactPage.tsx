@@ -7,6 +7,7 @@ import { courseEnquiryPrefill, courseInterestEditUrl } from '@/lib/courseInteres
 import { internationalAdvicePrefill } from '@/lib/internationalAdvice';
 import { consultationPrefill } from '@/lib/consultationRequest';
 import { campaignPrefill,campaignContact,campaignWhatsApp,acquisitionContext } from '@/lib/januaryCampaign';
+import {feeEnquiryNote} from '@/lib/januaryFees';
 import { Button } from '@/components/ui/button';
 import { Mail, Clock, Send, Globe } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -22,7 +23,7 @@ export default function TenantContactPage() {
   const {slug}=useParams();
   const [query]=useSearchParams();
   const location=useLocation();
-  const interestKey=['course','area','mode','level','advice','request','campaign','interest','market','channel'].map(key=>query.get(key)||'').join(':');
+  const interestKey=['course','area','mode','level','advice','request','campaign','interest','market','channel','fee_programme','fee_option'].map(key=>query.get(key)||'').join(':');
   return <ContactWorkspace key={`${slug||'unipathway'}:${interestKey}:${location.key}`} slug={slug}/>;
 }
 function ContactWorkspace({slug}:{slug?:string}) {
@@ -39,7 +40,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
   const [privacyAcknowledged,setPrivacyAcknowledged]=useState(false);
   const [captchaToken,setCaptchaToken]=useState('');
   const [challengeRevision,setChallengeRevision]=useState(0);
-  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: campaign?.subject??advice?.subject??interest.subject, message: campaign?.message??advice?.message??interest.message });
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: campaign?.subject??advice?.subject??interest.subject, message: campaign?.kind==='study'&&acquisition ? campaign.message+feeEnquiryNote(params) : campaign?.message??advice?.message??interest.message });
   const [candidate,setCandidate]=useState(emptyCandidate);
   const [sending, setSending] = useState(false);
   const pending=useRef(false),alive=useRef(true);
