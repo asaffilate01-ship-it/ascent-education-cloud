@@ -18,3 +18,27 @@ export function checkEvidenceReceipt(raw:unknown,id:string,kind:EvidenceKind,rev
  const v=raw as {enquiry_id?:unknown;kind?:unknown;revision?:unknown;state?:unknown}|null;
  if(!v||v.enquiry_id!==id||v.kind!==kind||v.revision!==revision+1||v.state!==(action==='record'?'recorded':action==='confirm'?'confirmed':'follow_up'))throw Error('Unconfirmed evidence update');
 }
+
+export type EvidenceProgress={confirmed:number;missing:number;awaitingMe:number;awaitingColleague:number;followUp:number};
+export type EvidenceFilter='all'|'actionable'|'waiting'|'reviewed';
+export function evidenceProgress(candidate:EvidenceCandidate):EvidenceProgress{
+ const result:EvidenceProgress={confirmed:0,missing:0,awaitingMe:0,awaitingColleague:0,followUp:0};
+ for(const kind of evidenceKinds){
+  const check=candidate.checks.find(c=>c.kind===kind);
+  if(!check)result.missing++;
+  else if(check.state==='confirmed')result.confirmed++;
+  else if(check.state==='follow_up')result.followUp++;
+  else if(check.recorded_by_me)result.awaitingColleague++;
+  else result.awaitingMe++;
+ }
+ return result;
+}
+export function matchesEvidenceFilter(candidate:EvidenceCandidate,filter:EvidenceFilter):boolean{
+ const p=evidenceProgress(candidate);
+ switch(filter){
+  case 'all':return true;
+  case 'actionable':return p.missing+p.followUp+p.awaitingMe>0;
+  case 'waiting':return p.awaitingColleague>0;
+  case 'reviewed':return p.confirmed===evidenceKinds.length;
+ }
+}
