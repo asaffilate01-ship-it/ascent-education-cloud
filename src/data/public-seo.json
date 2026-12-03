@@ -166,57 +166,92 @@
   "/consultation": {
     "title": "Request an education consultation | UniPathway",
     "description": "Prepare for a UniPathway education consultation in Jhelum or online, compare study goals and request an adviser appointment.",
-    "keywords": ["education consultation", "study abroad counselling", "Jhelum admissions advice", "UniPathway"]
+    "keywords": [
+      "education consultation",
+      "study abroad counselling",
+      "Jhelum admissions advice",
+      "UniPathway"
+    ]
   },
   "/international-study": {
     "title": "International Study & Visa Guidance | UniPathway",
     "description": "Compare international admissions steps and find official student visa and permit guidance for nine study destinations from Pakistan.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/uk": {
     "title": "United Kingdom Student Visa & International Study | UniPathway",
     "description": "Plan study in United Kingdom from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/italy": {
     "title": "Italy Student Visa & International Study | UniPathway",
     "description": "Plan study in Italy from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/germany": {
     "title": "Germany Student Visa & International Study | UniPathway",
     "description": "Plan study in Germany from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/australia": {
     "title": "Australia Student Visa & International Study | UniPathway",
     "description": "Plan study in Australia from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/canada": {
     "title": "Canada Study Permit & International Study | UniPathway",
     "description": "Plan study in Canada from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/usa": {
     "title": "United States Student Visa & International Study | UniPathway",
     "description": "Plan study in United States from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/france": {
     "title": "France Student Visa & International Study | UniPathway",
     "description": "Plan study in France from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/spain": {
     "title": "Spain Student Visa & International Study | UniPathway",
     "description": "Plan study in Spain from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/netherlands": {
     "title": "Netherlands Student Residence Permit & International Study | UniPathway",
     "description": "Plan study in Netherlands from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/pathways": {
     "title": "Study Abroad & University Pathways | UniPathway",
@@ -596,6 +631,28 @@
     "description": "Explore study options in Switzerland, language preparation and university entry requirements with UniPathway guidance for Pakistani students.",
     "keywords": [
       "study in Switzerland from Pakistan"
+    ]
+  },
+  "/online": {
+    "title": "Online Courses Across Pakistan | UniPathway",
+    "description": "Explore January 2027 online tuition for Classes 9–12, IELTS, ACCA and technology preparation from anywhere in Pakistan. Check course availability and fees.",
+    "keywords": [
+      "online courses Pakistan",
+      "online tuition Pakistan",
+      "online IELTS Pakistan",
+      "online ACCA Pakistan",
+      "online technology courses Pakistan"
+    ]
+  },
+  "/jhelum": {
+    "title": "In-Class and Online Courses in Jhelum | UniPathway",
+    "description": "Explore January 2027 tuition, IELTS, ACCA and technology preparation at 10 Civil Lines, Jhelum, or online. Enquire about course availability and fees.",
+    "keywords": [
+      "tuition Jhelum",
+      "IELTS Jhelum",
+      "ACCA Jhelum",
+      "technology courses Jhelum",
+      "online tuition Jhelum"
     ]
   }
 }
