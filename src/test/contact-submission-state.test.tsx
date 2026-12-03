@@ -91,3 +91,16 @@ it('routes recruitment exclusively through secure contact and requires the dedic
  fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
  await waitFor(()=>expect(screen.getByRole('status')).toHaveTextContent('review your recruitment enquiry'));
 });
+
+it('carries the selected public Jhelum campaign into the existing secure enquiry without personal URL data',async()=>{
+ vi.stubEnv('VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED','true');
+ vi.stubEnv('VITE_TURNSTILE_SITE_KEY','synthetic-public-site-key');
+ state.invoke.mockResolvedValue({data:{ok:true},error:null});
+ render(<MemoryRouter initialEntries={['/contact?campaign=jan2027&interest=study&area=tuition&market=jhelum&mode=centre&channel=flyer']}><TenantContactPage/></MemoryRouter>);
+ expect(screen.getByText(/Jhelum campaign · In-class preference/)).toBeInTheDocument();
+ expect((screen.getByLabelText('Message *') as HTMLTextAreaElement).value).toContain('In class in Jhelum');
+ fill();fireEvent.click(screen.getByRole('checkbox'));
+ fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
+ await waitFor(()=>expect(state.invoke).toHaveBeenCalledWith('unipathway-secure-contact',{body:expect.objectContaining({subject:'Course Enquiry',message:expect.stringContaining('Campaign interest: Jhelum (advertised via flyer; unverified source)')})}));
+ expect(await screen.findByRole('status')).toHaveTextContent('Message sent');
+});
