@@ -90,6 +90,7 @@ function ScopedStaffDirectory(){
   <section className="mb-5 rounded-lg border bg-card p-4">
    <h2 className="flex items-center gap-2 font-semibold"><Shield className="size-4"/>Role records, not employment status</h2>
    <p className="mt-2 text-sm text-muted-foreground">This list shows authorised account memberships, not verified employment, DBS clearance, active payroll or awarding-body accreditation. Roles are issued only through server-authorised workflows.</p>
+   {user?.role==='centre_director'&&scoped&&<div className="mt-4 rounded-lg border bg-secondary/20 p-3 space-y-2"><h3 className="text-sm font-semibold">Recruitment and appointment preparation</h3><p className="text-sm text-muted-foreground">Review candidate enquiries and independent evidence before using the separate authorised staff invitation process. Evidence confirmation does not create an employment contract or grant access.</p><div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link to="/office/recruitment">Recruitment enquiries</Link></Button><Button variant="outline" asChild><Link to="/office/recruitment-evidence">Evidence review</Link></Button></div></div>}
    {platform&&!user?.tenantId&&<p className="mt-2 text-xs text-muted-foreground">This platform view covers every centre. Open a centre to review its staff.</p>}
   </section>
   <div className="mb-5 grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 lg:grid-cols-3">
