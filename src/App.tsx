@@ -340,6 +340,14 @@ function AppRoutes() {
         <Route path="/" element={<PromoHome />} />
         <Route path="/online" element={<AcquisitionLanding market="pakistan" />} />
         <Route path="/jhelum" element={<AcquisitionLanding market="jhelum" />} />
+        <Route path="/online/tuition" element={<AcquisitionLanding market="pakistan" programme="tuition" />} />
+        <Route path="/online/ielts" element={<AcquisitionLanding market="pakistan" programme="ielts" />} />
+        <Route path="/online/acca" element={<AcquisitionLanding market="pakistan" programme="acca" />} />
+        <Route path="/online/technology" element={<AcquisitionLanding market="pakistan" programme="technology" />} />
+        <Route path="/jhelum/tuition" element={<AcquisitionLanding market="jhelum" programme="tuition" />} />
+        <Route path="/jhelum/ielts" element={<AcquisitionLanding market="jhelum" programme="ielts" />} />
+        <Route path="/jhelum/acca" element={<AcquisitionLanding market="jhelum" programme="acca" />} />
+        <Route path="/jhelum/technology" element={<AcquisitionLanding market="jhelum" programme="technology" />} />
         <Route path="/index" element={<Navigate to="/" replace />} />
         <Route path="/about" element={<RedirectToTenant suffix="/about" />} />
         <Route path="/study" element={<StudyPriorities />} />
