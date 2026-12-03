@@ -654,5 +654,69 @@
       "technology courses Jhelum",
       "online tuition Jhelum"
     ]
+  },
+  "/online/tuition": {
+    "title": "Classes 9–12 Tuition Online in Pakistan | UniPathway",
+    "description": "Maths, sciences, English, computing and commerce for Pakistan boards, Cambridge and Edexcel. Enquire about online learning across Pakistan.",
+    "keywords": [
+      "classes 9–12 tuition online Pakistan",
+      "UniPathway"
+    ]
+  },
+  "/online/ielts": {
+    "title": "IELTS Preparation Online in Pakistan | UniPathway",
+    "description": "Academic and General Training with tutor-led practice and feedback. Enquire about online learning across Pakistan.",
+    "keywords": [
+      "ielts preparation online Pakistan",
+      "UniPathway"
+    ]
+  },
+  "/online/acca": {
+    "title": "ACCA Preparation Online in Pakistan | UniPathway",
+    "description": "Professional accounting exam preparation. Confirm the paper, timetable and fees. Enquire about online learning across Pakistan.",
+    "keywords": [
+      "acca preparation online Pakistan",
+      "UniPathway"
+    ]
+  },
+  "/online/technology": {
+    "title": "Technology and AI Courses Online in Pakistan | UniPathway",
+    "description": "Technology certification preparation, AI and practical skills. Confirm launch availability. Enquire about online learning across Pakistan.",
+    "keywords": [
+      "technology and ai courses online Pakistan",
+      "UniPathway"
+    ]
+  },
+  "/jhelum/tuition": {
+    "title": "Classes 9–12 Tuition in Jhelum | UniPathway",
+    "description": "Maths, sciences, English, computing and commerce for Pakistan boards, Cambridge and Edexcel. Enquire about in-class or online delivery at UniPathway Jhelum.",
+    "keywords": [
+      "classes 9–12 tuition Jhelum",
+      "UniPathway"
+    ]
+  },
+  "/jhelum/ielts": {
+    "title": "IELTS Preparation in Jhelum | UniPathway",
+    "description": "Academic and General Training with tutor-led practice and feedback. Enquire about in-class or online delivery at UniPathway Jhelum.",
+    "keywords": [
+      "ielts preparation Jhelum",
+      "UniPathway"
+    ]
+  },
+  "/jhelum/acca": {
+    "title": "ACCA Preparation in Jhelum | UniPathway",
+    "description": "Professional accounting exam preparation. Confirm the paper, timetable and fees. Enquire about in-class or online delivery at UniPathway Jhelum.",
+    "keywords": [
+      "acca preparation Jhelum",
+      "UniPathway"
+    ]
+  },
+  "/jhelum/technology": {
+    "title": "Technology and AI Courses in Jhelum | UniPathway",
+    "description": "Technology certification preparation, AI and practical skills. Confirm launch availability. Enquire about in-class or online delivery at UniPathway Jhelum.",
+    "keywords": [
+      "technology and ai courses Jhelum",
+      "UniPathway"
+    ]
   }
 }
