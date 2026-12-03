@@ -41,3 +41,19 @@ export function feeQuote(programme:FeeProgramme,optionId:string,mode:FeeMode){
  return option&&(mode==='online'||mode==='centre')?{option,amount:option[mode],onlineSaving:option.centre-option.online}:null;
 }
 export const formatPkr=(amount:number)=>'PKR '+new Intl.NumberFormat('en-PK',{maximumFractionDigits:0}).format(amount);
+
+/** Fee selections are public catalogue IDs only, never client-provided prices. */
+export function feeSelectionFromParams(params:URLSearchParams){
+ const programme=feeProgramme(params.get('fee_programme'));
+ if(!programme)return null;
+ const mode=params.get('mode');
+ if(mode!=='online'&&mode!=='centre')return null;
+ return feeQuote(programme,params.get('fee_option')||'',mode);
+}
+export function feeEnquiryNote(params:URLSearchParams){
+ const programme=feeProgrammes.find(p=>p.id===params.get('fee_programme')&&p.area===params.get('area'));
+ if(!programme||params.get('campaign')!=='jan2027'||params.get('interest')!=='study')return '';
+ const quote=feeSelectionFromParams(params);
+ if(!quote)return '';
+ return '\nFee guide selection: '+quote.option.label+' · '+formatPkr(quote.amount)+' per '+quote.option.unit+'. Please confirm the current fee, inclusions and availability; this is not a booking or payment.';
+}
