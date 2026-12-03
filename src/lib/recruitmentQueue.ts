@@ -15,3 +15,18 @@ export function recruitmentTransition(row:RecruitmentRow,next:RecruitmentStatus,
  const v=value as {id?:unknown;revision?:unknown;status?:unknown}|null;
  if(!v||v.id!==row.id||v.revision!==row.revision+1||v.status!==next||!((row.status==='new'&&['contacted','closed'].includes(next))||(row.status==='contacted'&&next==='closed')))throw Error('Recruitment update unconfirmed');
 }
+
+export type RecruitmentPageFilters={search:string;role:string;subject:string;mode:string;profile:'all'|'structured'|'legacy'};
+export const emptyRecruitmentPageFilters:RecruitmentPageFilters={search:'',role:'',subject:'',mode:'',profile:'all'};
+export function filterRecruitmentPage(rows:RecruitmentRow[],filters:RecruitmentPageFilters):RecruitmentRow[]{
+ const term=filters.search.trim().toLowerCase();
+ return rows.filter(row=>{
+  const p=row.candidate_profile;
+  if(term&&!row.candidate_name.toLowerCase().includes(term))return false;
+  if(filters.profile==='structured'&&!p||filters.profile==='legacy'&&p)return false;
+  if(filters.role&&p?.role!==filters.role)return false;
+  if(filters.subject&&p?.subject!==filters.subject)return false;
+  if(filters.mode&&p?.mode!==filters.mode)return false;
+  return true;
+ });
+}
