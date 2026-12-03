@@ -12,6 +12,7 @@ INSERT INTO tenants VALUES('${id(10)}'),('${id(11)}');
 INSERT INTO profiles VALUES('${id(1)}','${id(10)}'),('${id(2)}','${id(10)}'),('${id(3)}','${id(11)}'),('${id(4)}','${id(10)}'),('${id(5)}','${id(10)}');
 INSERT INTO user_roles VALUES('${id(1)}','${id(10)}','centre_director'),('${id(2)}','${id(10)}','hr_officer'),('${id(3)}','${id(11)}','hr_officer'),('${id(4)}','${id(10)}','admissions_admin'),('${id(5)}',NULL,'hr_officer');`);
 await db.exec(readFileSync('supabase/migrations/20261202234500_private_staff_recruitment.sql','utf8'));
+await db.exec(readFileSync('supabase/migrations/20261203104500_structured_recruitment_profile.sql','utf8'));
 async function actor(role,n,sql,params=[]){await db.query("select set_config('app.test_uid',$1,false)",[id(n)]);await db.exec('SET ROLE '+role);try{return await db.query(sql,params)}finally{await db.exec('RESET ROLE')}}
 const insert="INSERT INTO uni_staff_recruitment_enquiries(tenant_id,candidate_name,email,message) VALUES($1,'Synthetic applicant','candidate@example.invalid','Interested in teaching technology.') RETURNING id";
 const a=(await actor('service_role',1,insert,[id(10)])).rows[0].id;
@@ -29,5 +30,11 @@ assert.deepEqual((await actor('authenticated',2,review,[a,1,'contacted'])).rows[
 await assert.rejects(()=>actor('authenticated',1,review,[a,1,'closed']));
 await actor('authenticated',1,review,[a,2,'closed']);await assert.rejects(()=>actor('authenticated',1,review,[a,3,'new']));
 assert.equal((await db.query('SELECT count(*)::int n FROM uni_staff_recruitment_audit')).rows[0].n,2);
-console.log('Recruitment separation, role, centre, revision and audit checks passed');
+const profile={"role":"tutor","subject":"technology","location":"Jhelum","mode":"both","qualifications":"BSc Computing","experience_years":3,"availability":"Monday to Friday, evenings","maximum_level":"level5"};
+const structured="INSERT INTO uni_staff_recruitment_enquiries(tenant_id,candidate_name,email,message,candidate_profile) VALUES($1,'Structured candidate','structured@example.invalid','Interested in teaching technology.',$2::jsonb) RETURNING id";
+const structuredId=(await actor('service_role',1,structured,[id(10),JSON.stringify(profile)])).rows[0].id;
+const profileRow=(await actor('authenticated',2,list)).rows[0].x.rows.find(r=>r.id===structuredId);
+assert.deepEqual(profileRow.candidate_profile,profile);
+for(const invalid of [{...profile,role:'superadmin'},{...profile,role:'iqa'},{...profile,experience_years:3.5},{...profile,tenant_id:id(11)},{}])await assert.rejects(()=>actor('service_role',1,structured,[id(10),JSON.stringify(invalid)]));
+console.log('Recruitment separation, role, centre, revision, structured profile and audit checks passed');
 }finally{await db.close()}
