@@ -1,0 +1,63 @@
+import {useState} from 'react';
+import {Link,useSearchParams} from 'react-router-dom';
+import {ArrowRight,BookOpen,GraduationCap,MapPin,Monitor,Video} from 'lucide-react';
+import PublicNav from '@/components/PublicNav';
+import PublicFooter from '@/components/PublicFooter';
+import Seo from '@/components/Seo';
+import {Button} from '@/components/ui/button';
+import {acquisitionChannels,campaignEnquiryUrl,campaignContact,type AcquisitionMarket} from '@/lib/januaryCampaign';
+
+const offers=[
+ {area:'tuition',title:'Classes 9–12 tuition',description:'Maths, sciences, English, computing and commerce. Pakistan boards, Cambridge and Edexcel.',details:'/tuition',icon:BookOpen},
+ {area:'languages',title:'IELTS preparation',description:'Academic and General Training, speaking practice, writing feedback and mock-test preparation.',details:'/ielts-preparation',icon:Video},
+ {area:'accounting',title:'ACCA preparation',description:'Tutor-led professional exam preparation. ACCA exam and registration fees are separate.',details:'/finance-academy#acca-prep',icon:GraduationCap},
+ {area:'technology',title:'Technology and AI',description:'Explore Microsoft, AWS and Cisco certification preparation, AI and practical skills. Later tracks are subject to launch.',details:'/tech-academy',icon:Monitor},
+] as const;
+
+export default function AcquisitionLanding({market}:{market:AcquisitionMarket}){
+ return <MarketPage key={market} market={market}/>;
+}
+function MarketPage({market}:{market:AcquisitionMarket}){
+ const local=market==='jhelum';
+ const [params]=useSearchParams();
+ const channel=acquisitionChannels.find(c=>c===params.get('channel'));
+ const [mode,setMode]=useState<'online'|'centre'>(local?'centre':'online');
+ const title=local?'Learn in Jhelum, or join online':'Learn online, anywhere in Pakistan';
+ const description=local?'Explore tutor-led learning at our Jhelum centre or online from home.':'Explore tutor-led tuition, IELTS, ACCA and technology programmes from your home in Pakistan.';
+ return <div className="public-site min-h-dvh bg-background text-foreground [overflow-wrap:anywhere]">
+  <Seo title={title+' | UniPathway'} description={description} canonical={local?'/jhelum':'/online'}/>
+  <PublicNav/>
+  <main id="main-content" tabIndex={-1}>
+   <section className="border-b bg-secondary/40">
+    <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-2 lg:items-center">
+     <div className="min-w-0">
+      <p className="text-xs font-bold uppercase tracking-widest text-success">January 2027 intake · {local?'Jhelum centre':'Pakistan-wide online'}</p>
+      <h1 className="mt-4 max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
+      <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">{description}</p>
+      <p className="mt-3 text-sm text-muted-foreground">{local?'10 Civil Lines, Jhelum · Enquire about available classroom places.':'From Karachi and Lahore to Islamabad, Peshawar, Quetta and beyond. No local branch or travel is required for online-only courses.'}</p>
+      <div className="mt-6 flex flex-wrap gap-3"><Button asChild size="lg"><a href="#acquisition-courses">Explore programmes <ArrowRight className="ml-2 size-4"/></a></Button><Button asChild variant="outline" size="lg"><Link to={local?'/online':'/jhelum'}>{local?'Nationwide online learning':'Jhelum centre learning'}</Link></Button></div>
+     </div>
+     <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <img src="/images/heroes/academy-english-v1-640.webp" srcSet="/images/heroes/academy-english-v1-640.webp 640w, /images/heroes/academy-english-v1.webp 1200w" sizes="(min-width: 1024px) 48vw, 100vw" alt="Illustrative tutor and learner practising English" width={640} height={427} className="h-auto w-full object-cover"/>
+      <p className="p-3 text-xs text-muted-foreground">Illustrative learning scene, not a photograph of UniPathway students or premises.</p>
+     </div>
+    </div>
+   </section>
+   <section id="acquisition-courses" className="mx-auto max-w-7xl scroll-mt-28 px-5 py-12 sm:px-8 sm:py-16">
+    <div className="flex flex-wrap items-end justify-between gap-4">
+     <div><h2 className="text-2xl font-bold sm:text-3xl">Choose your programme</h2><p className="mt-2 text-muted-foreground">Request course availability, fees and your timetable before enrolling.</p></div>
+     {local?<div role="group" aria-label="Preferred delivery" className="flex flex-wrap gap-2"><Button type="button" variant={mode==='centre'?'default':'outline'} aria-pressed={mode==='centre'} onClick={()=>setMode('centre')}><MapPin className="mr-2 size-4"/> In class</Button><Button type="button" variant={mode==='online'?'default':'outline'} aria-pressed={mode==='online'} onClick={()=>setMode('online')}><Monitor className="mr-2 size-4"/> Online</Button></div>:<p className="flex items-center gap-2 text-sm font-semibold"><Monitor className="size-5 text-success"/> Online across Pakistan</p>}
+    </div>
+    <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{offers.map(({area,title,description,details,icon:Icon})=><article key={area} className="flex min-w-0 flex-col rounded-2xl border bg-card p-5">
+     <div className="grid size-11 place-items-center rounded-xl bg-success/10 text-success"><Icon aria-hidden="true" className="size-5"/></div>
+     <h3 className="mt-4 text-lg font-bold">{title}</h3><p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
+     <Link className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold underline" to={details}>Course details<span className="sr-only">: {title}</span></Link>
+     <Button asChild className="mt-2 w-full"><Link to={campaignEnquiryUrl(area,market,mode,channel)}>Enquire<span className="sr-only">: {title}</span><ArrowRight aria-hidden="true" className="ml-2 size-4"/></Link></Button>
+    </article>)}</div>
+    <aside className="mt-6 rounded-xl border bg-secondary/20 p-4 sm:p-5"><h3 className="font-bold">UK qualification pathways</h3><p className="mt-2 text-sm text-muted-foreground">Some diploma pathways require centre attendance and approval. Confirm the exact hybrid delivery requirements separately; these are not advertised as fully online.</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline" to="/qualifications">Explore qualification pathways</Link></aside>
+    <p className="mt-4 text-sm text-muted-foreground">For school-age learners, parents and guardians can enquire on their behalf. Do not send identity documents or sensitive information in your initial enquiry.</p>
+   </section>
+   <section className="border-y bg-secondary/30"><div className="mx-auto max-w-7xl px-5 py-10 sm:px-8"><h2 className="text-2xl font-bold">Ask admissions about your next step</h2><p className="mt-2 max-w-xl text-muted-foreground">We will confirm eligibility, course availability, delivery, fees and any applicable approval requirements. An enquiry is not a confirmed place.</p><div className="mt-5 flex flex-wrap gap-3"><Button asChild><Link to={campaignEnquiryUrl(undefined,market,mode,channel)}>Send a study enquiry</Link></Button><Button asChild variant="outline"><a href={'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent('Hello UniPathway, I would like to enquire about '+(mode==='centre'?'in-class learning in Jhelum':'online learning across Pakistan')+'.')} target="_blank" rel="noopener noreferrer">WhatsApp admissions</a></Button></div></div></section>
+  </main><PublicFooter/>
+ </div>;
+}
