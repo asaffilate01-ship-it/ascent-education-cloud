@@ -27,9 +27,20 @@ export function campaignEnquiryUrl(area?:string,market?:AcquisitionMarket,mode?:
  if(context){params.set('market',context.market);params.set('mode',context.delivery);if(context.channel)params.set('channel',context.channel);}
  return '/contact?'+params+'#contact-form';
 }
-export function acquisitionLandingUrl(market:AcquisitionMarket,channel?:AcquisitionChannel){
- const path=market==='jhelum'?'/jhelum':'/online';
- return channel&&acquisitionChannels.includes(channel)?path+'?'+new URLSearchParams({channel}):path;
+export const acquisitionProgrammes=[
+ {id:'tuition',area:'tuition',title:'Classes 9–12 tuition',benefits:['Matric, Intermediate, IGCSE and O/A Level preparation','Maths, sciences, English, computing and commerce','Ask about subject combinations, board and class timetable']},
+ {id:'ielts',area:'languages',title:'IELTS preparation',benefits:['Academic and General Training preparation','Speaking practice, writing feedback and mock tests','Ask about a suitable class and your target band']},
+ {id:'acca',area:'accounting',title:'ACCA preparation',benefits:['Professional accountancy exam preparation','Ask about the paper, tuition schedule and entry requirements','ACCA registration and examination fees are separate']},
+ {id:'technology',area:'technology',title:'Technology and AI',benefits:['Microsoft, AWS and Cisco certification preparation','Explore AI and practical skills with tutor support','Confirm the launch phase, lab access and certification exam costs']},
+] as const;
+export type AcquisitionProgramme=typeof acquisitionProgrammes[number]['id'];
+export function acquisitionLandingUrl(market:AcquisitionMarket,channel?:AcquisitionChannel,programme?:AcquisitionProgramme,mode?:'online'|'centre'){
+ const selected=acquisitionProgrammes.find(p=>p.id===programme);
+ const path=(market==='jhelum'?'/jhelum':'/online')+(selected?'/'+selected.id:'');
+ const params=new URLSearchParams();
+ if(channel&&acquisitionChannels.includes(channel))params.set('channel',channel);
+ if(market==='jhelum'&&(mode==='online'||mode==='centre'))params.set('mode',mode);
+ return params.size?path+'?'+params:path;
 }
 export const campaignRecruitmentUrl='/contact?campaign=jan2027&interest=recruitment#contact-form';
 export function campaignPrefill(params:URLSearchParams){
