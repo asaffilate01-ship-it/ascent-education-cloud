@@ -8,6 +8,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
  hr_officer:[group('HR',[
   ['HR dashboard','/office','Limited staff directory, aggregate leave status and your assigned tasks.'],
   ['Recruitment enquiries','/office/recruitment','Review centre-scoped academic expressions of interest.'],
+  ['Recruitment evidence','/office/recruitment-evidence','Record and independently review qualification and reference evidence.'],
  ])],
  secretary:[group('Secretary',[
   ['Centre secretary dashboard','/office','Assigned tasks, approved schedules and centre support.'],
@@ -76,6 +77,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['Students','/director/students','Manage centre learner records.'],
   ['Staff','/director/staff','Manage accounts, invitations and roles.'],
   ['Recruitment enquiries','/office/recruitment','Review centre-scoped academic expressions of interest.'],
+  ['Recruitment evidence','/office/recruitment-evidence','Record and independently review qualification and reference evidence.'],
   ['Courses and subjects','/director/programmes','Manage programme and module records.'],
   ['Course content by awarding body','/director/course-content','Review centre programmes, module resources and curriculum coverage.'],
   ['Syllabuses','/director/syllabuses','Review curriculum and board readiness.'],
