@@ -28,14 +28,14 @@ describe('student acquisition',()=>{
  it('retains nationwide mode and channel and does not present hybrid diplomas as online-only',()=>{
   render(<MemoryRouter initialEntries={['/online?channel=google']}><AcquisitionLanding market="pakistan"/></MemoryRouter>);
   expect(screen.getByRole('heading',{name:'Learn online, anywhere in Pakistan'})).toBeInTheDocument();
-  const href=screen.getByRole('link',{name:'Enquire: IELTS preparation'}).getAttribute('href')!;
+  const href=screen.getByRole('link',{name:/Enquire\s*:\s*IELTS preparation/}).getAttribute('href')!;
   expect(acquisitionContext(query(href))).toEqual({market:'pakistan',delivery:'online',channel:'google'});
   expect(screen.queryByRole('button',{name:'In class'})).toBeNull();
   expect(screen.getByText(/these are not advertised as fully online/)).toBeInTheDocument();
  });
  it('updates the Jhelum preference on every course enquiry',()=>{
   render(<MemoryRouter initialEntries={['/jhelum?channel=flyer']}><AcquisitionLanding market="jhelum"/></MemoryRouter>);
-  const link=()=>query(screen.getByRole('link',{name:'Enquire: Classes 9–12 tuition'}).getAttribute('href')!);
+  const link=()=>query(screen.getByRole('link',{name:/Enquire\s*:\s*Classes 9–12 tuition/}).getAttribute('href')!);
   expect(acquisitionContext(link())?.delivery).toBe('centre');
   fireEvent.click(screen.getByRole('button',{name:'Online'}));
   expect(acquisitionContext(link())).toEqual({market:'jhelum',delivery:'online',channel:'flyer'});
