@@ -16,6 +16,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useTenantBranding } from '@/hooks/useTenantBranding';
 import Seo from '@/components/Seo';
 import TurnstileChallenge from '@/components/enquiry/TurnstileChallenge';
+import RecruitmentFields,{emptyCandidate} from '@/components/enquiry/RecruitmentFields';
+import {readCandidateProfile} from '../../../supabase/functions/_shared/recruitment-profile';
 export default function TenantContactPage() {
   const {slug}=useParams();
   const [query]=useSearchParams();
@@ -37,6 +39,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
   const [captchaToken,setCaptchaToken]=useState('');
   const [challengeRevision,setChallengeRevision]=useState(0);
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: campaign?.subject??advice?.subject??interest.subject, message: campaign?.message??advice?.message??interest.message });
+  const [candidate,setCandidate]=useState(emptyCandidate);
   const [sending, setSending] = useState(false);
   const pending=useRef(false),alive=useRef(true);
   const [feedback,setFeedback]=useState<{kind:'success'|'error';message:string}|null>(null);
@@ -50,20 +53,23 @@ function ContactWorkspace({slug}:{slug?:string}) {
       toast.error('Please fill in all required fields');
       return;
     }
+    const profile=recruitment&&candidate.experience_years.trim()!==''?readCandidateProfile({...candidate,experience_years:Number(candidate.experience_years)}):null;
+    if(recruitment&&!profile){toast.error('Please complete all required academic profile fields.');return;}
     if(secureContact&&!privacyAcknowledged){toast.error('Please read the privacy notice before sending.');return;}
     if(secureContact&&!captchaToken){toast.error('Complete security verification before sending.');return;}
     pending.current=true;setSending(true);setFeedback(null);
     try {
       const endpoint=secureContact?'unipathway-secure-contact':'contact-form';
       const body=secureContact
-        ? {...formData,...(recruitment?{subject:'Recruitment Enquiry'}:{}),tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken}
+        ? {...formData,...(recruitment?{subject:'Recruitment Enquiry',candidate_profile:profile}:{}),tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken}
         : {...formData,tenant_slug:slug||'unipathway'};
       const {data,error}=await supabase.functions.invoke(endpoint,{body});
       if(!alive.current)return;
-      if(error||(secureContact?data?.ok!==true:data?.success!==true)||(recruitment&&data?.kind!=='recruitment'))throw new Error('Your message could not be confirmed. Please try again.');
+      if(error||(secureContact?data?.ok!==true:data?.success!==true)||(recruitment&&(data?.kind!=='recruitment'||data?.profile_version!==1)))throw new Error('Your message could not be confirmed. Please try again.');
       const message=campaign?.kind==='recruitment'?'Message sent. UniPathway will review your recruitment enquiry and reply using your contact details.':'Message sent. Our admissions team will reply using your contact details.';
       setFeedback({kind:'success',message});toast.success(message);
       setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
+      if(recruitment)setCandidate(emptyCandidate);
       if(secureContact)setPrivacyAcknowledged(false);
     } catch {
       if(!alive.current)return;
@@ -164,6 +170,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
                   </select>
                 </div>
               </div>
+              {recruitment&&<RecruitmentFields value={candidate} onChange={setCandidate}/>}
               <div className="mb-4">
                 <label htmlFor="contact-message" className="text-label mb-1.5 block">Message *</label>
                 <textarea id="contact-message" name="message" required

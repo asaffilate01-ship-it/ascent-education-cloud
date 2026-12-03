@@ -1,6 +1,7 @@
+import {readCandidateProfile,type CandidateProfile} from './recruitment-profile.ts';
 /** Structured, limited UniPathway public contact data. Never trust client-side validation. */
 export type SecureContact={
- name:string;email:string;phone:string;subject:string;message:string;captchaToken:string;
+ name:string;email:string;phone:string;subject:string;message:string;captchaToken:string;candidateProfile:CandidateProfile|null;
 };
 const SUBJECTS=new Set([
  'General Enquiry','Course Enquiry','Admissions Enquiry','Fee Information',
@@ -19,5 +20,7 @@ export function validateSecureContact(input:unknown):SecureContact|null{
     phone===null||(phone.length>0&&phone.length<7)||subject===null||!SUBJECTS.has(subject)||
     message===null||message.length<10||captchaToken===null||captchaToken.length<20)return null;
  if(subject==='Recruitment Enquiry'&&(/[\r\n]/.test(name)||/[\r\n]/.test(phone)))return null;
- return {name,email:email.toLowerCase(),phone,subject,message,captchaToken};
+ const candidateProfile=v.candidate_profile===undefined?null:readCandidateProfile(v.candidate_profile);
+ if(v.candidate_profile!==undefined&&(subject!=='Recruitment Enquiry'||!candidateProfile))return null;
+ return {name,email:email.toLowerCase(),phone,subject,message,captchaToken,candidateProfile};
 }

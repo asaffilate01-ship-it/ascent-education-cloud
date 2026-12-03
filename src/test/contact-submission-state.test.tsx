@@ -79,13 +79,15 @@ it('shows a dedicated enquiry review and an allowlisted edit link without sendin
 
 it('routes recruitment exclusively through secure contact and requires the dedicated receipt',async()=>{
  vi.stubEnv('VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED','false');vi.stubEnv('VITE_TURNSTILE_SITE_KEY','synthetic-public-site-key');
- state.invoke.mockResolvedValueOnce({data:{ok:true},error:null}).mockResolvedValueOnce({data:{ok:true,kind:'recruitment'},error:null});
+ state.invoke.mockResolvedValueOnce({data:{ok:true},error:null}).mockResolvedValueOnce({data:{ok:true,kind:'recruitment',profile_version:1},error:null});
  render(<MemoryRouter initialEntries={['/contact?campaign=jan2027&interest=recruitment']}><TenantContactPage/></MemoryRouter>);fill();
  expect(screen.getByLabelText('Subject')).toHaveValue('Recruitment Enquiry');
+ const profile={"role":"tutor","subject":"technology","location":"Jhelum","mode":"both","qualifications":"BSc Computing","experience_years":3,"availability":"Monday to Friday, evenings","maximum_level":"level5"};
+ for(const [key,value] of Object.entries(profile))fireEvent.change(document.getElementById('candidate-'+key)!,{target:{value:String(value)}});
  submit();expect(state.invoke).not.toHaveBeenCalled();
  fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
  expect(await screen.findByRole('alert')).toHaveTextContent('could not be confirmed');
- expect(state.invoke).toHaveBeenCalledWith('unipathway-secure-contact',{body:expect.objectContaining({subject:'Recruitment Enquiry',privacy_acknowledged:true})});
+ expect(state.invoke).toHaveBeenCalledWith('unipathway-secure-contact',{body:expect.objectContaining({subject:'Recruitment Enquiry',privacy_acknowledged:true,candidate_profile:profile})});
  fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
  await waitFor(()=>expect(screen.getByRole('status')).toHaveTextContent('review your recruitment enquiry'));
 });

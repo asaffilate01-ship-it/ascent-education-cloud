@@ -1,13 +1,14 @@
+import {readCandidateProfile,type CandidateProfile} from '../../supabase/functions/_shared/recruitment-profile';
 export type RecruitmentStatus='new'|'contacted'|'closed';
 export type RecruitmentFilter=RecruitmentStatus|'all';
-export type RecruitmentRow={id:string;tenant_id:string;candidate_name:string;email:string;phone:string|null;message:string;status:RecruitmentStatus;revision:number;created_at:string;updated_at:string};
+export type RecruitmentRow={id:string;tenant_id:string;candidate_name:string;email:string;phone:string|null;message:string;candidate_profile:CandidateProfile|null;status:RecruitmentStatus;revision:number;created_at:string;updated_at:string};
 const statuses=['new','contacted','closed'];
 const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(v);
 const bounded=(v:unknown,n:number)=>typeof v==='string'&&v.length>0&&v.length<=n;
 const date=(v:unknown)=>typeof v==='string'&&Number.isFinite(Date.parse(v));
 export function readRecruitmentQueue(value:unknown,tenant:string,status:RecruitmentFilter,offset:number):RecruitmentRow[]{
  const v=value as {tenant_id?:unknown;status?:unknown;offset?:unknown;rows?:RecruitmentRow[]}|null;
- if(!v||v.tenant_id!==tenant||v.status!==status||v.offset!==offset||!Array.isArray(v.rows)||v.rows.length>51||new Set(v.rows.map(r=>r?.id)).size!==v.rows.length||v.rows.some(r=>!r||!uuid(r.id)||r.tenant_id!==tenant||!bounded(r.candidate_name,200)||!bounded(r.email,254)||(r.phone!==null&&!bounded(r.phone,35))||!bounded(r.message,5000)||!statuses.includes(r.status)||(status!=='all'&&r.status!==status)||!Number.isSafeInteger(r.revision)||r.revision<1||!date(r.created_at)||!date(r.updated_at)))throw Error('Unverified recruitment records');
+ if(!v||v.tenant_id!==tenant||v.status!==status||v.offset!==offset||!Array.isArray(v.rows)||v.rows.length>51||new Set(v.rows.map(r=>r?.id)).size!==v.rows.length||v.rows.some(r=>!r||!uuid(r.id)||r.tenant_id!==tenant||!bounded(r.candidate_name,200)||!bounded(r.email,254)||(r.phone!==null&&!bounded(r.phone,35))||!bounded(r.message,5000)||(r.candidate_profile!==null&&!readCandidateProfile(r.candidate_profile))||!statuses.includes(r.status)||(status!=='all'&&r.status!==status)||!Number.isSafeInteger(r.revision)||r.revision<1||!date(r.created_at)||!date(r.updated_at)))throw Error('Unverified recruitment records');
  return v.rows;
 }
 export function recruitmentTransition(row:RecruitmentRow,next:RecruitmentStatus,value:unknown){
