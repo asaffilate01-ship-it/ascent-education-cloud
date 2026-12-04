@@ -53,3 +53,17 @@ it('rejects a mixed-centre response instead of displaying any task in that snaps
  state.rows=[{id:'a',tenant_id:'centre',title:'Local task',detail:'Prepare',assigned_to:'teacher',due_on:'2026-11-01',status:'open',priority:'normal'},{id:'b',tenant_id:'other',title:'Foreign task',detail:'Private',assigned_to:'teacher',due_on:'2026-11-01',status:'open',priority:'normal'}];
  show();expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');expect(screen.queryByText('Local task')).toBeNull();expect(screen.queryByText('Foreign task')).toBeNull();
 });
+
+it('opens an explicit reference-only draft without saving until confirmed and clears it after closing',async()=>{
+ const initialDraft={title:'Review admissions follow-up',detail:'Application reference: 6f6b41a8-327a-4e84-9e7d-46983f30b802.'};
+ state.role='admissions_admin';
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><StaffTaskBoard initialDraft={initialDraft}/></QueryClientProvider>);
+ expect(screen.getByLabelText('Task',{exact:true})).toHaveValue(initialDraft.title);
+ expect(screen.getByLabelText('Instructions')).toHaveValue(initialDraft.detail);
+ expect(state.writes).toEqual([]);
+ fireEvent.click(screen.getByRole('button',{name:'Close',exact:true}));
+ fireEvent.click(screen.getByRole('button',{name:'New task'}));
+ expect(screen.getByLabelText('Task',{exact:true})).toHaveValue('');
+ expect(screen.getByLabelText('Instructions')).toHaveValue('');
+ expect(state.writes).toEqual([]);
+});
