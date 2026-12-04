@@ -1,3 +1,4 @@
+import AdmissionsFollowUp from '@/components/admissions/AdmissionsFollowUp';
 import ApplicationReviewQueue from '@/components/admissions/ApplicationReviewQueue';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StatCard from '@/components/ui/StatCard';
@@ -272,6 +273,7 @@ function AdmissionsWorkspace() {
 
       </div>
       </section>
+      <AdmissionsFollowUp rows={scoped} tenant={tenant} search={params.toString()}/>
       <ApplicationReviewQueue kind="student" />
       <section className="mb-5 rounded-xl border bg-card p-4" aria-label="Admissions review tasks">
        <h2 className="font-semibold">Application checks and handover</h2>
