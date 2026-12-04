@@ -34,3 +34,14 @@ describe('introductory learning requests',()=>{
 });
 
 it('preserves public programme and channel on cross-navigation in older webviews',()=>{expect(introductoryLandingUrl('trial','ielts','jhelum','online','google')).toBe('/free-trial?programme=ielts&market=jhelum&mode=online&channel=google');});
+
+it('validates preferred dates against the Pakistan calendar and rejects forged URL dates',()=>{
+ const now=new Date('2026-12-04T20:00:00Z');
+ const p=query(introductoryEnquiryUrl('trial','ielts','pakistan','online','evening'));
+ p.set('introductoryDate','2027-01-01');
+ expect(introductoryPrefill(p,undefined,now)?.preferredDate).toBe('');
+ expect(introductoryPrefill(p,{introductoryDate:'2026-12-04'},now)?.preferredDate).toBe('');
+ expect(introductoryPrefill(p,{introductoryDate:'2026-12-05'},now)?.note).toContain('Preferred introductory date (Pakistan time): 2026-12-05.');
+ expect(introductoryPrefill(p,{introductoryDate:'2027-02-30'},now)?.preferredDate).toBe('');
+ expect(introductoryPrefill(p,{introductoryDate:'2027-05-01'},now)?.preferredDate).toBe('');
+});
