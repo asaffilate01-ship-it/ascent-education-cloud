@@ -1,3 +1,4 @@
+import {consultationDateBounds} from '@/lib/consultationRequest';
 import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
@@ -102,5 +103,19 @@ it('carries the selected public Jhelum campaign into the existing secure enquiry
  fill();fireEvent.click(screen.getByRole('checkbox'));
  fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
  await waitFor(()=>expect(state.invoke).toHaveBeenCalledWith('unipathway-secure-contact',{body:expect.objectContaining({subject:'Course Enquiry',message:expect.stringContaining('Campaign interest: Jhelum (advertised via flyer; unverified source)')})}));
+ expect(await screen.findByRole('status')).toHaveTextContent('Message sent');
+});
+
+it('includes the preferred introductory date in reviewed and submitted enquiry without a URL date',async()=>{
+ vi.stubEnv('VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED','true');vi.stubEnv('VITE_TURNSTILE_SITE_KEY','synthetic-public-site-key');
+ state.invoke.mockResolvedValue({data:{ok:true},error:null});
+ const date=consultationDateBounds().max;
+ render(<MemoryRouter initialEntries={[{pathname:'/tenant/unipathway/contact',search:'?campaign=jan2027&interest=study&area=languages&market=jhelum&mode=centre&intro=visit&window=morning',state:{introductoryDate:date}}]}><TenantContactPage/></MemoryRouter>);
+ const message='Preferred introductory date (Pakistan time): '+date+'.';
+ expect((screen.getByLabelText('Message *') as HTMLTextAreaElement).value).toContain(message);
+ const edit=screen.getByRole('link',{name:'Change request preferences'});
+ expect(edit.getAttribute('href')).toContain('/jhelum/open-day');expect(edit.getAttribute('href')).not.toContain(date);
+ fill();fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
+ await waitFor(()=>expect(state.invoke).toHaveBeenCalledWith('unipathway-secure-contact',{body:expect.objectContaining({message:expect.stringContaining(message)})}));
  expect(await screen.findByRole('status')).toHaveTextContent('Message sent');
 });
