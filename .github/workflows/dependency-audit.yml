@@ -1,0 +1,74 @@
+name: Dependency audit (reporting)
+on:
+  pull_request:
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-audit.yml"
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-audit.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  npm-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Audit locked dependencies without installing packages
+        shell: bash
+        run: |
+          mkdir -p audit-reports
+          set +e
+          npm audit --package-lock-only --omit=dev --audit-level=high --json > audit-reports/production.json
+          production_status=$?
+          npm audit --package-lock-only --audit-level=high --json > audit-reports/all.json
+          all_status=$?
+          set -e
+          printf '%s\n' "$production_status" > audit-reports/production-exit.txt
+          printf '%s\n' "$all_status" > audit-reports/all-exit.txt
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const levels = ['info', 'low', 'moderate', 'high', 'critical'];
+          let invalid = false;
+          let highProduction = false;
+          const lines = ['## Dependency audit', '', '| Scope | Low | Moderate | High | Critical |', '| --- | ---: | ---: | ---: | ---: |'];
+          for (const scope of ['production', 'all']) {
+            try {
+              const report = JSON.parse(fs.readFileSync('audit-reports/' + scope + '.json', 'utf8'));
+              const counts = report.metadata?.vulnerabilities;
+              const exit = Number(fs.readFileSync('audit-reports/' + scope + '-exit.txt', 'utf8').trim());
+              if (report.error || !counts || !levels.every(k => Number.isInteger(counts[k]) && counts[k] >= 0) || ![0, 1].includes(exit)) {
+                throw new Error('Incomplete audit response');
+              }
+              const high = counts.high + counts.critical > 0;
+              if (high !== (exit === 1)) throw new Error('Audit status disagrees with report');
+              lines.push('| ' + scope + ' | ' + [counts.low, counts.moderate, counts.high, counts.critical].join(' | ') + ' |');
+              if (scope === 'production' && high) highProduction = true;
+            } catch {
+              invalid = true;
+              lines.push('| ' + scope + ' | unavailable | unavailable | unavailable | unavailable |');
+            }
+          }
+          lines.push('', 'Full reports are attached. Counts are registry advisories, not proof of exploitability. High or critical production findings require review.');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          console.log(lines.join('\n'));
+          if (invalid || highProduction) process.exitCode = 1;
+          NODE
+      - name: Retain audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-dependency-audit
+          path: audit-reports/
+          retention-days: 14
