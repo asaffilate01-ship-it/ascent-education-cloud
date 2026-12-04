@@ -19,10 +19,11 @@ export function introductoryDatePreference(state:unknown,now=new Date()):string{
 }
 export function introductoryPrefill(params:URLSearchParams,state?:unknown,now=new Date()){
  if(params.get('campaign')!=='jan2027'||params.get('interest')!=='study')return null;
- const kind=params.get('intro'),context=acquisitionContext(params);
+ const rawKind=params.get('intro'),context=acquisitionContext(params);
+ const kind:IntroductoryKind|null=rawKind==='trial'||rawKind==='visit'?rawKind:null;
  const programme=feeProgrammes.find(p=>p.area===params.get('area'));
  const window=introductoryWindows.find(w=>w.id===params.get('window'));
- if(!context||!programme||!window||(kind!=='trial'&&kind!=='visit')||(kind==='visit'&&(context.market!=='jhelum'||context.delivery!=='centre')))return null;
+ if(!context||!programme||!window||!kind||(kind==='visit'&&(context.market!=='jhelum'||context.delivery!=='centre')))return null;
  const title=kind==='visit'?'Jhelum centre visit request':'Introductory lesson request';
  const preferredDate=introductoryDatePreference(state,now);
  const note='\nRequest: '+title+'.\nProgramme: '+programme.label+'.\nPreferred time window: '+window.label+'.\n'+(preferredDate?'Preferred introductory date (Pakistan time): '+preferredDate+'.\n':'')+(kind==='trial'?'Please confirm whether a free introductory lesson is available.':'Please confirm whether a centre visit or open day is available.')+' No appointment or place has been booked.';
