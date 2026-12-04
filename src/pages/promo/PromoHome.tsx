@@ -76,6 +76,7 @@ export default function PromoHome() {
       <LearningHero />
       <JanuaryCampaign />
       <section aria-label="Choose where to learn" className="mx-auto grid max-w-7xl gap-4 px-5 pb-8 sm:grid-cols-2 sm:px-8">{([{to:"/online",title:"Online across Pakistan",description:"Tutor-led learning from your home, wherever you live in Pakistan.",Icon:Video},{to:"/jhelum",title:"Learn in Jhelum",description:"Explore in-class and online options at our Jhelum centre.",Icon:School}]).map(({to,title,description,Icon})=><Link key={to} to={to} className="group flex min-w-0 items-start gap-4 rounded-2xl border bg-card p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:border-success"><Icon className="size-6 shrink-0 text-success" aria-hidden="true"/><div className="flex-1"><h2 className="text-lg font-bold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{description}</p></div><ArrowRight className="mt-1 size-4 shrink-0" aria-hidden="true"/></Link>)}</section>
+      <div className="mx-auto max-w-7xl px-5 pb-8 sm:px-8"><Link to="/fees" className="inline-flex min-h-11 items-center gap-2 font-semibold underline">Compare January 2027 course fees <ArrowRight aria-hidden="true" className="size-4"/></Link></div>
       <nav aria-label="Learning and student support" className="border-b bg-secondary/30">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-px px-5 py-3 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">{([
           ['Explore courses', '/study', BookOpen], ['Funding & Foundation', '/scholarships', GraduationCap],
