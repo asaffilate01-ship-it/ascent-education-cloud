@@ -72,3 +72,36 @@ jobs:
           name: npm-dependency-audit
           path: audit-reports/
           retention-days: 14
+
+      - name: Generate non-forced dependency remediation candidate
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p remediation-candidate
+          # Resolve a candidate only; never execute lifecycle scripts or push from CI.
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --json > remediation-candidate/fix.json
+          fix_status=$?
+          npm audit --package-lock-only --omit=dev --audit-level=high --json > remediation-candidate/production-after.json
+          after_status=$?
+          set -e
+          printf '%s\n' "$fix_status" > remediation-candidate/fix-exit.txt
+          printf '%s\n' "$after_status" > remediation-candidate/production-after-exit.txt
+          git diff -- package.json package-lock.json > remediation-candidate/dependency.patch
+          cp package.json package-lock.json remediation-candidate/
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report=JSON.parse(fs.readFileSync('remediation-candidate/production-after.json','utf8'));
+          const counts=report.metadata?.vulnerabilities;
+          if(report.error||!counts||!['low','moderate','high','critical'].every(key=>Number.isInteger(counts[key])&&counts[key]>=0))throw new Error('Candidate audit unavailable');
+          console.log('Candidate production advisory counts:',JSON.stringify(counts));
+          console.log('Candidate package changes are NOT applied to the repository.');
+          NODE
+      - name: Retain remediation candidate for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-remediation-candidate
+          path: remediation-candidate/
+          if-no-files-found: ignore
+          retention-days: 14
