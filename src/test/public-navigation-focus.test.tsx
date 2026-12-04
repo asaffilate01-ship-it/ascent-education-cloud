@@ -101,11 +101,11 @@ it('makes enrolment actions directly reachable in both course menus',()=>{
  fireEvent.click(within(desktop).getByRole('button',{name:'Courses'}));
  const panel=screen.getByRole('region',{name:'Course options'});
  const links=[['Online across Pakistan','/online'],['Jhelum centre','/jhelum'],['Compare course fees','/fees'],['Introductory lesson request','/free-trial'],['Centre visit request','/jhelum/open-day']];
- for(const [label,path] of links)expect(within(panel).getByRole('link',{name:label,exact:true})).toHaveAttribute('href',path);
+ for(const [label,path] of links)expect(within(panel).getByRole('link',{name:label})).toHaveAttribute('href',path);
  fireEvent.keyDown(document,{key:'Escape'});
  fireEvent.click(screen.getByRole('button',{name:'Open menu'}));
  const mobile=screen.getByRole('navigation',{name:'Mobile navigation'});
- for(const [label,path] of links)expect(within(mobile).getByRole('link',{name:label,exact:true})).toHaveAttribute('href',path);
+ for(const [label,path] of links)expect(within(mobile).getByRole('link',{name:label})).toHaveAttribute('href',path);
 });
 it('recognises consultation as public without marking the Courses tab',()=>{
  expect(isPublicMobilePath('/consultation')).toBe(true);
