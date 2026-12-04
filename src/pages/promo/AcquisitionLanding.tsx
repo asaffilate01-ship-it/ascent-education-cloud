@@ -4,6 +4,7 @@ import {ArrowRight,BookOpen,GraduationCap,MapPin,Monitor,Video} from 'lucide-rea
 import PublicNav from '@/components/PublicNav';
 import PublicFooter from '@/components/PublicFooter';
 import Seo from '@/components/Seo';
+import {introductoryLandingUrl} from '@/lib/introductoryLearning';
 import {Button} from '@/components/ui/button';
 import {acquisitionChannels,acquisitionLandingUrl,acquisitionProgrammes,campaignEnquiryUrl,campaignContact,type AcquisitionMarket,type AcquisitionProgramme} from '@/lib/januaryCampaign';
 
@@ -58,6 +59,7 @@ function MarketPage({market,programme}:{market:AcquisitionMarket;programme?:Acqu
      <Button asChild className="mt-2 w-full"><Link to={campaignEnquiryUrl(area,market,mode,channel)}>Enquire<span className="sr-only">: {title}</span><ArrowRight aria-hidden="true" className="ml-2 size-4"/></Link></Button>
     </article>)}</div>
     <div className="mt-6 flex flex-wrap gap-3"><Button variant="outline" asChild><Link to={'/fees?'+new URLSearchParams({market,mode,...(programme?{programme}:{}),...(channel?{channel}:{})})}>Compare course fees</Link></Button></div>
+    <div className="mt-4 flex flex-wrap gap-3"><Button variant="outline" asChild><Link to={introductoryLandingUrl('trial',programme,market,mode,channel)}>Request an introductory lesson</Link></Button>{local&&<Button variant="outline" asChild><Link to={introductoryLandingUrl('visit',programme,market,mode,channel)}>Request a centre visit</Link></Button>}</div>
     {selected&&<Link className="mt-5 inline-flex min-h-11 items-center font-semibold underline" to={acquisitionLandingUrl(market,channel,undefined,mode)}>Explore all programmes</Link>}
     <aside className="mt-6 rounded-xl border bg-secondary/20 p-4 sm:p-5"><h3 className="font-bold">UK qualification pathways</h3><p className="mt-2 text-sm text-muted-foreground">Some diploma pathways require centre attendance and approval. Confirm the exact hybrid delivery requirements separately; these are not advertised as fully online.</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline" to="/qualifications">Explore qualification pathways</Link></aside>
     <p className="mt-4 text-sm text-muted-foreground">For school-age learners, parents and guardians can enquire on their behalf. Do not send identity documents or sensitive information in your initial enquiry.</p>

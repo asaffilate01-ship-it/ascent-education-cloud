@@ -7,6 +7,7 @@ import Seo from '@/components/Seo';
 import {Button} from '@/components/ui/button';
 import {acquisitionChannels,campaignEnquiryUrl,campaignContact} from '@/lib/januaryCampaign';
 import {feeProgrammes,feeOptions,feeProgramme,feeQuote,formatPkr,type FeeMode,type FeeProgramme} from '@/lib/januaryFees';
+import {introductoryLandingUrl} from '@/lib/introductoryLearning';
 
 export default function JanuaryFeeGuide(){
  const [params]=useSearchParams();
@@ -47,6 +48,7 @@ export default function JanuaryFeeGuide(){
       {quote.option.availability&&<p className="mt-3 text-sm font-medium">{quote.option.availability}</p>}
      </div>}
      <div className="mt-5 flex flex-wrap gap-2"><Button asChild><Link to={enquiry}>Enquire about this fee <ArrowRight className="ml-2 size-4" aria-hidden="true"/></Link></Button><Button asChild variant="outline"><a target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent('Hello UniPathway, please confirm the current fee and availability for '+(quote?.option.label||selected.label)+' ('+mode+').')}>Ask on WhatsApp</a></Button></div>
+     <div className="mt-4 flex flex-wrap gap-4"><Link className="inline-flex min-h-11 items-center font-semibold underline" to={introductoryLandingUrl("trial",programme,market,mode,channel)}>Request an introductory lesson</Link>{market==="jhelum"&&<Link className="inline-flex min-h-11 items-center font-semibold underline" to={introductoryLandingUrl("visit",programme,market,mode,channel)}>Request a centre visit</Link>}</div>
     </div>
     <div className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7">
      <h2 className="text-xl font-bold">Compare online and classroom fees</h2>

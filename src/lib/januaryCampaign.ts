@@ -17,7 +17,7 @@ export type AcquisitionChannel=typeof acquisitionChannels[number];
 export function acquisitionContext(params:URLSearchParams){
  const market=acquisitionMarkets.find(m=>m===params.get('market'));
  const mode=params.get('mode');
- const delivery=market==='pakistan'&&mode==='online'?'online':market==='jhelum'&&(mode==='online'||mode==='centre')?mode:undefined;
+ const delivery:'online'|'centre'|undefined=market==='pakistan'&&mode==='online'?'online':market==='jhelum'&&(mode==='online'||mode==='centre')?mode:undefined;
  const channel=acquisitionChannels.find(c=>c===params.get('channel'));
  return market&&delivery?{market,delivery,channel}:null;
 }
@@ -40,7 +40,8 @@ export function acquisitionLandingUrl(market:AcquisitionMarket,channel?:Acquisit
  const params=new URLSearchParams();
  if(channel&&acquisitionChannels.includes(channel))params.set('channel',channel);
  if(market==='jhelum'&&(mode==='online'||mode==='centre'))params.set('mode',mode);
- return params.size?path+'?'+params:path;
+ const query=params.toString();
+ return query?path+'?'+query:path;
 }
 export const campaignRecruitmentUrl='/contact?campaign=jan2027&interest=recruitment#contact-form';
 export function campaignPrefill(params:URLSearchParams){
