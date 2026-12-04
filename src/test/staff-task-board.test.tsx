@@ -61,7 +61,7 @@ it('opens an explicit reference-only draft without saving until confirmed and cl
  expect(screen.getByLabelText('Task',{exact:true})).toHaveValue(initialDraft.title);
  expect(screen.getByLabelText('Instructions')).toHaveValue(initialDraft.detail);
  expect(state.writes).toEqual([]);
- fireEvent.click(screen.getByRole('button',{name:'Close',exact:true}));
+ fireEvent.click(screen.getByRole('button',{name:'Close'}));
  fireEvent.click(screen.getByRole('button',{name:'New task'}));
  expect(screen.getByLabelText('Task',{exact:true})).toHaveValue('');
  expect(screen.getByLabelText('Instructions')).toHaveValue('');
