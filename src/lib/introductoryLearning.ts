@@ -29,5 +29,5 @@ export function introductoryLandingUrl(kind:IntroductoryKind,programme?:FeeProgr
  if(kind==='trial'&&market==='jhelum')p.set('market','jhelum');
  if(kind==='trial'&&(mode==='online'||mode==='centre'))p.set('mode',mode);
  if(channel&&acquisitionChannels.includes(channel))p.set('channel',channel);
- return (kind==='visit'?'/jhelum/open-day':'/free-trial')+(p.size?'?'+p:'');
+ return (kind==='visit'?'/jhelum/open-day':'/free-trial')+(p.toString()?'?'+p.toString():'');
 }

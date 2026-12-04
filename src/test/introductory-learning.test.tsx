@@ -2,7 +2,7 @@ import {afterEach,describe,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import IntroductoryLearning from '@/pages/promo/IntroductoryLearning';
-import {introductoryEnquiryUrl,introductoryPrefill} from '@/lib/introductoryLearning';
+import {introductoryEnquiryUrl,introductoryPrefill,introductoryLandingUrl} from '@/lib/introductoryLearning';
 vi.mock('@/components/PublicNav',()=>({default:()=>null}));
 vi.mock('@/components/PublicFooter',()=>({default:()=>null}));
 vi.mock('@/components/Seo',()=>({default:()=>null}));
@@ -32,3 +32,5 @@ describe('introductory learning requests',()=>{
   expect(p.get('area')).toBe('accounting');expect(p.get('window')).toBe('afternoon');expect(p.get('channel')).toBe('google');
  });
 });
+
+it('preserves public programme and channel on cross-navigation in older webviews',()=>{expect(introductoryLandingUrl('trial','ielts','jhelum','online','google')).toBe('/free-trial?programme=ielts&market=jhelum&mode=online&channel=google');});

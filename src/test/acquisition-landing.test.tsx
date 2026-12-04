@@ -49,3 +49,30 @@ describe('student acquisition',()=>{
   expect(screen.getByRole('link',{name:'Preview landing page'})).toHaveAttribute('href','/jhelum?channel=whatsapp');
  });
 });
+
+describe('programme-targeted acquisition',()=>{
+ it('allowlists the course and Jhelum delivery preference',()=>{
+  expect(acquisitionLandingUrl('jhelum','facebook','ielts','online')).toBe('/jhelum/ielts?channel=facebook&mode=online');
+  expect(acquisitionLandingUrl('pakistan','google','acca','centre')).toBe('/online/acca?channel=google');
+  for(const market of ['online','jhelum'])for(const course of ['tuition','ielts','acca','technology'])expect(isIndexablePath('/'+market+'/'+course)).toBe(true);
+ });
+ it('preserves the chosen course, mode and channel from advertising to enquiry',()=>{
+  render(<MemoryRouter initialEntries={['/jhelum/ielts?channel=instagram&mode=online']}><AcquisitionLanding market="jhelum" programme="ielts"/></MemoryRouter>);
+  expect(screen.getByRole('heading',{name:'IELTS preparation in Jhelum or online'})).toBeInTheDocument();
+  expect(screen.queryByRole('heading',{name:'ACCA preparation'})).toBeNull();
+  const enquiry=screen.getByRole('link',{name:'Send a study enquiry'}).getAttribute('href')!;
+  expect(query(enquiry).get('area')).toBe('languages');
+  expect(acquisitionContext(query(enquiry))).toEqual({market:'jhelum',delivery:'online',channel:'instagram'});
+  expect(screen.getByRole('link',{name:'Nationwide online learning'})).toHaveAttribute('href','/online/ielts?channel=instagram');
+  expect(decodeURIComponent(screen.getByRole('link',{name:'WhatsApp admissions'}).getAttribute('href')!)).toContain('IELTS preparation');
+ });
+ it('generates targeted links for the marketing team',()=>{
+  render(<MemoryRouter><AcquisitionCampaignLinks/></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText('Audience'),{target:{value:'jhelum'}});
+  fireEvent.change(screen.getByLabelText('Programme'),{target:{value:'technology'}});
+  fireEvent.change(screen.getByLabelText('Delivery preference'),{target:{value:'centre'}});
+  expect(screen.getByLabelText('Campaign link')).toHaveValue('https://unipathway.pk/jhelum/technology?channel=facebook&mode=centre');
+  fireEvent.change(screen.getByLabelText('Audience'),{target:{value:'pakistan'}});
+  expect(screen.getByLabelText('Campaign link')).toHaveValue('https://unipathway.pk/online/technology?channel=facebook');
+ });
+});
