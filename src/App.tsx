@@ -34,6 +34,7 @@ const ResetPasswordPage = lazy(() => import("./pages/auth/ResetPasswordPage"));
 
 // UniPathway marketing (canonical)
 const PromoHome = lazy(() => import("./pages/promo/PromoHome"));
+const JanuaryFeeGuide = lazy(() => import("./pages/promo/JanuaryFeeGuide"));
 const AcquisitionLanding = lazy(() => import("./pages/promo/AcquisitionLanding"));
 const CreativeCrafts = lazy(() => import("./pages/promo/CreativeCrafts"));
 
@@ -338,6 +339,7 @@ function AppRoutes() {
       <Routes>
         {/* ========== PUBLIC MARKETING (UniPathway) ========== */}
         <Route path="/" element={<PromoHome />} />
+        <Route path="/fees" element={<JanuaryFeeGuide />} />
         <Route path="/online" element={<AcquisitionLanding market="pakistan" />} />
         <Route path="/jhelum" element={<AcquisitionLanding market="jhelum" />} />
         <Route path="/online/tuition" element={<AcquisitionLanding market="pakistan" programme="tuition" />} />
