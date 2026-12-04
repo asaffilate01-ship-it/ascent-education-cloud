@@ -8,6 +8,7 @@ import { internationalAdvicePrefill } from '@/lib/internationalAdvice';
 import { consultationPrefill } from '@/lib/consultationRequest';
 import { campaignPrefill,campaignContact,campaignWhatsApp,acquisitionContext } from '@/lib/januaryCampaign';
 import {feeEnquiryNote} from '@/lib/januaryFees';
+import {introductoryPrefill} from '@/lib/introductoryLearning';
 import { Button } from '@/components/ui/button';
 import { Mail, Clock, Send, Globe } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -23,7 +24,7 @@ export default function TenantContactPage() {
   const {slug}=useParams();
   const [query]=useSearchParams();
   const location=useLocation();
-  const interestKey=['course','area','mode','level','advice','request','campaign','interest','market','channel','fee_programme','fee_option'].map(key=>query.get(key)||'').join(':');
+  const interestKey=['course','area','mode','level','advice','request','campaign','interest','market','channel','fee_programme','fee_option','intro','window'].map(key=>query.get(key)||'').join(':');
   return <ContactWorkspace key={`${slug||'unipathway'}:${interestKey}:${location.key}`} slug={slug}/>;
 }
 function ContactWorkspace({slug}:{slug?:string}) {
@@ -36,11 +37,12 @@ function ContactWorkspace({slug}:{slug?:string}) {
   const advice=allowAdvice?(consultation??internationalAdvicePrefill(params)):null;
   const recruitment=campaign?.kind==='recruitment';
   const acquisition=campaign?.kind==='study'?acquisitionContext(params):null;
+  const intro=acquisition?introductoryPrefill(params):null;
   const secureContact=(recruitment||import.meta.env.VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED==='true')&&(slug||'unipathway')==='unipathway';
   const [privacyAcknowledged,setPrivacyAcknowledged]=useState(false);
   const [captchaToken,setCaptchaToken]=useState('');
   const [challengeRevision,setChallengeRevision]=useState(0);
-  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: campaign?.subject??advice?.subject??interest.subject, message: campaign?.kind==='study'&&acquisition ? campaign.message+feeEnquiryNote(params) : campaign?.message??advice?.message??interest.message });
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: campaign?.subject??advice?.subject??interest.subject, message: campaign?.kind==='study'&&acquisition ? campaign.message+feeEnquiryNote(params)+(intro?.note||'') : campaign?.message??advice?.message??interest.message });
   const [candidate,setCandidate]=useState(emptyCandidate);
   const [sending, setSending] = useState(false);
   const pending=useRef(false),alive=useRef(true);
@@ -136,7 +138,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
 
             {/* Form */}
             <form id="contact-form" aria-busy={sending} onSubmit={handleSubmit} className="scroll-mt-28 min-w-0 lg:col-span-2 surface-card p-4 sm:p-6">
-              <h3 className="text-lg font-bold mb-4">{campaign?.kind==='recruitment'?'Review your recruitment enquiry':campaign?'Review your January 2027 enquiry':interest.summary?'Review your course enquiry':consultation?'Review your consultation request':advice?'Review your advice enquiry':'Send us a message'}</h3>
+              <h3 className="text-lg font-bold mb-4">{campaign?.kind==='recruitment'?'Review your recruitment enquiry':intro?intro.title:campaign?'Review your January 2027 enquiry':interest.summary?'Review your course enquiry':consultation?'Review your consultation request':advice?'Review your advice enquiry':'Send us a message'}</h3>
               {acquisition&&<p className="mb-3 rounded-lg border bg-secondary/20 p-3 text-sm">{acquisition.market==='jhelum'?'Jhelum campaign':'Pakistan-wide campaign'} · {acquisition.delivery==='centre'?'In-class preference':'Online preference'} <Link className="ml-2 font-semibold underline" to={acquisition.market==='jhelum'?'/jhelum':'/online'}>Change learning preference</Link></p>}
               {campaign&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">{campaign.title}</p><p className="mt-1">{campaign.kind==='recruitment'?'Tell us which role and subject you are interested in. Do not upload identity documents or sensitive personal information at this stage.':'Confirm your preferred course and format. Admission is subject to programme availability and eligibility.'}</p><a href={campaignWhatsApp(campaign.kind)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">WhatsApp {campaignContact.whatsapp}</a><p><a href={'mailto:'+campaignContact.email} className="inline-flex min-h-11 items-center underline">{campaignContact.email}</a></p></div>}
               {!campaign&&interest.summary&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">Your selected study interest</p><p className="mt-1 break-words">{interest.summary}</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" to={courseInterestEditUrl(params)}>Change study choices</Link><p className="mt-1 text-muted-foreground">Please review the course, level and study format in your message before sending. Admissions must confirm approval, fees and the next available intake. This is an enquiry, not an application or confirmed place.</p></div>}
