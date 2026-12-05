@@ -51,3 +51,23 @@ it('allows retry after a timed-out session check without accepting the previous 
  fireEvent.click(screen.getByRole('button',{name:'Retrieve coursework deadlines'}));
  await waitFor(()=>expect(screen.getByText('Maths revision')).toBeInTheDocument());
 });
+
+it('filters the snapshot by timing without hiding source links or fetching again',async()=>{
+ const snapshot=studentToolEvidenceResponse('list_my_coursework_deadlines',[
+  {recordId:'brief-urgent',moduleId:'module-urgent',title:'Urgent coursework',dueAt:'2027-01-10T09:00:00Z',submissionCutoff:'2027-01-10T11:00:00Z'},
+  {recordId:'brief-planned',moduleId:'module-planned',title:'Planned coursework',dueAt:'2027-01-20T12:00:00Z',submissionCutoff:'2027-01-21T12:00:00Z'},
+ ],'2027-01-10T10:00:00Z','Published deadlines.');
+ const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify(snapshot)));
+ vi.stubGlobal('fetch',fetcher);mount();
+ fireEvent.click(screen.getByRole('button',{name:'Retrieve coursework deadlines'}));
+ await screen.findByText('Urgent coursework');
+ fireEvent.change(screen.getByRole('combobox',{name:'Deadline review'}),{target:{value:'planned'}});
+ expect(screen.queryByText('Urgent coursework')).toBeNull();
+ expect(screen.getByText('Planned coursework')).toBeInTheDocument();
+ expect(screen.getByRole('link',{name:'Open source workspace'})).toHaveAttribute('href','/student/assignments?module=module-planned');
+ fireEvent.change(screen.getByRole('searchbox',{name:'Search returned records'}),{target:{value:'no match'}});
+ fireEvent.click(screen.getByRole('button',{name:'Clear filters'}));
+ expect(screen.getByText('Urgent coursework')).toBeInTheDocument();
+ expect(screen.getByText('Planned coursework')).toBeInTheDocument();
+ expect(fetcher).toHaveBeenCalledTimes(1);
+});
