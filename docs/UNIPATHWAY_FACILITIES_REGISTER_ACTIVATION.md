@@ -45,3 +45,7 @@ The queue requires the existing physical-security and facilities read gates. Onl
 An authorised centre director with the facilities write browser switch can export upcoming verified review dates within a 7, 30 or 90 day horizon. Calendar alarms can be requested for one or seven days before the date. The file contains generic all-day events grouped by date, not asset identifiers, centre IDs, locations, findings, staff details or inspection notes. The on-screen count is not included in the export. Past and unscheduled dates remain in the review queue.
 
 Manual import and the receiving calendar's notification settings determine whether reminders are delivered. Repeat exports have new event IDs and can create duplicates. Remove previous imported events when dates change. No background scheduler, automatic email, WhatsApp delivery, inspection booking or live provider connection is activated.
+
+### Calendar preview and reconciliation (5 December 2026)
+
+The original calendar implementation and tests were already present in the newer main branch. Reconciliation preserves that implementation and newer paginated maintenance review. The director can now inspect grouped review dates and expand the preview, adjust the horizon, and review updated dates if Pakistan midnight passes before export. Preview counts remain on screen and are not included in the calendar file. This is still a manual, privacy-minimised export; no notifications, provider integration or live facilities changes are enabled.
