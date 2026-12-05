@@ -13,6 +13,8 @@ export type ReadinessItem={
 export type ReadinessResult={
  items:ReadinessItem[];reviewedCount:number;engagedCount:number;total:number;coveragePercent:number;
  nextAction:ReadinessItem|null;
+ awaitingTutor:ReadinessItem[];
+ learnerActions:ReadinessItem[];
 };
 export function buildIeltsEvidenceCoverage(submissions:ReadinessSubmission[],speaking:ReadinessSpeaking[]):ReadinessResult{
  const evidence=(week:number)=>submissions.filter(r=>r.unit_week===week);
@@ -51,6 +53,8 @@ export function buildIeltsEvidenceCoverage(submissions:ReadinessSubmission[],spe
  return {
   items,engagedCount,reviewedCount,total:items.length,
   coveragePercent:Math.round(reviewedCount/items.length*100),
-  nextAction:items.find(x=>x.status==='not_started'||x.status==='awaiting_tutor')||null
+  awaitingTutor:items.filter(x=>x.status==='awaiting_tutor'),
+  learnerActions:items.filter(x=>x.status==='not_started'),
+  nextAction:items.find(x=>x.status==='not_started')||items.find(x=>x.status==='awaiting_tutor')||null
  };
 }

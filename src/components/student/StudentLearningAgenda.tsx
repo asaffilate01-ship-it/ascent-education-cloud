@@ -135,6 +135,6 @@ export default function StudentLearningAgenda({tenant, student, moduleIds}: {ten
         </section>}
       </>}
     </section>
-    <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={refreshAgenda}>Refresh agenda</Button><Button asChild variant="outline"><Link to="/student/assignments">Open coursework</Link></Button><Button asChild variant="outline"><Link to="/student/classroom">View class invitations</Link></Button><Button asChild variant="outline"><Link to="/student/materials">Materials and resources</Link></Button></div>
+    <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={refreshAgenda}>Refresh agenda</Button><Button asChild variant="outline"><Link to="/student/assignments">Open coursework</Link></Button><Button asChild variant="outline"><Link to="/student/classroom">View class invitations</Link></Button><Button asChild variant="outline"><Link to="/student/materials">Materials and resources</Link></Button><Button asChild variant="outline"><Link to="/student/learning-plan">My practice and revision</Link></Button></div>
   </section>;
 }

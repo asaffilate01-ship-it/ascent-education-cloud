@@ -35,7 +35,7 @@ export default function ConsultationRequest(){
  return <div className="public-site min-h-dvh bg-background">
   <Seo canonical="/consultation" title="Request an education consultation | UniPathway" description="Prepare for a UniPathway education consultation in Jhelum or online, compare study goals and request an adviser appointment."/>
   <PublicNav/>
-  <div className="mx-auto max-w-6xl min-w-0 space-y-6 px-4 py-8 sm:px-8 sm:py-12">
+  <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl min-w-0 space-y-6 px-4 py-8 sm:px-8 sm:py-12">
    <header className="rounded-3xl bg-primary p-6 text-primary-foreground sm:p-10">
     <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest"><CalendarDays aria-hidden="true" className="size-5"/> Education consultation</p>
     <h1 className="mt-3 text-3xl font-extrabold sm:text-5xl">Plan your next step with an adviser</h1>
@@ -64,7 +64,7 @@ export default function ConsultationRequest(){
      <div className="mt-4 flex flex-wrap gap-3"><Button type="submit" className="min-h-12 w-full sm:w-auto">Continue to consultation request <ArrowRight aria-hidden="true" className="ml-2 size-4"/></Button><Button variant="outline" asChild className="min-h-12"><Link to="/international-study">Explore destinations</Link></Button></div>
     </section>
    </form>
-  </div>
+  </main>
   <PublicFooter/>
  </div>;
 }

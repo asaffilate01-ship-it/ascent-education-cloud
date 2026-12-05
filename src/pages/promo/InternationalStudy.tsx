@@ -53,7 +53,7 @@ export default function InternationalStudy() {
         <Seo canonical={hub} title="International Study & Visa Guidance | UniPathway" description="Compare international admissions steps and find official student visa and permit guidance for nine study destinations from Pakistan." />
       )}
       <PublicNav />
-      <div className="mx-auto min-w-0 max-w-7xl space-y-8 px-[min(4vw,1rem)] pb-12 pt-6 [overflow-wrap:anywhere] sm:px-8 sm:pt-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto min-w-0 max-w-7xl space-y-8 px-[min(4vw,1rem)] pb-12 pt-6 [overflow-wrap:anywhere] sm:px-8 sm:pt-10">
         {destination && <nav aria-label="Breadcrumb"><Link className={inPageLink} to={hub}>All international study guides</Link></nav>}
         <header className="relative overflow-hidden rounded-3xl border border-border bg-primary px-[min(5vw,1.25rem)] py-8 text-primary-foreground sm:p-12">
           {guide ? (
@@ -126,7 +126,7 @@ export default function InternationalStudy() {
         {(!destination||guide)&&<AdvisoryServices destination={guide?.slug} />}
         {(!destination||guide)&&<section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-5"><div><h2 className="text-lg font-bold">Funding and application planning</h2><p className="mt-2 text-sm text-muted-foreground">Research official funding sources, record verified dates and export your own planning calendar.</p></div><Button asChild variant="outline"><Link to={scholarshipResearchUrl(guide?.slug)}>Scholarship and deadline planner <ArrowRight aria-hidden="true" className="ml-2 size-4"/></Link></Button></section>}
         <GuidanceBoundary />
-      </div>
+      </main>
       <PublicFooter />
     </div>
   );

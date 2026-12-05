@@ -30,7 +30,7 @@ export default function LanguageLabStudio(){
 function LanguageLabWorkspace({scope}:{scope:LabScope}){
   const [params, setParams] = useSearchParams();
   const mode = (params.get('mode') as Mode) || 'repeat';
-  const lang = (params.get('lang') as LabLanguage) || 'en';
+  const lang: LabLanguage = LAB_LANGUAGES.find(l => l.id === params.get('lang'))?.id || 'en';
   const set = (k: string, v: string) => setParams(prev => { const p = new URLSearchParams(prev); p.set(k, v); return p; });
   const live = useLiveLab('language', scope);
 
@@ -40,8 +40,8 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
   const [promptId, setPromptId] = useState(prompts[0]?.id);
   const [scenarioId, setScenarioId] = useState(CONVERSATIONS[0].id);
   useEffect(() => { setSentenceId(DRILL_SENTENCES.find(s => s.language === lang)?.id); setPromptId(SPEAKING_PROMPTS.find(p => p.language === lang)?.id); }, [lang]);
-  const sentence = sentenceById(sentenceId) || sentences[0];
-  const prompt = promptById(promptId) || prompts[0];
+  const sentence = sentences.find(s => s.id === sentenceId) || sentences[0];
+  const prompt = prompts.find(p => p.id === promptId) || prompts[0];
   const scenario = CONVERSATIONS.find(c => c.id === scenarioId)!;
   const index = sentences.findIndex(s => s.id === sentence?.id);
 
@@ -51,7 +51,7 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
       {live.session?.status === 'live' && <TeacherBroadcast key={live.session.id} live={live} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <fieldset className="flex gap-2" aria-label="Language">
+        <fieldset className="flex flex-wrap gap-2" aria-label="Language">
           {LAB_LANGUAGES.map(l => <Button key={l.id} variant={l.id === lang ? 'default' : 'outline'} aria-pressed={l.id === lang} className="min-h-11" onClick={() => set('lang', l.id)}>{l.label}</Button>)}
         </fieldset>
         <p className="flex items-center gap-1 text-sm text-muted-foreground"><Headphones className="size-4" />Use headphones in class so you don’t disturb others.</p>

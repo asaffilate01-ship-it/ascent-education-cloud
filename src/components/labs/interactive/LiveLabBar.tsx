@@ -8,7 +8,7 @@ type Live = ReturnType<typeof useLiveLab>;
 
 export default function LiveLabBar({ live, label }: { live: Live; label: string }) {
   const [code, setCode] = useState(() => new URLSearchParams(window.location.search).get('code')?.toUpperCase().slice(0, 6) || '');
-  const [location, setLocation] = useState<'in_class' | 'remote'>('remote');
+  const [location, setLocation] = useState<'in_class' | 'remote'>(()=>new URLSearchParams(window.location.search).get('location')==='in_class'?'in_class':'remote');
   const [busy, setBusy] = useState(false);
   const [hand, setHand] = useState(false);
 

@@ -1,0 +1,7 @@
+# Smart classroom delivery modes
+
+This forward migration and scheduler separate teaching format from delivery. Online retains the existing calendar RPC. Hybrid allocates individual learners to the room or remote; both get LMS invitations but only remote learner mailboxes go to Graph. Physical classes use the assigned module lecturer, LMS invitations and a local calendar record; no Teams job is queued. Local recording remains an authorised, reviewed process, not automatic capture.
+
+Room labels are case-insensitive for clash detection; use a consistent centre/room naming convention. Changing a saved delivery mode requires cancellation and rescheduling to avoid changing an already-created Teams event. A remote lecturer with learners in a room needs an authorised room host to join the Teams meeting and select the classroom camera and echo-cancelling audio. That room host provisioning and room resource management remain separate work. Attendance allocation is not proof of attendance; reconcile the existing attendance register and Teams reports separately.
+
+Deploy the forward migration before the matching frontend. Verify the hosted schema and existing provider/status constraints, then run the calendar DB regression suite and production build. Verify Microsoft tenant consent, worker configuration, invitations, hybrid room audio, actual attendance reports and private recording release in an approved class before operational sign-off. Do not expose secrets or recording URLs.

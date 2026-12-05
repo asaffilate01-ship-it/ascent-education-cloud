@@ -1,4 +1,6 @@
 import {db} from '@/lib/db';
+import {formatPakistanAcademicDate} from './assessment/courseworkQueue';
+import {parseAcademicInstant} from './academicTime';
 import {pagedRows, rowsByIds} from './pagedRows';
 import {learningResources} from './learningResources';
 import {latestAttempt, nextLearningTask, type LearningPlan, type LearningTask, type LearningAttempt} from './tuitionLearning';
@@ -11,9 +13,11 @@ export const modulePath=(teacher:boolean,path:string,moduleId:string)=>`/${teach
 export function courseworkState(brief:Brief, attempts:Attempt[], now=Date.now()) {
   const latest=attempts.filter(a=>a.brief_id===brief.id).sort((a,b)=>b.attempt_no-a.attempt_no)[0];
   if(latest&&latest.status!=='resubmission_requested')return 'Submitted — follow assessment status';
-  if(Date.parse(brief.submission_cutoff)<now)return 'Submission window closed — contact your programme team';
+  const due=parseAcademicInstant(brief.due_at),cutoff=parseAcademicInstant(brief.submission_cutoff);
+  if(due===null||cutoff===null||cutoff<due||!Number.isFinite(now))return 'Submission dates need verification — contact your programme team';
+  if(cutoff<now)return 'Submission window closed — contact your programme team';
   if(latest)return 'Resubmission requested — read your feedback';
-  return Date.parse(brief.due_at)<now?'Overdue — check submission rules':'Ready for your first submission';
+  return due<now?'Overdue — check submission rules':'Ready for your first submission';
 }
 export async function loadModuleOverview(student:string,tenant:string,moduleId:string,teacher:boolean,current=()=>true) {
   const modules=await pagedRows<OverviewModule>(()=>db.from('modules').select('id,programme_id,title,code,lecturer_id').eq('id',moduleId).eq('tenant_id',tenant),current);
@@ -29,12 +33,12 @@ export async function loadModuleOverview(student:string,tenant:string,moduleId:s
     {title:'Classes',to:path('classroom'),load:async()=>{
       const r=await db.from('live_class_sessions').select('id,title,starts_at,ends_at,status').eq('tenant_id',tenant).eq('module_id',moduleId).in('status',['scheduled','live']).gte('ends_at',new Date().toISOString()).order('starts_at').order('id').limit(5);
       if(r.error||!Array.isArray(r.data))throw Error('Unavailable');
-      return {summary:r.data.length?'Next scheduled classes':'No upcoming classes available',items:r.data.map(s=>({id:s.id,title:s.title,detail:`${new Date(s.starts_at).toLocaleString()} · ${s.status==='live'?'Live':'Scheduled'}`,to:path('classroom')}))};
+      return {summary:r.data.length?'Next scheduled classes · Pakistan time':'No upcoming classes available',items:r.data.map(s=>({id:s.id,title:s.title,detail:`${formatPakistanAcademicDate(s.starts_at)} · ${s.status==='live'?'Live':'Scheduled'}`,to:path('classroom')}))};
     }},
     {title:'Coursework',to:path(teacher?'assessments':'assignments'),load:async()=>{
       const briefs=await pagedRows<Brief>(()=>db.from('unipathway_assessment_briefs').select('id,title,status,due_at,submission_cutoff').eq('tenant_id',tenant).eq('module_id',moduleId).eq('status','published'),current);
       const attempts=teacher?[]:await rowsByIds<Attempt>(briefs.map(b=>b.id),ids=>()=>db.from('unipathway_assessment_attempts').select('id,brief_id,attempt_no,status').eq('tenant_id',tenant).eq('student_id',student).in('brief_id',ids),current);
-      return {summary:`${briefs.length} published assessments`,items:briefs.sort((a,b)=>{const priority=(brief:Brief)=>{const latest=attempts.filter(x=>x.brief_id===brief.id).sort((x,y)=>y.attempt_no-x.attempt_no)[0];return Date.parse(brief.submission_cutoff)>=Date.now()&&(teacher||!latest||latest.status==='resubmission_requested')?0:1;};return priority(a)-priority(b)||a.due_at.localeCompare(b.due_at);}).slice(0,5).map(b=>({id:b.id,title:b.title,detail:`Due ${new Date(b.due_at).toLocaleString()} · ${teacher?'Published':courseworkState(b,attempts)}`,to:path(teacher?'assessments':'assignments')}))};
+      return {summary:`${briefs.length} published assessments · Deadlines in Pakistan time`,items:briefs.sort((a,b)=>{const priority=(brief:Brief)=>{const latest=attempts.filter(x=>x.brief_id===brief.id).sort((x,y)=>y.attempt_no-x.attempt_no)[0];const due=parseAcademicInstant(brief.due_at),cutoff=parseAcademicInstant(brief.submission_cutoff);return due!==null&&cutoff!==null&&cutoff>=due&&cutoff>=Date.now()&&(teacher||!latest||latest.status==='resubmission_requested')?0:1;};return priority(a)-priority(b)||a.due_at.localeCompare(b.due_at);}).slice(0,5).map(b=>({id:b.id,title:b.title,detail:`Due ${formatPakistanAcademicDate(b.due_at)} · ${teacher?'Published':courseworkState(b,attempts)}`,to:path(teacher?'assessments':'assignments')}))};
     }},
     {title:'Materials and recordings',to:path(teacher?'materials':'library'),load:async()=>{
       if(teacher){

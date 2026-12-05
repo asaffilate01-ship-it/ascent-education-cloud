@@ -79,3 +79,21 @@ export function sampleStroke(points:Point[],max=240):Point[]{
  const step=(points.length-1)/(max-1);
  return Array.from({length:max},(_,i)=>points[Math.round(i*step)]);
 }
+
+/** Validate a complete, ordered delta before applying any of it. */
+export function verifiedWhiteboardDelta(rows:unknown,after:number):WhiteboardEvent[]{
+ if(!Number.isSafeInteger(after)||after<0||!Array.isArray(rows))throw Error('Invalid whiteboard history');
+ return rows.map((row,index)=>{
+  if(!row||row.sequence!==after+index+1||!Number.isFinite(Date.parse(row.created_at))||!isWhiteboardOperation(row.operation))
+   throw Error('Whiteboard history incomplete or invalid');
+  return row as WhiteboardEvent;
+ });
+}
+/** A clean landscape document for the browser's Print / Save as PDF dialog.
+ * All content comes from the escaped, validated drawing serializer.
+ */
+export function whiteboardPrintHtml(shapes:readonly WhiteboardShape[]):string{
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>UniPathway whiteboard</title>'+
+ '<meta name="referrer" content="no-referrer"><style>@page{size:A4 landscape;margin:12mm}body{margin:0;background:white;color:black}svg{display:block;width:100%;height:auto;max-height:180mm}'+
+ '@media screen{body{padding:16px}svg{max-height:none}}</style></head><body>'+whiteboardSvg(shapes)+'</body></html>';
+}
