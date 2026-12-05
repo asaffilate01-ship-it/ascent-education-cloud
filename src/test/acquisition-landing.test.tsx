@@ -1,9 +1,9 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter,useLocation,useNavigate} from 'react-router-dom';
 import AcquisitionLanding from '@/pages/promo/AcquisitionLanding';
 import AcquisitionCampaignLinks from '@/components/promo/AcquisitionCampaignLinks';
-import {acquisitionContext,acquisitionLandingUrl,campaignEnquiryUrl,campaignPrefill} from '@/lib/januaryCampaign';
+import {acquisitionContext,acquisitionLandingUrl,acquisitionDeliveryPreference,acquisitionDeliverySearch,acquisitionFeeGuideUrl,campaignEnquiryUrl,campaignPrefill} from '@/lib/januaryCampaign';
 import {isIndexablePath} from '@/lib/publicSeo';
 vi.mock('@/components/PublicNav',()=>({default:()=>null}));
 vi.mock('@/components/PublicFooter',()=>({default:()=>null}));
@@ -74,5 +74,33 @@ describe('programme-targeted acquisition',()=>{
   expect(screen.getByLabelText('Campaign link')).toHaveValue('https://unipathway.pk/jhelum/technology?channel=facebook&mode=centre');
   fireEvent.change(screen.getByLabelText('Audience'),{target:{value:'pakistan'}});
   expect(screen.getByLabelText('Campaign link')).toHaveValue('https://unipathway.pk/online/technology?channel=facebook');
+ });
+});
+
+describe('public delivery navigation continuity',()=>{
+ it('keeps Jhelum preferences shareable and cannot turn nationwide pages into classroom enquiries',()=>{
+  const original=new URLSearchParams('channel=flyer&utm_source=poster');
+  const next=acquisitionDeliverySearch('jhelum',original,'online');
+  expect(original.has('mode')).toBe(false);
+  expect(next.get('channel')).toBe('flyer');
+  expect(next.get('utm_source')).toBe('poster');
+  expect(acquisitionDeliveryPreference('jhelum',next)).toBe('online');
+  expect(acquisitionDeliveryPreference('pakistan',new URLSearchParams('mode=centre'))).toBe('online');
+  expect(query(acquisitionFeeGuideUrl('pakistan','centre','acca','google')).get('mode')).toBe('online');
+ });
+ it('restores delivery after browser navigation and links each course to its own fee guide',()=>{
+  function Probe(){
+   const location=useLocation(),navigate=useNavigate();
+   return <><output aria-label="Current selection">{location.search}</output><button onClick={()=>navigate(-1)}>Back one page</button><AcquisitionLanding market="jhelum"/></>;
+  }
+  render(<MemoryRouter initialEntries={['/jhelum?channel=flyer']}><Probe/></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button',{name:'Online'}));
+  expect(screen.getByLabelText('Current selection')).toHaveTextContent('mode=online');
+  const href=screen.getByRole('link',{name:/View indicative fees\s*:\s*IELTS preparation/}).getAttribute('href')!;
+  expect(query(href).get('programme')).toBe('ielts');
+  expect(acquisitionContext(query(href))).toEqual({market:'jhelum',delivery:'online',channel:'flyer'});
+  fireEvent.click(screen.getByRole('button',{name:'Back one page'}));
+  expect(screen.getByRole('button',{name:'In class'})).toHaveAttribute('aria-pressed','true');
+  expect(query(screen.getByRole('link',{name:/View indicative fees\s*:\s*IELTS preparation/}).getAttribute('href')!).get('mode')).toBe('centre');
  });
 });
