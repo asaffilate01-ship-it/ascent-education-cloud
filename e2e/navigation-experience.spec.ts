@@ -253,3 +253,29 @@ test('empty dashboards remain truthful and failed sources offer a working retry'
 // Existing navigation scenarios are independent of the announcement; the dedicated
 // January campaign scenario below (public smoke) uses a fresh, unsuppressed visit.
 test.beforeEach(async({page},testInfo)=>{if(testInfo.title==='January 2027 campaign closes and preserves both enquiry routes')return;await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));});
+
+test('acquisition navigation stays reachable and correctly selected across phone tablet and desktop',async({page})=>{
+ await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));
+ for(const width of [390,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/online/ielts');
+  const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+  if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+  if(width<1024){
+   const tabs=page.getByRole('navigation',{name:'Quick navigation'});
+   await expect(tabs.getByRole('link',{name:'Courses'})).toHaveAttribute('aria-current','page');
+   await page.getByRole('button',{name:'Open menu',exact:true}).click();
+   const mobile=page.getByRole('navigation',{name:'Mobile navigation'});
+   await mobile.getByRole('link',{name:'Compare course fees',exact:true}).click();
+   await expect(mobile).toHaveCount(0);
+  }else{
+   const courses=page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Courses',exact:true});
+   await expect(courses).toHaveAttribute('aria-current','location');
+   await courses.click();
+   await page.getByRole('region',{name:'Course options'}).getByRole('link',{name:'Compare course fees',exact:true}).click();
+  }
+  await expect(page).toHaveURL(/\/fees$/);
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+});
