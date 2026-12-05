@@ -48,6 +48,7 @@ WITH expected(area,kind,name) AS (VALUES
  ('Partners','rpc','public.change_unipathway_placement(uuid,text,jsonb)'),
  ('Partners','rpc','public.get_unipathway_placement_options()'),
  ('Finance','table','public.invoices'),
+ ('Finance','service_rpc','public.record_unipathway_stripe_payment(text,text,uuid,uuid,uuid,bigint,text,boolean)'),
  ('Native','table','public.unipathway_native_devices'),
  ('Storage','bucket','unipathway-coursework'),
  ('Storage','bucket','unipathway-module-materials'),
@@ -68,6 +69,10 @@ WITH expected(area,kind,name) AS (VALUES
     WHEN NOT has_function_privilege('authenticated',to_regprocedure(e.name),'EXECUTE') THEN 'AUTHENTICATED_EXECUTE_MISSING'
     WHEN has_function_privilege('anon',to_regprocedure(e.name),'EXECUTE') THEN 'UNEXPECTED_ANONYMOUS_EXECUTE'
     ELSE 'PRESENT_GRANTS_CHECKED' END
+  WHEN 'service_rpc' THEN CASE WHEN to_regprocedure(e.name) IS NULL THEN 'MISSING'
+    WHEN NOT has_function_privilege('service_role',to_regprocedure(e.name),'EXECUTE') THEN 'SERVICE_EXECUTE_MISSING'
+    WHEN has_function_privilege('anon',to_regprocedure(e.name),'EXECUTE') OR has_function_privilege('authenticated',to_regprocedure(e.name),'EXECUTE') THEN 'UNEXPECTED_CLIENT_EXECUTE'
+    ELSE 'PRESENT_SERVICE_GRANTS_CHECKED' END
   WHEN 'bucket' THEN CASE WHEN NOT EXISTS(SELECT 1 FROM storage.buckets b WHERE b.id=e.name) THEN 'MISSING'
     WHEN EXISTS(SELECT 1 FROM storage.buckets b WHERE b.id=e.name AND b.public) THEN 'UNEXPECTED_PUBLIC_BUCKET'
     ELSE 'PRIVATE' END
