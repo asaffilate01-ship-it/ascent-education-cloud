@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {KNOWN_UNIPATHWAY_ROLES} from '@/lib/roleMembership';
-import {acceptsTrainingCode,TRAINING_ENTRY_CODE,trainingRoleLabels,trainingWorkflows,workflowsForRole,newTrainingState,applyTrainingCommand,trainingStatus,trainingNext} from '@/lib/demoTraining';
+import {acceptsTrainingCode,TRAINING_ENTRY_CODE,trainingRoleLabels,trainingWorkflows,workflowsForRole,newTrainingState,applyTrainingCommand,trainingStatus,trainingNext,trainingExamples,MAX_TRAINING_EXAMPLES} from '@/lib/demoTraining';
 import type {UserRole} from '@/types/platform';
 
 describe('isolated practice state machine',()=>{
@@ -26,7 +26,7 @@ describe('isolated practice state machine',()=>{
    state=added.state;
    const record=state.records.at(-1)!;
    expect(trainingNext(record)?.role).toBe(role);
-   const advanced=applyTrainingCommand(state,{kind:'advance',role,recordId:record.id,expectedStage:record.stage});
+   const advanced=applyTrainingCommand(state,{kind:'advance',role,recordId:record.id,expectedStage:record.stage,expectedRevision:record.revision});
    expect(advanced.ok).toBe(true);
    state=advanced.state;
    expect(state.records.find(r=>r.id===record.id)?.stage).toBe(record.stage+1);
@@ -42,12 +42,12 @@ describe('isolated practice state machine',()=>{
   let state=added.state;
   const record=state.records.at(-1)!;
   expect(record.entity).toBe('Demo Cloud Services');
-  expect(applyTrainingCommand(state,{kind:'advance',role:'student',recordId:record.id,expectedStage:0}).state).toBe(state);
+  expect(applyTrainingCommand(state,{kind:'advance',role:'student',recordId:record.id,expectedStage:0,expectedRevision:0}).state).toBe(state);
   for(const [stage,role] of ['office_admin','secretary','centre_director','finance_officer'].entries()){
-   const next=applyTrainingCommand(state,{kind:'advance',role:role as UserRole,recordId:record.id,expectedStage:stage});
+   const next=applyTrainingCommand(state,{kind:'advance',role:role as UserRole,recordId:record.id,expectedStage:stage,expectedRevision:stage});
    expect(next.ok).toBe(true);
    state=next.state;
-   expect(applyTrainingCommand(state,{kind:'advance',role:role as UserRole,recordId:record.id,expectedStage:stage}).ok).toBe(false);
+   expect(applyTrainingCommand(state,{kind:'advance',role:role as UserRole,recordId:record.id,expectedStage:stage,expectedRevision:stage}).ok).toBe(false);
   }
   const final=state.records.find(r=>r.id===record.id)!;
   expect(trainingStatus(final)).toBe(w.finished);
@@ -60,8 +60,8 @@ describe('isolated practice state machine',()=>{
   for(const c of [
    {kind:'add',role:'student',workflow:'suppliers',entity:'Demo Cloud Services'},
    {kind:'add',role:'office_admin',workflow:'suppliers',entity:'real@example.invalid'},
-   {kind:'advance',role:'student',recordId:'unknown',expectedStage:0},
-   {kind:'advance',role:'superadmin',recordId:state.records[0].id,expectedStage:99},
+   {kind:'advance',role:'student',recordId:'unknown',expectedStage:0,expectedRevision:0},
+   {kind:'advance',role:'superadmin',recordId:state.records[0].id,expectedStage:99,expectedRevision:0},
   ] as const)expect(applyTrainingCommand(state,c).state).toBe(state);
   expect(applyTrainingCommand(state,{kind:'add',role:'not-a-role' as UserRole,workflow:'centres',entity:'Demo Jhelum Centre'}).ok).toBe(false);
  });
@@ -71,5 +71,71 @@ describe('isolated practice state machine',()=>{
   expect(state.records.filter(r=>r.workflow==='suppliers')).toHaveLength(18);
   expect(applyTrainingCommand(state,{kind:'add',role:'office_admin',workflow:'suppliers',entity:'Demo Facilities Supply'}).ok).toBe(false);
   expect(newTrainingState().events).toEqual([]);
+ });
+});
+
+describe('practice directory and reviewer decisions',()=>{
+ it('creates a separate generated example for every workflow and preserves it across roles',()=>{
+  let state=newTrainingState();
+  for(const w of trainingWorkflows){
+   const role=w.steps[0].role, before=trainingExamples(state,w.id).length;
+   const result=applyTrainingCommand(state,{kind:'add_example',role,workflow:w.id});
+   expect(result.ok).toBe(true);
+   state=result.state;
+   const catalogue=trainingExamples(state,w.id);
+   expect(catalogue).toHaveLength(before+1);
+   expect(catalogue.at(-1)).toMatch(/^Demo /);
+   const added=applyTrainingCommand(state,{kind:'add',role,workflow:w.id,entity:catalogue.at(-1)!});
+   expect(added.ok).toBe(true);
+   state=added.state;
+   expect(state.records.at(-1)?.entity).toBe(catalogue.at(-1));
+  }
+  expect(state.events.filter(e=>e.kind==='catalogue')).toHaveLength(trainingWorkflows.length);
+  expect(newTrainingState().examples).not.toEqual(state.examples);
+ });
+ it('lets the current reviewer correct a supplier, return to the previous role and prevents stale replay',()=>{
+  const w=trainingWorkflows.find(w=>w.id==='suppliers')!;
+  let state=newTrainingState();
+  state=applyTrainingCommand(state,{kind:'add_example',role:'office_admin',workflow:w.id}).state;
+  const added=applyTrainingCommand(state,{kind:'add',role:'office_admin',workflow:w.id,entity:w.examples[0]});
+  state=added.state;
+  const id=state.records.at(-1)!.id;
+  const read=()=>state.records.find(r=>r.id===id)!;
+  const sample=trainingExamples(state,w.id).at(-1)!;
+  const staleAdvance={kind:'advance',role:'office_admin',recordId:id,expectedStage:0,expectedRevision:0} as const;
+  const edit={kind:'edit',role:'office_admin',recordId:id,expectedStage:0,expectedRevision:0,expectedEntity:w.examples[0],entity:sample} as const;
+  expect(applyTrainingCommand(state,{...edit,role:'student'}).ok).toBe(false);
+  expect(applyTrainingCommand(state,{...edit,entity:'real@example.invalid'}).ok).toBe(false);
+  state=applyTrainingCommand(state,edit).state;
+  expect(read().entity).toBe(sample);
+  expect(applyTrainingCommand(state,staleAdvance).ok).toBe(false);
+  state=applyTrainingCommand(state,{...staleAdvance,expectedRevision:1}).state;
+  expect(trainingNext(read())?.role).toBe('secretary');
+  state=applyTrainingCommand(state,{kind:'return',role:'secretary',recordId:id,expectedStage:1,expectedRevision:2}).state;
+  expect(trainingNext(read())?.role).toBe('office_admin');
+  expect(read().revision).toBe(3);
+  expect(applyTrainingCommand(state,{...staleAdvance,expectedRevision:1}).ok).toBe(false);
+  expect(state.events.map(e=>e.kind).slice(0,3)).toEqual(['return','advance','edit']);
+ });
+ it('executes each new and existing exercise from first step through all handoffs',()=>{
+  for(const w of trainingWorkflows){
+   let state=newTrainingState();
+   state=applyTrainingCommand(state,{kind:'add',role:w.steps[0].role,workflow:w.id,entity:w.examples[0]}).state;
+   const id=state.records.at(-1)!.id;
+   for(const [stage,step] of w.steps.entries()){
+    const record=state.records.find(r=>r.id===id)!;
+    expect(record.stage).toBe(stage);
+    const result=applyTrainingCommand(state,{kind:'advance',role:step.role,recordId:id,expectedStage:stage,expectedRevision:record.revision});
+    expect(result.ok).toBe(true);state=result.state;
+   }
+   expect(trainingStatus(state.records.find(r=>r.id===id)!)).toBe(w.finished);
+  }
+ });
+ it('caps the directory and rejects unknown workflow and unrelated roles',()=>{
+  let state=newTrainingState();
+  expect(applyTrainingCommand(state,{kind:'add_example',role:'student',workflow:'suppliers'}).ok).toBe(false);
+  for(let i=0;i<20;i++)state=applyTrainingCommand(state,{kind:'add_example',role:'office_admin',workflow:'suppliers'}).state;
+  expect(trainingExamples(state,'suppliers')).toHaveLength(MAX_TRAINING_EXAMPLES);
+  expect(applyTrainingCommand(state,{kind:'add_example',role:'office_admin',workflow:'suppliers'}).state).toBe(state);
  });
 });
