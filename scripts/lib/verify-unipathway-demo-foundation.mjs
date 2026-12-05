@@ -16,7 +16,7 @@ export async function verifyDemoFoundation(db){
  await db.exec(readFileSync('scripts/activation/unipathway-office-access-forward.sql','utf8'));
  const available=(await db.query('select unnest(enum_range(null::public.app_role))::text role')).rows.map(r=>r.role);
  for(const role of DEMO_ROLES)assert.ok(available.includes(role),'Missing application role in rehearsed schema: '+role);
- let checks=0;
+ let checks=0,phase='role fixture creation';
  const ok=(value,label)=>{assert.ok(value,label);checks++;};
  const login=async key=>{
   await db.exec('RESET ROLE');
@@ -49,6 +49,7 @@ export async function verifyDemoFoundation(db){
    const rows=memberships.filter(r=>r.user_id===a.id);
    ok(rows.length===1&&rows[0].role===a.role&&rows[0].tenant_id===a.roleTenantId,'Independent role and centre membership: '+a.key);
   }
+  phase='programme, learner and class fixtures';
   for(const p of plan.programmes){
    await db.query("insert into public.programmes(id,tenant_id,title,level,awarding_body,status) values($1,$2,$3,$4,$5,'active')",[p.id,centre.id,p.title,p.level,p.awardingBody]);
    await db.query('insert into public.modules(id,tenant_id,programme_id,title,lecturer_id) values($1,$2,$3,$4,$5)',[p.moduleId,centre.id,p.id,p.moduleTitle,byKey.lecturer.id]);
@@ -57,17 +58,21 @@ export async function verifyDemoFoundation(db){
    await db.query("insert into public.live_class_sessions(id,tenant_id,module_id,title,organiser_user_id,starts_at,ends_at) values($1,$2,$3,$4,$5,now()+interval '1 day',now()+interval '1 day 1 hour')",[p.classId,centre.id,p.moduleId,p.moduleTitle,byKey.lecturer.id]);
    await db.query('insert into public.live_class_invitations(tenant_id,session_id,user_id,invited_by) values($1,$2,$3,$4)',[centre.id,p.classId,p.learnerId,byKey.lecturer.id]);
   }
+  phase='other centre and admission fixtures';
   await db.query("insert into public.programmes(id,tenant_id,title,level,awarding_body,status) values($1,$2,'Demo unrelated programme','3','OTHM','active')",[plan.foreignProgrammeId,other.id]);
   await db.query("insert into public.modules(id,tenant_id,programme_id,title) values($1,$2,$3,'Demo unrelated module')",[plan.foreignModuleId,other.id,plan.foreignProgrammeId]);
   await db.query('insert into public.student_enrolments(student_id,programme_id,tenant_id) values($1,$2,$3)',[byKey.foreign_student.id,plan.foreignProgrammeId,other.id]);
   await db.query("insert into public.applications(id,tenant_id,student_name,email,stage) values($1,$2,$3,$4,'unconditional_offer')",[plan.pendingApplicationId,centre.id,byKey.applicant.name,byKey.applicant.email]);
+  phase='partner and employer fixtures';
   for(const p of plan.partners)await db.query('insert into public.international_education_partners(id,tenant_id,slug,name,partner_kind) values($1,$2,$3,$4,$5)',[p.id,centre.id,p.slug,p.name,p.kind]);
   for(const e of plan.employers)await db.query('insert into public.unipathway_employer_organisations(id,tenant_id,name,sector) values($1,$2,$3,$4)',[e.id,centre.id,e.name,e.sector]);
   await db.query("insert into public.international_education_partners(id,tenant_id,slug,name,partner_kind) values($1,$2,'demo-foreign','Demo unrelated institution','university')",[plan.foreignPartnerId,other.id]);
   await db.query("insert into public.unipathway_employer_organisations(id,tenant_id,name,sector) values($1,$2,'Demo unrelated employer','Technology')",[plan.foreignEmployerId,other.id]);
+  phase='guardian link';
   await db.query('insert into public.parent_student_links(id,parent_id,student_id,tenant_id,verified) values($1,$2,$3,$4,true)',[plan.guardianLinkId,byKey.parent_guardian.id,byKey.student.id,centre.id]);
   const first=plan.programmes[0],second=plan.programmes[1];
   const ownModule=id=>value('select public.can_view_unipathway_module($1) value',[id]);
+  phase='learner permission and cross-centre checks';
   await login('student');
   ok(await ownModule(first.moduleId),'Own enrolled module visible');
   ok(!(await ownModule(second.moduleId))&&!(await ownModule(plan.foreignModuleId)),'Peer and other-centre modules remain private');
@@ -77,6 +82,7 @@ export async function verifyDemoFoundation(db){
   ok(await ownModule(plan.foreignModuleId)&&!(await ownModule(first.moduleId)),'Other centre sees only its enrolled module');
   await login('applicant');
   ok(!(await ownModule(first.moduleId)),'Applicant has no course access before handover');
+  phase='admission handover';
   await login('admissions_admin');
   const options=await value('select public.get_unipathway_admission_options($1) value',[plan.pendingApplicationId]);
   ok(options.candidates.length===1&&options.programmes.length===3,'Actual admissions options expose matching identity and multiple programmes');
@@ -85,6 +91,7 @@ export async function verifyDemoFoundation(db){
   await login('applicant');
   ok(await ownModule(first.moduleId),'Real handover unlocks enrolled module');
   ok(!(await value('select public.can_join_unipathway_class($1) value',[first.classId])),'Enrolment does not grant another learner’s class invitation');
+  phase='director partner creation';
   await login('centre_director');
   const employers=async()=> (await db.query('select id from public.unipathway_employer_organisations where tenant_id=$1',[centre.id])).rows;
   const partners=async()=> (await db.query('select id from public.international_education_partners where tenant_id=$1',[centre.id])).rows;
@@ -94,6 +101,7 @@ export async function verifyDemoFoundation(db){
   await db.query("insert into public.unipathway_employer_organisations(id,tenant_id,name,sector) values($1,$2,'Demo additional employer','Technology')",[plan.additionalEmployerId,centre.id]);
   await db.query("insert into public.international_education_partners(id,tenant_id,slug,name,partner_kind) values($1,$2,'demo-additional','Demo additional institution','university')",[plan.additionalPartnerId,centre.id]);
   ok((await employers()).length===4&&(await partners()).length===4,'Actual permitted create operations add another employer and institution');
+  phase='office capability checks';
   for(const role of ['office_admin','hr_officer','secretary']){
    await login(role);
    const snapshot=await value('select public.get_my_unipathway_office_workspace($1) value',[role]);
@@ -104,7 +112,13 @@ export async function verifyDemoFoundation(db){
   ok((await db.query("select count(*)::int n from public.student_enrolments where application_id=$1",[plan.pendingApplicationId])).rows[0].n===1,'One enrolment receipt, no duplicate writes');
   ok((await db.query('select count(*)::int n from public.invoices where student_id=$1',[byKey.applicant.id])).rows[0].n===0,'Handover did not fabricate a payment');
   console.log(JSON.stringify({...demoFoundationSummary(plan),verifiedChecks:checks,status:'passed',scope:'Actual schema, RLS and RPCs in offline memory; no hosted authentication or integration acceptance'}));
+ }catch(error){
+  // The offline fixture contains no personal information. Preserve the root SQL
+  // error and phase instead of replacing it with the aborted transaction error.
+  console.error(JSON.stringify({fixturePhase:phase,code:error.code,message:error.message}));
+  throw error;
  }finally{
-  await db.exec('RESET ROLE; ROLLBACK');
+  await db.exec('ROLLBACK');
+  await db.exec('RESET ROLE');
  }
 }
