@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {readStudyEvidence,studyEvidencePath} from '@/lib/studyEvidence';
+import {readStudyEvidence,studyEvidencePath,filterStudyEvidence,readBoundedStudyResponse} from '@/lib/studyEvidence';
 import {studentToolEvidenceResponse} from '../../supabase/functions/_shared/unipathway-student-read-tools';
 import {hasGatewayRole,boundedModelOptions} from '../../supabase/functions/_shared/omniqora-policy';
 const tool='list_my_coursework_deadlines' as const;
@@ -24,4 +24,20 @@ describe('source-backed study tools',()=>{
   expect(boundedModelOptions({max_tokens:99999,temperature:0.2})).toEqual({maxOutputTokens:5500,temperature:0.2});
   for(const input of [{max_tokens:-1},{max_tokens:'100'},{max_tokens:0},{temperature:3},{temperature:null},{temperature:NaN}])expect(()=>boundedModelOptions(input)).toThrow();
  });
+});
+
+it('preserves exact source references through local multi-word filtering',()=>{
+ const evidence=studentToolEvidenceResponse(tool,[row,{...row,recordId:'brief-b',title:'Maths revision task'}],'2026-12-01T12:00:00Z','Published deadlines.');
+ const matches=filterStudyEvidence(evidence,'revision maths');
+ expect(matches).toHaveLength(1);
+ expect(matches[0].item.recordId).toBe('brief-b');
+ expect(matches[0].source).toEqual(evidence.sourceRefs[1]);
+ expect(filterStudyEvidence(evidence,'not found')).toEqual([]);
+});
+it('bounds streamed evidence in bytes and rejects a superseded response',async()=>{
+ const payload=JSON.stringify(result);
+ expect(await readBoundedStudyResponse(new Response(payload),()=>true)).toEqual(result);
+ await expect(readBoundedStudyResponse(new Response('x'.repeat(101)),()=>true,100)).rejects.toThrow();
+ await expect(readBoundedStudyResponse(new Response('{}',{headers:{'content-length':'101'}}),()=>true,100)).rejects.toThrow();
+ await expect(readBoundedStudyResponse(new Response(payload),()=>false)).rejects.toThrow();
 });
