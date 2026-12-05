@@ -279,3 +279,31 @@ test('acquisition navigation stays reachable and correctly selected across phone
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
 });
+
+test('source-backed study workspace is usable on phone, tablet and desktop',async({context,page},info)=>{
+ await workspaceRecords(context,'student');
+ await context.route('**/functions/v1/unipathway-student-read-tools',async route=>{
+  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization, apikey, content-type','access-control-allow-methods':'POST, OPTIONS','content-type':'application/json'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  expect(route.request().method()).toBe('POST');
+  expect(route.request().postDataJSON()).toEqual({tool:'list_my_coursework_deadlines'});
+  return route.fulfill({status:200,headers,json:{schemaVersion:'2026-11-12-v1',tool:'list_my_coursework_deadlines',complete:true,asOf:'2026-12-05T12:00:00Z',trust:'untrusted-record-metadata',notice:'Synthetic published deadlines only.',items:[
+   {recordId:'brief-a',moduleId,title:'Programming revision worksheet',dueAt:'2027-01-10T12:00:00Z',submissionCutoff:'2027-01-11T12:00:00Z'},
+   {recordId:'brief-b',moduleId,title:'Database design worksheet',dueAt:'2027-01-12T12:00:00Z',submissionCutoff:'2027-01-13T12:00:00Z'}
+  ],sourceRefs:[{recordId:'brief-a',recordType:'unipathway_assessment_briefs'},{recordId:'brief-b',recordType:'unipathway_assessment_briefs'}]}});
+ });
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('/student/study-tools');
+ await dismissConsent(page);
+ await page.getByRole('button',{name:'Retrieve coursework deadlines'}).click();
+ await expect(page.getByRole('heading',{name:'Programming revision worksheet'})).toBeVisible();
+ await page.getByRole('searchbox',{name:'Search returned records'}).fill('design database');
+ await expect(page.getByRole('heading',{name:'Programming revision worksheet'})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Open source workspace'})).toHaveAttribute('href','/student/assignments?module='+moduleId);
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect(page.getByRole('heading',{name:'Database design worksheet'})).toBeVisible();
+  await page.screenshot({path:info.outputPath('source-backed-study-'+width+'.png'),fullPage:true,animations:'disabled'});
+ }
+});
