@@ -72,3 +72,46 @@ test('one public practice code opens all role workflows without institutional ne
  await expect(page.getByLabel('Practice access code')).toBeVisible();
  expect(remote).toEqual([]);
 });
+
+test('fictional supplier directory supports creation, correction and rework without real account data',async({context,page})=>{
+ const remote:string[]=[];
+ await context.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(['127.0.0.1','localhost'].includes(url.hostname))return route.continue();
+  remote.push(url.hostname);return route.abort();
+ });
+ await page.setViewportSize({width:390,height:850});
+ await page.goto('/demo/training?role=office_admin');
+ await page.getByLabel('Practice access code').fill('UNIPATHWAY');
+ await page.getByRole('button',{name:'Start practice'}).click();
+ await page.getByLabel('Role workflow').selectOption('suppliers');
+ await page.getByText('Manage fictional examples (4)',{exact:true}).click();
+ await page.getByRole('button',{name:'Add fictional example'}).click();
+ await expect(page.getByText('Manage fictional examples (5)',{exact:true})).toBeVisible();
+ await page.getByLabel('Sample supplier',{exact:true}).selectOption({label:'Demo supplier 05'});
+ await page.getByRole('button',{name:'Add practice record'}).click();
+ const id='TR-'+String(newTrainingState().nextRecord).padStart(3,'0');
+ const record=page.getByRole('region',{name:'Practice records'}).getByRole('listitem').filter({has:page.getByText(id,{exact:true})});
+ await expect(record).toContainText('Demo supplier 05');
+ await record.getByText('Review or correct '+id,{exact:true}).click();
+ await record.getByLabel('Revised fictional selection').selectOption({label:'Demo Cloud Services'});
+ await record.getByRole('button',{name:'Save correction'}).click();
+ await expect(record).toContainText('Demo Cloud Services');
+ await record.getByRole('button',{name:'Submit purchase request for '+id}).click();
+ await record.getByRole('button',{name:'Switch to Secretary for '+id}).click();
+ await record.getByText('Review or correct '+id,{exact:true}).click();
+ await record.getByRole('button',{name:'Return to previous step'}).click();
+ await expect(record).toContainText('Purchase request draft');
+ await record.getByRole('button',{name:'Switch to Office Administrator for '+id}).click();
+ await record.getByRole('button',{name:'Submit purchase request for '+id}).click();
+ await expect(record).toContainText('Requested');
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:850});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.getByRole('button',{name:'Reset practice data'}).click();
+ await page.getByRole('button',{name:'Confirm reset'}).click();
+ await expect(page.getByText('Manage fictional examples (4)',{exact:true})).toBeVisible();
+ await expect(record).toHaveCount(0);
+ expect(remote).toEqual([]);
+});
