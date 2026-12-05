@@ -1,3 +1,4 @@
+import {consultationDateBounds} from '@/lib/consultationRequest';
 import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
@@ -62,4 +63,59 @@ it('does not claim secure contact succeeded from a malformed persistence receipt
  expect(await screen.findByRole('alert')).toHaveTextContent('could not be confirmed');
  expect(screen.getByLabelText('Full Name *')).toHaveValue('Synthetic Learner');
  expect(screen.queryByText('Message sent. Our admissions team will reply using your contact details.')).toBeNull();
+});
+
+it('shows a dedicated enquiry review and an allowlisted edit link without sending anything',()=>{
+ const params=new URLSearchParams({area:'qualifications',course:'OTHM Level 4 Diploma in Business Management',level:'level-4',mode:'online',email:'private@example.invalid'});
+ render(<MemoryRouter initialEntries={['/contact?'+params]}><TenantContactPage/></MemoryRouter>);
+ expect(screen.getByRole('heading',{name:'Review your course enquiry'})).toBeInTheDocument();
+ const edit=screen.getByRole('link',{name:'Change study choices'}).getAttribute('href')!;
+ const restored=new URL(edit,'https://example.invalid');
+ expect(restored.searchParams.get('course')).toBe('OTHM Level 4 Diploma in Business Management');
+ expect(restored.searchParams.get('level')).toBe('level-4');
+ expect(restored.searchParams.get('mode')).toBe('online');
+ expect(restored.searchParams.has('email')).toBe(false);
+ expect(state.invoke).not.toHaveBeenCalled();
+});
+
+it('routes recruitment exclusively through secure contact and requires the dedicated receipt',async()=>{
+ vi.stubEnv('VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED','false');vi.stubEnv('VITE_TURNSTILE_SITE_KEY','synthetic-public-site-key');
+ state.invoke.mockResolvedValueOnce({data:{ok:true},error:null}).mockResolvedValueOnce({data:{ok:true,kind:'recruitment',profile_version:1},error:null});
+ render(<MemoryRouter initialEntries={['/contact?campaign=jan2027&interest=recruitment']}><TenantContactPage/></MemoryRouter>);fill();
+ expect(screen.getByLabelText('Subject')).toHaveValue('Recruitment Enquiry');
+ const profile={"role":"tutor","subject":"technology","location":"Jhelum","mode":"both","qualifications":"BSc Computing","experience_years":3,"availability":"Monday to Friday, evenings","maximum_level":"level5"};
+ for(const [key,value] of Object.entries(profile))fireEvent.change(document.getElementById('candidate-'+key)!,{target:{value:String(value)}});
+ submit();expect(state.invoke).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
+ expect(await screen.findByRole('alert')).toHaveTextContent('could not be confirmed');
+ expect(state.invoke).toHaveBeenCalledWith('unipathway-secure-contact',{body:expect.objectContaining({subject:'Recruitment Enquiry',privacy_acknowledged:true,candidate_profile:profile})});
+ fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
+ await waitFor(()=>expect(screen.getByRole('status')).toHaveTextContent('review your recruitment enquiry'));
+});
+
+it('carries the selected public Jhelum campaign into the existing secure enquiry without personal URL data',async()=>{
+ vi.stubEnv('VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED','true');
+ vi.stubEnv('VITE_TURNSTILE_SITE_KEY','synthetic-public-site-key');
+ state.invoke.mockResolvedValue({data:{ok:true},error:null});
+ render(<MemoryRouter initialEntries={['/contact?campaign=jan2027&interest=study&area=tuition&market=jhelum&mode=centre&channel=flyer']}><TenantContactPage/></MemoryRouter>);
+ expect(screen.getByText(/Jhelum campaign · In-class preference/)).toBeInTheDocument();
+ expect((screen.getByLabelText('Message *') as HTMLTextAreaElement).value).toContain('In class in Jhelum');
+ fill();fireEvent.click(screen.getByRole('checkbox'));
+ fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
+ await waitFor(()=>expect(state.invoke).toHaveBeenCalledWith('unipathway-secure-contact',{body:expect.objectContaining({subject:'Course Enquiry',message:expect.stringContaining('Campaign interest: Jhelum (advertised via flyer; unverified source)')})}));
+ expect(await screen.findByRole('status')).toHaveTextContent('Message sent');
+});
+
+it('includes the preferred introductory date in reviewed and submitted enquiry without a URL date',async()=>{
+ vi.stubEnv('VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED','true');vi.stubEnv('VITE_TURNSTILE_SITE_KEY','synthetic-public-site-key');
+ state.invoke.mockResolvedValue({data:{ok:true},error:null});
+ const date=consultationDateBounds().max;
+ render(<MemoryRouter initialEntries={[{pathname:'/tenant/unipathway/contact',search:'?campaign=jan2027&interest=study&area=languages&market=jhelum&mode=centre&intro=visit&window=morning',state:{introductoryDate:date}}]}><TenantContactPage/></MemoryRouter>);
+ const message='Preferred introductory date (Pakistan time): '+date+'.';
+ expect((screen.getByLabelText('Message *') as HTMLTextAreaElement).value).toContain(message);
+ const edit=screen.getByRole('link',{name:'Change request preferences'});
+ expect(edit.getAttribute('href')).toContain('/jhelum/open-day');expect(edit.getAttribute('href')).not.toContain(date);
+ fill();fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Complete synthetic challenge'}));submit();
+ await waitFor(()=>expect(state.invoke).toHaveBeenCalledWith('unipathway-secure-contact',{body:expect.objectContaining({message:expect.stringContaining(message)})}));
+ expect(await screen.findByRole('status')).toHaveTextContent('Message sent');
 });

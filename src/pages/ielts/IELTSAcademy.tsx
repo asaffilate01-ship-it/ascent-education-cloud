@@ -34,10 +34,15 @@ const skillIcons = {listening:Headphones,reading:BookOpen,writing:PencilLine,spe
 const bandSteps = Array.from({length:13},(_,i)=>3+i*0.5);
 
 export default function IELTSAcademy() {
+  const {user}=useAuth();
+  return <IELTSWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles])}/>;
+}
+function IELTSWorkspace() {
   const { user } = useAuth();
   const tenant = user?.tenantId;
   const student = user?.id;
   const teacher = Boolean(user?.role&&teachingRoles.includes(user.role)&&user.roles?.includes(user.role));
+  const permitted=!!tenant&&!!student&&(teacher||user?.role==='student'&&user.roles?.includes('student'));
   const [plans,setPlans] = useState<Plan[]>([]);
   const [completions,setCompletions] = useState<Completion[]>([]);
   const [submissions,setSubmissions] = useState<Submission[]>([]);
@@ -59,7 +64,7 @@ export default function IELTSAcademy() {
   const selectedUnit = IELTS_UNITS.find(unit=>unit.week===selectedWeek) || IELTS_UNITS[0];
 
   const reload = useCallback(async()=>{
-    if(!tenant || !student){setLoading(false);return;}
+    if(!permitted||!tenant||!student){setLoading(false);return;}
     setLoading(true);setError('');
     try {
       const [p,c,s] = await Promise.all([
@@ -79,9 +84,9 @@ export default function IELTSAcademy() {
         if(!lookup.error)setNames(Object.fromEntries((lookup.data||[]).map(row=>[row.user_id,row.full_name])));
       }
     } catch {
-      setError('IELTS workspace could not be loaded. Check your centre access and migration status, then retry.');
+      setError('Your IELTS workspace could not be loaded. Please try again in a moment, or ask your course team if it keeps happening.');
     } finally {setLoading(false);}
-  },[tenant,student,teacher]);
+  },[tenant,student,teacher,permitted]);
   useEffect(()=>{void reload();},[reload]);
   useEffect(()=>{
     if(activePlan){setTrack(activePlan.track);setTargetBand(String(activePlan.target_band));setStudyGoal(activePlan.study_goal||'');}
@@ -178,7 +183,7 @@ export default function IELTSAcademy() {
   }
 
   return <DashboardLayout title="IELTS Preparation Academy" subtitle="Independent Academic and General Training preparation · UniPathway LMS">
-    {!tenant?<p role="alert" className="surface-card p-6">A UniPathway centre assignment is required. External learners may join as student accounts without enrolling in OTHM or Qualifi.</p>:
+    {!permitted||!tenant?<p role="alert" className="surface-card p-6">A verified student or teaching role and UniPathway centre assignment are required. External learners may join through the admissions process.</p>:
      loading?<div className="surface-card p-8 flex items-center gap-3"><Loader2 className="animate-spin" /> Loading IELTS programme…</div>:
      error?<div className="surface-card p-6 space-y-3"><p role="alert">{error}</p><Button onClick={()=>void reload()}>Retry</Button></div>:
      <div className="space-y-6">
@@ -257,6 +262,7 @@ export default function IELTSAcademy() {
            </div>:<div className="border rounded-xl p-4 text-sm text-muted-foreground"><GraduationCap className="w-5 h-5 mb-2"/> Save your Academic or General Training plan to enable practice submissions and track your learning.</div>}
          </section>
        </div>}
+       <section className="surface-card p-5" aria-label="Language Lab"><h3 className="font-semibold flex items-center gap-2"><Headphones className="w-4 h-4" /> Language Lab</h3><p className="mt-1 text-sm text-muted-foreground">Listen and repeat with a pronunciation check, dictation, timed speaking tests with feedback and an AI conversation partner. Join your teacher’s live session with a code.</p><Button className="mt-3" variant="outline" asChild><Link to="/labs/language">Open the Language Lab</Link></Button></section>
        <GuidedAudioLab />
        <IELTSAudioWorkstation key={`${tenant}:${student}`} />
        <IELTSMockRehearsals track={activeTrack}/>

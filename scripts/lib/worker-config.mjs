@@ -1,6 +1,6 @@
 // Pure offline validation: never prints secrets or contacts a provider.
 export function validateWorkerConfig(kind, env) {
-  if (!['recordings', 'push'].includes(kind)) throw Error('Choose recordings or push');
+  if (!['recordings', 'push', 'local-recordings'].includes(kind)) throw Error('Choose recordings, local-recordings or push');
   const errors = [];
   const required = name => { if (!env[name]?.trim()) errors.push(`${name} is required`); };
   required('SUPABASE_SERVICE_ROLE_KEY');
@@ -14,6 +14,8 @@ export function validateWorkerConfig(kind, env) {
   uuid('UNIPATHWAY_TENANT_ID');
   if (kind === 'recordings') {
     uuid('MS_TENANT_ID'); uuid('MS_CLIENT_ID'); required('MS_CLIENT_SECRET');
+  } else if (kind === 'local-recordings') {
+    if (env.LOCAL_RECORDING_INGEST_ENABLED !== 'true') errors.push('LOCAL_RECORDING_INGEST_ENABLED must be true');
   } else {
     if (env.NATIVE_PUSH_ENABLED !== 'true') errors.push('NATIVE_PUSH_ENABLED must be true before running the worker');
     if (!env.GOOGLE_APPLICATION_CREDENTIALS && !env.APNS_KEY_FILE) errors.push('Configure at least one push provider');

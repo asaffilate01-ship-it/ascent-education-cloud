@@ -2,7 +2,7 @@ import {render,screen,cleanup} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,it,expect,vi} from 'vitest';
 const mocks=vi.hoisted(()=>({query:vi.fn(),from:vi.fn()}));
-vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'learner',tenantId:'centre',name:'Learner',role:'student',roles:['student']}})}));
+vi.mock('@/contexts/AuthContext',()=>({ROLE_HOME:{student:'/student'},useAuth:()=>({user:{id:'learner',tenantId:'centre',name:'Learner',role:'student',roles:['student']}})}));
 vi.mock('@/hooks/useSupabaseQuery',()=>({useSupabaseQuery:(...args:unknown[])=>mocks.query(...args)}));
 vi.mock('@/lib/db',()=>({db:{from:(...args:unknown[])=>mocks.from(...args)}}));
 vi.mock('@/components/student/STEMCoachLearningAccess',()=>({default:()=>null}));
@@ -75,5 +75,7 @@ it('prioritises learning, verified assessment and a compact support area without
  expect(screen.getByRole('link',{name:'Approved results'})).toHaveAttribute('href','/student/grades');
  expect(screen.getByRole('link',{name:'Ask the Welfare team'})).toHaveAttribute('href','/student/wellbeing');
  expect(screen.getByRole('link',{name:'All student services'})).toHaveAttribute('href','/workspace');
- expect(container.querySelector('details summary')).toHaveTextContent('Optional revision and linked services');
+ expect(screen.getByText('Optional revision and linked services',{selector:'summary'})).toBeInTheDocument();
+ expect(screen.getByText('1 programme module',{selector:'summary'})).toBeInTheDocument();
+ expect(container.querySelector('a[href="/student/module?module=m1"]')).toHaveTextContent('My module');
 });

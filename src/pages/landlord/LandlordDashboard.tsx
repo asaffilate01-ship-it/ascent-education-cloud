@@ -1,3 +1,4 @@
+import ApplicationReviewQueue from '@/components/admissions/ApplicationReviewQueue';
 import {Link} from 'react-router-dom';
 import {invoiceMonths, directorReport} from '@/lib/dashboardMetrics';
 import {downloadText} from '@/lib/downloadText';
@@ -41,7 +42,7 @@ export default function LandlordDashboard() {
 
   const loading = tLoading || iLoading || aLoading;
   if(!verified)return <DashboardLayout title="Platform overview"><p role="alert">An active, globally verified Platform Owner role is required. No centre data was requested.</p></DashboardLayout>;
-  if (loading) return <DashboardSkeleton />;
+  if (loading) return <main tabIndex={-1}><DashboardSkeleton /></main>;
   if (tError || iError || aError) return <DashboardLayout title="Platform overview"><p role="alert">Platform records could not be loaded completely.</p><Button onClick={() => {void refetch(); void refreshInvoices(); void refreshApplications();}}>Retry platform records</Button></DashboardLayout>;
 
   const totalMRR = tenants.reduce((s, t) => s + Number(t.monthly_revenue || 0), 0);
@@ -86,6 +87,8 @@ export default function LandlordDashboard() {
         </div>
       }
     >
+      <ApplicationReviewQueue kind="student" />
+      <ApplicationReviewQueue kind="lecturer" />
       <section aria-label="Next actions" className="mb-6 grid gap-3 sm:grid-cols-3">
         <Link to="/landlord/centres" className="rounded-xl border bg-card p-5 hover:bg-accent"><h2 className="font-semibold">Review centre onboarding</h2><p className="mt-2 text-sm text-muted-foreground">{tenants.filter(t=>t.status==='onboarding').length} centre(s) recorded as onboarding. Create or update centre records in the dedicated management view.</p></Link>
         <Link to="/landlord/readiness" className="rounded-xl border bg-card p-5 hover:bg-accent"><h2 className="font-semibold">Check launch readiness</h2><p className="mt-2 text-sm text-muted-foreground">Review evidence and outstanding setup before launching a centre.</p></Link>

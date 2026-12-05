@@ -20,7 +20,7 @@ export default function TermsOfServicePage() {
         </div>
       </nav>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+      <main id="main-content" tabIndex={-1} className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         <h1 className="text-3xl font-bold mb-2">Terms of Service</h1>
         <p className="text-muted-foreground mb-8">Last updated: 16 March 2026</p>
 
@@ -60,7 +60,7 @@ export default function TermsOfServicePage() {
               <li>Share login credentials with unauthorised persons</li>
               <li>Attempt to access other tenants' data</li>
               <li>Use the platform for any unlawful purpose</li>
-              <li>Circumvent security controls or RLS policies</li>
+              <li>Circumvent security or access controls</li>
             </ul>
           </section>
 
@@ -84,7 +84,7 @@ export default function TermsOfServicePage() {
             <p>These Terms are governed by the laws of England and Wales. Disputes shall be resolved in the courts of England and Wales.</p>
           </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

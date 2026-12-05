@@ -114,7 +114,7 @@ describe('Admissions record navigation', () => {
     const back = screen.getByRole('link', {name: 'Back to pipeline'});
     expect(urlOf(back).searchParams.has('application')).toBe(false);
     fireEvent.click(back);
-    expect(screen.getByRole('textbox', {name: 'Search applications'})).toHaveValue('Aisha');
+    expect(screen.getByRole('searchbox', {name: 'Search applications'})).toHaveValue('Aisha');
     expect(screen.getByRole('combobox', {name: 'Filter by application stage'})).toHaveTextContent('Conditional');
     expect(screen.getByRole('combobox', {name: 'Filter by lead source'})).toHaveTextContent('IELTS enquiries');
     expect(screen.getByRole('combobox', {name: 'Filter by study destination'})).toHaveTextContent('Pakistan');
@@ -169,7 +169,7 @@ describe('Admissions record navigation', () => {
 
   it('keeps list search and view in the URL for refresh and return navigation', () => {
     mount('/admissions');
-    fireEvent.change(screen.getByRole('textbox', {name: 'Search applications'}), {target: {value: 'Aisha'}});
+    fireEvent.change(screen.getByRole('searchbox', {name: 'Search applications'}), {target: {value: 'Aisha'}});
     expect(currentUrl().searchParams.get('q')).toBe('Aisha');
     fireEvent.click(screen.getByRole('button', {name: 'Kanban view'}));
     expect(currentUrl().searchParams.get('view')).toBe('kanban');
@@ -177,6 +177,42 @@ describe('Admissions record navigation', () => {
     fireEvent.click(screen.getByRole('button', {name: 'Table view'}));
     expect(currentUrl().searchParams.has('view')).toBe(false);
     expect(screen.getByRole('button', {name: 'Table view'})).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('clears only pipeline filters, keeps the selected view and restores focus to the bounded search', () => {
+    mount('/admissions?q=NoMatch&stage=applied&source=ielts&destination=uk&view=kanban&keep=record');
+    const search = screen.getByRole('searchbox', {name: 'Search applications'});
+    expect(screen.getByRole('status', {name: 'Application results'})).toHaveTextContent('0 of 2 applications match');
+    fireEvent.click(screen.getByRole('button', {name: 'Clear filters'}));
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('');
+    const params = currentUrl().searchParams;
+    for (const key of ['q', 'stage', 'source', 'destination']) expect(params.has(key)).toBe(false);
+    expect(params.get('view')).toBe('kanban');
+    expect(params.get('keep')).toBe('record');
+    expect(screen.getByRole('status', {name: 'Application results'})).toHaveTextContent('2 of 2 applications match');
+    fireEvent.change(search, {target: {value: 'x'.repeat(140)}});
+    expect(currentUrl().searchParams.get('q')).toHaveLength(120);
+    expect(search).toHaveValue('x'.repeat(120));
+  });
+
+  it('keeps pipeline context on consultation review links without substituting another applicant', () => {
+    mocks.rows = [{...application('consultation-a', 'Sara Khan', 'lead'), source: 'contact_form',
+      notes: 'Subject: Education consultation\n\nI would like to request an initial education consultation.\nPreferred destination: United Kingdom\nMeeting preference: Online consultation\nPreferred time window: Morning (Pakistan time)'}];
+    mount('/admissions?q=Business&stage=applied&source=consultation&destination=uk&view=kanban');
+    const target = urlOf(screen.getByRole('link', {name: 'Review consultation request for Sara Khan'}));
+    expect(target.pathname).toBe('/admissions/documents');
+    expect(Object.fromEntries(target.searchParams)).toEqual({q: 'Business', stage: 'applied', source: 'consultation', destination: 'uk', view: 'kanban', application: 'consultation-a'});
+  });
+
+  it('distinguishes an empty centre from a filtered queue and refreshes the application source', () => {
+    mocks.rows = [];
+    mount('/admissions');
+    expect(within(screen.getByRole('region', {name: 'Application task cards'})).getByText('No applications have been recorded for this centre.')).toBeInTheDocument();
+    expect(screen.queryByText('No applications match your filters.')).not.toBeInTheDocument();
+    expect(screen.getByRole('status', {name: 'Application results'})).toHaveTextContent('0 of 0 applications match');
+    fireEvent.click(screen.getByRole('button', {name: 'Refresh applications'}));
+    expect(mocks.refetch).toHaveBeenCalledOnce();
   });
 });
 

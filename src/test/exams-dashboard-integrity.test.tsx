@@ -82,3 +82,19 @@ it('recovers when a previously selected results page disappears after a source r
  expect(screen.getByText('Exam only')).toBeInTheDocument();
  expect(screen.getByRole('button',{name:'Next exams'})).toBeDisabled();
 });
+it('puts the verified timetable before planning tools and restores search focus when filters clear',()=>{
+ mocks.data=[event('alpha'),{...event('missing venue'),location:''}];
+ mount();
+ const timetable=screen.getByRole('region',{name:'Recorded exam timetable'});
+ const planning=screen.getByRole('region',{name:'Prepare and hand over exams'});
+ expect(timetable.compareDocumentPosition(planning)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ fireEvent.click(screen.getByRole('button',{name:'Needs review only'}));
+ expect(screen.queryByText('Exam alpha')).toBeNull();
+ const search=screen.getByRole('searchbox',{name:'Search examinations'});
+ fireEvent.change(search,{target:{value:'no matching exam'}});
+ expect(screen.getByText('No examination events match these filters.')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Clear exam filters'}));
+ expect(search).toHaveFocus();expect(search).toHaveValue('');
+ expect(screen.getByRole('button',{name:'Needs review only'})).toHaveAttribute('aria-pressed','false');
+ expect(screen.getByText('Exam alpha')).toBeInTheDocument();
+});

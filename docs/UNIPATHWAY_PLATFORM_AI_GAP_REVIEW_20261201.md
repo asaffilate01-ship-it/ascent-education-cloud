@@ -1,0 +1,19 @@
+# UniPathway platform review — 1 December 2026
+Scope: main tree inventory (2,344 indexed entries, not 2,344 individually reviewed files), selected classroom, learner navigation, read-only study tools and shared AI gateway. Targeted GitHub repository search and official feature documentation; no claim of exhaustive competitor audit, live UI screenshots, hosted credentials or paid model benchmarks.
+
+## Competitor and open-source patterns
+- Moodle AI subsystem (https://docs.moodle.org/405/en/AI_subsystem): separate provider, action and UI placement. Preserve Omniqora as provider gateway; do not add an independent model dependency per feature.
+- Canvas IgniteAI (https://www.instructure.com/en-gb/products/canvas-tiers): in-context learner study tools, instructor assistance, analytics and administrative agents. Start with evidence-backed read actions and human approval for sensitive workflows.
+- Teams Education (https://support.microsoft.com/en-us/teams/education/quick-start/get-organized-in-your-class-team): assignments, notebooks, class content and insights. UniPathway already has scheduled classes, linked labs, registers, boards and archive source code; provider acceptance remains outstanding.
+- Frappe LMS (https://github.com/frappe/lms): structured course flow, live batches, assessments. Review UX only; AGPL code not copied. Kolibri (https://github.com/learningequality/kolibri): offline-first reference; real mobile offline acceptance still needed.
+- Official MCP TS SDK (https://github.com/modelcontextprotocol/typescript-sdk), OpenAI Agents JS (https://github.com/openai/openai-agents-js), Playwright MCP (https://github.com/microsoft/playwright-mcp): typed tools, authorization, guardrails, human approval and repeatable browser verification. No package installed, no external MCP execution. Existing JSON tool manifest is not a protocol transport. Promptfoo fixtures remain a useful regression foundation.
+- Targeted GitHub metadata results included Moodle/Canvas/Brightspace MCP candidates and Runno. No source/permission review or dependency adoption implied.
+
+## Delivered
+Connect existing disabled-by-default student read endpoint to a dedicated guarded learner screen, dashboard, service directory, mobile context and classroom studio. Validate exact source envelope and references, separate unavailable/empty states, clear on role change, abort stale requests, no automatic provider/model calls. Reject mixed-scope server rows, invalid dates, and unscoped legacy staff membership in Omniqora gateway. Bound token and temperature options before quota/provider calls. No new dependencies. No activation flags or hosted data changed.
+
+## Remaining gaps
+P0: verify actual deployed SHA, Supabase project, migration parity and cross-centre RLS/Storage with real accounts; verify Microsoft Graph and media workers; course content and accreditation provenance; independent grading and human release.
+P1: provider readiness and budgets, explicit centre pilot for student read tools, authenticated MCP v2 transport with per-call scoped tokens, no arbitrary tools or mutation. Model benchmark using synthetic and approved de-identified learning content before choosing OpenAI, Gemini, Claude or local models; no model rankings or live provider availability asserted. Preserve prompt/version and source provenance; never send KYC, medical, financial or private learner records to a model.
+P2: browser acceptance for all 21 roles, keyboard/screen reader, mobile/tablet/desktop, offline and low bandwidth, measured performance, no synthetic metrics presented as production. Verify provider-backed AWS/Azure/GCP labs; hardware agent/MDM not yet implemented.
+P3: guarded workflow agents for staff draft planning/communications and review, explicit human confirmation of writes and academic decisions. No autonomous high-impact decisions. 
