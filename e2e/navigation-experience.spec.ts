@@ -297,6 +297,10 @@ test('source-backed study workspace is usable on phone, tablet and desktop',asyn
  await dismissConsent(page);
  await page.getByRole('button',{name:'Retrieve coursework deadlines'}).click();
  await expect(page.getByRole('heading',{name:'Programming revision worksheet'})).toBeVisible();
+ await page.getByRole('combobox',{name:'Deadline review'}).selectOption('attention');
+ await expect(page.getByRole('button',{name:'Clear filters'})).toBeVisible();
+ await page.getByRole('button',{name:'Clear filters'}).click();
+ await expect(page.getByRole('heading',{name:'Programming revision worksheet'})).toBeVisible();
  await page.getByRole('searchbox',{name:'Search returned records'}).fill('design database');
  await expect(page.getByRole('heading',{name:'Programming revision worksheet'})).toHaveCount(0);
  await expect(page.getByRole('link',{name:'Open source workspace'})).toHaveAttribute('href','/student/assignments?module='+moduleId);
