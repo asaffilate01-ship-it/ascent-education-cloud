@@ -2,6 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {MCP_VERSION,parseStudentMcpRequest,studentMcpResult,studentMcpUnavailable,studentMcpTools,boundedStudentToolBody} from '../../supabase/functions/_shared/unipathway-student-mcp';
 import {studentToolEvidenceResponse,STUDENT_READ_TOOLS} from '../../supabase/functions/_shared/unipathway-student-read-tools';
 import {readFileSync} from 'node:fs';
+import {readStudyEvidence} from '@/lib/studyEvidence';
 const meta={'io.modelcontextprotocol/protocolVersion':MCP_VERSION,'io.modelcontextprotocol/clientCapabilities':{}};
 const request=(method='tools/call',params:Record<string,unknown>={name:'list_my_programmes',arguments:{}})=>({jsonrpc:'2.0',id:1,method,params:{...params,_meta:meta}});
 const headers=(method='tools/call',name?:string)=>new Headers({'Content-Type':'application/json',Accept:'application/json, text/event-stream','MCP-Protocol-Version':MCP_VERSION,'Mcp-Method':method,...(name?{'Mcp-Name':name}:{})});
@@ -27,6 +28,28 @@ describe('private student MCP transport',()=>{
   const result=studentMcpResult(p.call,evidence);expect(result.result).toMatchObject({isError:false,structuredContent:{trust:'untrusted-record-metadata'}});
   expect(()=>studentMcpResult(p.call,{...evidence,items:[{...evidence.items[0],grade:100}]})).toThrow();
   expect(studentMcpUnavailable(p.call).result.isError).toBe(true);
+ });
+ it('rejects the same corrupted evidence in the web workspace and MCP adapter',()=>{
+  const p=parseStudentMcpRequest(request(),headers('tools/call','list_my_programmes'));if(!p.ok)throw Error('Expected valid call');
+  const evidence=studentToolEvidenceResponse('list_my_programmes',[
+   {recordId:'p1',title:'First programme',level:'4',catalogueStatus:'active',awardingBody:'Board'},
+   {recordId:'p2',title:'Second programme',level:'5',catalogueStatus:'active',awardingBody:'Board'},
+  ],'2026-12-01T12:00:00Z','Catalogue only');
+  expect(readStudyEvidence(evidence,'list_my_programmes')).toEqual(evidence);
+  expect(studentMcpResult(p.call,evidence).result).toMatchObject({structuredContent:evidence,isError:false});
+  const corrupted=[
+   {...evidence,schemaVersion:'unknown-version'},
+   {...evidence,sourceRefs:[...evidence.sourceRefs].reverse()},
+   {...evidence,sourceRefs:[{recordId:'p1',recordType:'unipathway_module_materials'},evidence.sourceRefs[1]]},
+   {...evidence,sourceRefs:[{...evidence.sourceRefs[0],privateToken:'not-allowed'},evidence.sourceRefs[1]]},
+   {...evidence,sourceRefs:[]},
+   {...evidence,extraField:'not-allowed'},
+   {...evidence,complete:false},
+  ];
+  for(const receipt of corrupted){
+   expect(()=>readStudyEvidence(receipt,'list_my_programmes')).toThrow();
+   expect(()=>studentMcpResult(p.call,receipt)).toThrow();
+  }
  });
  it('enforces body size before parsing',async()=>{
   expect(await boundedStudentToolBody(new Request('https://example.invalid',{method:'POST',body:'{}'}),2)).toBe('{}');

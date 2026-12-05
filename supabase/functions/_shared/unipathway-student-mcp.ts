@@ -1,4 +1,4 @@
-import {parseStudentReadToolRequest,STUDENT_READ_TOOLS,studentToolEvidenceResponse,type StudentReadTool} from './unipathway-student-read-tools.ts';
+import {parseStudentReadToolRequest,STUDENT_READ_TOOLS,validateStudentToolEvidence,type StudentReadTool} from './unipathway-student-read-tools.ts';
 export const MCP_VERSION='2026-07-28';
 const versionKey='io.modelcontextprotocol/protocolVersion';
 const serverInfo={'io.modelcontextprotocol/serverInfo':{name:'unipathway-student-tools',version:'1.0.0'}};
@@ -49,8 +49,8 @@ export function studentMcpResult(call:Call,evidence?:unknown){
  else if(call.method==='tools/list')result={resultType:'complete',tools:studentMcpTools,ttlMs:0,cacheScope:'private'};
  else if(call.method==='ping')result={};
  else{
-  if(!call.tool||!record(evidence)||evidence.tool!==call.tool||evidence.complete!==true||evidence.trust!=='untrusted-record-metadata'||!Array.isArray(evidence.items)||typeof evidence.asOf!=='string'||typeof evidence.notice!=='string')throw Error('Invalid tool receipt');
-  const checked=studentToolEvidenceResponse(call.tool,evidence.items,evidence.asOf,evidence.notice);
+  if(!call.tool)throw Error('Invalid tool receipt');
+  const checked=validateStudentToolEvidence(evidence,call.tool);
   result={resultType:'complete',content:[{type:'text',text:JSON.stringify(checked)}],structuredContent:checked,isError:false};
  }
  return {jsonrpc:'2.0',id:call.id,result:{...result,_meta:serverInfo}};
