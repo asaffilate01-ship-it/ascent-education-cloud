@@ -6,12 +6,12 @@ import {acknowledgeProgress,getLessonPack,isLearningAccount,listLessonPacks,reco
 import {MATERIAL_BYTES,OFFLINE_MIME_TYPES,listOfflineMaterials,removeOfflineMaterial,saveOfflineMaterial} from './offlineMaterials';
 import {persistLessonProgress} from './lessonProgress';
 export type DownloadMaterial={id:string;tenant_id:string;module_id:string;title:string;object_path:string;publication_status:string;available_at:string|null;class_session_id:string|null};
-const classReleaseEnabled=import.meta.env.VITE_UNIPATHWAY_CLASS_RELEASE_ENABLED==='true';
+const classReleaseEnabled=()=>import.meta.env.VITE_UNIPATHWAY_CLASS_RELEASE_ENABLED==='true';
 const released=(m:DownloadMaterial)=>m.publication_status==='published'&&(
- m.class_session_id?classReleaseEnabled:(!m.available_at||Date.parse(m.available_at)<=Date.now()));
+ m.class_session_id?classReleaseEnabled():(!m.available_at||Date.parse(m.available_at)<=Date.now()));
 export async function downloadPrivateMaterial(account:LearningAccount,id:string){
  if(!isLearningAccount(account)||!navigator.onLine)throw Error('Connect and sign in before downloading.');
- if(!classReleaseEnabled)throw Error('Post-class resource access is not yet activated for offline downloads.');
+ if(!classReleaseEnabled())throw Error('Post-class resource access is not yet activated for offline downloads.');
  const r=await db.from('unipathway_module_materials').select('*').eq('id',id).eq('tenant_id',account.tenantId).maybeSingle();
  const item=r.data as DownloadMaterial|null;
  if(r.error||!item||!released(item))throw Error('This material is not available for offline study. Refresh your materials.');
@@ -46,7 +46,8 @@ async function sync(account:LearningAccount):Promise<SyncReport>{
    const latest=await getLessonPack(account,pack.module,true);
    for(const item of latest?.pending||[]){
     if(!current())throw Error('Sync paused.');
-    await persistLessonProgress(account.id,item);
+    await persistLessonProgress(account.id,item,current);
+    if(!current())throw Error('Sync paused before acknowledging progress.');
     await acknowledgeProgress(account,pack.module,item.mutation);report.synced++;
    }
   }catch{report.failures.push(`Progress for ${pack.lessons[0]?.title||'a saved module'} could not be verified. Unsynced work is retained unless access was withdrawn or the lesson changed.`);}
@@ -56,12 +57,14 @@ async function sync(account:LearningAccount):Promise<SyncReport>{
   try{
    const r=await db.from('unipathway_module_materials').select('*').eq('id',file.id).eq('tenant_id',account.tenantId).maybeSingle();
    if(r.error)throw r.error;
+   if(!current())throw Error('Sync paused.');
    if(!r.data||!released(r.data)||r.data.object_path!==file.object_path){
     await removeOfflineMaterial(account,file.id);report.removedFiles++;continue;
    }
-   if(classReleaseEnabled){
+   if(classReleaseEnabled()){
     const check=await (supabase.rpc as any)('can_open_my_unipathway_material',{p_path:file.object_path});
-    if(check.error||check.data!==true){await removeOfflineMaterial(account,file.id);report.removedFiles++;}
+    if(!current()||check.error||typeof check.data!=='boolean')throw Error('Access check unavailable');
+    if(check.data===false){await removeOfflineMaterial(account,file.id);report.removedFiles++;}
    }else{await removeOfflineMaterial(account,file.id);report.removedFiles++;}
   }catch{report.failures.push(`Access to ${file.title} could not be checked. Retry when connected.`);}
  }

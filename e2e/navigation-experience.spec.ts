@@ -253,3 +253,61 @@ test('empty dashboards remain truthful and failed sources offer a working retry'
 // Existing navigation scenarios are independent of the announcement; the dedicated
 // January campaign scenario below (public smoke) uses a fresh, unsuppressed visit.
 test.beforeEach(async({page},testInfo)=>{if(testInfo.title==='January 2027 campaign closes and preserves both enquiry routes')return;await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));});
+
+test('acquisition navigation stays reachable and correctly selected across phone tablet and desktop',async({page})=>{
+ await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));
+ for(const width of [390,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/online/ielts');
+  const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+  if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+  if(width<1024){
+   const tabs=page.getByRole('navigation',{name:'Quick navigation'});
+   await expect(tabs.getByRole('link',{name:'Courses'})).toHaveAttribute('aria-current','page');
+   await page.getByRole('button',{name:'Open menu',exact:true}).click();
+   const mobile=page.getByRole('navigation',{name:'Mobile navigation'});
+   await mobile.getByRole('link',{name:'Compare course fees',exact:true}).click();
+   await expect(mobile).toHaveCount(0);
+  }else{
+   const courses=page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Courses',exact:true});
+   await expect(courses).toHaveAttribute('aria-current','location');
+   await courses.click();
+   await page.getByRole('region',{name:'Course options'}).getByRole('link',{name:'Compare course fees',exact:true}).click();
+  }
+  await expect(page).toHaveURL(/\/fees$/);
+  await expect(page.locator('main h1').first()).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+});
+
+test('source-backed study workspace is usable on phone, tablet and desktop',async({context,page},info)=>{
+ await workspaceRecords(context,'student');
+ await context.route('**/functions/v1/unipathway-student-read-tools',async route=>{
+  const headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization, apikey, content-type','access-control-allow-methods':'POST, OPTIONS','content-type':'application/json'};
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+  expect(route.request().method()).toBe('POST');
+  expect(route.request().postDataJSON()).toEqual({tool:'list_my_coursework_deadlines'});
+  return route.fulfill({status:200,headers,json:{schemaVersion:'2026-11-12-v1',tool:'list_my_coursework_deadlines',complete:true,asOf:'2026-12-05T12:00:00Z',trust:'untrusted-record-metadata',notice:'Synthetic published deadlines only.',items:[
+   {recordId:'brief-a',moduleId,title:'Programming revision worksheet',dueAt:'2027-01-10T12:00:00Z',submissionCutoff:'2027-01-11T12:00:00Z'},
+   {recordId:'brief-b',moduleId,title:'Database design worksheet',dueAt:'2027-01-12T12:00:00Z',submissionCutoff:'2027-01-13T12:00:00Z'}
+  ],sourceRefs:[{recordId:'brief-a',recordType:'unipathway_assessment_briefs'},{recordId:'brief-b',recordType:'unipathway_assessment_briefs'}]}});
+ });
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('/student/study-tools');
+ await dismissConsent(page);
+ await page.getByRole('button',{name:'Retrieve coursework deadlines'}).click();
+ await expect(page.getByRole('heading',{name:'Programming revision worksheet'})).toBeVisible();
+ await page.getByRole('combobox',{name:'Deadline review'}).selectOption('attention');
+ await expect(page.getByRole('button',{name:'Clear filters'})).toBeVisible();
+ await page.getByRole('button',{name:'Clear filters'}).click();
+ await expect(page.getByRole('heading',{name:'Programming revision worksheet'})).toBeVisible();
+ await page.getByRole('searchbox',{name:'Search returned records'}).fill('design database');
+ await expect(page.getByRole('heading',{name:'Programming revision worksheet'})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'Open source workspace'})).toHaveAttribute('href','/student/assignments?module='+moduleId);
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect(page.getByRole('heading',{name:'Database design worksheet'})).toBeVisible();
+  await page.screenshot({path:info.outputPath('source-backed-study-'+width+'.png'),fullPage:true,animations:'disabled'});
+ }
+});

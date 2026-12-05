@@ -1,6 +1,6 @@
 /** Route helpers for public and authenticated mobile/tabbed navigation. */
-const courseRoots=['study','education-centre','scholarships','school-partners','university-progression','tech-academy','finance-academy','beauty-aesthetics','creative-crafts','qualifications','funded-courses','german-preparation','careers','student-support','courses','tuition','employer-learning','ielts-preparation','pakistan'];
-const abroadRoots=['international-study','europe','pathways','germany','uk','usa','canada','australia'];
+const courseRoots=['study','education-centre','scholarships','school-partners','university-progression','tech-academy','finance-academy','beauty-aesthetics','creative-crafts','qualifications','funded-courses','german-preparation','careers','student-support','courses','tuition','employer-learning','ielts-preparation','pakistan','online','jhelum','fees','free-trial'];
+const abroadRoots=['international-study','europe','pathways','germany','uk','usa','canada','australia','consultation'];
 const publicRoots=new Set([...courseRoots,...abroadRoots,'about','contact','blog','privacy','terms','cookies','disclaimer','login','register','forgot-password','reset-password','apply','verify']);
 const clean=(p:string)=>p.replace(/\/+$/,'')||'/';
 const root=(p:string)=>clean(p).split('/')[1]||'';
@@ -22,7 +22,7 @@ export const isMobileTabActive=(target:string,current:string):boolean=>{
 // Never highlight a role home merely because every page shares its URL prefix.
 const aliases:Record<string,Record<string,readonly string[]>>={
  student:{
-  '/student/courses':['/student/module','/student/lessons','/student/library','/student/study-tools','/student/materials','/student/lesson-archive','/student/learning-plan','/student/labs','/student/managed-labs','/student/ielts','/student/classroom','/classroom/studio','/classroom/teaching','/classroom/whiteboard','/classroom/discussion','/student/timeline','/student/downloads','/student/microsoft','/labs/tech','/labs/language'],
+  '/student/courses':['/student/module','/student/lessons','/student/library','/student/study-tools','/student/stemcoach','/student/materials','/student/lesson-archive','/student/learning-plan','/student/labs','/student/managed-labs','/student/ielts','/student/classroom','/classroom/studio','/classroom/teaching','/classroom/whiteboard','/classroom/discussion','/student/timeline','/student/downloads','/student/microsoft','/labs/tech','/labs/language'],
   '/student/assignments':['/student/quizzes'],
   '/student/grades':['/student/gradebook','/student/appeals'],
   '/student/wellbeing':['/student/support','/student/family-sharing'],

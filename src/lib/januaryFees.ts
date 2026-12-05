@@ -34,6 +34,31 @@ export const feeOptions:Record<FeeProgramme,readonly FeeOption[]>={
   {id:'cyber',label:'Cyber Security',online:20000,centre:22000,unit:'8-week course',availability:'Later launch; register interest.'},
  ],
 };
+/** Individual paper selection is an enquiry preference, not confirmed entry or a scheduled class. */
+export const accaPapers=[
+ {code:'FA1',label:'Recording Financial Transactions',band:'foundation'},
+ {code:'MA1',label:'Management Information',band:'foundation'},
+ {code:'FA2',label:'Maintaining Financial Records',band:'foundation'},
+ {code:'MA2',label:'Managing Costs and Finance',band:'foundation'},
+ {code:'BT',label:'Business and Technology',band:'knowledge'},
+ {code:'MA',label:'Management Accounting',band:'knowledge'},
+ {code:'FA',label:'Financial Accounting',band:'knowledge'},
+ {code:'LW',label:'Corporate and Business Law',band:'skills'},
+ {code:'PM',label:'Performance Management',band:'skills'},
+ {code:'TX',label:'Taxation',band:'skills'},
+ {code:'FR',label:'Financial Reporting',band:'skills'},
+ {code:'AA',label:'Audit and Assurance',band:'skills'},
+ {code:'FM',label:'Financial Management',band:'skills'},
+ {code:'SBL',label:'Strategic Business Leader',band:'essential'},
+ {code:'SBR',label:'Strategic Business Reporting',band:'essential'},
+ {code:'AFM',label:'Advanced Financial Management',band:'options'},
+ {code:'APM',label:'Advanced Performance Management',band:'options'},
+ {code:'ATX',label:'Advanced Taxation',band:'options'},
+ {code:'AAA',label:'Advanced Audit and Assurance',band:'options'},
+] as const;
+export function accaPaperForBand(band:string,code:unknown){
+ return accaPapers.find(p=>p.band===band&&p.code===code);
+}
 export const feeProgrammes=[{id:'tuition',label:'Classes 9–12 tuition',area:'tuition'},{id:'ielts',label:'IELTS preparation',area:'languages'},{id:'acca',label:'ACCA preparation',area:'accounting'},{id:'technology',label:'Technology and AI',area:'technology'}] as const;
 export function feeProgramme(value:unknown):FeeProgramme|undefined{return feeProgrammes.find(p=>p.id===value)?.id;}
 export function feeQuote(programme:FeeProgramme,optionId:string,mode:FeeMode){
@@ -55,5 +80,26 @@ export function feeEnquiryNote(params:URLSearchParams){
  if(!programme||params.get('campaign')!=='jan2027'||params.get('interest')!=='study')return '';
  const quote=feeSelectionFromParams(params);
  if(!quote)return '';
- return '\nFee guide selection: '+quote.option.label+' · '+formatPkr(quote.amount)+' per '+quote.option.unit+'. Please confirm the current fee, inclusions and availability; this is not a booking or payment.';
+ const paper=programme.id==='acca'?accaPaperForBand(quote.option.id,params.get('fee_paper')):undefined;
+ return '\nFee guide selection: '+(paper?paper.code+' — '+paper.label:quote.option.label)+' · '+formatPkr(quote.amount)+' per '+quote.option.unit+'. Please confirm the current fee, inclusions and availability; this is not a booking or payment.';
+}
+
+/** Public fee-guide navigation state. Prices always come from the catalogue. */
+export type FeeGuideSelection={programme:FeeProgramme;optionId:string;mode:FeeMode;paperCode:string};
+export function readFeeGuideSelection(params:URLSearchParams):FeeGuideSelection {
+ const programme=feeProgramme(params.get('programme'))||'tuition';
+ const optionId=feeOptions[programme].find(option=>option.id===params.get('option'))?.id||feeOptions[programme][0].id;
+ const paperCode=programme==='acca'?accaPaperForBand(optionId,params.get('paper'))?.code||'':'';
+ const mode=params.get('mode')==='centre'?'centre':'online';
+ return {programme,optionId,mode,paperCode};
+}
+/** Preserve campaign attribution while replacing only fee-guide selection fields. */
+export function feeGuideSearchParams(params:URLSearchParams,selection:FeeGuideSelection):URLSearchParams {
+ const next=new URLSearchParams(params);
+ next.set('programme',selection.programme);
+ next.set('option',selection.optionId);
+ next.set('mode',selection.mode);
+ if(selection.programme==='acca'&&accaPaperForBand(selection.optionId,selection.paperCode))next.set('paper',selection.paperCode);
+ else next.delete('paper');
+ return next;
 }

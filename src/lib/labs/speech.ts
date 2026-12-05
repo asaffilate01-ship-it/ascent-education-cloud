@@ -31,6 +31,10 @@ export function useRecorder(maxSeconds = 120) {
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [elapsed, setElapsed] = useState(0);
+  const [deviceId,setDeviceId] = useState('');
+  const [devices,setDevices] = useState<MediaDeviceInfo[]>([]);
+  const refreshDevices = useCallback(async()=>{try{const list=await navigator.mediaDevices?.enumerateDevices();setDevices((list||[]).filter(d=>d.kind==='audioinput'));}catch{setDevices([]);}},[]);
+  useEffect(()=>{void refreshDevices();const media=navigator.mediaDevices;media?.addEventListener?.('devicechange',refreshDevices);return()=>media?.removeEventListener?.('devicechange',refreshDevices);},[refreshDevices]);
   const rec = useRef<MediaRecorder | null>(null), stream = useRef<MediaStream | null>(null), timer = useRef<ReturnType<typeof setInterval>>(), urlRef = useRef('');
   const generation = useRef(0);
   const requesting = useRef(false);
@@ -48,10 +52,11 @@ export function useRecorder(maxSeconds = 120) {
     const token=++generation.current;
     setState('requesting');
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, ...(deviceId ? {deviceId:{exact:deviceId}} : {}) } });
       if(token!==generation.current){s.getTracks().forEach(t=>t.stop());return;}
       requesting.current=false;
       stream.current = s;
+      void refreshDevices();
       const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported?.(t));
       const r = new MediaRecorder(s, type ? { mimeType: type } : undefined); rec.current = r;
       const chunks: BlobPart[] = [];
@@ -72,6 +77,6 @@ export function useRecorder(maxSeconds = 120) {
       release(); setState('idle');
       setError('Microphone permission was blocked. Allow the microphone in your browser settings, then try again.');
     }
-  }, [state, clear, maxSeconds]);
-  return { state, blob, url, error, elapsed, start, stop, clear, pause, resume };
+  }, [state, clear, maxSeconds, deviceId, refreshDevices]);
+  return { state, blob, url, error, elapsed, start, stop, clear, pause, resume, deviceId, setDeviceId, devices, refreshDevices };
 }

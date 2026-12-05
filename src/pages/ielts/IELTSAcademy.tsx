@@ -34,10 +34,15 @@ const skillIcons = {listening:Headphones,reading:BookOpen,writing:PencilLine,spe
 const bandSteps = Array.from({length:13},(_,i)=>3+i*0.5);
 
 export default function IELTSAcademy() {
+  const {user}=useAuth();
+  return <IELTSWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles])}/>;
+}
+function IELTSWorkspace() {
   const { user } = useAuth();
   const tenant = user?.tenantId;
   const student = user?.id;
   const teacher = Boolean(user?.role&&teachingRoles.includes(user.role)&&user.roles?.includes(user.role));
+  const permitted=!!tenant&&!!student&&(teacher||user?.role==='student'&&user.roles?.includes('student'));
   const [plans,setPlans] = useState<Plan[]>([]);
   const [completions,setCompletions] = useState<Completion[]>([]);
   const [submissions,setSubmissions] = useState<Submission[]>([]);
@@ -59,7 +64,7 @@ export default function IELTSAcademy() {
   const selectedUnit = IELTS_UNITS.find(unit=>unit.week===selectedWeek) || IELTS_UNITS[0];
 
   const reload = useCallback(async()=>{
-    if(!tenant || !student){setLoading(false);return;}
+    if(!permitted||!tenant||!student){setLoading(false);return;}
     setLoading(true);setError('');
     try {
       const [p,c,s] = await Promise.all([
@@ -81,7 +86,7 @@ export default function IELTSAcademy() {
     } catch {
       setError('Your IELTS workspace could not be loaded. Please try again in a moment, or ask your course team if it keeps happening.');
     } finally {setLoading(false);}
-  },[tenant,student,teacher]);
+  },[tenant,student,teacher,permitted]);
   useEffect(()=>{void reload();},[reload]);
   useEffect(()=>{
     if(activePlan){setTrack(activePlan.track);setTargetBand(String(activePlan.target_band));setStudyGoal(activePlan.study_goal||'');}
@@ -178,7 +183,7 @@ export default function IELTSAcademy() {
   }
 
   return <DashboardLayout title="IELTS Preparation Academy" subtitle="Independent Academic and General Training preparation · UniPathway LMS">
-    {!tenant?<p role="alert" className="surface-card p-6">A UniPathway centre assignment is required. External learners may join as student accounts without enrolling in OTHM or Qualifi.</p>:
+    {!permitted||!tenant?<p role="alert" className="surface-card p-6">A verified student or teaching role and UniPathway centre assignment are required. External learners may join through the admissions process.</p>:
      loading?<div className="surface-card p-8 flex items-center gap-3"><Loader2 className="animate-spin" /> Loading IELTS programme…</div>:
      error?<div className="surface-card p-6 space-y-3"><p role="alert">{error}</p><Button onClick={()=>void reload()}>Retry</Button></div>:
      <div className="space-y-6">
