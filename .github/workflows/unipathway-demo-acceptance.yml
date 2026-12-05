@@ -19,6 +19,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 24, cache: npm}
       - run: npm ci --ignore-scripts
+      - name: Check source role navigation and produce hosted acceptance matrix
+        run: node scripts/audit-demo-navigation.mjs --json > demo-navigation-acceptance.json
+      - name: Retain source-only navigation matrix
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-navigation-acceptance
+          path: demo-navigation-acceptance.json
+          retention-days: 14
       - name: Verify the existing fictional demo account without provisioning or provider actions
         run: node scripts/verify-unipathway-demo.mjs
         env:
