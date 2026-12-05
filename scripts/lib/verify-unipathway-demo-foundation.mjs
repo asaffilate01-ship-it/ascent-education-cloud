@@ -43,6 +43,11 @@ export async function verifyDemoFoundation(db){
  };
  await db.exec('BEGIN');
  try{
+  // The Lovable-managed database currently provides these table grants via
+  // managed defaults. PGlite has no hosted default ACL. Reproduce the observed
+  // privileges only inside this rolled-back fixture, keeping the actual RLS
+  // policies and triggers intact. No hosted grant or migration is executed.
+  await db.exec('GRANT SELECT,INSERT,UPDATE ON public.international_education_partners TO authenticated; GRANT SELECT ON public.international_education_partners TO anon');
   await insertCentre(centre);await insertCentre(other);
   const memberships=(await db.query('select user_id,role::text role,tenant_id from public.user_roles')).rows;
   for(const a of plan.actors){
@@ -73,6 +78,9 @@ export async function verifyDemoFoundation(db){
   const first=plan.programmes[0],second=plan.programmes[1];
   const ownModule=id=>value('select public.can_view_unipathway_module($1) value',[id]);
   phase='learner permission and cross-centre checks';
+  await db.exec('RESET ROLE; SET LOCAL ROLE anon');
+  ok((await db.query('select id from public.international_education_partners')).rows.length===0,'Anonymous table grant does not disclose protected partner records');
+  await db.exec('RESET ROLE');
   await login('student');
   ok(await ownModule(first.moduleId),'Own enrolled module visible');
   ok(!(await ownModule(second.moduleId))&&!(await ownModule(plan.foreignModuleId)),'Peer and other-centre modules remain private');
