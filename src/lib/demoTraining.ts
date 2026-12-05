@@ -42,7 +42,7 @@ export const trainingWorkflows:readonly Workflow[]=[
  {id:'learning-progress',title:'Learning plans and report review',description:'Practise setting a fictional learning target, recording progress and acknowledging teacher feedback.',entityLabel:'Sample learning objective',examples:['Demo algebra objective','Demo speaking objective','Demo programming objective'],steps:[step('Plan draft','lecturer','Set practice learning target'),step('Target set','student','Record sample progress'),step('Progress recorded','lecturer','Review practice progress'),step('Reviewed','parent_guardian','Acknowledge sample update')],finished:'Practice learning cycle complete'},
  {id:'refunds',title:'Refund and payment review',description:'Practise a correction request and finance review. No money or original institutional invoice is changed.',entityLabel:'Sample refund case',examples:['Demo tuition refund','Demo course cancellation','Demo duplicate receipt'],steps:[step('Refund draft','student','Request simulated refund'),step('Requested','finance_officer','Review practice receipt'),step('Reviewed','centre_director','Approve practice decision'),step('Approved','finance_officer','Record simulated refund')],finished:'Practice refund recorded'},
 ];
-export type TrainingRecord={id:string;workflow:string;entity:string;stage:number};
+export type TrainingRecord={id:string;workflow:string;entity:string;stage:number;revision:number};
 export type TrainingEvent={sequence:number;role:UserRole;recordId:string;workflow:string;kind:'add'|'advance'|'edit'|'catalogue'|'return';action:string;status:string};
 export type TrainingState={records:readonly TrainingRecord[];events:readonly TrainingEvent[];examples:Readonly<Record<string,readonly string[]>>;nextRecord:number;nextEvent:number};
 const workflowFor=(id:string)=>trainingWorkflows.find(w=>w.id===id);
@@ -58,17 +58,17 @@ export function newTrainingState():TrainingState{
   // A sample at each actionable stage plus a completed example lets every role
   // practise immediately; all changes are visible when switching training roles.
   for(let stage=0;stage<=w.steps.length;stage++){
-   records.push({id:'TR-'+String(nextRecord++).padStart(3,'0'),workflow:w.id,entity:w.examples[stage%w.examples.length],stage});
+   records.push({id:'TR-'+String(nextRecord++).padStart(3,'0'),workflow:w.id,entity:w.examples[stage%w.examples.length],stage,revision:0});
   }
  }
  return {records,events:[],examples:Object.fromEntries(trainingWorkflows.map(w=>[w.id,[...w.examples]])),nextRecord,nextEvent:1};
 }
 export type TrainingCommand=
  |{kind:'add';role:UserRole;workflow:string;entity:string}
- |{kind:'advance';role:UserRole;recordId:string;expectedStage:number}
+ |{kind:'advance';role:UserRole;recordId:string;expectedStage:number;expectedRevision:number}
  |{kind:'add_example';role:UserRole;workflow:string}
- |{kind:'edit';role:UserRole;recordId:string;expectedStage:number;expectedEntity:string;entity:string}
- |{kind:'return';role:UserRole;recordId:string;expectedStage:number};
+ |{kind:'edit';role:UserRole;recordId:string;expectedStage:number;expectedRevision:number;expectedEntity:string;entity:string}
+ |{kind:'return';role:UserRole;recordId:string;expectedStage:number;expectedRevision:number};
 export type TrainingResult={ok:true;state:TrainingState;message:string}|{ok:false;state:TrainingState;message:string};
 const failure=(state:TrainingState,message:string):TrainingResult=>({ok:false,state,message});
 function withEvent(state:TrainingState,records:readonly TrainingRecord[],role:UserRole,record:TrainingRecord,kind:TrainingEvent['kind'],action:string,nextRecord=state.nextRecord):TrainingResult{
@@ -96,23 +96,23 @@ export function applyTrainingCommand(state:TrainingState,command:TrainingCommand
   const stage=w?.steps.findIndex(s=>s.role===command.role)??-1;
   if(!w||stage<0||!trainingExamples(state,w.id).includes(command.entity))return failure(state,'Choose an available sample for this role.');
   if(state.records.filter(r=>r.workflow===w.id).length>=18)return failure(state,'This practice workflow has reached its record limit. Reset the practice session to start again.');
-  const record={id:'TR-'+String(state.nextRecord).padStart(3,'0'),workflow:w.id,entity:command.entity,stage};
+  const record={id:'TR-'+String(state.nextRecord).padStart(3,'0'),workflow:w.id,entity:command.entity,stage,revision:0};
   return withEvent(state,[...state.records,record],command.role,record,'add','Added sample at current role stage',state.nextRecord+1);
  }
  if(!['advance','edit','return'].includes(command.kind))return failure(state,'Unknown practice action.');
  const record=state.records.find(r=>r.id===command.recordId);
  const next=record&&trainingNext(record);
- if(!record||record.stage!==command.expectedStage||!next||next.role!==command.role)return failure(state,'That action is no longer available for this practice role and record.');
+ if(!record||record.stage!==command.expectedStage||record.revision!==command.expectedRevision||!next||next.role!==command.role)return failure(state,'That action is no longer available for this practice role and record.');
  if(command.kind==='edit'){
   if(record.entity!==command.expectedEntity||!trainingExamples(state,record.workflow).includes(command.entity)||record.entity===command.entity)return failure(state,'Choose a different current sample for this record.');
-  const updated={...record,entity:command.entity};
+  const updated={...record,entity:command.entity,revision:record.revision+1};
   return withEvent(state,state.records.map(r=>r.id===record.id?updated:r),command.role,updated,'edit','Changed fictional record selection');
  }
  if(command.kind==='return'){
   if(record.stage===0)return failure(state,'This record is already at the first step.');
-  const updated={...record,stage:record.stage-1};
+  const updated={...record,stage:record.stage-1,revision:record.revision+1};
   return withEvent(state,state.records.map(r=>r.id===record.id?updated:r),command.role,updated,'return','Returned sample for previous-step review');
  }
- const updated={...record,stage:record.stage+1};
+ const updated={...record,stage:record.stage+1,revision:record.revision+1};
  return withEvent(state,state.records.map(r=>r.id===record.id?updated:r),command.role,updated,'advance',next.action);
 }
