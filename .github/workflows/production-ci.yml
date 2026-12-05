@@ -209,3 +209,32 @@ jobs:
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  demo-role-shell-acceptance:
+    needs: manifest-preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      VITE_SUPABASE_URL: https://unipathway-browser-ci.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_ci_only
+      VITE_TURNSTILE_SITE_KEY: ci-only-no-real-challenge
+      VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED: 'false'
+      VITE_UNIPATHWAY_OFFICE_ACCESS_ENABLED: 'false'
+      VITE_UNIPATHWAY_STAFF_INVITES_ENABLED: 'false'
+      VITE_UNIPATHWAY_TECH_LAB_ENTITLEMENTS_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Actual product dashboard shells using all 21 independent synthetic memberships
+        run: npx playwright test e2e/demo-actual-role-homes.spec.ts --workers=2 --output=test-results/demo-role-shell
+      - name: Retain role shell evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unipathway-demo-role-shell-evidence
+          path: test-results/demo-role-shell/
+          retention-days: 14
+          if-no-files-found: warn
