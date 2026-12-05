@@ -41,7 +41,7 @@ function CurrentAddress() {
 }
 
 function mount(address: string) {
-  return render(<MemoryRouter initialEntries={[address]} future={{v7_startTransition: true, v7_relativeSplatPath: true}}>
+  return render(<MemoryRouter initialEntries={[address]}>
     <CurrentAddress/>
     <Routes>
       {['/admissions', '/admissions/applications', '/director/admissions'].map(path => <Route key={path} path={path} element={<AdmissionsCRM/>}/>)}

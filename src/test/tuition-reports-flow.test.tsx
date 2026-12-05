@@ -45,7 +45,7 @@ function role(value: UserRole) {
 }
 
 function page(path: string) {
-  return <MemoryRouter initialEntries={[path]} future={{v7_startTransition:true,v7_relativeSplatPath:true}}><Routes>
+  return <MemoryRouter initialEntries={[path]}><Routes>
     <Route path="/lecturer/learning-plans" element={<LearningPlans teacher/>}/>
     <Route path="/student/learning-plan" element={<LearningPlans/>}/>
     <Route path="/parent/learning" element={<GuardianLearning/>}/>
