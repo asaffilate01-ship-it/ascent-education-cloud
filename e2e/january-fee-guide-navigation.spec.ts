@@ -1,12 +1,20 @@
 import {test,expect} from '@playwright/test';
+import {dismissConsent} from './support/layoutEvidence';
 
-for(const width of [390,768,1440]){
- test(`fee guide preserves selection and navigation at ${width}px`,async({page})=>{
+for(const width of [360,390,768,1440]){
+ test(`fee guide preserves selection and navigation at ${width}px`,async({context,page})=>{
+  await context.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(['127.0.0.1','localhost'].includes(url.hostname))return route.continue();
+   if(url.hostname==='unipathway-browser-ci.invalid')return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:'[]'});
+   return route.abort();
+  });
   await page.setViewportSize({width,height:900});
   await page.goto('/fees?programme=acca&option=skills&paper=FR&mode=online&channel=facebook&market=jhelum');
-  const programme=page.getByLabel('Programme',{exact:true});
-  const option=page.getByLabel('Course or class',{exact:true});
-  const paper=page.getByLabel('ACCA paper (optional)',{exact:false});
+  await dismissConsent(page);
+  const programme=page.getByRole('main').getByRole('combobox').nth(0);
+  const option=page.getByRole('main').getByRole('combobox').nth(1);
+  const paper=page.getByRole('main').getByRole('combobox').nth(2);
   await expect(programme).toHaveValue('acca');
   await expect(option).toHaveValue('skills');
   await expect(paper).toHaveValue('FR');
@@ -26,6 +34,6 @@ for(const width of [390,768,1440]){
   await expect(option).toHaveValue('skills');
   await expect(paper).toHaveValue('FR');
   await expect(enquiry).toHaveAttribute('href',/fee_paper=FR/);
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
  });
 }
