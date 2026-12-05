@@ -35,3 +35,16 @@ describe('January 2027 fee guide',()=>{
   expect(url.searchParams.has('price')).toBe(false);
  });
 });
+
+it('preserves an individual ACCA paper and rejects a mismatched paper in the fee note',()=>{
+ render(<MemoryRouter initialEntries={['/fees?programme=acca&option=skills&market=jhelum&mode=online']}><JanuaryFeeGuide/></MemoryRouter>);
+ fireEvent.change(screen.getByLabelText(/ACCA paper/),{target:{value:'FR'}});
+ const link=()=>new URL(screen.getByRole('link',{name:/Enquire about this fee/}).getAttribute('href')!,'https://unipathway.pk').searchParams;
+ expect(link().get('fee_paper')).toBe('FR');
+ expect(feeEnquiryNote(link())).toContain('FR — Financial Reporting');
+ expect(feeEnquiryNote(link())).toContain('PKR 22,000');
+ const wrong=link();wrong.set('fee_paper','SBL');
+ expect(feeEnquiryNote(wrong)).not.toContain('Strategic Business Leader');
+ fireEvent.change(screen.getByLabelText('Course or class'),{target:{value:'knowledge'}});
+ expect(link().has('fee_paper')).toBe(false);
+});

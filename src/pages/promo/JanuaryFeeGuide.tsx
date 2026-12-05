@@ -6,20 +6,22 @@ import PublicFooter from '@/components/PublicFooter';
 import Seo from '@/components/Seo';
 import {Button} from '@/components/ui/button';
 import {acquisitionChannels,campaignEnquiryUrl,campaignContact} from '@/lib/januaryCampaign';
-import {feeProgrammes,feeOptions,feeProgramme,feeQuote,formatPkr,type FeeMode,type FeeProgramme} from '@/lib/januaryFees';
+import {feeProgrammes,feeOptions,feeProgramme,feeQuote,formatPkr,accaPapers,accaPaperForBand,type FeeMode,type FeeProgramme} from '@/lib/januaryFees';
 import {introductoryLandingUrl} from '@/lib/introductoryLearning';
 
 export default function JanuaryFeeGuide(){
  const [params]=useSearchParams();
  const [programme,setProgramme]=useState<FeeProgramme>(()=>feeProgramme(params.get('programme'))||'tuition');
  const [optionId,setOptionId]=useState(()=>feeOptions[programme].find(x=>x.id===params.get('option'))?.id||feeOptions[programme][0].id);
+ const [paperCode,setPaperCode]=useState<string>(()=>accaPaperForBand(optionId,params.get('paper'))?.code||'');
+ const paper=programme==='acca'?accaPaperForBand(optionId,paperCode):undefined;
  const [mode,setMode]=useState<FeeMode>(()=>params.get('mode')==='centre'?'centre':'online');
  const selected=feeProgrammes.find(p=>p.id===programme)!;
  const quote=feeQuote(programme,optionId,mode);
  const channel=acquisitionChannels.find(c=>c===params.get('channel'));
  const market=params.get('market')==='jhelum'||mode==='centre'?'jhelum':'pakistan';
  const url=new URL(campaignEnquiryUrl(selected.area,market,mode,channel),'https://unipathway.pk');
- if(quote){url.searchParams.set('fee_programme',programme);url.searchParams.set('fee_option',optionId);}
+ if(quote){url.searchParams.set('fee_programme',programme);url.searchParams.set('fee_option',optionId);if(paper)url.searchParams.set('fee_paper',paper.code);}
  const enquiry=url.pathname+url.search+url.hash;
  return <div className="public-site min-h-dvh bg-background text-foreground">
   <Seo title="January 2027 course fees | UniPathway" description="Compare indicative tuition, IELTS, ACCA and technology fees for online and Jhelum classroom learning." canonical="/fees"/>
@@ -34,8 +36,9 @@ export default function JanuaryFeeGuide(){
     <div className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7">
      <h2 className="flex items-center gap-2 text-xl font-bold"><Calculator className="size-5 text-success" aria-hidden="true"/> Fee comparison</h2>
      <div className="mt-5 grid gap-4">
-      <label className="grid gap-2 text-sm font-semibold">Programme<select value={programme} onChange={e=>{const next=feeProgramme(e.target.value);if(next){setProgramme(next);setOptionId(feeOptions[next][0].id);}}} className="min-h-12 w-full rounded-lg border bg-background px-3">{feeProgrammes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
-      <label className="grid gap-2 text-sm font-semibold">Course or class<select value={optionId} onChange={e=>setOptionId(e.target.value)} className="min-h-12 w-full rounded-lg border bg-background px-3">{feeOptions[programme].map(o=><option value={o.id} key={o.id}>{o.label}</option>)}</select></label>
+      <label className="grid gap-2 text-sm font-semibold">Programme<select value={programme} onChange={e=>{const next=feeProgramme(e.target.value);if(next){setProgramme(next);setOptionId(feeOptions[next][0].id);setPaperCode('');}}} className="min-h-12 w-full rounded-lg border bg-background px-3">{feeProgrammes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+      <label className="grid gap-2 text-sm font-semibold">Course or class<select value={optionId} onChange={e=>{setOptionId(e.target.value);setPaperCode('');}} className="min-h-12 w-full rounded-lg border bg-background px-3">{feeOptions[programme].map(o=><option value={o.id} key={o.id}>{o.label}</option>)}</select></label>
+      {programme==='acca'&&<label className="grid gap-2 text-sm font-semibold">ACCA paper (optional)<select value={paper?.code||''} onChange={e=>setPaperCode(e.target.value)} className="min-h-12 w-full min-w-0 rounded-lg border bg-background px-3"><option value="">Choose a paper / ask for advice</option>{accaPapers.filter(p=>p.band===optionId).map(p=><option key={p.code} value={p.code}>{p.code} — {p.label}</option>)}</select><span className="text-xs font-normal text-muted-foreground">Paper preference only; admissions must confirm variant, intake and timetable.</span></label>}
       <fieldset><legend className="mb-2 text-sm font-semibold">Preferred delivery</legend><div className="grid gap-2 sm:grid-cols-2">
        <Button type="button" variant={mode==='online'?'default':'outline'} aria-pressed={mode==='online'} onClick={()=>setMode('online')}><Monitor className="mr-2 size-4" aria-hidden="true"/> Online</Button>
        <Button type="button" variant={mode==='centre'?'default':'outline'} aria-pressed={mode==='centre'} onClick={()=>setMode('centre')}><MapPin className="mr-2 size-4" aria-hidden="true"/> In class</Button>
@@ -44,10 +47,10 @@ export default function JanuaryFeeGuide(){
      {quote&&<div aria-live="polite" className="mt-6 rounded-xl border bg-secondary/30 p-4">
       <p className="text-sm text-muted-foreground">Indicative fee · {mode==='online'?'Online':'Jhelum classroom'}</p>
       <p className="mt-1 text-3xl font-bold tabular-nums">{formatPkr(quote.amount)}</p>
-      <p className="mt-1 text-sm text-muted-foreground">Per {quote.option.unit}</p>
+      <p className="mt-1 text-sm text-muted-foreground">Per {quote.option.unit}{paper?' · '+paper.code+' — '+paper.label:''}</p>
       {quote.option.availability&&<p className="mt-3 text-sm font-medium">{quote.option.availability}</p>}
      </div>}
-     <div className="mt-5 flex flex-wrap gap-2"><Button asChild><Link to={enquiry}>Enquire about this fee <ArrowRight className="ml-2 size-4" aria-hidden="true"/></Link></Button><Button asChild variant="outline"><a target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent('Hello UniPathway, please confirm the current fee and availability for '+(quote?.option.label||selected.label)+' ('+mode+').')}>Ask on WhatsApp</a></Button></div>
+     <div className="mt-5 flex flex-wrap gap-2"><Button asChild><Link to={enquiry}>Enquire about this fee <ArrowRight className="ml-2 size-4" aria-hidden="true"/></Link></Button><Button asChild variant="outline"><a target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent('Hello UniPathway, please confirm the current fee and availability for '+(paper?paper.code+' — '+paper.label:quote?.option.label||selected.label)+' ('+mode+').')}>Ask on WhatsApp</a></Button></div>
      <div className="mt-4 flex flex-wrap gap-4"><Link className="inline-flex min-h-11 items-center font-semibold underline" to={introductoryLandingUrl("trial",programme,market,mode,channel)}>Request an introductory lesson</Link>{market==="jhelum"&&<Link className="inline-flex min-h-11 items-center font-semibold underline" to={introductoryLandingUrl("visit",programme,market,mode,channel)}>Request a centre visit</Link>}</div>
     </div>
     <div className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7">
