@@ -38,3 +38,21 @@ export function introductoryLandingUrl(kind:IntroductoryKind,programme?:FeeProgr
  if(channel&&acquisitionChannels.includes(channel))p.set('channel',channel);
  return (kind==='visit'?'/jhelum/open-day':'/free-trial')+(p.toString()?'?'+p.toString():'');
 }
+
+/** Only public programme/delivery context is placed in shareable links.
+ * Date and time preferences are held in the current browser history entry,
+ * not persisted to localStorage or added to the landing page URL.
+ */
+export type IntroductoryDraft={introductoryWindow:IntroductoryWindow;introductoryDate:string};
+export function introductoryDraft(state:unknown):IntroductoryDraft {
+ const value=state&&typeof state==='object'&&!Array.isArray(state)?state as Record<string,unknown>:{};
+ const window=introductoryWindows.find(w=>w.id===value.introductoryWindow)?.id||'flexible';
+ const raw=value.introductoryDate;
+ let date='';
+ if(typeof raw==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(raw)){
+  const instant=new Date(raw+'T00:00:00Z');
+  if(Number.isFinite(instant.getTime())&&instant.toISOString().slice(0,10)===raw)date=raw;
+ }
+ // Keep a previously valid calendar date visible if it has passed, so it can be corrected.
+ return {introductoryWindow:window,introductoryDate:date};
+}
