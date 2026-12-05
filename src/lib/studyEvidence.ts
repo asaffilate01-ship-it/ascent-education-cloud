@@ -20,3 +20,33 @@ export function studyEvidencePath(tool:StudentReadTool,row:Record<string,unknown
  const id=row.moduleId;
  return typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id)?path+'?'+new URLSearchParams({module:id}):path;
 }
+
+/** Keep evidence references paired with their exact source rows during local search. */
+export function filterStudyEvidence(evidence:StudyEvidence,query:string){
+ const term=query.slice(0,120).normalize('NFKC').toLocaleLowerCase().trim().split(/\s+/u).filter(Boolean).slice(0,12);
+ return evidence.items.flatMap((item,index)=>{
+  const searchable=[item.title,item.level,item.awardingBody,item.catalogueStatus,item.kind].filter(v=>typeof v==='string').join(' ').normalize('NFKC').toLocaleLowerCase();
+  return term.every(word=>searchable.includes(word))?[{item,source:evidence.sourceRefs[index]}]:[];
+ });
+}
+/** Bound the response before JSON parsing; a provider or proxy cannot stream an unlimited payload. */
+export async function readBoundedStudyResponse(response:Response,current:()=>boolean,limit=100000):Promise<unknown>{
+ if(!response.ok||!response.body||!current())throw Error('Study response unavailable');
+ const declared=response.headers.get('content-length');
+ if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>limit))throw Error('Study response exceeds limit');
+ const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+ let count=0,raw='';
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(!current())throw Error('Request superseded');
+   if(done)break;
+   count+=value.byteLength;
+   if(count>limit)throw Error('Study response exceeds limit');
+   raw+=decoder.decode(value,{stream:true});
+  }
+  raw+=decoder.decode();
+  if(!current())throw Error('Request superseded');
+  return JSON.parse(raw);
+ }finally{void reader.cancel().catch(()=>{});}
+}
