@@ -59,3 +59,21 @@ export function campaignPrefill(params:URLSearchParams){
 export function campaignWhatsApp(kind:'study'|'recruitment'='study'){
  return 'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent(kind==='study'?'Hello UniPathway, I would like to enquire about courses starting from January 2027.':'Hello UniPathway, I would like to enquire about January 2027 recruitment.');
 }
+
+/** Only public delivery preferences travel through acquisition navigation. */
+export function acquisitionDeliveryPreference(market:AcquisitionMarket,params:URLSearchParams):'online'|'centre' {
+ return market==='jhelum'&&params.get('mode')!=='online'?'centre':'online';
+}
+export function acquisitionDeliverySearch(market:AcquisitionMarket,params:URLSearchParams,mode:'online'|'centre'){
+ const next=new URLSearchParams(params);
+ if(market==='jhelum')next.set('mode',mode);
+ else next.delete('mode');
+ return next;
+}
+export function acquisitionFeeGuideUrl(market:AcquisitionMarket,mode:'online'|'centre',programme?:AcquisitionProgramme,channel?:AcquisitionChannel){
+ const local=market==='jhelum';
+ const params=new URLSearchParams({market:local?'jhelum':'pakistan',mode:local?mode:'online'});
+ if(acquisitionProgrammes.some(p=>p.id===programme))params.set('programme',programme!);
+ if(channel&&acquisitionChannels.includes(channel))params.set('channel',channel);
+ return '/fees?'+params.toString();
+}

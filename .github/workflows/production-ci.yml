@@ -167,6 +167,8 @@ jobs:
         run: npx playwright test e2e/unipathway-ielts-admissions.spec.ts e2e/public-smoke.spec.ts e2e/assessment-evidence.spec.ts e2e/private-feedback.spec.ts e2e/centre-feedback.spec.ts e2e/course-discovery.spec.ts e2e/qualification-accessibility.spec.ts e2e/admissions-deadline-planner.spec.ts e2e/formative-practice-studio.spec.ts
       - name: Pakistan course enquiry selection, review and responsive editing (synthetic only)
         run: npx playwright test e2e/pakistan-course-enquiry.spec.ts --workers=1 --output=test-results/course-enquiry
+      - name: Public fee guide and delivery navigation across device widths (synthetic only)
+        run: npx playwright test e2e/january-fee-guide-navigation.spec.ts e2e/acquisition-delivery-navigation.spec.ts --workers=1 --output=test-results/admissions-navigation
       - name: Retain course enquiry responsive evidence before other suites clean output
         if: always()
         uses: actions/upload-artifact@v4
