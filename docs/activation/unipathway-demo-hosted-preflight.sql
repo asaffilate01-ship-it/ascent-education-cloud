@@ -54,23 +54,23 @@ WITH expected(area,kind,name) AS (VALUES
  ('Storage','bucket','unipathway-class-media'),
  ('Storage','bucket','unipathway-centre-documents')
 ), checked AS (
- SELECT area,kind,name,
- CASE kind
+ SELECT e.area,e.kind,e.name,
+ CASE e.kind
   WHEN 'role' THEN CASE WHEN EXISTS (
-    SELECT 1 FROM pg_enum e JOIN pg_type t ON e.enumtypid=t.oid
+    SELECT 1 FROM pg_enum pe JOIN pg_type t ON pe.enumtypid=t.oid
      JOIN pg_namespace n ON n.oid=t.typnamespace
-     WHERE n.nspname='public' AND t.typname='app_role' AND e.enumlabel=name
+     WHERE n.nspname='public' AND t.typname='app_role' AND pe.enumlabel=e.name
    ) THEN 'PRESENT' ELSE 'MISSING' END
-  WHEN 'table' THEN CASE WHEN to_regclass(name) IS NULL THEN 'MISSING'
-    WHEN NOT (SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass(name)) THEN 'RLS_DISABLED'
+  WHEN 'table' THEN CASE WHEN to_regclass(e.name) IS NULL THEN 'MISSING'
+    WHEN NOT (SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass(e.name)) THEN 'RLS_DISABLED'
     ELSE 'PRESENT_RLS_ENABLED' END
-  WHEN 'rpc' THEN CASE WHEN to_regprocedure(name) IS NULL THEN 'MISSING'
-    WHEN NOT has_function_privilege('authenticated',to_regprocedure(name),'EXECUTE') THEN 'AUTHENTICATED_EXECUTE_MISSING'
-    WHEN has_function_privilege('anon',to_regprocedure(name),'EXECUTE') THEN 'UNEXPECTED_ANONYMOUS_EXECUTE'
+  WHEN 'rpc' THEN CASE WHEN to_regprocedure(e.name) IS NULL THEN 'MISSING'
+    WHEN NOT has_function_privilege('authenticated',to_regprocedure(e.name),'EXECUTE') THEN 'AUTHENTICATED_EXECUTE_MISSING'
+    WHEN has_function_privilege('anon',to_regprocedure(e.name),'EXECUTE') THEN 'UNEXPECTED_ANONYMOUS_EXECUTE'
     ELSE 'PRESENT_GRANTS_CHECKED' END
-  WHEN 'bucket' THEN CASE WHEN NOT EXISTS(SELECT 1 FROM storage.buckets b WHERE b.id=name) THEN 'MISSING'
-    WHEN EXISTS(SELECT 1 FROM storage.buckets b WHERE b.id=name AND b.public) THEN 'UNEXPECTED_PUBLIC_BUCKET'
+  WHEN 'bucket' THEN CASE WHEN NOT EXISTS(SELECT 1 FROM storage.buckets b WHERE b.id=e.name) THEN 'MISSING'
+    WHEN EXISTS(SELECT 1 FROM storage.buckets b WHERE b.id=e.name AND b.public) THEN 'UNEXPECTED_PUBLIC_BUCKET'
     ELSE 'PRIVATE' END
- END AS status FROM expected
+ END AS status FROM expected e
 )
 SELECT area,kind,name,status FROM checked ORDER BY area,kind,name;
