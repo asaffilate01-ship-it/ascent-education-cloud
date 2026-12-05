@@ -340,3 +340,28 @@ test('January 2027 campaign closes and preserves both enquiry routes',async({pag
  await banner.getByRole('link',{name:/IELTS preparation/}).click();await expect(page).toHaveURL(/campaign=jan2027/);await expect(page.locator('#contact-message')).toHaveValue(/IELTS preparation/);
  await page.goBack();await expect(popup).toHaveCount(0);await banner.getByRole('link',{name:'Register your interest'}).click();await expect(page.locator('#contact-message')).toHaveValue(/full-time course coordinator/);
 });
+
+test('introductory date requests survive review and edit on phone, tablet and desktop',async({page})=>{
+ await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));
+ for(const width of [390,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/free-trial?programme=ielts&market=pakistan&mode=online&channel=google');
+  const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+  if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+  const dateInput=page.getByLabel('Preferred date (optional)');
+  await expect(dateInput).toBeVisible();
+  const date=await dateInput.getAttribute('min');
+  expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await dateInput.fill(date!);
+  await page.getByLabel('Preferred time window').selectOption('evening');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole('link',{name:'Review enquiry'}).click();
+  await expect(page.getByRole('heading',{name:'Introductory lesson request'})).toBeVisible();
+  await expect(page.locator('#contact-message')).toHaveValue(new RegExp('Preferred introductory date \\(Pakistan time\\): '+date));
+  expect(page.url()).not.toContain(date!);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole('link',{name:'Change request preferences'}).click();
+  await expect(page.getByLabel('Preferred date (optional)')).toHaveValue(date!);
+  await expect(page.getByLabel('Preferred time window')).toHaveValue('evening');
+ }
+});

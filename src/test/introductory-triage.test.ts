@@ -26,3 +26,10 @@ describe('introductory admissions triage',()=>{
   expect(introductoryTriage(rows,'')).toEqual([]);
  });
 });
+
+it('retains a valid historical requested date and ignores invalid or duplicated dates',()=>{
+ const row=fixture();const note='\nPreferred introductory date (Pakistan time): 2027-01-08.';
+ expect(parseIntroLead({...row,notes:row.notes+note})?.preferredDate).toBe('2027-01-08');
+ expect(parseIntroLead({...row,notes:row.notes+note+note})?.preferredDate).toBeUndefined();
+ expect(parseIntroLead({...row,notes:row.notes+note.replace('2027-01-08','2027-02-30')})?.preferredDate).toBeUndefined();
+});
