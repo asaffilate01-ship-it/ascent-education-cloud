@@ -83,3 +83,23 @@ export function feeEnquiryNote(params:URLSearchParams){
  const paper=programme.id==='acca'?accaPaperForBand(quote.option.id,params.get('fee_paper')):undefined;
  return '\nFee guide selection: '+(paper?paper.code+' — '+paper.label:quote.option.label)+' · '+formatPkr(quote.amount)+' per '+quote.option.unit+'. Please confirm the current fee, inclusions and availability; this is not a booking or payment.';
 }
+
+/** Public fee-guide navigation state. Prices always come from the catalogue. */
+export type FeeGuideSelection={programme:FeeProgramme;optionId:string;mode:FeeMode;paperCode:string};
+export function readFeeGuideSelection(params:URLSearchParams):FeeGuideSelection {
+ const programme=feeProgramme(params.get('programme'))||'tuition';
+ const optionId=feeOptions[programme].find(option=>option.id===params.get('option'))?.id||feeOptions[programme][0].id;
+ const paperCode=programme==='acca'?accaPaperForBand(optionId,params.get('paper'))?.code||'':'';
+ const mode=params.get('mode')==='centre'?'centre':'online';
+ return {programme,optionId,mode,paperCode};
+}
+/** Preserve campaign attribution while replacing only fee-guide selection fields. */
+export function feeGuideSearchParams(params:URLSearchParams,selection:FeeGuideSelection):URLSearchParams {
+ const next=new URLSearchParams(params);
+ next.set('programme',selection.programme);
+ next.set('option',selection.optionId);
+ next.set('mode',selection.mode);
+ if(selection.programme==='acca'&&accaPaperForBand(selection.optionId,selection.paperCode))next.set('paper',selection.paperCode);
+ else next.delete('paper');
+ return next;
+}
