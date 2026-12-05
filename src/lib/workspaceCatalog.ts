@@ -40,6 +40,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   group('Progress',[
    ['Attendance','/student/attendance','Recorded marks, date filters and correction guidance.'],
    ['Learning plans','/student/learning-plan','Tutor-reviewed practice and progress.'],
+   ['STEMCoach revision','/student/stemcoach','Check your centre connection and request separate school-level practice access.'],
    ['CV and career preparation','/student/career','Create a downloadable CV text draft and explore progression guidance.'],
    ['My placements','/student/placements','Scheduled workplace learning, supervised hours and completion decisions.'],
    ['Jobs and internships','/student/opportunities','Published opportunities and your applications; a placement requires separate confirmation.'],
