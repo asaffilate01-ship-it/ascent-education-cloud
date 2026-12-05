@@ -105,6 +105,7 @@ export default function InstitutionalLogin(){
      <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={busy} onClick={signOut}>Sign out</Button>{!factors&&error&&<Button type="button" variant="outline" disabled={busy} onClick={()=>setReload(n=>n+1)}>Retry verification setup</Button>}</div>
     </>}
     {!principal&&<Link to="/demo" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Explore the role-based demo</Link>}
+    {!principal&&<a href="/demo/training" className="inline-flex min-h-11 items-center text-sm font-semibold underline">Practice without signing in</a>}
     <p className="text-sm text-muted-foreground">Need an account or help recovering access? <Link to="/contact" className="font-medium underline">Contact UniPathway</Link>. Do not send passwords or verification codes.</p><Link to="/" className="inline-flex min-h-11 items-center text-sm underline">Back to UniPathway</Link>
    </section>
   </main>

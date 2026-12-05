@@ -64,6 +64,7 @@ export default defineConfig(({ mode }) => ({
         orientation: "any",
         start_url: "/",
         scope: "/",
+        shortcuts: [{ name: "Practice academy", short_name: "Training", description: "Explore fictional UniPathway role workflows", url: "/demo/training" }],
         icons: [
           { src: "/brand/unipathway-mark.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
           { src: "/pwa-192x192.png?v=2", sizes: "192x192", type: "image/png" },
