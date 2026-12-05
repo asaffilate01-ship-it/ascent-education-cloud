@@ -58,14 +58,19 @@ function RecordingPlayback({url}:{url:string}) {
 }
 
 function RecordControls({ rec, max }: { rec: ReturnType<typeof useRecorder>; max: number }) {
+  const selectedNotListed=!!rec.deviceId&&!rec.devices.some(d=>d.deviceId===rec.deviceId);
   return <div className="flex flex-wrap items-center gap-2">
     <label className="w-full text-sm font-medium">Recording microphone
       <select className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3" value={rec.deviceId} disabled={rec.state!=='idle'} onChange={e=>rec.setDeviceId(e.target.value)}>
         <option value="">System default microphone</option>
-        {rec.devices.filter(d=>d.deviceId && d.deviceId!=='default').map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Microphone '+(i+1)}</option>)}
+        {selectedNotListed&&<option value={rec.deviceId}>Previously selected microphone (not currently listed)</option>}
+        {rec.devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Microphone '+(i+1)}</option>)}
       </select>
     </label>
-    <p className="w-full text-xs text-muted-foreground">Device names may appear after microphone permission. Record a short sample and play it back to check your headset.</p>
+    <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2">
+      <p className="min-w-0 flex-[1_1_12rem] break-words text-xs text-muted-foreground" role="status">{rec.deviceListState==='checking'?'Checking available microphones…':rec.deviceListState==='unavailable'?'This browser could not list microphones. You can still try the system default.':selectedNotListed?'The selected microphone is not currently listed. Reconnect it or choose another input.':rec.devices.length===0?'No named microphones listed yet. Names may appear after you grant permission.':`${rec.devices.length} selectable microphone${rec.devices.length===1?'':'s'}. Record and play back a short sample to check your headset.`}</p>
+      <Button type="button" variant="outline" className="min-h-11 whitespace-normal" disabled={rec.state!=='idle'||rec.deviceListState==='checking'} onClick={()=>void rec.refreshDevices()}>Refresh microphones</Button>
+    </div>
     {(rec.state === 'recording' || rec.state === 'paused')
       ? <><Button type="button" variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop recording ({fmt(rec.elapsed)} / {fmt(max)})</Button><Button type="button" variant="outline" className="min-h-11" onClick={rec.state==='paused'?rec.resume:rec.pause}>{rec.state==='paused'?'Resume recording':'Pause recording'}</Button><p className="w-full text-xs text-muted-foreground">The session time limit continues while paused. Your microphone remains connected until you stop.</p></>
       : <Button type="button" variant="outline" className="min-h-11" onClick={() => void rec.start()} disabled={rec.state === 'requesting'}><Mic className="mr-2 size-4" />{rec.state === 'requesting' ? 'Allow the microphone…' : rec.url ? 'Record again' : 'Record yourself'}</Button>}
