@@ -1,0 +1,74 @@
+import {test,expect} from '@playwright/test';
+import {KNOWN_UNIPATHWAY_ROLES} from '../src/lib/roleMembership';
+import {trainingRoleLabels,workflowsForRole,newTrainingState} from '../src/lib/demoTraining';
+
+test('one public practice code opens all role workflows without institutional network requests',async({context,page})=>{
+ test.setTimeout(120000);
+ const remote:string[]=[];
+ await context.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(['127.0.0.1','localhost'].includes(url.hostname))return route.continue();
+  remote.push(url.hostname);
+  return route.abort();
+ });
+ await page.setViewportSize({width:390,height:850});
+ await page.goto('/demo/training?role=agent');
+ await expect(page.getByRole('heading',{name:'Practise the UniPathway journey'})).toBeVisible();
+ await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex, nofollow');
+ const code=page.getByLabel('Practice access code');
+ await code.fill('incorrect');
+ await page.getByRole('button',{name:'Start practice'}).click();
+ await expect(page.getByRole('alert')).toContainText('public practice code');
+ await code.fill('UNIPATHWAY');
+ await page.getByRole('button',{name:'Start practice'}).click();
+ await expect(page.getByRole('heading',{name:'Agent workspace'})).toBeVisible();
+ const rolePicker=page.getByLabel('Switch practice role');
+ const records=page.getByRole('region',{name:'Practice records'});
+ const initial=newTrainingState().nextRecord;
+ for(const [index,role] of KNOWN_UNIPATHWAY_ROLES.entries()){
+  await rolePicker.selectOption(role);
+  await expect(page.getByRole('heading',{name:trainingRoleLabels[role]+' workspace'})).toBeVisible();
+  const w=workflowsForRole(role)[0];
+  const action=w.steps.find(s=>s.role===role)!;
+  const id='TR-'+String(initial+index).padStart(3,'0');
+  await page.getByRole('button',{name:'Add practice record'}).click();
+  const row=records.getByRole('listitem').filter({has:page.getByText(id,{exact:true})});
+  await expect(row).toHaveCount(1);
+  await row.getByRole('button',{name:action.action+' for '+id,exact:true}).click();
+  await expect(page.getByRole('status')).toContainText(id);
+ }
+ await page.getByRole('button',{name:'Roles',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Explore all 21 practice roles'})).toBeVisible();
+ await expect(page.getByText('21 / 21',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Activity',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Practice activity'})).toBeVisible();
+ await expect(page.getByText('42',{exact:true})).toBeVisible();
+ await rolePicker.selectOption('office_admin');
+ await page.getByLabel('Role workflow').selectOption('suppliers');
+ await page.getByLabel('Sample supplier').selectOption('Demo Cloud Services');
+ await page.getByRole('button',{name:'Add practice record'}).click();
+ const supplierId='TR-'+String(initial+21).padStart(3,'0');
+ const supplier=records.getByRole('listitem').filter({has:page.getByText(supplierId,{exact:true})});
+ await supplier.getByRole('button',{name:'Submit purchase request for '+supplierId}).click();
+ await supplier.getByRole('button',{name:'Switch to Secretary for '+supplierId}).click();
+ await expect(rolePicker).toHaveValue('secretary');
+ await supplier.getByRole('button',{name:'Check practice request for '+supplierId}).click();
+ await supplier.getByRole('button',{name:'Switch to Centre Director for '+supplierId}).click();
+ await supplier.getByRole('button',{name:'Approve practice purchase for '+supplierId}).click();
+ await supplier.getByRole('button',{name:'Switch to Finance Officer for '+supplierId}).click();
+ await supplier.getByRole('button',{name:'Record simulated supplier receipt for '+supplierId}).click();
+ await expect(supplier).toContainText('Practice procurement complete');
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:850});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect(rolePicker).toBeVisible();
+  await page.screenshot({path:test.info().outputPath('training-'+width+'.png'),fullPage:true});
+ }
+ await page.getByRole('button',{name:'Reset practice data'}).click();
+ await page.getByRole('button',{name:'Confirm reset'}).click();
+ await expect(page.getByRole('status')).toContainText('Practice dataset reset');
+ await expect(supplier).toHaveCount(0);
+ await page.getByRole('button',{name:'End practice'}).click();
+ await expect(page.getByLabel('Practice access code')).toBeVisible();
+ expect(remote).toEqual([]);
+});
