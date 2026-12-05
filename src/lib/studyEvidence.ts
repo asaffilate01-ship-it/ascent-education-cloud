@@ -1,3 +1,5 @@
+import {parseZonedAcademicTimestamp} from '@/lib/academicTime';
+import {courseworkDeadlineGuidance,type DeadlineGuidance,type DeadlinePriority} from '@/lib/assessment/deadlineGuidance';
 import {studentToolEvidenceResponse,STUDENT_READ_TOOLS,type StudentReadTool} from '../../supabase/functions/_shared/unipathway-student-read-tools';
 export type {StudentReadTool};
 export const studyTools=[
@@ -49,4 +51,28 @@ export async function readBoundedStudyResponse(response:Response,current:()=>boo
   if(!current())throw Error('Request superseded');
   return JSON.parse(raw);
  }finally{void reader.cancel().catch(()=>{});}
+}
+
+export type StudyDeadlineFilter='all'|'attention'|'planned';
+type StudyEvidenceRow=ReturnType<typeof filterStudyEvidence>[number]&{guidance?:DeadlineGuidance};
+const deadlineRank:Record<DeadlinePriority,number>={verify:0,'final-cutoff':1,overdue:2,'due-soon':3,planned:4};
+
+/** Organise a read-only source snapshot, never a submission eligibility decision.
+ * Use the server's as-of time, not a potentially incorrect device clock.
+ * Retain each exact source reference through filtering and sorting.
+ */
+export function studyEvidenceView(evidence:StudyEvidence,query:string,filter:StudyDeadlineFilter='all'):StudyEvidenceRow[]{
+ const rows=filterStudyEvidence(evidence,query);
+ if(evidence.tool!=='list_my_coursework_deadlines')return rows;
+ const now=parseZonedAcademicTimestamp(evidence.asOf);
+ const ranked=rows.map(row=>{
+  const due=parseZonedAcademicTimestamp(row.item.dueAt),cutoff=parseZonedAcademicTimestamp(row.item.submissionCutoff);
+  const guidance:DeadlineGuidance=now===null||due===null||cutoff===null||cutoff<due
+   ?{priority:'verify',label:'Check assessment dates',detail:'The recorded dates are ambiguous or inconsistent. Confirm them in the coursework workspace.'}
+   :courseworkDeadlineGuidance({id:row.source.recordId,due_at:String(row.item.dueAt),submission_cutoff:String(row.item.submissionCutoff)},now);
+  return {...row,guidance,time:(guidance.priority==='planned'||guidance.priority==='due-soon'?due:cutoff)??Number.POSITIVE_INFINITY};
+ });
+ return ranked.filter(row=>filter==='all'||(filter==='attention'?row.guidance.priority!=='planned':row.guidance.priority==='planned'))
+  .sort((a,b)=>deadlineRank[a.guidance.priority]-deadlineRank[b.guidance.priority]||a.time-b.time||a.source.recordId.localeCompare(b.source.recordId))
+  .map(({item,source,guidance})=>({item,source,guidance}));
 }
