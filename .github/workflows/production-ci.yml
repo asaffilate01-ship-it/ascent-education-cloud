@@ -199,6 +199,8 @@ jobs:
         run: npx playwright test e2e/navigation-experience.spec.ts --workers=1 --output=test-results/navigation-experience
       - name: Specialist work queues, guardian context and optional study tools (synthetic records only)
         run: npx playwright test e2e/specialist-experience.spec.ts --workers=1 --output=test-results/specialist-experience
+      - name: Isolated demo training across all roles and device widths (no external requests)
+        run: npx playwright test e2e/demo-training.spec.ts --workers=1 --output=test-results/demo-training
       - name: Retain UX flow screenshots and failure traces
         if: always()
         uses: actions/upload-artifact@v4

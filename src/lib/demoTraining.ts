@@ -1,5 +1,5 @@
 import type {UserRole} from '@/types/platform';
-import {KNOWN_UNIPATHWAY_ROLES} from '@/lib/roleMembership';
+import {KNOWN_UNIPATHWAY_ROLES} from './roleMembership';
 
 /** Public practice entry, not a password or an institutional authentication credential. */
 export const TRAINING_ENTRY_CODE='UNIPATHWAY';
