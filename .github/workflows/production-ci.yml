@@ -112,6 +112,8 @@ jobs:
         run: node scripts/test-certificate-status-db.mjs
       - name: Reviewed lecturer allocation and direct-write guard rehearsal
         run: node scripts/test-module-allocation-db.mjs
+      - name: Demo hosted capability report regression (offline database only)
+        run: node scripts/test-demo-hosted-preflight-db.mjs
       - name: Fresh schema and access checks (hosted extensions deferred)
         run: npm run test:fresh-schema
   edge-tests:
