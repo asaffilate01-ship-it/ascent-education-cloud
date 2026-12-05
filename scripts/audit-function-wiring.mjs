@@ -30,8 +30,14 @@ function scanSource(file,text){
   // Inspect source string nodes rather than comments; these are references, not proof of a call.
   if(ts.isStringLiteralLike(node)||ts.isTemplateHead(node)||ts.isTemplateMiddle(node)||ts.isTemplateTail(node)){
    const isInterpolated=ts.isTemplateHead(node)||ts.isTemplateMiddle(node);
-   const parent=node.parent;
-   const isConcatenated=parent&&ts.isBinaryExpression(parent)&&parent.left===node&&parent.operatorToken.kind===ts.SyntaxKind.PlusToken;
+   // A literal can be the right operand of an earlier concatenation, e.g. base + '/functions/v1/part-' + suffix.
+   // Follow the enclosing concatenation chain to see whether additional characters may follow it.
+   let segment=node;
+   let parent=segment.parent;
+   while(parent&&(ts.isParenthesizedExpression(parent)||(ts.isBinaryExpression(parent)&&parent.operatorToken.kind===ts.SyntaxKind.PlusToken&&parent.right===segment))){
+    segment=parent;parent=segment.parent;
+   }
+   const isConcatenated=parent&&ts.isBinaryExpression(parent)&&parent.left===segment&&parent.operatorToken.kind===ts.SyntaxKind.PlusToken;
    for(const match of node.text.matchAll(/\/functions\/v1\/([a-zA-Z0-9_-]+)?/g)){
     const endsAtBoundary=match.index+match[0].length===node.text.length;
     if(!match[1]||(endsAtBoundary&&(isInterpolated||isConcatenated)))add(node,'Unresolved URL target',null);
@@ -53,12 +59,13 @@ function selfTest(){
   "fetch(base+'/functions/v1/direct');",
   "fetch(base+'/functions/v1/'+functionName);",
   "fetch(base+'/functions/v1/part-'+suffix);",
+  "fetch((base+'/functions/v1/other-')+suffix);",
   "const url = " + String.fromCharCode(96) + "/functions/v1/" + "$" + "{name}" + String.fromCharCode(96) + ";",
   "other.invoke('not-supabase');",
  ].join('\n');
  const refs=scanSource('src/fixture.tsx',fixture);
  assert.deepEqual(refs.filter(r=>r.target).map(r=>r.target),['typed','optional','bracketed','direct']);
- assert.deepEqual(refs.filter(r=>!r.target).map(r=>r.kind),['Unresolved SDK target','Unresolved URL target','Unresolved URL target','Unresolved URL target']);
+ assert.deepEqual(refs.filter(r=>!r.target).map(r=>r.kind),['Unresolved SDK target','Unresolved URL target','Unresolved URL target','Unresolved URL target','Unresolved URL target']);
  assert.equal(refs[0].line,2);
 }
 async function files(dir){
