@@ -1,4 +1,6 @@
 import PublicHero from '@/components/PublicHero';
+import UniversityResearchComparison from '@/components/public/UniversityResearchComparison';
+import {MAX_SHORTLIST,universityResearchKey,resolveUniversityShortlist,toggleUniversityShortlist} from '@/lib/universityShortlist';
 import PageContents from '@/components/PageContents';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -13,6 +15,8 @@ import {
  type ProgressionBody,type ProgressionCountry,type ProgressionInstitution,
 } from '@/lib/universityProgressionDirectory';
 
+import {filterProgressionResearch,researchSubjects,researchLevels} from '@/lib/progressionResearch';
+
 type CountryFilter='All'|ProgressionCountry;
 type BodyFilter='All'|ProgressionBody;
 const filterCountry:('All'|ProgressionCountry)[]=['All',...progressionCountries];
@@ -24,15 +28,15 @@ export default function UniversityProgressionDirectory(){
  const [country,setCountry]=useState<CountryFilter>('All');
  const [body,setBody]=useState<BodyFilter>('All');
  const [search,setSearch]=useState('');
+ const [subject,setSubject]=useState('all');
+ const [level,setLevel]=useState('all');
  const all=useMemo(()=>getProgressionInstitutions(),[]);
- const matches=useMemo(()=>{
-  const q=search.toLowerCase().trim();
-  return all
-   .filter(u=>country==='All'||u.country===country)
-   .map(u=>({...u,records:u.records.filter(r=>body==='All'||r.body===body)}))
-   .filter(u=>u.records.length>0 && (!q||`${u.name} ${u.country} ${u.records.map(r=>r.route).join(' ')}`.toLowerCase().includes(q)));
- },[all,country,body,search]);
+ const matches=useMemo(()=>filterProgressionResearch(all,{country,body,subject,level,search}),[all,country,body,subject,level,search]);
  const countryCount=(c:ProgressionCountry)=>all.filter(x=>x.country===c).length;
+ const [shortlist,setShortlist]=useState<string[]>([]);
+ const compared=useMemo(()=>resolveUniversityShortlist(all,shortlist),[all,shortlist]);
+ const selectedKeys=compared.map(universityResearchKey);
+ const toggle=(key:string)=>setShortlist(old=>toggleUniversityShortlist(all,old,key));
  return <div className="public-site min-h-dvh bg-background">
   <Seo canonical="/university-progression" title="OTHM & Qualifi University Progression Directory | UniPathway" description="Find named universities in the UK, USA and Australia appearing on OTHM and Qualifi progression lists, with private UniPathway eligibility guidance and no offsite links."/>
   <PublicNav/>
@@ -52,6 +56,7 @@ export default function UniversityProgressionDirectory(){
     </article>)}
    </section>
 
+   <UniversityResearchComparison universities={compared} onRemove={toggle} onClear={()=>setShortlist([])}/>
    <section className="space-y-5" aria-label="Search university progression listings">
     <div className="rounded-xl border bg-card p-5">
      <div className="flex flex-wrap gap-2" role="group" aria-label="Destination country">
@@ -63,7 +68,12 @@ export default function UniversityProgressionDirectory(){
        {filterBodies.map(x=><option value={x} key={x}>{x==='All'?'OTHM and Qualifi':x}</option>)}
       </select></label>
      </div>
-     <p className="mt-3 text-sm text-muted-foreground" role="status">{matches.length} named universities match your search.</p>
+     <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <label className="block min-w-0 text-sm font-medium">Subject area<select id="progression-subject" className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3" value={subject} onChange={e=>setSubject(e.target.value)}><option value="all">All subjects</option>{researchSubjects.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+      <label className="block min-w-0 text-sm font-medium">Qualification level mentioned<select id="progression-level" className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3" value={level} onChange={e=>setLevel(e.target.value)}><option value="all">All levels / unspecified</option>{researchLevels.map(item=><option key={item} value={item}>Level {item}</option>)}</select></label>
+     </div>
+     <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="mt-3 text-sm text-muted-foreground" role="status">{matches.length} named universities match your search.</p><Button type="button" variant="outline" onClick={()=>{setCountry('All');setBody('All');setSearch('');setSubject('all');setLevel('all');}}>Clear filters</Button></div>
+     <p className="mt-2 text-xs text-muted-foreground">Filters search published route summaries only. General listings without explicit details may be excluded. Matching text is a research lead, not confirmation of admission, credits or eligibility.</p>
     </div>
 
     {country==='Canada'&&<div className="rounded-xl border bg-secondary/40 p-6">
@@ -87,9 +97,11 @@ export default function UniversityProgressionDirectory(){
         </div>)}
        </div>
       </details>
-      <Button className="mt-auto pt-4" asChild variant="outline">
+      <div className="mt-auto flex flex-col gap-2 pt-4"><Button type="button" variant="outline" aria-pressed={selectedKeys.includes(universityResearchKey(university))} disabled={selectedKeys.length>=MAX_SHORTLIST&&!selectedKeys.includes(universityResearchKey(university))} onClick={()=>toggle(universityResearchKey(university))}>{selectedKeys.includes(universityResearchKey(university))?'Remove from shortlist':selectedKeys.length>=MAX_SHORTLIST?'Shortlist full':'Add to shortlist'}</Button>
+      {selectedKeys.includes(universityResearchKey(university))&&<a href="#university-shortlist" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">View comparison</a>}
+      <Button asChild variant="outline">
        <Link to={`/pathways?destination=${routeCountry[university.country]}&university=${encodeURIComponent(university.name)}&body=${university.records[0].body}`}>Check my eligibility <ArrowRight className="ml-1 size-4"/></Link>
-      </Button>
+      </Button></div>
      </article>)}
     </div>
     {matches.length===0&&country!=='Canada'&&<p className="rounded-xl border p-6 text-sm text-muted-foreground">No named routes match these filters. Try another qualification, subject or country, or request individual admissions guidance.</p>}

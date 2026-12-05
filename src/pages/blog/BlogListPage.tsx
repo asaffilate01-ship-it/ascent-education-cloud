@@ -20,6 +20,7 @@ export default function BlogListPage() {
       <Seo title="UniPathway Blog — Study Abroad Guidance for Pakistani Students" description="Guides on UK and Germany admissions, visas, funding, IELTS and accredited diplomas, written for students applying from Pakistan." canonical="/blog" />
       <PublicNav />
 
+      <main id="main-content" tabIndex={-1}>
       <header className="border-b border-border bg-gradient-to-br from-primary/5 to-background">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
           <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">UniPathway Blog</p>
@@ -97,6 +98,7 @@ export default function BlogListPage() {
           <Link to="/contact" className="mt-4 inline-block font-semibold text-primary underline">Contact UniPathway</Link>
         </div>
       </div>
+      </main>
       <PublicFooter />
     </div>
   );

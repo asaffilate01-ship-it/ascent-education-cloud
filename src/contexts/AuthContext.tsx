@@ -3,6 +3,9 @@ import { disableNativePush } from '@/lib/nativePush';
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { UserRole } from '@/types/platform';
+import {demoIdentityAllowed} from '@/lib/demoAccess';
+import {verifiedRoleMemberships} from '@/lib/roleMembership';
+import {INSTITUTIONAL_AUTH_ENABLED,institutionalAssurance} from '@/lib/institutionalAuth';
 import type { User, Session } from '@supabase/supabase-js';
 
 interface AuthUser {
@@ -30,6 +33,9 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   superadmin: 'Super Admin',
   centre_director: 'Centre Director',
   admissions_admin: 'Admissions Admin',
+  office_admin: 'Office Administrator',
+  hr_officer: 'HR Officer',
+  secretary: 'Secretary',
   lecturer: 'Lecturer',
   assessor: 'Assessor',
   programme_leader: 'Programme Leader',
@@ -51,6 +57,9 @@ export const ROLE_HOME: Record<UserRole, string> = {
   superadmin: '/landlord',
   centre_director: '/director',
   admissions_admin: '/admissions',
+  office_admin: '/office',
+  hr_officer: '/office',
+  secretary: '/office',
   lecturer: '/lecturer',
   assessor: '/assessor',
   programme_leader: '/programme',
@@ -69,23 +78,33 @@ export const ROLE_HOME: Record<UserRole, string> = {
 };
 
 async function fetchAuthUser(supaUser: User): Promise<AuthUser> {
-  // Make sure self-registered users have a UniPathway profile and role
-  try { await (supabase.rpc as any)('ensure_my_account'); } catch { /* non-blocking */ }
+  if(!demoIdentityAllowed(supaUser.email))throw Error('Demonstration account requires an isolated demo project');
+  // Institutional mode must not bootstrap or assign access from public signup metadata.
+  if(!INSTITUTIONAL_AUTH_ENABLED){try { await (supabase.rpc as any)('ensure_my_account'); } catch { /* non-blocking */ }}
+  else {
+    const {data,error}=await supabase.auth.getUser();
+    const verified=data?.user;
+    const assurance=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(error||!verified||verified.id!==supaUser.id||assurance.error||!institutionalAssurance(verified.email,!!verified.email_confirmed_at,assurance.data?.currentLevel))throw Error('Verified institutional MFA session required');
+    const access=await (supabase.rpc as any)('unipathway_institutional_access');
+    if(access.error||access.data!==true)throw Error('Approved institutional account required');
+  }
   // Fetch profile
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('full_name, tenant_id, avatar_url')
     .eq('user_id', supaUser.id)
     .single();
+  if (profileError || !profile) throw Error('Profile could not be verified');
 
-  // Fetch roles
-  const { data: rolesData } = await supabase
+  // A failed user_roles lookup, empty membership or unknown role never becomes student access.
+  const { data: rolesData, error: rolesError } = await supabase
     .from('user_roles')
-    .select('role')
+    .select('role,tenant_id')
     .eq('user_id', supaUser.id);
-
-  const roles = (rolesData || []).map((r: any) => r.role as UserRole);
-  const primaryRole = roles[0] || 'student';
+  if (rolesError) throw Error('Role membership could not be verified');
+  const roles = verifiedRoleMemberships(rolesData, profile.tenant_id);
+  const primaryRole = roles[0];
 
   return {
     id: supaUser.id,
@@ -121,10 +140,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     setSession(supaSession);
+    if(INSTITUTIONAL_AUTH_ENABLED){setUser(null);setLoading(true);}
     if(!navigator.onLine){
       // Keep an already-loaded identity in memory, but never reconstruct roles from disk.
       // Cold offline startup uses the separate saved-content reader.
-      if(identityChanged)await setLearningAccount(null).catch(()=>{});
+      if(identityChanged||INSTITUTIONAL_AUTH_ENABLED)await setLearningAccount(null).catch(()=>{});
       if(generation===authGeneration.current)setLoading(false);
       return;
     }
@@ -133,12 +153,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (generation !== authGeneration.current) return;
       await setLearningAccount(authUser.tenantId ? { id: authUser.id, tenantId: authUser.tenantId } : null).catch(() => {});
       if (generation !== authGeneration.current) return;
-      setUser(authUser);
+      setUser(previous=>previous?.id===authUser.id && previous.tenantId===authUser.tenantId
+        &&authUser.roles.includes(previous.role)?{...authUser,role:previous.role}:authUser);
     } catch {
       if (generation !== authGeneration.current) return;
       setUser(null);
+      if(INSTITUTIONAL_AUTH_ENABLED)await setLearningAccount(null).catch(()=>{});
     }
-    setLoading(false);
+    if(generation===authGeneration.current)setLoading(false);
   };
 
   useEffect(() => {
@@ -159,7 +181,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setRole = (role: UserRole) => {
-    if (user && user.roles.includes(role)) setUser({ ...user, role });
+    setUser(previous=>previous&&previous.roles.includes(role)?{...previous,role}:previous);
   };
 
   const logout = async () => {
@@ -175,12 +197,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = async () => {
     const generation = ++authGeneration.current;
-    if (session?.user) {
+    if (!session?.user) { setUser(null); return; }
+    if(INSTITUTIONAL_AUTH_ENABLED)setUser(null);
+    try {
       const authUser = await fetchAuthUser(session.user);
       if (generation !== authGeneration.current) return;
       await setLearningAccount(authUser.tenantId ? { id: authUser.id, tenantId: authUser.tenantId } : null).catch(() => {});
       if (generation !== authGeneration.current) return;
-      setUser(authUser);
+      setUser(previous=>previous?.id===authUser.id && previous.tenantId===authUser.tenantId
+        &&authUser.roles.includes(previous.role)?{...authUser,role:previous.role}:authUser);
+    } catch {
+      // A revoked or unreadable membership must not preserve a privileged stale UI session.
+      if (generation === authGeneration.current) setUser(null);
     }
   };
 

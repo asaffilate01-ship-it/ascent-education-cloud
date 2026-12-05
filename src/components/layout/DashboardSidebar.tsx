@@ -1,8 +1,11 @@
+import BrandLogo from '@/components/BrandLogo';
+import {tuitionReportsEnabled} from '@/lib/tuitionReports';
+import {matchesLocalSearch} from '@/lib/localSearch';
 import {workspacePath} from '@/lib/workspaceContext';
 import { toast } from 'sonner';
 import { useAuth, ROLE_LABELS, ROLE_HOME } from '@/contexts/AuthContext';
 import { UserRole } from '@/types/platform';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Building2, CreditCard, Shield,
   GraduationCap, BookOpen, Video, ClipboardList, ClipboardCheck, BarChart3,
@@ -14,7 +17,7 @@ import {
   Bus, Heart, Sparkles, CalendarDays, Activity, Brain, Mail, Trophy
 } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 interface NavItem {
   label: string;
@@ -28,11 +31,33 @@ interface NavSection {
 }
 
 const NAV_CONFIG: Record<UserRole, NavSection[]> = {
-  security_officer: [{title: 'Security', items: [{label: 'Communications', icon: Mail, path: '/communications'},{label: 'CCTV live & playback', icon: Shield, path: '/security'}]}],
+  office_admin: [{title:'Office administration',items:[
+    {label:'Office dashboard',icon:LayoutDashboard,path:'/office'},
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
+    {label:'My approved capabilities',icon:Shield,path:'/office/compliance-preparation'},
+  ]}],
+  hr_officer: [{title:'People & HR',items:[
+    {label:'HR dashboard',icon:Users,path:'/office'},
+    {label:'Recruitment enquiries',icon:Users,path:'/office/recruitment'},
+    {label:'Recruitment evidence',icon:Shield,path:'/office/recruitment-evidence'},
+  ]}],
+  secretary: [{title:'Centre secretary',items:[
+    {label:'Secretary dashboard',icon:Calendar,path:'/office'},
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
+  ]}],
+  security_officer: [{title: 'Centre security',items:[
+    {label:'Operations command',icon:Shield,path:'/security/operations'},
+    {label:'Gates & occupancy',icon:Users,path:'/security/centre'},
+    {label:'Visitor reception',icon:UserCheck,path:'/security/visitors'},
+    {label:'Emergency muster',icon:AlertTriangle,path:'/security/muster'},
+    {label:'CCTV live & playback',icon:Shield,path:'/security'},
+    {label:'Communications',icon:Mail,path:'/communications'},
+  ]}],
   superadmin: [
     { title: 'Platform', items: [
       { label: 'Placements', icon: Briefcase, path: '/landlord/placements' },
       { label: 'Overview', icon: LayoutDashboard, path: '/landlord' },
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'CCTV live & playback', icon: Shield, path: '/security' },
       { label: 'All Centres', icon: Building2, path: '/landlord/centres' },
       { label: 'Employer Partnerships', icon: Briefcase, path: '/landlord/employers' },
@@ -41,17 +66,20 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Application Support', icon: ClipboardList, path: '/landlord/application-support' },
       { label: 'Education Intelligence', icon: BarChart3, path: '/landlord/education-intelligence' },
       { label: 'Knowledge Library', icon: BookOpen, path: '/landlord/knowledge' },
+      { label: 'Course Content Library', icon: BookOpen, path: '/landlord/course-content' },
+      { label: 'Specification & rights reviews', icon: ClipboardCheck, path: '/landlord/specifications' },
       { label: 'Launch Readiness', icon: BarChart3, path: '/landlord/readiness' },
       { label: 'UniPathway Opportunity Fund', icon: Award, path: '/landlord/opportunity-fund' },
       { label: 'CIBTAC / CPD Accreditation', icon: Award, path: '/landlord/beauty-accreditation' },
       { label: 'Platform Users', icon: Users, path: '/landlord/users' },
+      { label: 'Staff role and permission approvals', icon: Shield, path: '/landlord/staff-access' },
     ]},
     { title: 'Revenue', items: [
       { label: 'Finance', icon: CreditCard, path: '/landlord/finance' },
       { label: 'Subscriptions', icon: PieChart, path: '/landlord/subscriptions' },
     ]},
     { title: 'Operations', items: [
-      { label: 'Compliance', icon: Shield, path: '/compliance' },
+      { label: 'Compliance', icon: Shield, path: '/landlord/compliance' },
       { label: 'Onboarding', icon: UserPlus, path: '/landlord/onboarding' },
       { label: 'Audit Logs', icon: FileText, path: '/audit' },
       { label: 'Attendance corrections', icon: Calendar, path: '/landlord/attendance-corrections' },
@@ -66,32 +94,49 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Placements', icon: Briefcase, path: '/director/placements' },
       { label: 'Guardian support', icon: MessageSquare, path: '/director/guardian-support' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/director' },
+      {label:'Classroom equipment',icon:Monitor,path:'/director/classroom-devices'},
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/director/managed-labs' },
+      { label: 'Cloud lab operations', icon: Cloud, path: '/director/cloud-lab-operations' },
+      { label: 'Tech course lab permissions', icon: Shield, path: '/director/tech-lab-access' },
+      { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
+      { label: 'Classroom screen', icon: Monitor, path: '/classroom-screen' },
       { label: 'Admissions', icon: UserPlus, path: '/director/admissions' },
       { label: 'Programmes', icon: BookOpen, path: '/director/programmes' },
+      { label: 'Course Content Library', icon: BookOpen, path: '/director/course-content' },
+      { label: 'Specification & rights reviews', icon: ClipboardCheck, path: '/director/specifications' },
       { label: 'Syllabuses & Board Readiness', icon: GraduationCap, path: '/director/syllabuses' },
       { label: 'Independent Marker Allocation', icon: ClipboardList, path: '/director/assessment-management' },
       { label: 'Grade Appeal Sign-off', icon: Shield, path: '/director/assessment-appeals' },
       { label: 'CIBTAC / CPD Accreditation', icon: Award, path: '/director/beauty-accreditation' },
       { label: 'IELTS Academy', icon: GraduationCap, path: '/director/ielts' },
       { label: 'CCTV live & playback', icon: Shield, path: '/security' },
+      { label: 'Physical centre operations', icon: Shield, path: '/security/operations' },
+      { label: 'Exam plans & approvals', icon: ClipboardCheck, path: '/director/exam-plans' },
+      { label: 'Provisional exam rosters', icon: Users, path: '/director/exam-rosters' },
       { label: 'Sponsor funding', icon: Handshake, path: '/director/funding' },
       { label: 'Staff', icon: Users, path: '/director/staff' },
+      { label: 'Recruitment enquiries', icon: Users, path: '/office/recruitment' },
+      { label: 'Recruitment evidence', icon: Shield, path: '/office/recruitment-evidence' },
+      { label: 'Office & HR permissions', icon: Shield, path: '/director/staff-access' },
       { label: 'Students', icon: GraduationCap, path: '/director/students' },
       { label: 'Employer Partnerships', icon: Briefcase, path: '/director/employers' },
     ]},
     { title: 'Operations', items: [
       { label: 'Quality', icon: FileCheck, path: '/director/quality' },
       { label: 'Attendance corrections', icon: Calendar, path: '/director/attendance-corrections' },
-      { label: 'Compliance', icon: Shield, path: '/compliance' },
+      { label: 'Compliance', icon: Shield, path: '/director/compliance' },
       { label: 'Finance', icon: CreditCard, path: '/director/finance' },
       { label: 'Calendar', icon: CalendarDays, path: '/calendar' },
       { label: 'Schedule', icon: Calendar, path: '/director/schedule' },
+      { label: 'Tuition academy (Classes 9–12)', icon: GraduationCap, path: '/director/tuition-academy' },
+      ...(tuitionReportsEnabled() ? [{ label: 'Tuition progress', icon: ClipboardCheck, path: '/director/tuition-progress' }] : []),
       { label: 'Lesson Plans', icon: BookOpen, path: '/lesson-plans' },
       { label: 'Leave', icon: Clock, path: '/leave' },
       { label: 'Transport', icon: Bus, path: '/transport' },
       { label: 'Health Records', icon: Heart, path: '/health' },
-      { label: 'AI Insights', icon: Sparkles, path: '/ai-recommendations' },
+      { label: 'Academic operations review', icon: ClipboardCheck, path: '/ai-recommendations' },
       { label: 'AI Builder', icon: Brain, path: '/ai-course-builder' },
       { label: 'Predictive', icon: BarChart3, path: '/predictive-analytics' },
       { label: 'Documents', icon: FolderOpen, path: '/documents' },
@@ -112,7 +157,8 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Communications', icon: Mail, path: '/communications' },
       { label: 'Messages', icon: MessageSquare, path: '/messaging' },
       { label: 'Branding', icon: Palette, path: '/director/branding' },
-      { label: 'Teams setup', icon: Video, path: '/director/microsoft-education' },
+      { label: 'Class resource release approvals', icon: Clock, path: '/director/class-release' },
+       { label: 'Teams setup', icon: Video, path: '/director/microsoft-education' },
       { label: 'Page Builder', icon: Monitor, path: '/director/page-builder' },
       { label: 'Domains & Email', icon: Globe, path: '/director/domains' },
       { label: 'Settings', icon: Settings, path: '/director/settings' },
@@ -126,6 +172,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Employer Partnerships', icon: Briefcase, path: '/admissions/employers' },
       { label: 'Documents', icon: FileText, path: '/admissions/documents' },
       { label: 'Eligibility', icon: UserCheck, path: '/admissions/eligibility' },
+      { label: 'Enrolment, modules & dates', icon: Calendar, path: '/admissions/allocations' },
       { label: 'Global Partners', icon: Globe, path: '/admissions/global-partners' },
       { label: 'Partner Applications', icon: GraduationCap, path: '/admissions/education-partnerships' },
       { label: 'Application Support', icon: ClipboardList, path: '/admissions/application-support' },
@@ -142,16 +189,26 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Placements', icon: Briefcase, path: '/lecturer/placements' },
       { label: 'Guardian support', icon: MessageSquare, path: '/lecturer/guardian-support' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/lecturer' },
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/lecturer/managed-labs' },
       { label: 'Teaching', icon: BookOpen, path: '/lecturer/teaching' },
+      { label: 'Teams, labs & teaching readiness', icon: Shield, path: '/lecturer/delivery-readiness' },
+       { label: 'Confirm class end & resource release', icon: Clock, path: '/lecturer/class-release' },
+      { label: 'Tuition academy (Classes 9–12)', icon: GraduationCap, path: '/lecturer/tuition-academy' },
       { label: 'Tuition Learning Plans', icon: ClipboardCheck, path: '/lecturer/learning-plans' },
       { label: 'Coursework Briefs & Rubrics', icon: ClipboardCheck, path: '/lecturer/assessments' },
       { label: 'IELTS Academy', icon: GraduationCap, path: '/lecturer/ielts' },
       { label: 'Live Classroom', icon: Video, path: '/lecturer/classroom' },
     { label: 'Class Scheduler & Invites', icon: Calendar, path: '/lecturer/class-scheduler' },
     { label: 'Private Course Materials', icon: BookOpen, path: '/lecturer/materials' },
+    { label: 'Course Content Library', icon: BookOpen, path: '/lecturer/course-content' },
     { label: 'Recorded Lesson Archive', icon: Video, path: '/lecturer/lesson-archive' },
     { label: 'Whiteboards', icon: FileText, path: '/lecturer/whiteboards' },
+      { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
+      { label: 'Classroom screen', icon: Monitor, path: '/classroom-screen' },
+      { label: 'Tech Lab', icon: Monitor, path: '/labs/tech' },
+      { label: 'Language Lab', icon: GraduationCap, path: '/labs/language' },
       { label: 'Practical Labs & Cloud', icon: Cloud, path: '/lecturer/labs' },
       { label: 'Lesson Plans', icon: BookOpen, path: '/lesson-plans' },
       { label: 'AI Builder', icon: Brain, path: '/ai-course-builder' },
@@ -190,6 +247,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
   welfare_officer: [
     { items: [
       { label: 'Welfare & Health', icon: Heart, path: '/health' },
+      { label: 'Counselling & wellbeing requests', icon: Heart, path: '/welfare/support' },
       { label: 'Residential', icon: Building2, path: '/residential' },
       { label: 'Communications', icon: Mail, path: '/communications' },
       { label: 'Messages', icon: MessageSquare, path: '/messaging' },
@@ -199,15 +257,23 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
     { items: [
       { label: 'Placements', icon: Briefcase, path: '/programme/placements' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/programme' },
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/programme/managed-labs' },
+      { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
+      { label: 'Classroom screen', icon: Monitor, path: '/classroom-screen' },
       { label: 'Modules', icon: BookOpen, path: '/programme/modules' },
+       { label: 'Class resource release', icon: Clock, path: '/programme/class-release' },
       { label: 'Curriculum & Accreditation', icon: Award, path: '/programme/beauty-accreditation' },
       { label: 'Knowledge Library', icon: BookOpen, path: '/programme/knowledge' },
+      { label: 'Course Content Library', icon: BookOpen, path: '/programme/course-content' },
+      { label: 'Specification & rights reviews', icon: ClipboardCheck, path: '/programme/specifications' },
       { label: 'Lecturers', icon: Users, path: '/programme/lecturers' },
       { label: 'Students', icon: GraduationCap, path: '/programme/students' },
       { label: 'Marker Allocation & Brief Approval', icon: ClipboardList, path: '/programme/assessments' },
       { label: 'Appeal Rules & Allocation', icon: ClipboardCheck, path: '/programme/appeals' },
       { label: 'Syllabuses & Mock Exams', icon: GraduationCap, path: '/programme/syllabuses' },
+      { label: 'Tuition academy (Classes 9–12)', icon: GraduationCap, path: '/programme/tuition-academy' },
       { label: 'Schedule', icon: Calendar, path: '/programme/schedule' },
       { label: 'Moderation', icon: FileCheck, path: '/programme/moderation' },
       { label: 'Analytics', icon: BarChart3, path: '/programme/analytics' },
@@ -235,6 +301,8 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
   exams_officer: [
     { items: [
       { label: 'Dashboard', icon: LayoutDashboard, path: '/exams' },
+      { label: 'Exam session plans', icon: ClipboardCheck, path: '/exams/session-plans' },
+      { label: 'Candidates & provisional seats', icon: Users, path: '/exams/candidate-seating' },
       { label: 'Schedule', icon: Calendar, path: '/exams/schedule' },
        { label: 'IELTS Mocks', icon: GraduationCap, path: '/exams/ielts' },
       { label: 'Rooms', icon: Monitor, path: '/exams/rooms' },
@@ -292,8 +360,11 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
     { title: 'Learning', items: [
       { label: 'Placements', icon: Briefcase, path: '/student/placements' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/student' },
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/student/managed-labs' },
       { label: 'Courses', icon: BookOpen, path: '/student/courses' },
+      { label: 'Tech Lab', icon: Monitor, path: '/labs/tech' },
+      { label: 'Language Lab', icon: GraduationCap, path: '/labs/language' },
       { label: 'IELTS Preparation', icon: GraduationCap, path: '/student/ielts' },
       { label: 'Live Classroom', icon: Video, path: '/student/classroom' },
       { label: 'Lesson Archive', icon: Library, path: '/student/lesson-archive' },
@@ -309,6 +380,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Calendar', icon: CalendarDays, path: '/calendar' },
       { label: 'Timeline', icon: Clock, path: '/student/timeline' },
       { label: 'Library', icon: Library, path: '/student/library' },
+      { label: 'Source-backed study tools', icon: BookOpen, path: '/student/study-tools' },
       { label: 'Quizzes', icon: ClipboardList, path: '/student/quizzes' },
       { label: 'Forums', icon: BookOpen, path: '/student/forums' },
       { label: 'Gradebook', icon: BarChart3, path: '/student/gradebook' },
@@ -316,6 +388,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
 
     ]},
     { title: 'Services', items: [
+      { label: 'My Applications', icon: FileText, path: '/student/applications' },
       { label: 'Fees & Payments', icon: CreditCard, path: '/student/finance' },
       { label: 'Progression', icon: GraduationCap, path: '/student/progression' },
       { label: 'Knowledge Library', icon: BookOpen, path: '/student/knowledge' },
@@ -324,6 +397,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Verified Opportunities', icon: Briefcase, path: '/student/opportunities' },
       { label: 'Universities Abroad', icon: GraduationCap, path: '/student/global-progression' },
       { label: 'Health', icon: Heart, path: '/health' },
+      { label: 'Mental health & counselling help', icon: Heart, path: '/student/wellbeing' },
       { label: 'Transport', icon: Bus, path: '/transport' },
       { label: 'Residential', icon: Building2, path: '/residential' },
       { label: 'Onboarding', icon: UserCheck, path: '/onboarding' },
@@ -374,6 +448,8 @@ const dailyPaths: Partial<Record<UserRole, string[]>> = {
   lecturer: ['/lecturer', '/lecturer/teaching', '/lecturer/classroom', '/lecturer/attendance', '/lecturer/assessments'],
   centre_director: ['/director', '/director/admissions', '/director/students', '/director/schedule', '/director/finance'],
   superadmin: ['/landlord', '/landlord/centres', '/landlord/users', '/landlord/readiness', '/landlord/finance'],
+  iqa_officer: ['/qa', '/qa/assessment-approval', '/qa/appeals', '/qa/moderation'],
+  assessor: ['/assessor'],
 };
 const conciseLabels: Record<string, string> = {
   'Dashboard': 'Overview', 'My Coursework & Resubmissions': 'Assignments', 'Approved Results Only': 'Results',
@@ -381,30 +457,135 @@ const conciseLabels: Record<string, string> = {
   'Recorded Lesson Archive': 'Recordings', 'Coursework Briefs & Rubrics': 'Assignment briefs',
   'Teaching Rubrics (not marking)': 'Teaching rubrics', 'Managed AWS Labs': 'Managed labs',
 };
+/** Task-first grouping is presentation-only. Every role-authorised destination stays in
+ * NAV_CONFIG and in the local workspace search; no permissions are granted here.
+ * Unknown/new paths appear under Other services until deliberately classified.
+ */
+const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:readonly string[]}>>> = {
+  centre_director: [
+    {title:'Admissions & learners',paths:[
+      '/director/guardian-support','/director/programmes','/director/students',
+      '/director/agents','/director/application-support','/director/ielts',
+      '/director/syllabuses','/director/opportunity-fund',
+    ]},
+    {title:'Teaching & quality',paths:[
+      '/classroom/studio',
+      '/director/course-content','/director/tuition-academy','/director/tuition-progress','/director/specifications','/director/assessment-management',
+      '/director/assessment-appeals','/director/quality','/director/attendance-corrections',
+      '/director/class-release','/director/exam-plans','/director/exam-rosters',
+      '/director/beauty-accreditation','/lesson-plans','/ai-recommendations',
+    ]},
+    {title:'Staff & centre operations',paths:[
+      '/director/staff','/director/staff-access','/director/compliance',
+      '/calendar','/leave','/transport','/health','/residential',
+      '/director/residential-planner','/security','/security/operations',
+      '/director/reports','/audit',
+    ]},
+    {title:'Partners & funding',paths:[
+      '/director/placements','/director/employers','/director/education-partnerships',
+      '/director/global-partners','/director/education-intelligence',
+      '/director/funding','/director/finance',
+    ]},
+    {title:'Systems & communications',paths:[
+      '/labs/teach','/classroom-screen','/director/managed-labs','/director/cloud-lab-operations','/director/tech-lab-access','/director/microsoft-education',
+      '/director/knowledge','/ai-course-builder','/predictive-analytics',
+      '/documents','/email-campaigns','/director/domains','/director/page-builder',
+      '/director/branding','/director/settings','/communications','/messaging',
+    ]},
+  ],
+  student: [
+    {title:'Learn',paths:[
+      '/classroom/studio',
+      '/labs/tech','/labs/language',
+      '/student/classroom','/student/lesson-archive','/student/materials','/student/library','/student/study-tools',
+      '/student/quizzes','/student/forums','/student/ielts','/student/labs',
+      '/student/managed-labs','/student/microsoft','/student/knowledge','/coding',
+    ]},
+    {title:'Assessments',paths:['/student/appeals','/student/gradebook']},
+    {title:'Progress',paths:[
+      '/student/learning-plan','/student/attendance','/calendar','/student/timeline',
+      '/student/progression','/student/family-sharing',
+    ]},
+    {title:'Support',paths:[
+      '/student/finance','/student/applications','/student/wellbeing','/health',
+      '/student/career','/student/placements','/student/opportunities',
+      '/student/global-progression','/student/international-applications',
+      '/transport','/residential','/onboarding','/my-activity','/communications','/messaging',
+    ]},
+  ],
+  lecturer: [
+    {title:'Plan & teach',paths:[
+      '/classroom/studio',
+      '/labs/teach','/classroom-screen','/labs/tech','/labs/language',
+      '/lecturer/class-scheduler','/lecturer/delivery-readiness','/lecturer/class-release',
+      '/lecturer/tuition-academy','/lecturer/learning-plans','/lecturer/materials','/lecturer/course-content',
+      '/lecturer/lesson-archive','/lecturer/whiteboards','/lecturer/labs',
+      '/lecturer/managed-labs','/lecturer/ielts','/lecturer/quizzes','/lecturer/forums',
+      '/lesson-plans','/calendar',
+    ]},
+    {title:'Assess & feedback',paths:[
+      '/lecturer/marking','/lecturer/gradebook','/lecturer/report-cards',
+      '/lecturer/attendance-corrections','/lecturer/assessment-appeals',
+    ]},
+    {title:'Students & communication',paths:[
+      '/lecturer/students','/lecturer/guardian-support','/lecturer/placements',
+      '/lecturer/analytics','/communications','/messaging','/my-activity',
+      '/onboarding/lecturer',
+    ]},
+  ],
+};
+
+function groupedSpecialistSections(role:UserRole,items:NavItem[]):NavSection[]|null{
+  const groups=TASK_GROUPS[role];
+  if(!groups)return null;
+  const remaining=new Map(items.map(item=>[item.path,item]));
+  const result:NavSection[]=groups.map(group=>{
+    const ordered:NavItem[]=[];
+    for(const path of group.paths){
+      const item=remaining.get(path);
+      if(item){ordered.push(item);remaining.delete(path);}
+    }
+    return {title:group.title,items:ordered};
+  }).filter(section=>section.items.length>0);
+  if(remaining.size)result.push({title:'Other services',items:[...remaining.values()]});
+  return result;
+}
+
 export function getNavigationSections(role: UserRole, search = ''): NavSection[] {
   const original = NAV_CONFIG[role] || [];
   const items = original.flatMap(s => s.items).map(item => ({ ...item, label: conciseLabels[item.label] || item.label }));
-  if (search.trim()) return [{ title: 'Search results', items: items.filter(i => `${i.label} ${i.path}`.toLowerCase().includes(search.trim().toLowerCase())) }];
+  if (search.trim()) return [{ title: 'Search results', items: items.filter(i => matchesLocalSearch(`${i.label} ${i.path.replace(/[^a-z0-9]+/gi,' ')}`,search)) }];
   const paths = dailyPaths[role] || [ROLE_HOME[role], ...items.filter(i=>i.path!==ROLE_HOME[role]).slice(0,4).map(i=>i.path)];
   const everyday=paths.flatMap(path=>items.filter(i=>i.path===path)).map(item=>({...item,label:role==='student'&&item.path==='/student'?'Today':item.label}));
-  return [{title:'Everyday',items:[...everyday,{label:'My workspace',icon:FolderOpen,path:'/workspace'}]},
-    ...original.map(section=>({title:section.title||'Specialist tools',items:section.items.filter(i=>!paths.includes(i.path)).map(i=>({...i,label:conciseLabels[i.label]||i.label}))})).filter(s=>s.items.length)];
+  const focused:NavSection={title:role==='student'?'Today':'Everyday',items:[...everyday,{label:'My workspace',icon:FolderOpen,path:'/workspace'}]};
+  const additional=items.filter(item=>!paths.includes(item.path));
+  const grouped=groupedSpecialistSections(role,additional);
+  if(grouped)return [focused,...grouped];
+  return [focused,...original.map(section=>({
+    title:section.title||'Specialist tools',
+    items:section.items.filter(i=>!paths.includes(i.path)).map(i=>({...i,label:conciseLabels[i.label]||i.label})),
+  })).filter(section=>section.items.length)];
 }
 
 export { NAV_CONFIG };
 
-export default function DashboardSidebar() {
+export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedChange}: {collapsed?:boolean;onCollapsedChange?:(value:boolean)=>void} = {}) {
   const { user, setRole, logout } = useAuth();
-  const [collapsed, setCollapsed] = useState(false);
+  const [localCollapsed, setLocalCollapsed] = useState(false);
+  const collapsed=collapsedProp??localCollapsed;
+  const setCollapsed=(value:boolean)=>{setLocalCollapsed(value);onCollapsedChange?.(value);};
   const [navSearch, setNavSearch] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const asideRef = useRef<HTMLElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  // Close mobile menu on route change
+  // Same-URL role switches (e.g. /office shared by secretary and HR) must not
+  // preserve a previous role's search, open drawer or keyboard focus.
   useEffect(() => {
     setMobileOpen(false); setNavSearch('');
-  }, [location.pathname]);
+  }, [location.key, user?.id, user?.tenantId, user?.role, user?.roles?.join(',')]);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -424,6 +605,16 @@ export default function DashboardSidebar() {
     return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', onKey); previous?.focus(); };
   }, [mobileOpen]);
 
+  // A tablet rotation or enlarged desktop window must release the drawer's
+  // scroll lock and focus trap as soon as the persistent sidebar is visible.
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => { if (desktop.matches) setMobileOpen(false); };
+    closeOnDesktop();
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => desktop.removeEventListener('change', closeOnDesktop);
+  }, []);
+
   // Swipe to close on mobile
   useEffect(() => {
     if (!mobileOpen) return;
@@ -441,7 +632,7 @@ export default function DashboardSidebar() {
     };
   }, [mobileOpen]);
 
-  if (!user) return null;
+  if (!user || !Array.isArray(user.roles) || !user.roles.includes(user.role)) return null;
 
   const sections = getNavigationSections(user.role, navSearch);
   const isLandlord = user.role === 'superadmin';
@@ -449,43 +640,34 @@ export default function DashboardSidebar() {
   const sidebarContent = (
     <>
       {/* Brand */}
-      <div className="flex items-center gap-3 px-4 h-14 border-b border-sidebar-border">
-        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-          isLandlord ? 'gradient-gold' : 'gradient-primary'
-        }`}>
-          {isLandlord ? (
-            <Cloud className="w-4 h-4 text-sidebar-primary-foreground" />
-          ) : (
-            <GraduationCap className="w-4 h-4 text-sidebar-primary-foreground" />
-          )}
+      <div className={`flex min-h-16 items-center gap-2 py-2 border-b border-sidebar-border ${collapsed?'justify-center px-1':'px-3'}`}>
+        <div className={collapsed?'shrink-0':'min-w-0 flex-1 space-y-1'}>
+          <Link to={ROLE_HOME[user.role]} aria-label="UniPathway dashboard home" className="flex min-w-0 items-center rounded-lg bg-white p-1.5 focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+            <BrandLogo compact={collapsed} className={collapsed?'size-8':'h-9 max-w-full'}/>
+          </Link>
+          {!collapsed&&<p className="min-w-0 break-words px-1 text-xs leading-tight text-sidebar-foreground/80 font-medium">{isLandlord?'Platform Owner':ROLE_LABELS[user.role]}</p>}
         </div>
-        {!collapsed && (
-          <div className="overflow-hidden flex-1">
-            <p className="text-sm font-extrabold tracking-tight truncate">UniPathway</p>
-            <p className="text-xs text-sidebar-foreground/70 font-medium">
-              {isLandlord ? 'Platform Owner' : ROLE_LABELS[user.role]}
-            </p>
-          </div>
-        )}
         {/* Mobile close */}
         <button
           onClick={() => setMobileOpen(false)}
           aria-label="Close navigation"
-          className="lg:hidden p-1 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground/50"
+          className="lg:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-sidebar-accent text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       {/* Nav */}
-      <nav aria-label="Workspace navigation" className="flex-1 overflow-y-auto py-3 px-2.5">
-        {!collapsed && <input aria-label="Find a page" placeholder="Find a page…" value={navSearch} onChange={e => setNavSearch(e.target.value)} className="mb-3 w-full rounded-lg border border-sidebar-border bg-sidebar-accent px-3 py-2 text-sm text-sidebar-foreground" />}
+      <nav aria-label="Workspace navigation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 px-2.5">
+        {!collapsed && <input type="search" ref={searchRef} maxLength={120} aria-label="Find a page" aria-describedby="sidebar-search-count" placeholder="Find a page…" value={navSearch} onChange={e => setNavSearch(e.target.value)} className="mb-3 w-full rounded-lg border border-sidebar-border bg-sidebar-accent px-3 py-2 text-sm text-sidebar-foreground" />}
+        <p id="sidebar-search-count" role="status" className={navSearch.trim()?'mb-2 px-3 text-xs text-sidebar-foreground/70':'sr-only'}>{navSearch.trim()? `${sections.reduce((count,section)=>count+section.items.length,0)} matching pages`:'Search your authorised workspace pages by keyword.'}</p>
+        {navSearch && <button type="button" onClick={() => { setNavSearch(''); searchRef.current?.focus(); }} className="mb-2 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-sidebar-foreground underline underline-offset-4 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring">Clear page search</button>}
         {navSearch && !sections.some(s => s.items.length) && <p className="px-3 text-sm">No matching pages. Try another name.</p>}
-        {sections.map((section, si) => collapsed && si > 0 ? null : (
-          <details key={`${user.role}-${si}-${navSearch}`} open={collapsed || si === 0 || !!navSearch || section.items.some(i => i.path === location.pathname)} className={si > 0 ? 'mt-5' : ''}>
+        {sections.map((section, si) => (
+          <details key={`${user.role}-${si}-${navSearch}`} open={collapsed || si === 0 || !!navSearch || section.items.some(i => i.path === location.pathname)} className={si > 0 ? (collapsed ? 'mt-2 border-t border-sidebar-border pt-2' : 'mt-5') : ''}>
             {(
 
-              <summary className="text-xs font-semibold text-sidebar-foreground/70 px-3 mb-1.5">
+              <summary className={collapsed ? "sr-only" : "min-h-11 cursor-pointer rounded-lg px-3 py-3 text-xs font-semibold text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"}>
                 {section.title || 'Navigation'}
               </summary>
             )}
@@ -498,15 +680,15 @@ export default function DashboardSidebar() {
                   title={item.label}
                   aria-label={item.label}
                   className={({ isActive }) =>
-                    `flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-default ${
+                    `flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-default ${
                       isActive
-                        ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-sidebar-primary/20'
-                        : 'text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent'
+                        ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+                        : 'text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent'
                     } ${collapsed ? 'justify-center' : ''}`
                   }
                 >
                   <item.icon className="w-[18px] h-[18px] shrink-0" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && <span className="min-w-0 break-words leading-snug">{item.label}</span>}
                 </NavLink>
               ))}
             </div>
@@ -514,38 +696,27 @@ export default function DashboardSidebar() {
         ))}
       </nav>
 
-      {/* Role Switcher - Temporarily available until 30 Apr 2026 for live testing */}
-      {!collapsed && (new Date() < new Date('2026-05-01T00:00:00Z') || (import.meta.env.DEV && window.location.hostname === 'localhost')) && (
-        <div className="px-3 py-2 border-t border-sidebar-border">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40 mb-1.5 px-1">
-            Dev: Switch Role
-          </p>
+      {/* Multi-role members may only switch between current, verified roles. */}
+      {!collapsed && (user.roles?.length || 0)>1 && (
+        <div className="px-3 py-3 border-t border-sidebar-border">
+          <label htmlFor="unipathway-active-role" className="block px-1 mb-2 text-xs font-semibold text-sidebar-foreground">
+            Active workspace role
+          </label>
           <select
+            id="unipathway-active-role"
             value={user.role}
-            onChange={(e) => setRole(e.target.value as UserRole)}
-            className="w-full bg-sidebar-accent text-sidebar-foreground text-xs rounded-md px-2 py-1.5 outline-none"
+            onChange={event=>{
+              const next=event.target.value as UserRole;
+              if(!user.roles.includes(next))return;
+              setRole(next);
+              setMobileOpen(false);
+              navigate(ROLE_HOME[next],{replace:true});
+            }}
+            className="w-full min-h-11 rounded-lg border border-sidebar-border bg-sidebar-accent px-3 py-2 text-sm text-sidebar-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring"
           >
-            <optgroup label="Landlord (SaaS Owner)">
-              <option value="superadmin">Platform Owner</option>
-            </optgroup>
-            <optgroup label="Tenant (College Staff)">
-              <option value="centre_director">Centre Director</option>
-              <option value="admissions_admin">Admissions Admin</option>
-              <option value="lecturer">Lecturer</option>
-              <option value="programme_leader">Programme Leader</option>
-              <option value="iqa_officer">IQA / QA Officer</option>
-              <option value="exams_officer">Exams Officer</option>
-              <option value="finance_officer">Finance Officer</option>
-              <option value="marketing_officer">Marketing Officer</option>
-            </optgroup>
-            <optgroup label="External">
-              <option value="agent">Agent</option>
-              <option value="student">Student</option>
-              <option value="parent_guardian">Parent / Guardian</option>
-              <option value="university_partner">University Partner</option>
-              <option value="employer_partner">Employer Partner</option>
-            </optgroup>
+            {user.roles.map(role=><option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
           </select>
+          <p className="mt-2 text-xs text-sidebar-foreground/70">Only roles assigned to your account appear here. Switching changes your active workspace, not your database permissions.</p>
         </div>
       )}
 
@@ -554,14 +725,15 @@ export default function DashboardSidebar() {
         <button
           aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
           onClick={() => setCollapsed(!collapsed)}
-          className="hidden lg:block p-2 rounded-lg hover:bg-sidebar-accent transition-default text-sidebar-foreground/50"
+          aria-expanded={!collapsed}
+          className="hidden lg:inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-lg hover:bg-sidebar-accent transition-default text-sidebar-foreground/50"
         >
           {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
         {!collapsed && (
           <button
             onClick={()=>void logout().catch(error=>toast.error(error instanceof Error?error.message:'Sign-out failed. Please retry.'))}
-            className="flex items-center gap-2 text-xs text-sidebar-foreground/50 hover:text-sidebar-foreground transition-default ml-auto pr-2"
+            className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xs text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-default ml-auto"
           >
             <LogOut className="w-3.5 h-3.5" />
             Logout
@@ -578,10 +750,11 @@ export default function DashboardSidebar() {
       <button
         aria-label="Open navigation"
         aria-expanded={mobileOpen}
+        aria-controls="unipathway-dashboard-nav"
         onClick={() => { setCollapsed(false); setMobileOpen(true); }}
-        className="lg:hidden fixed top-3 left-3 z-50 p-2 rounded-lg bg-card/90 backdrop-blur-sm shadow-surface-md border border-border/50 hover:bg-card transition-default"
+        className="lg:hidden fixed top-[12px] left-[12px] z-50 inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-[8px] rounded-lg bg-card/90 backdrop-blur-sm shadow-surface-md border border-border/50 hover:bg-card transition-default"
       >
-        <Menu className="w-5 h-5 text-foreground" />
+        <Menu className="size-[20px] text-foreground" />
       </button>
 
       {/* Mobile overlay */}
@@ -593,10 +766,10 @@ export default function DashboardSidebar() {
       )}
 
       {/* Sidebar */}
-      <aside ref={asideRef} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined} aria-label="Dashboard navigation"
-        className={`fixed left-0 top-0 h-dvh bg-sidebar text-sidebar-foreground flex flex-col z-50 transition-all duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)]
-          ${collapsed ? 'w-16' : 'w-60'}
-          ${mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}
+      <aside id="unipathway-dashboard-nav" ref={asideRef} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined} aria-label="Dashboard navigation"
+        className={`fixed left-0 top-0 h-dvh bg-sidebar text-sidebar-foreground flex flex-col z-50 transition-all duration-300 ease-in-out motion-reduce:transition-none
+          ${collapsed ? 'w-16' : 'w-60 max-w-[calc(100vw-1rem)]'}
+          ${mobileOpen ? 'translate-x-0 shadow-2xl visible' : '-translate-x-full invisible lg:translate-x-0 lg:visible'}
         `}
       >
         {sidebarContent}

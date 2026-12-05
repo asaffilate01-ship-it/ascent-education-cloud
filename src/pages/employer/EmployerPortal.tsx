@@ -16,6 +16,7 @@ export default function EmployerPortal(){
 }
 function EmployerWorkspace(){
  const {user}=useAuth();const tenant=user?.tenantId;
+ const verifiedRole=!!user&&user.role==='employer_partner'&&user.roles?.includes('employer_partner');
  const generation=useRef(0);
  const [members,setMembers]=useState<Membership[]>([]),[opps,setOpps]=useState<Opportunity[]>([]),[applications,setApplications]=useState<Application[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
@@ -24,30 +25,43 @@ function EmployerWorkspace(){
   const request=++generation.current;
   const current=()=>request===generation.current;
   setError('');setLoading(true);setMembers([]);setOpps([]);setApplications([]);
-  if(!user || !tenant){setError('A verified centre assignment is required. No student records are available.');setLoading(false);return;}
+  if(!user || !tenant||!verifiedRole){setError('An active verified Employer Partner role and centre assignment are required. No applicant records are available.');setLoading(false);return;}
   try{
    const m=await db.from('unipathway_employer_memberships').select('organisation_id,unipathway_employer_organisations(name,sector,status)').eq('tenant_id',tenant).eq('user_id',user.id).eq('status','verified');
    if(!current())return;
-   if(m.error)throw new Error('Employer organisation verification is not available in Supabase. The approved employer schema must be deployed and checked before recruitment is enabled.');
+   if(m.error)throw new Error('Your employer verification could not be checked, so recruitment is paused. Please try again, or ask the centre for help.');
    const verified=(m.data||[]).filter((x:Membership)=>x.unipathway_employer_organisations?.status==='verified') as Membership[];
    setMembers(verified);
    if(!verified.length){setLoading(false);return;}
    const orgs=verified.map(x=>x.organisation_id);
-   const [jobs,apps]=await Promise.all([
-    db.from('unipathway_employer_opportunities').select('id,organisation_id,title,status,opportunity_type,city,role_description,created_at').eq('tenant_id',tenant).in('organisation_id',orgs).order('created_at',{ascending:false}),
-    db.from('unipathway_employer_applications').select('opportunity_id,status').eq('tenant_id',tenant)
-   ]);
+   const jobs=await db.from('unipathway_employer_opportunities')
+    .select('id,organisation_id,title,status,opportunity_type,city,role_description,created_at')
+    .eq('tenant_id',tenant).in('organisation_id',orgs).order('created_at',{ascending:false});
    if(!current())return;
-   if(jobs.error||apps.error)throw new Error('Employer vacancies or consent-scoped applicant workflow is not available. Ask the centre to verify RLS and migrations.');
-   setOpps((jobs.data||[]) as Opportunity[]);setApplications((apps.data||[]) as Application[]);
+   if(jobs.error)throw new Error('Your organisation’s opportunities could not be loaded. Please try again, or ask the centre to check your employer access.');
+   const ownJobs=(jobs.data||[]) as Opportunity[];
+   // Never fetch applicant rows for every opportunity in a centre.
+   // Query only IDs obtained through this user's verified organisation memberships.
+   const opportunityIds=ownJobs.map(job=>job.id);
+   let ownApplications:Application[]=[];
+   if(opportunityIds.length){
+    const apps=await db.from('unipathway_employer_applications')
+     .select('opportunity_id,status')
+     .eq('tenant_id',tenant).in('opportunity_id',opportunityIds);
+    if(!current())return;
+    if(apps.error)throw new Error('Applications for your opportunities could not be loaded. Please try again, or ask the centre to check your access.');
+    ownApplications=(apps.data||[]) as Application[];
+   }
+   if(!current())return;
+   setOpps(ownJobs);setApplications(ownApplications);
    setOrganisation(v=>orgs.includes(v)?v:orgs[0]);
   }catch(e){if(current())setError(e instanceof Error?e.message:'Employer account unavailable.');}
   finally{if(current())setLoading(false);}
- },[user,tenant]);
+ },[user,tenant,verifiedRole]);
  useEffect(()=>{const requests=generation;void load();return()=>{requests.current++;};},[load,refresh]);
  const counts=useMemo(()=>new Map(opps.map(o=>[o.id,applications.filter(x=>x.opportunity_id===o.id).length])),[opps,applications]);
  async function submit(){
-  if(!tenant||!user||!organisation||title.trim().length<5||summary.trim().length<25){
+  if(!verifiedRole||!tenant||!user||!members.some(member=>member.organisation_id===organisation)||title.trim().length<5||summary.trim().length<25){
    setError('Choose a verified employer and enter a specific role title and description (at least 25 characters).');return;
   }
   setBusy(true);setError('');setNotice('');

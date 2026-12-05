@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
+import { previewWorkerReset } from "./src/lib/previewWorkerReset";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -18,11 +19,12 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === "development" && componentTagger(),
+    previewWorkerReset(),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: null,
       devOptions: { enabled: false },
-      includeAssets: ["favicon.ico", "robots.txt", "og-image.png"],
+      includeAssets: ["favicon.png", "brand/unipathway-mark.svg", "robots.txt", "brand/unipathway-social.png", "pwa-192x192.png", "pwa-512x512.png", "pwa-maskable-512x512.png"],
       workbox: {
         importScripts: ["purge-private-cache.js"],
         navigateFallback: null,
@@ -59,14 +61,14 @@ export default defineConfig(({ mode }) => ({
         theme_color: "#0B2D5B",
         background_color: "#ffffff",
         display: "standalone",
-        orientation: "portrait-primary",
+        orientation: "any",
         start_url: "/",
         scope: "/",
         icons: [
           { src: "/brand/unipathway-mark.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-          { src: "/pwa-192x192.png", sizes: "192x192", type: "image/png" },
-          { src: "/pwa-512x512.png", sizes: "512x512", type: "image/png" },
-          { src: "/pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/pwa-192x192.png?v=2", sizes: "192x192", type: "image/png" },
+          { src: "/pwa-512x512.png?v=2", sizes: "512x512", type: "image/png" },
+          { src: "/pwa-maskable-512x512.png?v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
     }),

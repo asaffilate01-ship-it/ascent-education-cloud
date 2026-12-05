@@ -5,30 +5,24 @@ import { isMobileTabActive } from '@/lib/mobileTabRoutes';
 const items = [
   { label: 'Home', to: '/', icon: Home },
   { label: 'Courses', to: '/study', icon: BookOpen },
-  { label: 'Apply', to: '/apply', icon: Send, primary: true },
-  { label: 'Abroad', to: '/pathways', icon: Globe2 },
+  { label: 'Apply', to: '/apply', icon: Send },
+  { label: 'Abroad', to: '/international-study', icon: Globe2 },
   { label: 'Sign in', to: '/login', icon: LogIn },
 ];
 
-/** Native-app style bottom tab bar for public pages on phones. */
+/** Public task navigation, with the same readable targets on phones and tablets. */
 export default function PublicBottomNav() {
   const { pathname } = useLocation();
   return (
-    <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 backdrop-blur-xl lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-5 items-center">
-        {items.map(({ label, to, icon: Icon, primary }) => {
+    <nav aria-label="Quick navigation" className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 backdrop-blur-xl lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <ul className="mobile-tab-items mx-auto min-h-[64px] max-w-2xl items-stretch gap-[4px] px-[8px] py-[4px]">
+        {items.map(({ label, to, icon: Icon }) => {
           const active = isMobileTabActive(to, pathname);
           return (
-            <li key={to} className="flex justify-center">
-              {primary ? (
-                <Link to={to} aria-current={active ? 'page' : undefined} className="-mt-6 flex size-14 flex-col items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background active:scale-95 transition-transform">
-                  <Icon className="size-5" /><span className="text-[10px] font-bold">{label}</span>
-                </Link>
-              ) : (
-                <Link to={to} aria-current={active ? 'page' : undefined} className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 px-2 py-1 text-[11px] font-semibold active:scale-95 transition-transform ${active ? 'text-primary' : 'text-muted-foreground'}`}>
-                  <Icon className="size-5" />{label}
-                </Link>
-              )}
+            <li key={to} className="flex min-w-0 justify-center">
+              <Link to={to} aria-current={active ? 'page' : undefined} className={`flex min-h-[44px] min-w-0 w-full flex-col items-center justify-center gap-[4px] rounded-xl px-[4px] py-[6px] text-center text-xs font-semibold leading-snug transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transform-none ${active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}>
+                <Icon aria-hidden="true" className="size-[20px] shrink-0" /><span>{label}</span>
+              </Link>
             </li>
           );
         })}

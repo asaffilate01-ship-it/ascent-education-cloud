@@ -39,16 +39,37 @@ export function restoreWhiteboardSnapshot(snapshot:unknown,events:WhiteboardEven
  }
  return shapes;
 }
+function orderedWhiteboardEvents(events:readonly WhiteboardEvent[]):WhiteboardEvent[]{
+ return [...events].filter(event=>Number.isSafeInteger(event.sequence)&&event.sequence>0&&
+  Number.isFinite(Date.parse(event.created_at))&&isWhiteboardOperation(event.operation))
+  .sort((a,b)=>a.sequence-b.sequence);
+}
 export function replayWhiteboard(events:WhiteboardEvent[],untilMs:number):WhiteboardShape[]{
- if(!events.length)return [];
- const first=new Date(events[0].created_at).getTime();
- return restoreWhiteboardSnapshot([],events.filter(e=>new Date(e.created_at).getTime()-first<=untilMs));
+ const ordered=orderedWhiteboardEvents(events);
+ if(!ordered.length||!Number.isFinite(untilMs)||untilMs<0)return [];
+ const first=Date.parse(ordered[0].created_at);
+ return restoreWhiteboardSnapshot([],ordered.filter(e=>Date.parse(e.created_at)-first<=untilMs));
 }
 export function whiteboardTimelineMs(events:WhiteboardEvent[]):number{
- if(events.length<2)return 0;
- return Math.max(0,new Date(events[events.length-1].created_at).getTime()-new Date(events[0].created_at).getTime());
+ const ordered=orderedWhiteboardEvents(events);
+ if(ordered.length<2)return 0;
+ const first=Date.parse(ordered[0].created_at);
+ return Math.max(0,...ordered.map(e=>Date.parse(e.created_at)-first));
+}
+/** Export only validated classroom strokes and text. Never add meeting links, student IDs or private metadata. */
+export function whiteboardSvg(shapes:readonly WhiteboardShape[]):string{
+ const escapeText=(value:string)=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ const parts=shapes.map(shape=>{
+  if(!isWhiteboardOperation(shape))throw Error('Cannot export invalid whiteboard content');
+  if(shape.type==='text')return `<text x="${shape.x}" y="${shape.y}" fill="${shape.color}" font-family="sans-serif" font-size="27">${escapeText(shape.text)}</text>`;
+  return `<polyline points="${shape.points.map(p=>p.join(',')).join(' ')}" stroke="${shape.color}" stroke-width="${shape.width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+ }).join('');
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WHITEBOARD_WIDTH} ${WHITEBOARD_HEIGHT}" width="${WHITEBOARD_WIDTH}" height="${WHITEBOARD_HEIGHT}"><rect width="100%" height="100%" fill="#ffffff"/>${parts}</svg>`;
 }
 export function toCanvasPoint(clientX:number,clientY:number,rect:Pick<DOMRect,'left'|'top'|'width'|'height'>):Point{
+ if(!Number.isFinite(clientX)||!Number.isFinite(clientY)||!Number.isFinite(rect.width)||
+  !Number.isFinite(rect.height)||rect.width<=0||rect.height<=0)return [0,0];
  const x=Math.max(0,Math.min(WHITEBOARD_WIDTH,Math.round((clientX-rect.left)/rect.width*WHITEBOARD_WIDTH)));
  const y=Math.max(0,Math.min(WHITEBOARD_HEIGHT,Math.round((clientY-rect.top)/rect.height*WHITEBOARD_HEIGHT)));
  return [x,y];
@@ -57,4 +78,22 @@ export function sampleStroke(points:Point[],max=240):Point[]{
  if(points.length<=max)return points;
  const step=(points.length-1)/(max-1);
  return Array.from({length:max},(_,i)=>points[Math.round(i*step)]);
+}
+
+/** Validate a complete, ordered delta before applying any of it. */
+export function verifiedWhiteboardDelta(rows:unknown,after:number):WhiteboardEvent[]{
+ if(!Number.isSafeInteger(after)||after<0||!Array.isArray(rows))throw Error('Invalid whiteboard history');
+ return rows.map((row,index)=>{
+  if(!row||row.sequence!==after+index+1||!Number.isFinite(Date.parse(row.created_at))||!isWhiteboardOperation(row.operation))
+   throw Error('Whiteboard history incomplete or invalid');
+  return row as WhiteboardEvent;
+ });
+}
+/** A clean landscape document for the browser's Print / Save as PDF dialog.
+ * All content comes from the escaped, validated drawing serializer.
+ */
+export function whiteboardPrintHtml(shapes:readonly WhiteboardShape[]):string{
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>UniPathway whiteboard</title>'+
+ '<meta name="referrer" content="no-referrer"><style>@page{size:A4 landscape;margin:12mm}body{margin:0;background:white;color:black}svg{display:block;width:100%;height:auto;max-height:180mm}'+
+ '@media screen{body{padding:16px}svg{max-height:none}}</style></head><body>'+whiteboardSvg(shapes)+'</body></html>';
 }
