@@ -102,3 +102,43 @@ test('selected qualification review and edit keep context across responsive layo
  await page.evaluate(()=>{document.documentElement.classList.remove('dark');document.documentElement.style.fontSize='';});
  await inspectLayouts(page,info,'course-enquiry-edit');
 });
+
+test('introductory lesson preferences survive review, back and reload across device widths',async({context,page})=>{
+ test.setTimeout(60000);
+ await context.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(['127.0.0.1','localhost'].includes(url.hostname))return route.continue();
+  if(url.hostname==='unipathway-browser-ci.invalid')return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:'[]'});
+  return route.abort();
+ });
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('/free-trial?programme=ielts&channel=google');
+ await dismissConsent(page);
+ await page.getByLabel('Programme',{exact:true}).selectOption('acca');
+ await page.getByRole('button',{name:'In Jhelum',exact:true}).click();
+ await page.getByLabel('Preferred time window').selectOption('evening');
+ const date=page.getByLabel('Preferred date (optional)');
+ const today=await date.getAttribute('min');
+ expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+ await date.fill(today!);
+ expect(page.url()).not.toContain(today);
+ await page.reload();
+ await expect(date).toHaveValue(today!);
+ await page.getByRole('link',{name:'Review enquiry'}).click();
+ await expect(page).toHaveURL(/\/tenant\/unipathway\/contact\?/);
+ expect(new URL(page.url()).searchParams.get('window')).toBe('evening');
+ expect(new URL(page.url()).searchParams.get('channel')).toBe('google');
+ expect(page.url()).not.toContain(today);
+ await expect(page.getByLabel('Message *')).toHaveValue(new RegExp('Preferred introductory date .*'+today));
+ await page.goBack();
+ await expect(page.getByLabel('Programme',{exact:true})).toHaveValue('acca');
+ await expect(date).toHaveValue(today!);
+ await expect(page.getByLabel('Preferred time window')).toHaveValue('evening');
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true);
+  await expect(page.getByRole('heading',{name:'Your request at a glance'})).toBeVisible();
+ }
+ await page.getByRole('button',{name:'Clear preferred date'}).click();
+ await expect(date).toHaveValue('');
+});
