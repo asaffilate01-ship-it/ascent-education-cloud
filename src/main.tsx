@@ -19,6 +19,16 @@ if (root) {
   document.title='UniPathway | Demo unavailable';
   const robots=document.querySelector<HTMLMetaElement>('meta[name="robots"]')||document.createElement('meta');robots.name='robots';robots.content='noindex, nofollow';if(!robots.isConnected)document.head.appendChild(robots);
   renderer.render(<main className="min-h-dvh grid place-items-center bg-background p-5"><section className="w-full max-w-md space-y-4 rounded-xl border bg-card p-6"><img src="/brand/unipathway-mark.svg" alt="UniPathway" className="size-12"/><h1 className="text-2xl font-bold">Demo unavailable</h1><p role="alert" className="text-sm text-muted-foreground">The isolated demonstration environment has not been verified. No account or dashboard requests have been started.</p><a href="https://unipathway.pk/demo" className="inline-flex min-h-11 items-center underline">Back to UniPathway</a></section></main>);
+ }else if(window.location.pathname.replace(/\/+$/,'')==='/demo/training'){
+  // Full-document entry prevents practice mode from mounting the institutional
+  // AuthProvider, application routes, native bridge or real-data query clients.
+  document.title='UniPathway | Training academy';
+  const robots=document.querySelector<HTMLMetaElement>('meta[name="robots"]')||document.createElement('meta');robots.name='robots';robots.content='noindex, nofollow';if(!robots.isConnected)document.head.appendChild(robots);
+  document.head.querySelector('link[rel="canonical"]')?.remove();
+  document.head.querySelectorAll('script[data-seo]').forEach(el=>el.remove());
+  import('./pages/auth/DemoTraining').then(({default:Training})=>renderer.render(<Training/>)).catch(()=>{
+   renderer.render(<main className="min-h-dvh grid place-items-center p-5"><section className="max-w-md space-y-3"><h1 className="text-xl font-bold">Training could not be opened</h1><p>Reconnect and reload to load the practice workspace. No records were changed.</p><a href="/demo" className="inline-flex min-h-11 items-center underline">Back to demo options</a></section></main>);
+  });
  }else{
  void initialiseAppWorker();
  const RELOAD_KEY='unipathway:app-load-retry';
