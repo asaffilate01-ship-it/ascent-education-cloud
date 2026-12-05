@@ -24,6 +24,22 @@ export function speak(text: string, lang: string, rate = 1): Promise<void> {
 export const stopSpeaking = () => { if (speechSupported()) window.speechSynthesis.cancel(); };
 
 export type RecorderState = 'idle' | 'requesting' | 'recording' | 'paused';
+export type MicrophoneListState='checking'|'available'|'unavailable';
+/** Browser device identifiers are used only for local selection, never sent to a service. */
+export function microphoneInputs(list:readonly MediaDeviceInfo[]):MediaDeviceInfo[]{
+ const seen=new Set<string>();
+ return list.filter(device=>{
+  if(device.kind!=='audioinput'||!device.deviceId||device.deviceId==='default'||seen.has(device.deviceId))return false;
+  seen.add(device.deviceId);return true;
+ });
+}
+export function microphoneFailureMessage(error:unknown,explicitDevice:boolean):string{
+ const name=error&&typeof error==='object'&&'name' in error?String(error.name):'';
+ if(name==='NotAllowedError'||name==='SecurityError')return 'Microphone access was not allowed. Check this browser or app’s microphone permission and try again.';
+ if(name==='NotFoundError'||name==='DevicesNotFoundError'||name==='OverconstrainedError'||name==='ConstraintNotSatisfiedError')return explicitDevice?'The selected microphone is not available. Reconnect it, refresh the list, or choose another microphone.':'No usable microphone was found. Connect a microphone or headset and try again.';
+ if(name==='NotReadableError'||name==='TrackStartError'||name==='AbortError')return 'The microphone could not start. Close other apps using it, check the connection and retry.';
+ return 'Recording could not start. Check your microphone, connection and browser support, then retry.';
+}
 /** Microphone recorder with a hard time limit. Audio stays on the device until the learner submits it. */
 export function useRecorder(maxSeconds = 120) {
   const [state, setState] = useState<RecorderState>('idle');
@@ -33,8 +49,28 @@ export function useRecorder(maxSeconds = 120) {
   const [elapsed, setElapsed] = useState(0);
   const [deviceId,setDeviceId] = useState('');
   const [devices,setDevices] = useState<MediaDeviceInfo[]>([]);
-  const refreshDevices = useCallback(async()=>{try{const list=await navigator.mediaDevices?.enumerateDevices();setDevices((list||[]).filter(d=>d.kind==='audioinput'));}catch{setDevices([]);}},[]);
-  useEffect(()=>{void refreshDevices();const media=navigator.mediaDevices;media?.addEventListener?.('devicechange',refreshDevices);return()=>media?.removeEventListener?.('devicechange',refreshDevices);},[refreshDevices]);
+  const [deviceListState,setDeviceListState]=useState<MicrophoneListState>('checking');
+  const enumerationGeneration=useRef(0);
+  const refreshDevices=useCallback(async()=>{
+    const token=++enumerationGeneration.current;
+    setDeviceListState('checking');
+    try{
+      if(!navigator.mediaDevices?.enumerateDevices)throw Error('Device listing unsupported');
+      const list=await navigator.mediaDevices.enumerateDevices();
+      if(token!==enumerationGeneration.current)return;
+      setDevices(microphoneInputs(list));setDeviceListState('available');
+    }catch{
+      if(token!==enumerationGeneration.current)return;
+      setDevices([]);setDeviceListState('unavailable');
+    }
+  },[]);
+  useEffect(()=>{
+    void refreshDevices();
+    const media=navigator.mediaDevices;
+    const changed=()=>{void refreshDevices();};
+    media?.addEventListener?.('devicechange',changed);
+    return()=>{enumerationGeneration.current++;media?.removeEventListener?.('devicechange',changed);};
+  },[refreshDevices]);
   const rec = useRef<MediaRecorder | null>(null), stream = useRef<MediaStream | null>(null), timer = useRef<ReturnType<typeof setInterval>>(), urlRef = useRef('');
   const generation = useRef(0);
   const requesting = useRef(false);
@@ -71,12 +107,12 @@ export function useRecorder(maxSeconds = 120) {
       r.start(250); setState('recording');
       const started = Date.now();
       timer.current = setInterval(() => { const sec = Math.floor((Date.now() - started) / 1000); setElapsed(sec); if (sec >= maxSeconds) r.stop(); }, 250);
-    } catch {
+    } catch (error) {
       if(token!==generation.current)return;
       requesting.current=false;
       release(); setState('idle');
-      setError('Microphone permission was blocked. Allow the microphone in your browser settings, then try again.');
+      setError(microphoneFailureMessage(error,Boolean(deviceId)));
     }
   }, [state, clear, maxSeconds, deviceId, refreshDevices]);
-  return { state, blob, url, error, elapsed, start, stop, clear, pause, resume, deviceId, setDeviceId, devices, refreshDevices };
+  return { state, blob, url, error, elapsed, start, stop, clear, pause, resume, deviceId, setDeviceId, devices, deviceListState, refreshDevices };
 }
