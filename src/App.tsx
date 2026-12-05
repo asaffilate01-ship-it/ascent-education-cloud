@@ -34,6 +34,9 @@ const ResetPasswordPage = lazy(() => import("./pages/auth/ResetPasswordPage"));
 
 // UniPathway marketing (canonical)
 const PromoHome = lazy(() => import("./pages/promo/PromoHome"));
+const JanuaryFeeGuide = lazy(() => import("./pages/promo/JanuaryFeeGuide"));
+const IntroductoryLearning = lazy(() => import("./pages/promo/IntroductoryLearning"));
+const AcquisitionLanding = lazy(() => import("./pages/promo/AcquisitionLanding"));
 const CreativeCrafts = lazy(() => import("./pages/promo/CreativeCrafts"));
 
 const LearningOverview = lazy(() => import("./pages/learning/LearningOverview"));
@@ -70,6 +73,8 @@ const ProgrammeManagement = lazy(() => import("./pages/director/ProgrammeManagem
 const StaffManagement = lazy(() => import("./pages/director/StaffManagement"));
 const StaffAccessManager = lazy(() => import("./pages/office/StaffAccessManager"));
 const OfficeStaffDashboard = lazy(() => import("./pages/office/OfficeStaffDashboard"));
+const RecruitmentQueue = lazy(() => import("./pages/office/RecruitmentQueue"));
+const RecruitmentEvidence = lazy(() => import("./pages/office/RecruitmentEvidence"));
 const OfficeCompliancePreparation = lazy(() => import("./pages/office/OfficeCompliancePreparation"));
 const DirectorAgentAllocationOverview = lazy(() => import("./pages/director/DirectorAgentAllocationOverview"));
 const TechLabAccessGate = lazy(() => import("./components/labs/TechLabAccessGate"));
@@ -104,6 +109,9 @@ const MarketingLeadInsights = lazy(() => import("./pages/marketing/MarketingLead
 const MicrosoftEducationAdmin = lazy(() => import("./pages/settings/MicrosoftEducationAdmin"));
 const TeamsTeachingDesk = lazy(() => import("./pages/classroom/TeamsTeachingDesk"));
 const LiveClassroom = lazy(() => import("./pages/classroom/TeamsClassroom"));
+const ClassroomStudio = lazy(() => import("./pages/classroom/ClassroomStudio"));
+const ClassroomHost = lazy(() => import("./pages/classroom/ClassroomHost"));
+const ClassroomDevices = lazy(() => import("./pages/classroom/ClassroomDevices"));
 const LiveClassScheduler = lazy(() => import("./pages/classroom/LiveClassScheduler"));
 const ClassReleaseManager = lazy(() => import("./pages/classroom/ClassReleaseManager"));
 const WhiteboardStudio = lazy(() => import("./pages/classroom/WhiteboardStudio"));
@@ -117,6 +125,8 @@ const CourseSpecifications = lazy(() => import("./pages/learning/CourseSpecifica
 
 // Student
 const StudentDashboard = lazy(() => import("./pages/student/StudentDashboard"));
+const StudentStudyTools = lazy(() => import("./pages/student/StudentStudyTools"));
+const STEMCoachAccess = lazy(() => import("./pages/student/STEMCoachAccess"));
 const LearningDownloads = lazy(() => import('./pages/learning/LearningDownloads'));
 const LessonWorkspace = lazy(() => import('./pages/learning/LessonWorkspace'));
 const LessonBuilder = lazy(() => import('./pages/learning/LessonBuilder'));
@@ -212,6 +222,7 @@ const AICourseBuilder = lazy(() => import("./pages/ai/AICourseBuilder"));
 const QuizDashboard = lazy(() => import("./pages/quiz/QuizDashboard"));
 const ForumPage = lazy(() => import("./pages/forums/ForumPage"));
 const LMSVirtualLabs = lazy(() => import("./pages/labs/LMSVirtualLabs"));
+const LabProviderAdmin = lazy(() => import("./pages/labs/LabProviderAdmin"));
 const LabLearningHub = lazy(() => import("./pages/labs/LabLearningHub"));
 const LabInstructorPlanner = lazy(() => import("./pages/labs/LabInstructorPlanner"));
 const TechLabStudio = lazy(() => import("./pages/labs/TechLabStudio"));
@@ -330,6 +341,19 @@ function AppRoutes() {
       <Routes>
         {/* ========== PUBLIC MARKETING (UniPathway) ========== */}
         <Route path="/" element={<PromoHome />} />
+        <Route path="/fees" element={<JanuaryFeeGuide />} />
+        <Route path="/free-trial" element={<IntroductoryLearning kind="trial" />} />
+        <Route path="/jhelum/open-day" element={<IntroductoryLearning kind="visit" />} />
+        <Route path="/online" element={<AcquisitionLanding market="pakistan" />} />
+        <Route path="/jhelum" element={<AcquisitionLanding market="jhelum" />} />
+        <Route path="/online/tuition" element={<AcquisitionLanding market="pakistan" programme="tuition" />} />
+        <Route path="/online/ielts" element={<AcquisitionLanding market="pakistan" programme="ielts" />} />
+        <Route path="/online/acca" element={<AcquisitionLanding market="pakistan" programme="acca" />} />
+        <Route path="/online/technology" element={<AcquisitionLanding market="pakistan" programme="technology" />} />
+        <Route path="/jhelum/tuition" element={<AcquisitionLanding market="jhelum" programme="tuition" />} />
+        <Route path="/jhelum/ielts" element={<AcquisitionLanding market="jhelum" programme="ielts" />} />
+        <Route path="/jhelum/acca" element={<AcquisitionLanding market="jhelum" programme="acca" />} />
+        <Route path="/jhelum/technology" element={<AcquisitionLanding market="jhelum" programme="technology" />} />
         <Route path="/index" element={<Navigate to="/" replace />} />
         <Route path="/about" element={<RedirectToTenant suffix="/about" />} />
         <Route path="/study" element={<StudyPriorities />} />
@@ -428,6 +452,7 @@ function AppRoutes() {
         <Route path="/landlord/attendance-corrections" element={<Landlord><AttendanceCorrections /></Landlord>} />
         {/* ========== CENTRE DIRECTOR ========== */}
         <Route path="/director/microsoft-education" element={<Director><MicrosoftEducationAdmin /></Director>} />
+        <Route path="/director/cloud-lab-operations" element={<RoleGuard allowed={['centre_director']}><LabProviderAdmin /></RoleGuard>} />
         <Route path="/director/managed-labs" element={<Director><LMSVirtualLabs /></Director>} />
         <Route path="/director/tech-lab-access" element={<Director><TechLabAssignments /></Director>} />
         <Route path="/director/guardian-support" element={<Director><GuardianStaffDesk /></Director>} />
@@ -472,6 +497,8 @@ function AppRoutes() {
 
         {/* ========== ADMISSIONS ========== */}
         <Route path="/office" element={<Office><OfficeStaffDashboard /></Office>} />
+        <Route path="/office/recruitment-evidence" element={<RoleGuard allowed={['hr_officer','centre_director']}><RecruitmentEvidence /></RoleGuard>} />
+        <Route path="/office/recruitment" element={<RoleGuard allowed={['hr_officer','centre_director']}><RecruitmentQueue /></RoleGuard>} />
         <Route path="/office/compliance-preparation" element={<Office><OfficeCompliancePreparation /></Office>} />
         <Route path="/admissions" element={<Admissions><AdmissionsCRM /></Admissions>} />
         <Route path="/admissions/applications" element={<Admissions><AdmissionsCRM /></Admissions>} />
@@ -504,6 +531,9 @@ function AppRoutes() {
         <Route path="/lecturer/materials" element={<LecturerR><ModuleMaterials /></LecturerR>} />
         <Route path="/lecturer/course-content" element={<LecturerR><CourseContentHub /></LecturerR>} />
         <Route path="/lecturer/whiteboards" element={<LecturerR><WhiteboardStudio /></LecturerR>} />
+        <Route path="/director/classroom-devices" element={<RoleGuard allowed={['centre_director']}><ClassroomDevices /></RoleGuard>} />
+        <Route path="/classroom/host" element={<RoleGuard allowed={['lecturer','office_admin','secretary','programme_leader','centre_director']}><ClassroomHost /></RoleGuard>} />
+        <Route path="/classroom/studio" element={<ClassroomBoardR><ClassroomStudio /></ClassroomBoardR>} />
         <Route path="/classroom/whiteboard/:boardId" element={<ClassroomBoardR><LiveWhiteboard /></ClassroomBoardR>} />
         <Route path="/classroom/teaching/:sessionId" element={<ClassroomBoardR><TeamsTeachingDesk /></ClassroomBoardR>} />
         <Route path="/classroom/discussion/:sessionId" element={<ClassroomBoardR><LectureDiscussion /></ClassroomBoardR>} />
@@ -604,6 +634,8 @@ function AppRoutes() {
         <Route path="/lecturer/lessons" element={<LecturerR><LessonBuilder /></LecturerR>} />
         <Route path="/student/module" element={<StudentR><ModuleOverview /></StudentR>} />
         <Route path="/lecturer/module" element={<LecturerR><ModuleOverview teacher /></LecturerR>} />
+        <Route path="/student/study-tools" element={<RoleGuard allowed={['student']}><StudentStudyTools /></RoleGuard>} />
+        <Route path="/student/stemcoach" element={<StudentR><STEMCoachAccess /></StudentR>} />
         <Route path="/student/courses" element={<StudentR><StudentCourses /></StudentR>} />
         <Route path="/student/applications" element={<StudentR><StudentApplications /></StudentR>} />
         <Route path="/student/ielts" element={<StudentR><IELTSAcademy /></StudentR>} />

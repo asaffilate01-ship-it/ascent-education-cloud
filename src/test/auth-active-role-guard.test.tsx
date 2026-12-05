@@ -1,5 +1,6 @@
+import {useState} from 'react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {render,screen,cleanup,within} from '@testing-library/react';
+import {render,screen,cleanup,within,fireEvent} from '@testing-library/react';
 import {MemoryRouter,Route,Routes} from 'react-router-dom';
 import {KNOWN_UNIPATHWAY_ROLES,verifiedRoleMemberships,activeRoleVerified,canUseActiveRole} from '@/lib/roleMembership';
 
@@ -62,4 +63,16 @@ it('never manufactures a student role when memberships are missing or invalid',(
   for(const role of ['office_admin','hr_officer','secretary'])expect(KNOWN_UNIPATHWAY_ROLES).toContain(role);
  expect(activeRoleVerified({role:'student',roles:[]})).toBe(false);
  expect(canUseActiveRole({role:'lecturer',roles:['lecturer','assessor']},['assessor'])).toBe(false);
+});
+
+it('denies shared protected routes when the active membership is withdrawn',()=>{
+ state.user={role:'lecturer',roles:['student']};render(<MemoryRouter><ProtectedRoute><p>Private shared records</p></ProtectedRoute></MemoryRouter>);
+ expect(screen.getByRole('alert')).toHaveTextContent('could not be verified');expect(screen.queryByText('Private shared records')).toBeNull();
+});
+it.each(['protected','role'])('remounts shared %s route state when membership or centre changes',guard=>{
+ function Draft(){const [value,setValue]=useState('');return <input aria-label="Private draft" value={value} onChange={e=>setValue(e.target.value)}/>;}
+ const tree=()=> <MemoryRouter>{guard==='protected'?<ProtectedRoute><Draft/></ProtectedRoute>:<RoleGuard allowed={['lecturer','assessor']}><Draft/></RoleGuard>}</MemoryRouter>;
+ state.user={id:'u',tenantId:'centre-a',role:'lecturer',roles:['lecturer','assessor']};const v=render(tree());
+ fireEvent.change(screen.getByLabelText('Private draft'),{target:{value:'old draft'}});state.user={...state.user,role:'assessor'};v.rerender(tree());expect(screen.getByLabelText('Private draft')).toHaveValue('');
+ fireEvent.change(screen.getByLabelText('Private draft'),{target:{value:'centre draft'}});state.user={...state.user,tenantId:'centre-b'};v.rerender(tree());expect(screen.getByLabelText('Private draft')).toHaveValue('');
 });

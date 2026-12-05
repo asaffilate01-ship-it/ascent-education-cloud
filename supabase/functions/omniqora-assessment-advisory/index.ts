@@ -1,5 +1,6 @@
 import { checkDraft } from '../_shared/assessment-draft-validation.ts';
 import { omniqoraCompletion, OmniqoraError } from '../_shared/omniqora.ts';
+import {recordedModelName} from '../_shared/omniqora-model-policy.ts';
 // Omniqora Intelligence: advisory rubric assessment for allocated independent markers.
 // Never releases student grades. Sensitive student work is sent to an external LLM
 // only when this function is separately enabled under an approved privacy contract.
@@ -45,7 +46,6 @@ Deno.serve(async(req:Request)=>{
   if(rubricError||!rubric||rubric.length<2||
     Math.abs(rubric.reduce((n,c)=>n+Number(c.max_points),0)-100)>0.001)
    return response({error:'A complete published 100-point rubric is required'},409);
-  const modelName='omniqora-managed';
   const prompt={
    assignment:{title:brief.title,category:brief.assessment_type,
     teachingSummary:brief.teaching_summary,learningOutcomes:brief.learning_outcomes,
@@ -64,6 +64,7 @@ Deno.serve(async(req:Request)=>{
   });
   if(!ai.ok)return response({error:'AI provider unavailable; human marking remains required'},503);
   const answer=await ai.json();
+  const modelName=recordedModelName(answer.modelReceipt);
   let parsed:unknown;
   try{parsed=JSON.parse(answer.choices?.[0]?.message?.content||'{}');}
   catch{return response({error:'AI returned malformed structured analysis'},502);}

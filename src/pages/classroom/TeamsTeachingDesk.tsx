@@ -11,12 +11,16 @@ import {db} from '@/lib/db';
 import {arrangeTeachingGroups,isTeamsMeetingUrl,teachingPlanText,readTeachingPlan,teachingPlanIssue,moveTeachingLearner,type TeachingGroup,type TeachingPlan} from '@/lib/teamsTeaching';
 import {GuidedSession} from '@/components/ielts/GuidedAudioLab';
 import TeamsRecordingStatus from '@/components/classroom/TeamsRecordingStatus';
+import TeamsAttendanceEvidence from '@/components/classroom/TeamsAttendanceEvidence';
 import LectureInteractions from '@/components/classroom/LectureInteractions';
+import SessionRegister from '@/components/classroom/SessionRegister';
+import LessonLabs from '@/components/classroom/LessonLabs';
+import ClassroomHostPlan from '@/components/classroom/ClassroomHostPlan';
 
-type Session={id:string;tenant_id:string;title:string;join_url:string|null;starts_at:string;ends_at:string;status:string};
+type Session={id:string;tenant_id:string;title:string;delivery_mode?:'online'|'hybrid'|'in_class';room_name?:string|null;join_url:string|null;starts_at:string;ends_at:string;status:string};
 export default function TeamsTeachingDesk(){
  const {sessionId}=useParams();const {user}=useAuth();
- return <DashboardLayout title="Teams teaching desk" subtitle="Whole-class teaching, private tutor support and group work across all subjects">
+ return <DashboardLayout title="Smart teaching studio" subtitle="Whole-class teaching, private tutor support and group work across all subjects">
   {sessionId&&<ClassJourney sessionId={sessionId}/>}
   <Link className="underline" to={activeClassroomTeacher(user)?'/lecturer/classroom':'/student/classroom'}>Back to my classes</Link>
   {sessionId&&user?<TeachingDesk key={`${sessionId}:${user.id}:${user.tenantId}:${user.role}:${user.roles?.join(',')}`} sessionId={sessionId}/>:<p role="alert">Select an invited class first.</p>}
@@ -42,7 +46,7 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
    if(p.error)throw Error('Your class invitation or teaching-plan permissions could not be verified.');
    const verifiedPlan=readTeachingPlan(p.data,activeClassroomTeacher(user));
    const [sess,boardsResponse]=await Promise.all([
-    db.from('live_class_sessions').select('id,tenant_id,title,join_url,starts_at,ends_at,status')
+    db.from('live_class_sessions').select('id,tenant_id,title,join_url,starts_at,ends_at,status,delivery_mode,room_name')
      .eq('id',sessionId).eq('tenant_id',centre).maybeSingle(),
     db.from('lesson_whiteboards').select('id,title,tenant_id,session_id')
      .eq('session_id',sessionId).eq('tenant_id',centre).order('created_at',{ascending:false}).limit(20)
@@ -75,7 +79,7 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
    if(!mounted.current)return;
    if(r.error||!Number.isSafeInteger(r.data)||r.data!==plan.revision+1)throw Error('Plan receipt did not confirm the expected next revision');
    setPlan({...plan,revision:r.data,groups,instructions,duration_minutes:duration});setDirty(false);
-   setNotice('Plan saved in UniPathway. Apply the assignments in Teams Rooms; live rooms have not been changed.');
+   setNotice(session?.delivery_mode==='in_class'?'Plan saved in UniPathway. Apply the assignments in the physical classroom.':'Plan saved in UniPathway. Apply the assignments in Teams Rooms; live rooms have not been changed.');
   }catch{if(mounted.current){setSaveUncertain(true);setError('The plan save could not be confirmed. Your edits remain visible. Refresh to reconcile the stored revision before saving again.');}}finally{saveLock.current=false;if(mounted.current)setSaving(false);}
  }
  function editGroups(next:TeachingGroup[]){if(saveLock.current||saveUncertain)return;setGroups(next);setDirty(true);setNotice('');}
@@ -90,14 +94,18 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
   {plan&&session&&!loading&&<>
    <section className="rounded-xl border bg-card p-3 sm:p-5 space-y-3">
     <h2 className="text-xl font-semibold">{session.title}</h2>
-    <p className="text-sm text-muted-foreground">Microsoft Teams Education / Enterprise is the live classroom. Audio, cameras, screen sharing and room membership are controlled in Teams. This desk prepares the teaching plan and course resources.</p>
-    {isTeamsMeetingUrl(session.join_url)&&joinable?<TeamsLink className="inline-block rounded-md bg-primary px-4 py-2 text-primary-foreground" target="_blank" rel="noopener noreferrer" href={session.join_url}>Open Teams classroom</TeamsLink>:<p className="text-sm">{!isTeamsMeetingUrl(session.join_url)?'A verified Teams meeting link is required.':'Joining is available from 20 minutes before the class until 30 minutes after it ends.'}</p>}
-    <p className="text-sm">Join with your institutional work or school account. The lecturer appears in the participant list when joining your room. You control when to unmute or share your screen.</p>
+    <p className="text-sm text-muted-foreground">{session.delivery_mode==='in_class'?'Physical classroom teaching. Use the interactive board and LMS resources in the room. No Teams meeting is required.':'Microsoft Teams Education / Enterprise is the live classroom. Audio, cameras, screen sharing and room membership are controlled in Teams. This desk prepares the teaching plan and course resources.'}</p>
+    {session.delivery_mode==='in_class'?<p className="text-sm font-semibold">Classroom: {session.room_name || 'Contact your centre'}</p>:isTeamsMeetingUrl(session.join_url)&&joinable?<TeamsLink className="inline-block rounded-md bg-primary px-4 py-2 text-primary-foreground" target="_blank" rel="noopener noreferrer" href={session.join_url}>Open Teams classroom</TeamsLink>:<p className="text-sm">{!isTeamsMeetingUrl(session.join_url)?'A verified Teams meeting link is required.':'Joining is available from 20 minutes before the class until 30 minutes after it ends.'}</p>}
+    {session.delivery_mode!=='in_class'&&<p className="text-sm">Join with your institutional work or school account. The lecturer appears in the participant list when joining your room. You control when to unmute or share your screen.</p>}
    </section>
+   {plan.can_manage&&activeClassroomTeacher(user)&&<nav className="flex flex-wrap gap-2 rounded-xl border p-3" aria-label="Teaching studio tools"><Link className="underline p-2" to="/classroom-screen">Screen and audio setup</Link><Link className="underline p-2" to="/labs/teach">Live labs</Link><Link className="underline p-2" to="/lecturer/whiteboards">Whiteboards</Link><Link className="underline p-2" to="/lecturer/lesson-archive">Recordings archive</Link><a className="underline p-2" href="#session-register">Lesson register</a></nav>}
+   {plan.can_manage&&activeClassroomTeacher(user)&&session.delivery_mode!=='online'&&session.delivery_mode&&<ClassroomHostPlan key={sessionId} lessonId={sessionId}/>}
+   <LessonLabs sessionId={sessionId} title={session.title}/>
+   <SessionRegister sessionId={sessionId}/>
    <section className="rounded-xl border p-3 sm:p-5 space-y-4">
     <h2 className="font-semibold">{plan.can_manage?'Pair and group teaching plan':'My group activity'}</h2>
     {plan.can_manage?<>
-     <p className="text-sm text-muted-foreground">Plan assignments here, then create matching rooms and assign learners in the Teams desktop app. These are planned groups, not a live attendance or microphone monitor.</p>
+     <p className="text-sm text-muted-foreground">{session.delivery_mode==='in_class'?'Plan assignments here and organise learners into groups in the classroom. These are planned groups, not attendance records.':'Plan assignments here, then create matching rooms and assign learners in the Teams desktop app. These are planned groups, not a live attendance or microphone monitor.'}</p>
      <label className="block text-sm">Class instructions<textarea aria-label="Class instructions" className="mt-1 w-full rounded border bg-background p-2" maxLength={4000} disabled={!editable||saving} value={instructions} onChange={e=>{setInstructions(e.target.value);setDirty(true);}}/></label>
      <div className="flex flex-wrap items-end gap-3">
       <label>Minutes<input aria-label="Activity minutes" className="ml-2 min-h-11 w-20 rounded border bg-background p-2" type="number" min={1} max={180} disabled={!editable||saving} value={duration} onChange={e=>{setDuration(Number(e.target.value));setDirty(true);}}/></label>
@@ -141,7 +149,8 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
     {!boards.length&&!boardError&&<p className="text-sm">No saved board created for this lesson.</p>}{plan.can_manage&&<Link className="block underline" to="/lecturer/whiteboards">Create or manage lesson boards</Link>}
    </section>
    <details className="rounded-xl border p-3 sm:p-5"><summary className="cursor-pointer font-semibold">Shared practice recording controls</summary><p className="my-3 text-sm">Optional recorded practice for any subject. Use Teams Include sound for shared playback in the meeting, or let each student listen through this player. Avoid playing both audio paths together.</p><GuidedSession session={sessionId}/></details>
-   <TeamsRecordingStatus sessionId={sessionId} manager={plan.can_manage}/>
+   {plan.can_manage&&activeClassroomTeacher(user)&&session.delivery_mode!=='in_class'&&<TeamsAttendanceEvidence sessionId={sessionId} ended={Date.now()>=Date.parse(session.ends_at)}/>}
+   <TeamsRecordingStatus sessionId={sessionId} manager={plan.can_manage} localOnly={session.delivery_mode==='in_class'}/>
    <LectureInteractions sessionId={sessionId} compact/>
    <p className="text-sm text-muted-foreground">Teams licences, meeting policies, recording notices and institutional sign-in must be configured by your Microsoft administrator. A saved plan does not verify those settings. <a className="underline" href="https://support.microsoft.com/en-gb/teams/meetings/manage-breakout-rooms-in-microsoft-teams" target="_blank" rel="noopener noreferrer">Microsoft breakout room guide</a></p>
   </>}

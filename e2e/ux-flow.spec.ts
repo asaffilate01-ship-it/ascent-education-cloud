@@ -298,3 +298,7 @@ test('desktop sidebar collapse releases workspace space and retains specialist n
   await page.getByRole('button',{name:'Expand navigation'}).click();
   await expect.poll(async()=> (await main.boundingBox())?.x ?? 0).toBeGreaterThanOrEqual((expanded?.x??0)-1);
 });
+
+// Existing navigation scenarios are independent of the announcement; the dedicated
+// January campaign scenario below (public smoke) uses a fresh, unsuppressed visit.
+test.beforeEach(async({page},testInfo)=>{if(testInfo.title==='January 2027 campaign closes and preserves both enquiry routes')return;await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));});

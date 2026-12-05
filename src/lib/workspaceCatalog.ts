@@ -7,6 +7,8 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
  ])],
  hr_officer:[group('HR',[
   ['HR dashboard','/office','Limited staff directory, aggregate leave status and your assigned tasks.'],
+  ['Recruitment enquiries','/office/recruitment','Review centre-scoped academic expressions of interest.'],
+  ['Recruitment evidence','/office/recruitment-evidence','Record and independently review qualification and reference evidence.'],
  ])],
  secretary:[group('Secretary',[
   ['Centre secretary dashboard','/office','Assigned tasks, approved schedules and centre support.'],
@@ -22,6 +24,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   group('Learn',[
    ['Courses, modules and subjects','/student/courses','Your enrolled programmes and module learning journeys.'],
    ['Materials and recorded lessons','/student/library','Authorised course resources and released recordings.'],
+   ['Source-backed study tools','/student/study-tools','Read your own programme, coursework and released resource metadata; no model call.'],
    ['Guides and knowledge','/student/knowledge','Published learning and progression guidance.'],
    ['Tech Lab','/labs/tech','Marked AI, coding, web, SQL, data and cyber exercises; join live class sessions with a code.'],
    ['Language Lab','/labs/language','Listen and repeat, dictation, speaking feedback and conversation practice, in class or at home.'],
@@ -37,6 +40,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   group('Progress',[
    ['Attendance','/student/attendance','Recorded marks, date filters and correction guidance.'],
    ['Learning plans','/student/learning-plan','Tutor-reviewed practice and progress.'],
+   ['STEMCoach revision','/student/stemcoach','Check your centre connection and request separate school-level practice access.'],
    ['CV and career preparation','/student/career','Create a downloadable CV text draft and explore progression guidance.'],
    ['My placements','/student/placements','Scheduled workplace learning, supervised hours and completion decisions.'],
    ['Jobs and internships','/student/opportunities','Published opportunities and your applications; a placement requires separate confirmation.'],
@@ -73,6 +77,8 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['Admissions and enrolment','/director/admissions','Review applications and enrolment handover.'],
   ['Students','/director/students','Manage centre learner records.'],
   ['Staff','/director/staff','Manage accounts, invitations and roles.'],
+  ['Recruitment enquiries','/office/recruitment','Review centre-scoped academic expressions of interest.'],
+  ['Recruitment evidence','/office/recruitment-evidence','Record and independently review qualification and reference evidence.'],
   ['Courses and subjects','/director/programmes','Manage programme and module records.'],
   ['Course content by awarding body','/director/course-content','Review centre programmes, module resources and curriculum coverage.'],
   ['Syllabuses','/director/syllabuses','Review curriculum and board readiness.'],
@@ -86,6 +92,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['Employers and opportunities','/director/employers','Review employer relationships and published opportunities.'],
   ['Guardian support','/director/guardian-support','Manage authorised guardian communication.'],
   ['Class resource release approvals','/director/class-release','Review actual delivery and documented urgent 12-hour exceptions.'],
+  ['Cloud lab operations','/director/cloud-lab-operations','Review provider records, worker observations and closure status.'],
   ['Teams setup','/director/microsoft-education','Configure classroom organiser readiness.'],
   ['Academic operations review','/ai-recommendations','Review centre-scoped attendance, submitted work and teaching cover with human oversight.'],
   ['Reports','/director/reports','Inspect available centre reports.'],

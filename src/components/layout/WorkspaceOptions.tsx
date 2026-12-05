@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Download, Grid2X2, Moon, MoreHorizontal, Sun, UserRoundCog } from 'lucide-react';
-import { useAuth, ROLE_LABELS } from '@/contexts/AuthContext';
+import { useAuth, ROLE_LABELS, ROLE_HOME } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { activeRoleVerified } from '@/lib/roleMembership';
+import { otherWorkspaceRoles } from '@/lib/dashboardRoleExperience';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
 export default function WorkspaceOptions() {
-  const { user } = useAuth();
+  const { user, setRole } = useAuth();
+  const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const [open, setOpen] = useState(false);
   const verified = !!user && activeRoleVerified(user);
   const memberships = user?.roles?.join(',');
+  const otherRoles = otherWorkspaceRoles(user);
 
   useEffect(() => { setOpen(false); }, [location.key, user?.id, user?.tenantId, user?.role, memberships]);
 
@@ -38,9 +41,14 @@ export default function WorkspaceOptions() {
         {user.role === 'student' && <DropdownMenuItem asChild className="min-h-11 gap-3 rounded-lg px-3 py-2">
           <Link to="/student/downloads"><Download className="size-4 shrink-0" aria-hidden="true" /><span>Saved learning</span></Link>
         </DropdownMenuItem>}
-        {user.roles.length > 1 && <DropdownMenuItem asChild className="min-h-11 gap-3 rounded-lg px-3 py-2">
-          <Link to="/login"><UserRoundCog className="size-4 shrink-0" aria-hidden="true" /><span>Switch role</span></Link>
-        </DropdownMenuItem>}
+        {!!otherRoles.length && <>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="px-3 py-2 text-xs text-muted-foreground">Switch workspace</DropdownMenuLabel>
+          {otherRoles.map(role=><DropdownMenuItem key={role} className="min-h-11 gap-3 rounded-lg px-3 py-2" onSelect={()=>{
+            if(!otherWorkspaceRoles(user).includes(role)||!ROLE_HOME[role])return;
+            setOpen(false);setRole(role);navigate(ROLE_HOME[role],{replace:true});
+          }}><UserRoundCog className="size-4 shrink-0" aria-hidden="true"/><span>Switch to {role==='superadmin'?'Platform Owner':ROLE_LABELS[role]}</span></DropdownMenuItem>)}
+        </>}
         <DropdownMenuSeparator />
       </>}
       <DropdownMenuItem onSelect={toggleTheme} className="min-h-11 gap-3 rounded-lg px-3 py-2">

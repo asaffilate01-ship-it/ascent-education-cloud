@@ -33,13 +33,17 @@ interface NavSection {
 const NAV_CONFIG: Record<UserRole, NavSection[]> = {
   office_admin: [{title:'Office administration',items:[
     {label:'Office dashboard',icon:LayoutDashboard,path:'/office'},
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
     {label:'My approved capabilities',icon:Shield,path:'/office/compliance-preparation'},
   ]}],
   hr_officer: [{title:'People & HR',items:[
     {label:'HR dashboard',icon:Users,path:'/office'},
+    {label:'Recruitment enquiries',icon:Users,path:'/office/recruitment'},
+    {label:'Recruitment evidence',icon:Shield,path:'/office/recruitment-evidence'},
   ]}],
   secretary: [{title:'Centre secretary',items:[
     {label:'Secretary dashboard',icon:Calendar,path:'/office'},
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
   ]}],
   security_officer: [{title: 'Centre security',items:[
     {label:'Operations command',icon:Shield,path:'/security/operations'},
@@ -53,6 +57,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
     { title: 'Platform', items: [
       { label: 'Placements', icon: Briefcase, path: '/landlord/placements' },
       { label: 'Overview', icon: LayoutDashboard, path: '/landlord' },
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'CCTV live & playback', icon: Shield, path: '/security' },
       { label: 'All Centres', icon: Building2, path: '/landlord/centres' },
       { label: 'Employer Partnerships', icon: Briefcase, path: '/landlord/employers' },
@@ -89,7 +94,11 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Placements', icon: Briefcase, path: '/director/placements' },
       { label: 'Guardian support', icon: MessageSquare, path: '/director/guardian-support' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/director' },
+      {label:'Classroom equipment',icon:Monitor,path:'/director/classroom-devices'},
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/director/managed-labs' },
+      { label: 'Cloud lab operations', icon: Cloud, path: '/director/cloud-lab-operations' },
       { label: 'Tech course lab permissions', icon: Shield, path: '/director/tech-lab-access' },
       { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
       { label: 'Classroom screen', icon: Monitor, path: '/classroom-screen' },
@@ -108,6 +117,8 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Provisional exam rosters', icon: Users, path: '/director/exam-rosters' },
       { label: 'Sponsor funding', icon: Handshake, path: '/director/funding' },
       { label: 'Staff', icon: Users, path: '/director/staff' },
+      { label: 'Recruitment enquiries', icon: Users, path: '/office/recruitment' },
+      { label: 'Recruitment evidence', icon: Shield, path: '/office/recruitment-evidence' },
       { label: 'Office & HR permissions', icon: Shield, path: '/director/staff-access' },
       { label: 'Students', icon: GraduationCap, path: '/director/students' },
       { label: 'Employer Partnerships', icon: Briefcase, path: '/director/employers' },
@@ -178,6 +189,8 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Placements', icon: Briefcase, path: '/lecturer/placements' },
       { label: 'Guardian support', icon: MessageSquare, path: '/lecturer/guardian-support' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/lecturer' },
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/lecturer/managed-labs' },
       { label: 'Teaching', icon: BookOpen, path: '/lecturer/teaching' },
       { label: 'Teams, labs & teaching readiness', icon: Shield, path: '/lecturer/delivery-readiness' },
@@ -244,6 +257,8 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
     { items: [
       { label: 'Placements', icon: Briefcase, path: '/programme/placements' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/programme' },
+      {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/programme/managed-labs' },
       { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
       { label: 'Classroom screen', icon: Monitor, path: '/classroom-screen' },
@@ -345,6 +360,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
     { title: 'Learning', items: [
       { label: 'Placements', icon: Briefcase, path: '/student/placements' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/student' },
+      { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
       { label: 'Managed AWS Labs', icon: Cloud, path: '/student/managed-labs' },
       { label: 'Courses', icon: BookOpen, path: '/student/courses' },
       { label: 'Tech Lab', icon: Monitor, path: '/labs/tech' },
@@ -364,6 +380,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Calendar', icon: CalendarDays, path: '/calendar' },
       { label: 'Timeline', icon: Clock, path: '/student/timeline' },
       { label: 'Library', icon: Library, path: '/student/library' },
+      { label: 'Source-backed study tools', icon: BookOpen, path: '/student/study-tools' },
       { label: 'Quizzes', icon: ClipboardList, path: '/student/quizzes' },
       { label: 'Forums', icon: BookOpen, path: '/student/forums' },
       { label: 'Gradebook', icon: BarChart3, path: '/student/gradebook' },
@@ -452,6 +469,7 @@ const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:re
       '/director/syllabuses','/director/opportunity-fund',
     ]},
     {title:'Teaching & quality',paths:[
+      '/classroom/studio',
       '/director/course-content','/director/tuition-academy','/director/tuition-progress','/director/specifications','/director/assessment-management',
       '/director/assessment-appeals','/director/quality','/director/attendance-corrections',
       '/director/class-release','/director/exam-plans','/director/exam-rosters',
@@ -469,7 +487,7 @@ const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:re
       '/director/funding','/director/finance',
     ]},
     {title:'Systems & communications',paths:[
-      '/labs/teach','/classroom-screen','/director/managed-labs','/director/tech-lab-access','/director/microsoft-education',
+      '/labs/teach','/classroom-screen','/director/managed-labs','/director/cloud-lab-operations','/director/tech-lab-access','/director/microsoft-education',
       '/director/knowledge','/ai-course-builder','/predictive-analytics',
       '/documents','/email-campaigns','/director/domains','/director/page-builder',
       '/director/branding','/director/settings','/communications','/messaging',
@@ -477,8 +495,9 @@ const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:re
   ],
   student: [
     {title:'Learn',paths:[
+      '/classroom/studio',
       '/labs/tech','/labs/language',
-      '/student/classroom','/student/lesson-archive','/student/materials','/student/library',
+      '/student/classroom','/student/lesson-archive','/student/materials','/student/library','/student/study-tools',
       '/student/quizzes','/student/forums','/student/ielts','/student/labs',
       '/student/managed-labs','/student/microsoft','/student/knowledge','/coding',
     ]},
@@ -496,6 +515,7 @@ const TASK_GROUPS: Partial<Record<UserRole, ReadonlyArray<{title:string;paths:re
   ],
   lecturer: [
     {title:'Plan & teach',paths:[
+      '/classroom/studio',
       '/labs/teach','/classroom-screen','/labs/tech','/labs/language',
       '/lecturer/class-scheduler','/lecturer/delivery-readiness','/lecturer/class-release',
       '/lecturer/tuition-academy','/lecturer/learning-plans','/lecturer/materials','/lecturer/course-content',

@@ -47,6 +47,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run test
       - run: npm run test:worker-operations
+      - run: node --test scripts/tests/teams-attendance.test.mjs
+      - run: node --test scripts/tests/obs-recording-intake.test.mjs
       - name: Native dependency retry boundaries
         run: node --test scripts/ci/retry-native-downloads.test.mjs
   database-tests:
@@ -58,6 +60,26 @@ jobs:
         with: {node-version: 24, cache: npm}
       - run: npm ci --ignore-scripts
       - run: npm run test:db
+      - name: Lesson-linked interactive lab invitation and cross-centre isolation
+        run: node scripts/test-lesson-labs-db.mjs
+      - name: Classroom host scope and handoff checks
+        run: node scripts/test-classroom-host-db.mjs
+      - name: Classroom equipment register isolation and audit
+        run: node scripts/test-classroom-devices-db.mjs
+      - name: AWS broker lifecycle ownership and expiry checks
+        run: node scripts/test-aws-lab-lifecycle-db.mjs
+      - name: AWS worker health and revoked entitlement safety
+        run: node scripts/test-aws-lab-worker-health-db.mjs
+      - name: Cloud laboratory operations projection and scope
+        run: node scripts/test-cloud-lab-operations-db.mjs
+      - name: Private recruitment intake and review boundaries
+        run: node scripts/test-private-recruitment-db.mjs
+      - name: Independent academic recruitment evidence checks
+        run: node scripts/test-recruitment-evidence-db.mjs
+      - name: Reviewed knowledge source and independent approval boundaries
+        run: node scripts/test-reviewed-knowledge-db.mjs
+      - name: Teams attendance evidence permission and lease checks
+        run: node scripts/test-teams-attendance-db.mjs
       - name: Verify course specification and material rights RLS in two test centres
         run: node scripts/test-unipathway-course-specification-rights-db.mjs
       - name: Cross-centre office role, invitation and tech lab RLS rehearsal
@@ -103,9 +125,9 @@ jobs:
       - uses: denoland/setup-deno@v2
         with: {deno-version: v2.9.6}
       - run: npm run check:intelligence
-      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-aws-lab-gateway/index.ts supabase/functions/aws-lab-manager/index.ts
+      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-aws-lab-gateway/index.ts supabase/functions/aws-lab-manager/index.ts scripts/aws-lab-expiry-worker.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/create-checkout/index.ts supabase/functions/webhook-stripe/index.ts
-      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/invite-staff/index.ts
+      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/invite-staff/index.ts supabase/functions/unipathway-secure-contact/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/ai-assessment-agent/index.ts supabase/functions/omniqora-assessment-advisory/index.ts supabase/functions/ai-study-assistant/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-student-read-tools/index.ts supabase/functions/ai-tutor/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/teaching-scheduler-agent/index.ts

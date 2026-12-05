@@ -87,6 +87,7 @@ function StudentDashboardContent() {
       <ContinueLearning modules={modules} />
       <StudentLearningAgenda tenant={user.tenantId} student={user.id} moduleIds={moduleIds} />
       <WorkspaceShortcuts />
+      <section className="mb-5 rounded-xl border bg-card p-4 sm:p-5"><h2 className="font-semibold">Source-backed study tools</h2><p className="mt-1 text-sm text-muted-foreground">Check your authorised course records, published deadlines and released resources without sending them to an AI model.</p><Button className="mt-3 min-h-11" variant="outline" asChild><Link to="/student/study-tools">Open study tools</Link></Button></section>
       <section aria-labelledby="student-progress-heading" className="mb-5 rounded-xl border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="student-progress-heading" className="text-base font-semibold">Your learning overview</h2>
@@ -168,7 +169,7 @@ function StudentDashboardContent() {
         </div>
         <details className="mt-3 rounded-lg border px-3 py-2">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Optional revision and linked services</summary>
-          <div className="pt-3"><STEMCoachLearningAccess enrolled={enrolmentsQuery.data.length > 0} /></div>
+          <div className="pt-3"><STEMCoachLearningAccess enrolled={enrolmentsQuery.data.length > 0} /><Link to="/student/stemcoach" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Open STEMCoach access workspace</Link></div>
         </details>
       </section>
     </DashboardLayout>

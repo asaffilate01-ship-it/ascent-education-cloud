@@ -3,6 +3,7 @@ import {MemoryRouter} from 'react-router-dom';
 import {afterEach,expect,it} from 'vitest';
 import PublicNav from '@/components/PublicNav';
 import PublicBottomNav from '@/components/PublicBottomNav';
+import {isPublicMobilePath} from '@/lib/mobileTabRoutes';
 afterEach(cleanup);
 it('returns keyboard focus to the desktop disclosure trigger on Escape',()=>{
  render(<MemoryRouter><PublicNav/></MemoryRouter>);
@@ -85,4 +86,31 @@ it.each([['/tech-academy','Courses'],['/europe/france','Study Abroad']])('identi
  const navigation=screen.getByRole('navigation',{name:'Main navigation'});
  expect(within(navigation).getByRole('button',{name:label})).toHaveAttribute('aria-current','location');
  expect(navigation.querySelectorAll('[aria-current]')).toHaveLength(1);
+});
+
+it.each(['/online','/online/ielts','/jhelum','/jhelum/acca','/jhelum/open-day','/fees','/free-trial'])('keeps acquisition path %s public and highlights Courses',path=>{
+ expect(isPublicMobilePath(path)).toBe(true);
+ render(<MemoryRouter initialEntries={[path]}><PublicBottomNav/></MemoryRouter>);
+ const nav=screen.getByRole('navigation',{name:'Quick navigation'});
+ expect(within(nav).getByRole('link',{name:'Courses'})).toHaveAttribute('aria-current','page');
+ expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
+});
+it('makes enrolment actions directly reachable in both course menus',()=>{
+ render(<MemoryRouter><PublicNav/></MemoryRouter>);
+ const desktop=screen.getByRole('navigation',{name:'Main navigation'});
+ fireEvent.click(within(desktop).getByRole('button',{name:'Courses'}));
+ const panel=screen.getByRole('region',{name:'Course options'});
+ const links=[['Online across Pakistan','/online'],['Jhelum centre','/jhelum'],['Compare course fees','/fees'],['Introductory lesson request','/free-trial'],['Centre visit request','/jhelum/open-day']];
+ for(const [label,path] of links)expect(within(panel).getByRole('link',{name:label})).toHaveAttribute('href',path);
+ fireEvent.keyDown(document,{key:'Escape'});
+ fireEvent.click(screen.getByRole('button',{name:'Open menu'}));
+ const mobile=screen.getByRole('navigation',{name:'Mobile navigation'});
+ for(const [label,path] of links)expect(within(mobile).getByRole('link',{name:label})).toHaveAttribute('href',path);
+});
+it('recognises consultation as public without marking the Courses tab',()=>{
+ expect(isPublicMobilePath('/consultation')).toBe(true);
+ render(<MemoryRouter initialEntries={['/consultation']}><PublicBottomNav/></MemoryRouter>);
+ const nav=screen.getByRole('navigation',{name:'Quick navigation'});
+ expect(within(nav).getByRole('link',{name:'Abroad'})).toHaveAttribute('aria-current','page');
+ expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
 });

@@ -166,57 +166,92 @@
   "/consultation": {
     "title": "Request an education consultation | UniPathway",
     "description": "Prepare for a UniPathway education consultation in Jhelum or online, compare study goals and request an adviser appointment.",
-    "keywords": ["education consultation", "study abroad counselling", "Jhelum admissions advice", "UniPathway"]
+    "keywords": [
+      "education consultation",
+      "study abroad counselling",
+      "Jhelum admissions advice",
+      "UniPathway"
+    ]
   },
   "/international-study": {
     "title": "International Study & Visa Guidance | UniPathway",
     "description": "Compare international admissions steps and find official student visa and permit guidance for nine study destinations from Pakistan.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/uk": {
     "title": "United Kingdom Student Visa & International Study | UniPathway",
     "description": "Plan study in United Kingdom from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/italy": {
     "title": "Italy Student Visa & International Study | UniPathway",
     "description": "Plan study in Italy from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/germany": {
     "title": "Germany Student Visa & International Study | UniPathway",
     "description": "Plan study in Germany from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/australia": {
     "title": "Australia Student Visa & International Study | UniPathway",
     "description": "Plan study in Australia from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/canada": {
     "title": "Canada Study Permit & International Study | UniPathway",
     "description": "Plan study in Canada from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/usa": {
     "title": "United States Student Visa & International Study | UniPathway",
     "description": "Plan study in United States from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/france": {
     "title": "France Student Visa & International Study | UniPathway",
     "description": "Plan study in France from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/spain": {
     "title": "Spain Student Visa & International Study | UniPathway",
     "description": "Plan study in Spain from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/international-study/netherlands": {
     "title": "Netherlands Student Residence Permit & International Study | UniPathway",
     "description": "Plan study in Netherlands from Pakistan, with a separate admissions checklist and official immigration links.",
-    "keywords": ["international study Pakistan", "student visa guidance"]
+    "keywords": [
+      "international study Pakistan",
+      "student visa guidance"
+    ]
   },
   "/pathways": {
     "title": "Study Abroad & University Pathways | UniPathway",
@@ -596,6 +631,118 @@
     "description": "Explore study options in Switzerland, language preparation and university entry requirements with UniPathway guidance for Pakistani students.",
     "keywords": [
       "study in Switzerland from Pakistan"
+    ]
+  },
+  "/online": {
+    "title": "Online Courses Across Pakistan | UniPathway",
+    "description": "Explore January 2027 online tuition for Classes 9–12, IELTS, ACCA and technology preparation from anywhere in Pakistan. Check course availability and fees.",
+    "keywords": [
+      "online courses Pakistan",
+      "online tuition Pakistan",
+      "online IELTS Pakistan",
+      "online ACCA Pakistan",
+      "online technology courses Pakistan"
+    ]
+  },
+  "/jhelum": {
+    "title": "In-Class and Online Courses in Jhelum | UniPathway",
+    "description": "Explore January 2027 tuition, IELTS, ACCA and technology preparation at 10 Civil Lines, Jhelum, or online. Enquire about course availability and fees.",
+    "keywords": [
+      "tuition Jhelum",
+      "IELTS Jhelum",
+      "ACCA Jhelum",
+      "technology courses Jhelum",
+      "online tuition Jhelum"
+    ]
+  },
+  "/fees": {
+    "title": "January 2027 Course Fees in Pakistan | UniPathway",
+    "description": "Compare indicative monthly tuition, IELTS, ACCA and technology preparation fees for nationwide online learning and Jhelum classroom study.",
+    "keywords": [
+      "online tuition fees Pakistan",
+      "IELTS course fees Jhelum",
+      "ACCA preparation fees Pakistan",
+      "technology courses fees Pakistan"
+    ]
+  },
+  "/free-trial": {
+    "title": "Request a Free Introductory Lesson | UniPathway",
+    "description": "Ask about an introductory tuition, IELTS, ACCA or technology lesson online across Pakistan or in Jhelum. Availability must be confirmed.",
+    "keywords": [
+      "introductory online lessons Pakistan",
+      "trial tuition Jhelum"
+    ]
+  },
+  "/jhelum/open-day": {
+    "title": "Request a Jhelum Centre Visit | UniPathway",
+    "description": "Ask about a centre visit or open day at 10 Civil Lines, Jhelum, and discuss course options with admissions.",
+    "keywords": [
+      "Jhelum education centre visit",
+      "UniPathway open day"
+    ]
+  },
+  "/online/tuition": {
+    "title": "Classes 9–12 Tuition Online in Pakistan | UniPathway",
+    "description": "Maths, sciences, English, computing and commerce for Pakistan boards, Cambridge and Edexcel. Enquire about online learning across Pakistan.",
+    "keywords": [
+      "classes 9–12 tuition online Pakistan",
+      "UniPathway"
+    ]
+  },
+  "/online/ielts": {
+    "title": "IELTS Preparation Online in Pakistan | UniPathway",
+    "description": "Academic and General Training with tutor-led practice and feedback. Enquire about online learning across Pakistan.",
+    "keywords": [
+      "ielts preparation online Pakistan",
+      "UniPathway"
+    ]
+  },
+  "/online/acca": {
+    "title": "ACCA Preparation Online in Pakistan | UniPathway",
+    "description": "Professional accounting exam preparation. Confirm the paper, timetable and fees. Enquire about online learning across Pakistan.",
+    "keywords": [
+      "acca preparation online Pakistan",
+      "UniPathway"
+    ]
+  },
+  "/online/technology": {
+    "title": "Technology and AI Courses Online in Pakistan | UniPathway",
+    "description": "Technology certification preparation, AI and practical skills. Confirm launch availability. Enquire about online learning across Pakistan.",
+    "keywords": [
+      "technology and ai courses online Pakistan",
+      "UniPathway"
+    ]
+  },
+  "/jhelum/tuition": {
+    "title": "Classes 9–12 Tuition in Jhelum | UniPathway",
+    "description": "Maths, sciences, English, computing and commerce for Pakistan boards, Cambridge and Edexcel. Enquire about in-class or online delivery at UniPathway Jhelum.",
+    "keywords": [
+      "classes 9–12 tuition Jhelum",
+      "UniPathway"
+    ]
+  },
+  "/jhelum/ielts": {
+    "title": "IELTS Preparation in Jhelum | UniPathway",
+    "description": "Academic and General Training with tutor-led practice and feedback. Enquire about in-class or online delivery at UniPathway Jhelum.",
+    "keywords": [
+      "ielts preparation Jhelum",
+      "UniPathway"
+    ]
+  },
+  "/jhelum/acca": {
+    "title": "ACCA Preparation in Jhelum | UniPathway",
+    "description": "Professional accounting exam preparation. Confirm the paper, timetable and fees. Enquire about in-class or online delivery at UniPathway Jhelum.",
+    "keywords": [
+      "acca preparation Jhelum",
+      "UniPathway"
+    ]
+  },
+  "/jhelum/technology": {
+    "title": "Technology and AI Courses in Jhelum | UniPathway",
+    "description": "Technology certification preparation, AI and practical skills. Confirm launch availability. Enquire about in-class or online delivery at UniPathway Jhelum.",
+    "keywords": [
+      "technology and ai courses Jhelum",
+      "UniPathway"
     ]
   }
 }

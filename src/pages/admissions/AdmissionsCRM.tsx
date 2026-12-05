@@ -1,3 +1,4 @@
+import AdmissionsFollowUp from '@/components/admissions/AdmissionsFollowUp';
 import ApplicationReviewQueue from '@/components/admissions/ApplicationReviewQueue';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StatCard from '@/components/ui/StatCard';
@@ -18,6 +19,7 @@ import { DashboardSkeleton } from '@/components/ui/Skeletons';
 import { admissionsPath, applicationReviewAction } from '@/lib/admissionsNavigation';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import {consultationTriage,parseConsultationLead} from '@/lib/consultationTriage';
+import {introductoryTriage,parseIntroLead} from '@/lib/introductoryTriage';
 
 const PIPELINE_STAGES = [
   { key: 'lead', label: 'Lead' },
@@ -57,7 +59,7 @@ function AdmissionsWorkspace() {
   const search = (params.get('q') || '').slice(0, 120);
   const stageFilter = PIPELINE_STAGES.some(stage => stage.key === params.get('stage')) ? params.get('stage')! : 'all';
   const destFilter = ['pakistan', 'germany', 'uk', 'usa', 'canada', 'australia'].includes(params.get('destination') || '') ? params.get('destination')! : 'all';
-  const sourceFilter = ['ielts', 'university', 'consultation'].includes(params.get('source') || '') ? params.get('source')! : 'all';
+  const sourceFilter = ['ielts', 'university', 'consultation','introductory','centre-visit'].includes(params.get('source') || '') ? params.get('source')! : 'all';
   const setFilter = (key: 'q' | 'stage' | 'source' | 'destination' | 'view', value: string) => {
     setParams(current => {
       const next = new URLSearchParams(current);
@@ -85,10 +87,13 @@ function AdmissionsWorkspace() {
 
   const scoped=applications.filter(app=>app.tenant_id===tenant);
   const consultationQueue=consultationTriage(scoped,tenant);
+  const introQueue=introductoryTriage(scoped,tenant);
   const filtered = scoped.filter((app) => {
     if (stageFilter !== 'all' && app.stage !== stageFilter) return false;
     const source = (app.source || '').toLowerCase();
     if (sourceFilter === 'consultation' && !parseConsultationLead(app)) return false;
+    if (sourceFilter === 'introductory' && parseIntroLead(app)?.kind!=='trial') return false;
+    if (sourceFilter === 'centre-visit' && parseIntroLead(app)?.kind!=='visit') return false;
     if (sourceFilter === 'ielts' && source !== 'ielts_preparation') return false;
     if (sourceFilter === 'university' && !source.startsWith('university_progression_')) return false;
     if (destFilter !== 'all') {
@@ -168,6 +173,8 @@ function AdmissionsWorkspace() {
             <SelectItem value="ielts">IELTS enquiries</SelectItem>
             <SelectItem value="university">University progression</SelectItem>
             <SelectItem value="consultation">Consultation requests</SelectItem>
+            <SelectItem value="introductory">Introductory lesson requests</SelectItem>
+            <SelectItem value="centre-visit">Jhelum centre visit requests</SelectItem>
           </SelectContent>
         </Select>
         <Select value={destFilter} onValueChange={value => setFilter('destination', value)}>
@@ -266,6 +273,7 @@ function AdmissionsWorkspace() {
 
       </div>
       </section>
+      <AdmissionsFollowUp rows={scoped} tenant={tenant} search={params.toString()}/>
       <ApplicationReviewQueue kind="student" />
       <section className="mb-5 rounded-xl border bg-card p-4" aria-label="Admissions review tasks">
        <h2 className="font-semibold">Application checks and handover</h2>
@@ -279,6 +287,14 @@ function AdmissionsWorkspace() {
        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Applicant-entered preferences from the existing contact form. Requests are not confirmed appointments; edited messages may require manual review. Review the original enquiry and confirm adviser availability, date and fees before contacting applicants.</p>
        {consultationQueue.length===0?<p className="mt-3 text-sm text-muted-foreground">No recognisable early-stage consultation requests in this centre's loaded records.</p>:<div className="mt-3 divide-y">{consultationQueue.slice(0,10).map(({application,preferences})=><article key={application.id} className="flex flex-wrap items-start justify-between gap-3 py-3"><div className="min-w-0 flex-1"><h3 className="break-words text-sm font-semibold">{application.student_name}</h3><p className="mt-1 text-xs text-muted-foreground">{application.stage.replace(/_/g,' ')} · Counsellor: {application.counsellor||'Unassigned'}</p><p className="mt-1 text-sm">{preferences.destination||'Destination to confirm'} · {preferences.format||'Meeting format to confirm'}</p><p className="mt-1 text-sm text-muted-foreground">Requested date: {preferences.preferredDate||'Flexible / to confirm'} · {preferences.window||'Time to confirm'}</p></div><Button asChild variant="outline"><Link to={admissionsPath(applicationReviewAction(application.stage).path,params.toString(),application.id)} aria-label={'Review consultation request for '+application.student_name}>Review request</Link></Button></article>)}</div>}
        {consultationQueue.length>10&&<p className="mt-2 text-xs text-muted-foreground">Showing the first 10 requests by preferred date. Use the consultation filter for all recognised enquiries.</p>}
+      </section>
+      <section className="mb-5 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="intro-triage-title">
+       <h2 id="intro-triage-title" className="font-semibold">Introductory learning requests</h2>
+       <p className="mt-1 text-sm text-muted-foreground">Recognised early-stage enquiries from the current loaded centre records. Applicant preferences are not confirmed bookings, verified advertising sources or proof of attendance.</p>
+       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">{([{kind:'trial',source:'introductory',label:'Introductory lessons'},{kind:'visit',source:'centre-visit',label:'Jhelum centre visits'}] as const).map(item=><div key={item.kind} className="rounded-lg border p-3"><p className="text-2xl font-bold tabular-nums">{introQueue.filter(x=>x.preferences.kind===item.kind).length}</p><p className="text-sm font-medium">{item.label}</p><Button variant="outline" className="mt-2 min-h-11 whitespace-normal" onClick={()=>setParams(current=>{const next=new URLSearchParams(current);next.set('source',item.source);for(const key of ['q','stage','destination'])next.delete(key);return next;})}>Filter {item.label.toLowerCase()}</Button></div>)}</div>
+       {introQueue.length===0?<p className="mt-3 text-sm text-muted-foreground">No recognisable early-stage introductory requests. Edited enquiries may need manual review in the main pipeline.</p>:<div className="mt-3 divide-y">{introQueue.slice(0,10).map(({application,preferences})=><article key={application.id} className="flex flex-wrap items-start justify-between gap-3 py-3"><div className="min-w-0 flex-1 break-words"><h3 className="font-semibold text-sm">{application.student_name}</h3><p className="mt-1 text-sm">{preferences.kind==='trial'?'Introductory lesson':'Centre visit'} · {preferences.programme}</p><p className="mt-1 text-sm text-muted-foreground">{preferences.delivery==='online'?'Online':'Jhelum in class'} · {preferences.window}</p><p className="mt-1 text-sm text-muted-foreground">Preferred date (PKT): {preferences.preferredDate||'Flexible / to confirm'}</p><p className="mt-1 text-xs text-muted-foreground">{application.stage.replace(/_/g,' ')} · Counsellor: {application.counsellor||'Unassigned'}{preferences.channel?' · Declared channel: '+preferences.channel:''}</p></div><Button asChild variant="outline"><Link to={admissionsPath(applicationReviewAction(application.stage).path,params.toString(),application.id)} aria-label={'Review introductory request for '+application.student_name}>Review request</Link></Button></article>)}</div>}
+       {introQueue.length>10&&<p className="mt-2 text-xs text-muted-foreground">Showing the oldest 10 recognised requests. Use the relevant filter for all matching records.</p>}
+       <p className="mt-3 text-xs text-muted-foreground">Confirm the original request, tutor or centre availability and contact arrangements manually before making an appointment.</p>
       </section>
       <AdmissionHandover applications={scoped} onRefetch={()=>void refetch()}/>
       <details className="surface-card p-5 mb-6"><summary className="cursor-pointer font-semibold">IELTS and consultancy service activation</summary><div className="mt-4"><ServiceActivationQueue /></div></details>

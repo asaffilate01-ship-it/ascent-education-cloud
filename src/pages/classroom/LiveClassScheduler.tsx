@@ -15,10 +15,12 @@ import {calendarInputToIso} from '@/lib/academicCalendar';
 import {canUseActiveRole} from '@/lib/roleMembership';
 import {confirmedClassSave, pakistanClassInput, readClassCandidates, validateClassTimes, verifiedScheduledClasses, type ClassTimeErrors} from '@/lib/liveClassScheduling';
 
+type DeliveryMode = 'online' | 'hybrid' | 'in_class';
+const deliveryLabels: Record<DeliveryMode, string> = {online: 'Online only', hybrid: 'Hybrid', in_class: 'In-class only'};
 type TeachingModule = {id: string; title: string; tenant_id: string; lecturer_id: string | null};
-type Class = {id: string; tenant_id: string; module_id: string; organiser_user_id: string; title: string; starts_at: string; ends_at: string; status: string; teams_sync_status: string; join_url: string | null};
+type Class = {id: string; tenant_id: string; module_id: string; organiser_user_id: string; title: string; starts_at: string; ends_at: string; status: string; teams_sync_status: string; join_url: string | null; delivery_mode?: DeliveryMode; room_name?: string | null};
 type Job = {session_id: string; status: string; revision: number; error_code: string | null};
-type Invitation = {session_id: string; user_id: string};
+type Invitation = {session_id: string; user_id: string; attendance_mode?: 'remote' | 'in_class'};
 type Operation = 'save' | 'cancel' | 'review' | 'check-cancellation';
 type OperationTicket = {type: Operation; module: string};
 
@@ -39,6 +41,8 @@ function Scheduler() {
   const [editing, setEditing] = useState<Class | null>(null), [editRevision, setEditRevision] = useState(0);
   const [id, setId] = useState<string>(() => crypto.randomUUID()), [title, setTitle] = useState('');
   const [organiser, setOrganiser] = useState(''), [start, setStart] = useState(''), [end, setEnd] = useState('');
+  const [delivery, setDelivery] = useState<DeliveryMode>('online'), [room, setRoom] = useState('');
+  const [inRoom, setInRoom] = useState<string[]>([]);
   const [students, setStudents] = useState<string[]>([]), [notice, setNotice] = useState(''), [saveError, setSaveError] = useState('');
   const [timeErrors, setTimeErrors] = useState<ClassTimeErrors>({});
   const [cancelTarget, setCancelTarget] = useState<Class | null>(null), [cancelError, setCancelError] = useState('');
@@ -67,7 +71,7 @@ function Scheduler() {
     for (let offset = 0; offset < allowedModules.length; offset += 100) {
       const ids = allowedModules.slice(offset, offset + 100).map(item => item.id);
       sessions.push(...await pages<Class>(() => db.from('live_class_sessions')
-        .select('id,tenant_id,module_id,organiser_user_id,title,starts_at,ends_at,status,teams_sync_status,join_url')
+        .select('id,tenant_id,module_id,organiser_user_id,title,starts_at,ends_at,status,teams_sync_status,join_url,delivery_mode,room_name')
         .eq('tenant_id', user!.tenantId).in('module_id', ids).order('starts_at', {ascending: false}).order('id')));
     }
     const classes = verifiedScheduledClasses(sessions, user!.tenantId, moduleIds);
@@ -76,7 +80,7 @@ function Scheduler() {
       const ids = classes.slice(offset, offset + 100).map(item => item.id);
       const [jobRows, inviteRows] = await Promise.all([
         pages<Job>(() => db.from('uni_calendar_jobs').select('session_id,status,revision,error_code').eq('tenant_id', user!.tenantId).in('session_id', ids).order('session_id')),
-        pages<Invitation>(() => db.from('live_class_invitations').select('session_id,user_id,status').eq('tenant_id', user!.tenantId).in('session_id', ids).in('status', ['invited', 'accepted']).order('session_id').order('user_id')),
+        pages<Invitation>(() => db.from('live_class_invitations').select('session_id,user_id,status,attendance_mode').eq('tenant_id', user!.tenantId).in('session_id', ids).in('status', ['invited', 'accepted']).order('session_id').order('user_id')),
       ]);
       jobs.push(...jobRows); invites.push(...inviteRows);
     }
@@ -90,17 +94,19 @@ function Scheduler() {
     return data;
   }});
   const candidateReady = candidates.isSuccess && !candidates.isFetching;
-  const organiserAvailable = candidateReady && candidates.data.organisers.some(item => item.id === organiser);
+  const organiserAvailable = candidateReady && (delivery === 'in_class' ? !!selectedModule?.lecturer_id : candidates.data.organisers.some(item => item.id === organiser));
   const visibleClasses = state.data?.classes.filter(item => !module || item.module_id === module) || [];
 
   function reset() {
     setEditing(null); setEditRevision(0); setId(crypto.randomUUID()); setTitle(''); setOrganiser('');
-    setStart(''); setEnd(''); setStudents([]); setTimeErrors({}); setSaveError('');
+    setStart(''); setEnd(''); setStudents([]); setDelivery('online'); setRoom(''); setInRoom([]); setTimeErrors({}); setSaveError('');
   }
   function loadEdit(item: Class) {
     if (!state.data || operation.current) return;
     setEditing(item); setEditRevision(state.data.jobs.find(job => job.session_id === item.id)?.revision || 0);
     setId(item.id); setTitle(item.title); setOrganiser(item.organiser_user_id);
+    setDelivery(item.delivery_mode || 'online'); setRoom(item.room_name || '');
+    setInRoom(state.data.invites.filter(invite => invite.session_id === item.id && invite.attendance_mode === 'in_class').map(invite => invite.user_id));
     setStart(pakistanClassInput(item.starts_at)); setEnd(pakistanClassInput(item.ends_at));
     setStudents(state.data.invites.filter(invite => invite.session_id === item.id).map(invite => invite.user_id));
     setTimeErrors({}); setSaveError(''); setNotice('');
@@ -135,22 +141,26 @@ function Scheduler() {
     setNotice(''); setSaveError('');
     const errors = validateClassTimes(start, end); setTimeErrors(errors);
     if (!title.trim()) { setSaveError('Enter a class title.'); document.getElementById('class-title')?.focus(); return; }
-    if (!organiserAvailable) { setSaveError('Choose a connected organiser before saving.'); return; }
+    if (!organiserAvailable) { setSaveError(delivery === 'in_class' ? 'Assign a lecturer to this module first.' : 'Choose a connected organiser before saving.'); return; }
+    if (delivery !== 'online' && !room.trim()) { setSaveError('Enter the centre and classroom.'); return; }
     if (Object.keys(errors).length) { document.getElementById(errors.start ? 'class-start' : 'class-end')?.focus(); return; }
     if (students.length > 300 || students.some(student => !candidates.data.students.some(item => item.id === student))) {
       setSaveError('Check the learner selection. Choose up to 300 learners currently enrolled in this programme.'); return;
     }
     const ticket = begin('save'); if (!ticket) return;
     try {
-      const response = await db.rpc('save_uni_calendar_class', {
-        p_id: id, p_module: module, p_organiser: organiser, p_title: title.trim(),
+      const args = {
+        p_id: id, p_module: module, p_organiser: delivery === 'in_class' ? selectedModule.lecturer_id : organiser, p_title: title.trim(),
         p_start: calendarInputToIso(start, false), p_end: calendarInputToIso(end, false),
-        p_students: students, p_revision: editing ? editRevision : 0, p_cancel: false,
-      });
+        p_students: students, p_revision: editing ? editRevision : 0,
+      };
+      const response = delivery === 'online'
+        ? await db.rpc('save_uni_calendar_class', {...args, p_cancel: false})
+        : await db.rpc('save_uni_delivery_class', {...args, p_delivery: delivery, p_room: room.trim(), p_remote_students: delivery === 'in_class' ? [] : students.filter(student => !inRoom.includes(student))});
       if (!isCurrent(ticket)) return;
       if (response.error) throw Error('Class could not be saved. Your draft has been kept. Refresh classes and check for a timetable clash or changed class details before retrying.');
       if (!confirmedClassSave(response.data, id)) throw Error('Save could not be confirmed. Your draft has been kept. Refresh classes and check whether this class was saved before retrying.');
-      reset(); setNotice('Class saved. Microsoft invitation delivery is queued, not yet confirmed.');
+      reset(); setNotice(delivery === 'in_class' ? 'Physical class saved. LMS invitations are available; no Teams meeting is required.' : 'Class saved. Microsoft invitation delivery is queued, not yet confirmed.');
       await cache.invalidateQueries({queryKey: key});
     } catch (error) {
       if (isCurrent(ticket)) setSaveError(error instanceof Error ? error.message : 'Class could not be saved. Your draft has been kept.');
@@ -168,7 +178,7 @@ function Scheduler() {
     }
     if (editing?.id === item.id) reset();
     setCancelTarget(null); setCancelError('');
-    setNotice(`“${item.title}” is cancelled in UniPathway. Microsoft cancellation delivery is confirmed separately.`);
+    setNotice(item.delivery_mode === 'in_class' ? `“${item.title}” is cancelled in UniPathway.` : `“${item.title}” is cancelled in UniPathway. Microsoft cancellation delivery is confirmed separately.`);
   }
   async function cancelClass() {
     if (!cancelTarget) return;
@@ -225,20 +235,29 @@ function Scheduler() {
           {!state.data?.modules.length && <p>No teaching modules are available in your current role. Ask your centre team to check your module assignment.</p>}
           {module && !selectedModule && <p role="alert">This module is not available in your current teaching role. Choose an assigned module.</p>}
           {selectedModule && <>
-            <p className="text-sm text-muted-foreground">Use a connected @unipathway.pk organiser. Saving a class queues its invitations; Microsoft delivery is confirmed separately below.</p>
+            <p className="text-sm text-muted-foreground">{delivery === 'in_class' ? 'Physical lessons use the assigned lecturer and LMS invitations without creating a Teams meeting.' : 'Use a connected @unipathway.pk organiser. Saving a class queues its invitations; Microsoft delivery is confirmed separately below.'}</p>
             {candidates.isFetching && <p role="status">Checking enrolled learners and connected organisers…</p>}
             {candidates.isError && <div role="alert" className="space-y-3"><p>{candidates.error.message}</p><Button variant="outline" disabled={busy || candidates.isFetching} onClick={() => void candidates.refetch()}>Retry learners and organisers</Button></div>}
-            {candidateReady && !candidates.data.organisers.length && <p role="alert">No enabled Microsoft organiser is connected. Ask your centre administrator to complete Teams setup before scheduling.</p>}
+            {delivery !== 'in_class' && candidateReady && !candidates.data.organisers.length && <p role="alert">No enabled Microsoft organiser is connected. Ask your centre administrator to complete Teams setup before scheduling.</p>}
             <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
               <legend className="sr-only">Class details</legend>
               <label className="block" htmlFor="class-title">Class title</label>
               <Input id="class-title" className="min-w-0 max-w-full max-sm:px-[12px]" value={title} maxLength={120} onChange={event => setTitle(event.target.value)}/>
-              <label className="block min-w-0">Meeting organiser
+              <label className="block min-w-0">Delivery mode
+                <select className="mt-1 min-h-11 w-full rounded border bg-background p-2" value={delivery} disabled={!!editing} onChange={event => { setDelivery(event.target.value as DeliveryMode); setInRoom([]); }}>
+                  {Object.entries(deliveryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              {editing && <p className="text-xs text-muted-foreground">Cancel and reschedule to change delivery mode.</p>}
+              {delivery !== 'online' && <label className="block">Centre and classroom
+                <Input value={room} maxLength={120} placeholder="Jhelum · Room 1" onChange={event => setRoom(event.target.value)}/>
+              </label>}
+              {delivery === 'in_class' ? <p>Physical classroom lecturer: {selectedModule.lecturer_id ? 'Assigned module lecturer' : 'Not assigned — contact your centre administrator'}</p> : <label className="block min-w-0">Meeting organiser
                 <select id="class-organiser" disabled={!!editing || !candidateReady} value={organiser} onChange={event => setOrganiser(event.target.value)} className="mt-1 min-h-11 w-full min-w-0 max-w-full rounded border bg-background p-2">
                   <option value="">Choose connected organiser</option>
                   {candidates.data?.organisers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
-              </label>
+              </label>}
               <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-4">
                 <div className="min-w-0"><label htmlFor="class-start">Starts (Pakistan time)</label><Input id="class-start" className="min-w-0 max-w-full max-sm:px-[8px]" type="datetime-local" value={start} aria-invalid={!!timeErrors.start} aria-describedby={timeErrors.start ? 'class-start-error class-time-zone' : 'class-time-zone'} onChange={event => setStart(event.target.value)}/>{timeErrors.start && <p id="class-start-error" role="alert" className="mt-1 text-sm text-destructive">{timeErrors.start}</p>}</div>
                 <div className="min-w-0"><label htmlFor="class-end">Ends (Pakistan time)</label><Input id="class-end" className="min-w-0 max-w-full max-sm:px-[8px]" type="datetime-local" value={end} aria-invalid={!!timeErrors.end} aria-describedby={timeErrors.end ? 'class-end-error class-time-zone' : 'class-time-zone'} onChange={event => setEnd(event.target.value)}/>{timeErrors.end && <p id="class-end-error" role="alert" className="mt-1 text-sm text-destructive">{timeErrors.end}</p>}</div>
@@ -246,20 +265,22 @@ function Scheduler() {
               <p id="class-time-zone" className="text-sm text-muted-foreground">All class times use Pakistan time (Asia/Karachi, UTC+5), regardless of your device timezone. Classes can last up to 12 hours.</p>
               <fieldset disabled={!candidateReady} className="min-w-0 max-w-full rounded-lg border p-3 max-sm:px-[12px]">
                 <legend className="max-w-full">Invited learners ({students.length})</legend>
+                {delivery === 'hybrid' && <p className="mb-2 text-xs text-muted-foreground">Choose attendance location for each learner. Remote learners receive Teams invitations; all selected learners receive LMS access. In room: {students.filter(student => inRoom.includes(student)).length} · Remote: {students.filter(student => !inRoom.includes(student)).length}</p>}
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="ghost" className="max-sm:px-[12px]" disabled={!candidateReady || !candidates.data.students.length || candidates.data.students.length > 300} onClick={() => { if (candidateReady) setStudents(candidates.data.students.map(item => item.id)); }}>Select all enrolled learners</Button>
                   <Button type="button" variant="ghost" className="max-sm:px-[12px]" disabled={!candidateReady || !students.length} onClick={() => setStudents([])}>Clear learner selection</Button>
                 </div>
                 {candidateReady && <>
-                  <div className="max-h-64 min-w-0 overflow-auto">{candidates.data.students.map(item => <label key={item.id} className="flex min-h-11 min-w-0 items-center gap-3 py-1">
-                    <input type="checkbox" checked={students.includes(item.id)} onChange={event => setStudents(current => event.target.checked ? [...current, item.id] : current.filter(student => student !== item.id))}/><span className="min-w-0 break-words">{item.name}</span>
-                  </label>)}</div>
+                  <div className="max-h-64 min-w-0 overflow-auto">{candidates.data.students.map(item => <div key={item.id} className="flex flex-wrap min-h-11 min-w-0 items-center justify-between gap-2 py-1">
+                    <label className="flex min-w-0 items-center gap-3"><input type="checkbox" checked={students.includes(item.id)} onChange={event => setStudents(current => event.target.checked ? [...current, item.id] : current.filter(student => student !== item.id))}/><span className="min-w-0 break-words">{item.name}</span></label>
+                    {delivery === 'hybrid' && students.includes(item.id) && <select aria-label={`Attendance location for ${item.name}`} className="min-h-10 rounded border bg-background px-2" value={inRoom.includes(item.id) ? 'in_class' : 'remote'} onChange={event => setInRoom(current => event.target.value === 'in_class' ? [...new Set([...current,item.id])] : current.filter(student => student !== item.id))}><option value="remote">Remote</option><option value="in_class">In class</option></select>}
+                  </div>)}</div>
                   {!candidates.data.students.length && <p>No active learners are enrolled in this programme.</p>}
                   {candidates.data.students.length > 300 && <p className="mt-2 text-sm text-muted-foreground">Choose up to 300 learners for this class.</p>}
                 </>}
               </fieldset>
               <div className="flex flex-wrap gap-3">
-                <Button disabled={state.isFetching || !candidateReady || !organiserAvailable || !title.trim() || !start || !end} onClick={() => void save()}>{pending === 'save' ? 'Saving class…' : editing ? 'Queue calendar update' : 'Schedule and invite'}</Button>
+                <Button disabled={state.isFetching || !candidateReady || !organiserAvailable || !title.trim() || !start || !end || (delivery !== 'online' && !room.trim())} onClick={() => void save()}>{pending === 'save' ? 'Saving class…' : delivery === 'in_class' ? (editing ? 'Save classroom update' : 'Schedule physical class') : editing ? 'Queue calendar update' : 'Schedule and invite'}</Button>
                 {editing && <><Button variant="outline" onClick={reset}>New class</Button><Button variant="outline" aria-label={`Cancel ${editing.title}`} onClick={event => openCancellation(editing, event.currentTarget)}>Cancel class</Button></>}
               </div>
             </fieldset>
@@ -274,7 +295,7 @@ function Scheduler() {
             const job = state.data!.jobs.find(current => current.session_id === item.id);
             return <article key={item.id} className="min-w-0 rounded-xl border bg-card p-4 max-sm:px-[16px]">
               <h3 className="break-words font-semibold">{item.title}</h3>
-              <p className="my-2 text-sm">{pakistanClassTime(item.starts_at)} PKT · {item.status} · {job?.status?.replace(/_/g, ' ') || 'Existing manual meeting'}</p>
+              <p className="my-2 text-sm">{pakistanClassTime(item.starts_at)} PKT · {item.status} · {deliveryLabels[item.delivery_mode || 'online']}{item.room_name ? ` · ${item.room_name}` : ''} · {item.delivery_mode === 'in_class' ? 'Teams not required' : job?.status?.replace(/_/g, ' ') || 'Existing manual meeting'}</p>
               {job?.error_code && <p className="text-sm" role="alert">Delivery needs attention: {job.error_code.replace(/_/g, ' ')}. No delivery success has been assumed.</p>}
               <div className="mt-3 flex flex-wrap gap-3">
                 {job && <Button variant="outline" aria-label={`Edit class / invitees: ${item.title}`} disabled={busy || ['processing', 'needs_review'].includes(job.status) || item.status === 'cancelled'} onClick={() => edit(item)}>Edit class / invitees</Button>}
@@ -294,7 +315,7 @@ function Scheduler() {
       }}>
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel live class?</AlertDialogTitle>
-          <AlertDialogDescription>Cancel “{cancelTarget?.title}” in UniPathway and queue Microsoft cancellation notices. Microsoft delivery is confirmed separately in the class status.</AlertDialogDescription>
+          <AlertDialogDescription>Cancel “{cancelTarget?.title}” in UniPathway. {cancelTarget?.delivery_mode === 'in_class' ? 'No Microsoft cancellation is required.' : 'Microsoft cancellation notices are queued and delivery is confirmed separately in the class status.'}</AlertDialogDescription>
         </AlertDialogHeader>
         {cancelError && <div className="space-y-3"><p role="alert">{cancelError}</p><Button variant="outline" disabled={busy} onClick={() => void refreshCancellation()}>{pending === 'check-cancellation' ? 'Checking class status…' : 'Refresh cancellation status'}</Button></div>}
         <AlertDialogFooter>

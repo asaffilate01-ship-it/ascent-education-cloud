@@ -14,3 +14,5 @@ Submission Intake, Resubmission, Release Gate, Audit, timetable constraints and 
 
 ## Model governance
 Store provider, model, prompt version, specification version and rubric version with every AI assessment. Run a benchmark set before changing models. Never silently switch the marking model in the middle of a cohort without versioning/evaluation.
+
+See [MODEL_EVALUATION_AND_ROUTING.md](MODEL_EVALUATION_AND_ROUTING.md) for the approved-pin receipt contract and offline comparison process.

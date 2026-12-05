@@ -41,7 +41,7 @@ type Material={id:string;tenant_id:string;module_id:string;title:string;kind:str
 export function visibleDeadlineItems(rows:readonly Brief[],tenantId:string,moduleIds:readonly string[],nowIso:string){
  const modules=new Set(moduleIds),now=Date.parse(nowIso);
  return rows.filter(r=>r.tenant_id===tenantId&&modules.has(r.module_id)&&r.status==='published'&&
-  Number.isFinite(Date.parse(r.submission_cutoff))&&Date.parse(r.submission_cutoff)>=now)
+  Number.isFinite(Date.parse(r.due_at))&&Number.isFinite(Date.parse(r.submission_cutoff))&&Date.parse(r.submission_cutoff)>=now)
   .sort((a,b)=>Date.parse(a.due_at)-Date.parse(b.due_at)||a.id.localeCompare(b.id))
   .slice(0,MAX_OUTPUT_RECORDS)
   .map(r=>({recordId:r.id,moduleId:r.module_id,title:r.title,dueAt:r.due_at,submissionCutoff:r.submission_cutoff}));
