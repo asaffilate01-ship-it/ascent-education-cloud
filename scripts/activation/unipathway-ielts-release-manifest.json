@@ -1,0 +1,459 @@
+{
+  "version": 1,
+  "foundation": {
+    "tables": [
+      "public.tenants",
+      "public.profiles",
+      "public.user_roles",
+      "public.programmes",
+      "public.modules",
+      "public.student_enrolments",
+      "public.live_class_sessions",
+      "public.live_class_invitations",
+      "public.uni_calendar_jobs",
+      "public.uni_calendar_audit",
+      "public.unipathway_teams_teaching_plans",
+      "public.microsoft_education_accounts",
+      "public.ielts_study_plans",
+      "public.ielts_practice_submissions"
+    ],
+    "columns": [
+      [
+        "public",
+        "live_class_sessions",
+        "delivery_mode",
+        "text"
+      ],
+      [
+        "public",
+        "live_class_sessions",
+        "room_name",
+        "text"
+      ],
+      [
+        "public",
+        "live_class_sessions",
+        "actual_ended_at",
+        "timestamp with time zone"
+      ],
+      [
+        "public",
+        "live_class_sessions",
+        "end_evidence_reference",
+        "text"
+      ],
+      [
+        "public",
+        "live_class_invitations",
+        "attendance_mode",
+        "text"
+      ],
+      [
+        "public",
+        "modules",
+        "title",
+        "text"
+      ],
+      [
+        "public",
+        "modules",
+        "lecturer_id",
+        "uuid"
+      ],
+      [
+        "public",
+        "programmes",
+        "awarding_body",
+        "USER-DEFINED"
+      ],
+      [
+        "auth",
+        "users",
+        "email",
+        "text"
+      ],
+      [
+        "auth",
+        "users",
+        "email_confirmed_at",
+        "timestamp with time zone"
+      ],
+      [
+        "auth",
+        "users",
+        "deleted_at",
+        "timestamp with time zone"
+      ],
+      [
+        "auth",
+        "users",
+        "is_anonymous",
+        "boolean"
+      ],
+      [
+        "auth",
+        "users",
+        "banned_until",
+        "timestamp with time zone"
+      ]
+    ],
+    "functions": [
+      {
+        "signature": "public.uni_calendar_read(uuid)",
+        "access": "authenticated"
+      },
+      {
+        "signature": "public.uni_calendar_manage(uuid)",
+        "access": "authenticated"
+      },
+      {
+        "signature": "public.can_manage_unipathway_class(uuid)",
+        "access": "authenticated"
+      },
+      {
+        "signature": "public.can_join_unipathway_class(uuid)",
+        "access": "authenticated"
+      },
+      {
+        "signature": "public.get_unipathway_teams_plan(uuid)",
+        "access": "authenticated"
+      },
+      {
+        "signature": "unipathway_acl.module_access(uuid,uuid,boolean)",
+        "access": "exists"
+      },
+      {
+        "signature": "public.get_user_tenant_id(uuid)",
+        "access": "exists"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "key": "delivery",
+      "path": "scripts/activation/unipathway-classroom-delivery-forward.sql",
+      "depends": [],
+      "tables": [],
+      "functions": [
+        {
+          "signature": "public.save_uni_delivery_class(uuid,uuid,uuid,text,timestamptz,timestamptz,uuid[],uuid[],text,text,integer)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.save_uni_calendar_class(uuid,uuid,uuid,text,timestamptz,timestamptz,uuid[],integer,boolean)",
+          "access": "authenticated",
+          "marker": "Use the delivery-mode scheduler"
+        },
+        {
+          "signature": "public.cancel_uni_calendar_class(uuid)",
+          "access": "authenticated",
+          "marker": "setup_required"
+        },
+        {
+          "signature": "public.claim_uni_calendar_job(uuid)",
+          "access": "service",
+          "marker": "setup_required"
+        },
+        {
+          "signature": "public.uni_calendar_candidates(uuid)",
+          "access": "authenticated",
+          "marker": "'delivery_ready',true"
+        }
+      ]
+    },
+    {
+      "key": "register",
+      "path": "scripts/activation/unipathway-classroom-register-forward.sql",
+      "depends": [
+        "delivery"
+      ],
+      "tables": [
+        "public.uni_session_register",
+        "public.uni_session_register_audit"
+      ],
+      "functions": [
+        {
+          "signature": "public.get_uni_session_register(uuid)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.mark_uni_session_attendance(uuid,uuid,text,text,text,integer)",
+          "access": "authenticated"
+        }
+      ]
+    },
+    {
+      "key": "teaching_plan",
+      "path": "scripts/activation/unipathway-classroom-teaching-plan-forward.sql",
+      "depends": [
+        "delivery"
+      ],
+      "tables": [],
+      "functions": [
+        {
+          "signature": "public.save_unipathway_teams_plan(uuid,bigint,jsonb,text,integer)",
+          "access": "authenticated",
+          "marker": "local_classroom"
+        }
+      ]
+    },
+    {
+      "key": "host",
+      "path": "scripts/activation/unipathway-classroom-host-forward.sql",
+      "depends": [
+        "delivery"
+      ],
+      "tables": [
+        "public.uni_classroom_host_assignments",
+        "public.uni_classroom_host_audit"
+      ],
+      "functions": [
+        {
+          "signature": "public.get_uni_room_host_plan(uuid)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.assign_uni_room_host(uuid,uuid,integer)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.get_my_uni_room_hosts()",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.save_my_uni_room_host(uuid,integer,text,jsonb,text)",
+          "access": "authenticated"
+        }
+      ]
+    },
+    {
+      "key": "teams_attendance",
+      "path": "scripts/activation/unipathway-classroom-teams-attendance-forward.sql",
+      "depends": [
+        "delivery",
+        "register"
+      ],
+      "tables": [
+        "public.uni_teams_attendance_imports"
+      ],
+      "functions": [
+        {
+          "signature": "public.request_uni_teams_attendance(uuid)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.get_uni_teams_attendance(uuid)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.claim_uni_teams_attendance(uuid)",
+          "access": "service"
+        },
+        {
+          "signature": "public.finish_uni_teams_attendance(uuid,uuid,jsonb,text)",
+          "access": "service"
+        }
+      ]
+    },
+    {
+      "key": "tutorial",
+      "path": "scripts/activation/unipathway-ielts-tutorial-booking-forward.sql",
+      "depends": [
+        "delivery"
+      ],
+      "tables": [
+        "unipathway_ielts_tutorial.gates",
+        "unipathway_ielts_tutorial.participants",
+        "unipathway_ielts_tutorial.slots",
+        "unipathway_ielts_tutorial.audit"
+      ],
+      "functions": [
+        {
+          "signature": "public.get_ielts_tutorial_workspace(uuid,text)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.set_ielts_tutorial_participant(uuid,text,uuid,uuid,text,boolean)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.manage_ielts_tutorial_slot(uuid,text,uuid,text,uuid,integer,uuid,timestamptz,text,text,text)",
+          "access": "authenticated"
+        }
+      ]
+    },
+    {
+      "key": "reciprocal",
+      "path": "scripts/activation/unipathway-ielts-tutorial-timetable-forward.sql",
+      "depends": [
+        "delivery",
+        "tutorial"
+      ],
+      "tables": [],
+      "functions": [
+        {
+          "signature": "public.save_uni_calendar_class(uuid,uuid,uuid,text,timestamptz,timestamptz,uuid[],integer,boolean)",
+          "access": "authenticated",
+          "marker": "unipathway_ielts_tutorial.assert_calendar_clear"
+        },
+        {
+          "signature": "public.save_uni_delivery_class(uuid,uuid,uuid,text,timestamptz,timestamptz,uuid[],uuid[],text,text,integer)",
+          "access": "authenticated",
+          "marker": "unipathway_ielts_tutorial.assert_calendar_clear"
+        }
+      ]
+    },
+    {
+      "key": "waitlist",
+      "path": "scripts/activation/unipathway-ielts-tutorial-waitlist-forward.sql",
+      "depends": [
+        "reciprocal"
+      ],
+      "tables": [
+        "unipathway_ielts_tutorial.waitlist"
+      ],
+      "functions": [
+        {
+          "signature": "public.get_ielts_tutorial_waitlist(uuid,text)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.manage_ielts_tutorial_waitlist(uuid,uuid,text,uuid,integer,text,text)",
+          "access": "authenticated"
+        }
+      ]
+    },
+    {
+      "key": "study_evidence",
+      "path": "scripts/activation/unipathway-ielts-study-evidence-forward.sql",
+      "depends": [
+        "register",
+        "teams_attendance",
+        "tutorial"
+      ],
+      "tables": [
+        "unipathway_ielts_study.gates",
+        "unipathway_ielts_study.classifications",
+        "unipathway_ielts_study.records",
+        "unipathway_ielts_study.audit"
+      ],
+      "functions": [
+        {
+          "signature": "public.get_ielts_study_workspace(uuid,text)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.classify_ielts_study_lesson(uuid,text,uuid,uuid,integer,boolean)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.manage_ielts_study_record(uuid,text,uuid,text,uuid,text,uuid,uuid,integer,integer,text,text)",
+          "access": "authenticated"
+        }
+      ]
+    },
+    {
+      "key": "notices",
+      "path": "scripts/activation/unipathway-ielts-tutorial-notices-forward.sql",
+      "depends": [
+        "waitlist"
+      ],
+      "tables": [
+        "unipathway_ielts_notice.gates",
+        "unipathway_ielts_notice.preferences",
+        "unipathway_ielts_notice.events"
+      ],
+      "functions": [
+        {
+          "signature": "public.get_ielts_tutorial_notices(uuid,text)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.set_ielts_notice_preference(uuid,text,integer,boolean)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.read_ielts_tutorial_notice(uuid,text,uuid)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.scan_ielts_tutorial_notices(uuid)",
+          "access": "service"
+        },
+        {
+          "signature": "public.claim_ielts_tutorial_notice(uuid)",
+          "access": "service"
+        },
+        {
+          "signature": "public.authorize_ielts_tutorial_notice(uuid,uuid,uuid)",
+          "access": "service"
+        },
+        {
+          "signature": "public.finish_ielts_tutorial_notice(uuid,uuid,uuid,text,text)",
+          "access": "service"
+        }
+      ]
+    },
+    {
+      "key": "coach",
+      "path": "scripts/activation/unipathway-ielts-coach-budget-forward.sql",
+      "depends": [
+        "tutorial"
+      ],
+      "tables": [
+        "unipathway_ielts_coach.platform_gate",
+        "unipathway_ielts_coach.gates",
+        "unipathway_ielts_coach.approvals",
+        "unipathway_ielts_coach.requests"
+      ],
+      "functions": [
+        {
+          "signature": "public.get_ielts_coach_workspace(uuid,text)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.approve_ielts_coach_learner(uuid,text,uuid,integer,boolean)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.reserve_ielts_coach_request(uuid,uuid,uuid)",
+          "access": "service"
+        },
+        {
+          "signature": "public.finish_ielts_coach_request(uuid,uuid,uuid,text)",
+          "access": "service"
+        }
+      ]
+    },
+    {
+      "key": "credential",
+      "path": "scripts/activation/unipathway-ielts-study-credential-forward.sql",
+      "depends": [
+        "study_evidence"
+      ],
+      "tables": [
+        "unipathway_ielts_credential.gates",
+        "unipathway_ielts_credential.credentials",
+        "unipathway_ielts_credential.audit"
+      ],
+      "functions": [
+        {
+          "signature": "public.get_ielts_credential_workspace(uuid,text)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.manage_ielts_credential(uuid,text,uuid,text,uuid,integer,text)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.share_ielts_credential(uuid,uuid,integer,boolean)",
+          "access": "authenticated"
+        },
+        {
+          "signature": "public.verify_ielts_study_time(text)",
+          "access": "public"
+        }
+      ]
+    }
+  ]
+}
