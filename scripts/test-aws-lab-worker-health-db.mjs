@@ -1,0 +1,54 @@
+import {PGlite} from '@electric-sql/pglite';import {readFileSync} from 'node:fs';import assert from 'node:assert/strict';
+const db=new PGlite();const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+try{
+await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role BYPASSRLS;CREATE SCHEMA auth;CREATE SCHEMA unipathway_acl;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('app.test_uid',true),'')::uuid$$;
+CREATE TABLE profiles(user_id uuid PRIMARY KEY,tenant_id uuid);
+CREATE FUNCTION public.get_user_tenant_id(u uuid) RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$SELECT tenant_id FROM public.profiles WHERE user_id=u$$;
+CREATE TABLE lab_templates(id uuid PRIMARY KEY,tenant_id uuid,provider text,active boolean,module_id uuid);
+CREATE TABLE user_roles(user_id uuid,tenant_id uuid,role text);
+CREATE TABLE lms_lab_offerings(id uuid PRIMARY KEY,tenant_id uuid,template_id uuid,module_id uuid,published boolean,launch_enabled boolean,modes text[]);
+CREATE TABLE lab_provider_configs(tenant_id uuid,provider text,enabled boolean,credential_status text,budget_monthly numeric);
+CREATE TABLE lab_class_runs(id uuid PRIMARY KEY,tenant_id uuid,template_id uuid,status text,starts_at timestamptz,ends_at timestamptz);
+CREATE TABLE lms_lab_class_invitations(run_id uuid,tenant_id uuid,student_id uuid,status text);
+CREATE TABLE test_entitlements(student_id uuid,tenant_id uuid,module_id uuid,allowed boolean);
+CREATE FUNCTION unipathway_acl.tech_lab_allowed(u uuid,t uuid,m uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $fn$SELECT EXISTS(SELECT 1 FROM public.test_entitlements WHERE student_id=u AND tenant_id=t AND module_id=m AND allowed)$fn$;
+CREATE TABLE lab_sessions(id uuid PRIMARY KEY,tenant_id uuid,student_id uuid,template_id uuid,offering_id uuid,status text,expires_at timestamptz,stop_requested_at timestamptz,broker_ready_at timestamptz,launch_mode text DEFAULT 'self_study',class_run_id uuid);
+GRANT USAGE ON SCHEMA public,auth TO authenticated,service_role;
+INSERT INTO profiles VALUES('${id(1)}','${id(10)}'),('${id(2)}','${id(10)}');
+INSERT INTO lab_templates VALUES('${id(20)}','${id(10)}','aws_managed',true,'${id(60)}');
+INSERT INTO user_roles VALUES('${id(1)}','${id(10)}','student');
+INSERT INTO lms_lab_offerings VALUES('${id(50)}','${id(10)}','${id(20)}','${id(60)}',true,true,ARRAY['self_study']);
+INSERT INTO lab_provider_configs VALUES('${id(10)}','aws_managed',true,'verified',100);
+INSERT INTO test_entitlements VALUES('${id(1)}','${id(10)}','${id(60)}',true);
+INSERT INTO lab_sessions(id,tenant_id,student_id,template_id,offering_id,status,expires_at,stop_requested_at,broker_ready_at) VALUES('${id(40)}','${id(10)}','${id(1)}','${id(20)}','${id(50)}','provisioning',now()+interval '1 hour',NULL,NULL),
+ ('${id(41)}','${id(10)}','${id(1)}','${id(20)}','${id(50)}','provisioning',now()+interval '1 hour',NULL,NULL);`);
+await db.exec(readFileSync('supabase/migrations/20261201083000_aws_lab_lifecycle.sql','utf8'));
+await db.exec(readFileSync('supabase/migrations/20261201102000_aws_lab_worker_health.sql','utf8'));
+async function actor(role,n,sql){await db.query("select set_config('app.test_uid',$1,false)",[id(n)]);await db.exec('SET ROLE '+role);try{return await db.query(sql)}finally{await db.exec('RESET ROLE')}}
+const service=sql=>actor('service_role',1,sql);
+const args="'"+id(10)+"','eu-west-2','school','lab'";
+const ready="SELECT uni_aws_worker_ready("+args+") x";
+const report=state=>"SELECT report_uni_aws_worker_health("+args+","+state+") x";
+const prepare=n=>`SELECT prepare_uni_aws_lab_broker('${id(n)}','${id(10)}','${id(1)}','eu-west-2','school','lab') x`;
+const claim="SELECT claim_uni_aws_lab_cleanup("+args+") x";
+await assert.rejects(()=>actor('authenticated',1,report(true)));
+assert.equal((await service(ready)).rows[0].x,false);await assert.rejects(()=>service(prepare(40)));
+await service(report(true));assert.equal((await service(ready)).rows[0].x,true);
+await service(prepare(40));await service(prepare(41));
+assert.equal((await service(claim)).rows[0].x,null);
+await db.exec("UPDATE uni_aws_lab_worker_health SET checked_at=now()-interval '4 minutes'");
+assert.equal((await service(ready)).rows[0].x,false);
+await service(report(false));assert.equal((await service(ready)).rows[0].x,false);
+await service(report(true));
+await db.exec("UPDATE test_entitlements SET allowed=false;UPDATE uni_aws_lab_broker SET hold_until=now()-interval '1 minute',next_check=now()-interval '6 minutes'");
+assert.equal((await service(ready)).rows[0].x,false);
+const one=(await service(claim)).rows[0].x;assert.ok(one.session_id);
+await db.exec("UPDATE test_entitlements SET allowed=true");
+await assert.rejects(()=>service(prepare(one.session_id===id(40)?40:41)));
+const closed=(await db.query("SELECT stop_requested_at FROM lab_sessions WHERE id=$1",[one.session_id])).rows[0];assert.ok(closed.stop_requested_at);
+const finish=`SELECT finish_uni_aws_lab_cleanup('${one.session_id}','${id(10)}','${one.lease}','empty') x`;
+assert.equal((await service(finish)).rows[0].x,'pending');
+await assert.rejects(()=>actor('authenticated',1,'SELECT * FROM uni_aws_lab_worker_health'));
+console.log('AWS worker freshness, backlog, revocation and no-resurrection checks passed');
+}finally{await db.close()}

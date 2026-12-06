@@ -14,8 +14,9 @@ import {AlertTriangle, BookOpen, Calendar, ExternalLink, Film, Hand, PenTool, Sh
 
 type Session = {
   id: string; tenant_id: string; title: string; module_id: string | null; starts_at: string; ends_at: string;
-  class_mode: string; status: string; join_url: string | null; recording_enabled: boolean; capacity: number;
+  class_mode: string; delivery_mode?: 'online' | 'hybrid' | 'in_class'; room_name?: string | null; status: string; join_url: string | null; recording_enabled: boolean; capacity: number;
 };
+type Allocation = {id: string; session_id: string; user_id: string; attendance_mode: 'remote' | 'in_class'};
 type Board = {id: string; tenant_id: string; session_id: string; title: string; created_at: string};
 const pageSize = 20;
 
@@ -33,6 +34,7 @@ function ClassroomWorkspace({moduleId, sessionId}: {moduleId: string; sessionId:
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [allocations, setAllocations] = useState<Allocation[]>([]);
   const [boards, setBoards] = useState<Board[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -55,7 +57,7 @@ function ClassroomWorkspace({moduleId, sessionId}: {moduleId: string; sessionId:
 
   useEffect(() => {
     let current = true;
-    setSessions([]); setBoards([]); setError(false); setBoardError(false); setPage(0);
+    setSessions([]); setAllocations([]); setBoards([]); setError(false); setBoardError(false); setPage(0);
     if (!verified || !uid || !tenant) {setLoading(false); return;}
     setLoading(true);
     void (async () => {
@@ -65,7 +67,7 @@ function ClassroomWorkspace({moduleId, sessionId}: {moduleId: string; sessionId:
         // valid general classes when no module was requested.
         const rows = await pagedRows<Session>(() => {
           let query = db.from('live_class_sessions')
-            .select('id,tenant_id,title,module_id,starts_at,ends_at,class_mode,status,join_url,recording_enabled,capacity')
+            .select('id,tenant_id,title,module_id,starts_at,ends_at,class_mode,delivery_mode,room_name,status,join_url,recording_enabled,capacity')
             .eq('tenant_id', tenant).order('starts_at', {ascending: false});
           if (moduleId) query = query.eq('module_id', moduleId);
           if (sessionId) query = query.eq('id', sessionId);
@@ -73,6 +75,14 @@ function ClassroomWorkspace({moduleId, sessionId}: {moduleId: string; sessionId:
         }, () => current);
         if (!current) return;
         const scoped = rows.filter(row => row.tenant_id === tenant && (!moduleId || row.module_id === moduleId) && (!sessionId || row.id === sessionId));
+        const hybridIds = scoped.filter(row => row.delivery_mode === 'hybrid').map(row => row.id);
+        if (!teacher && hybridIds.length) {
+          const own = await rowsByIds<Allocation>(hybridIds, ids => () => db.from('live_class_invitations')
+            .select('id,session_id,user_id,attendance_mode').eq('tenant_id', tenant).eq('user_id', uid)
+            .in('session_id', ids).in('status', ['invited','accepted']), () => current);
+          if (!current) return;
+          setAllocations(own.filter(row => row.user_id === uid && hybridIds.includes(row.session_id)));
+        }
         setSessions(scoped);
         try {
           const allowed = new Set(scoped.map(row => row.id));
@@ -90,7 +100,7 @@ function ClassroomWorkspace({moduleId, sessionId}: {moduleId: string; sessionId:
       }
     })();
     return () => {current = false;};
-  }, [uid, tenant, verified, moduleId, sessionId, refresh]);
+  }, [uid, tenant, verified, teacher, moduleId, sessionId, refresh]);
 
   const selected = sessionId ? sessions.find(session => session.id === sessionId) : undefined;
   const visible = useMemo(() => [...sessions].filter(session => sessionId || (session.status !== 'cancelled' &&
@@ -116,15 +126,17 @@ function ClassroomWorkspace({moduleId, sessionId}: {moduleId: string; sessionId:
 
   const classCard = (s: Session) => {
     const state = classJoinState(s, now);
+    const allocation = allocations.find(row => row.session_id === s.id);
     const board = boards.find(item => item.session_id === s.id);
     const time = Number.isFinite(Date.parse(s.starts_at)) ? `${pakistanClassTime(s.starts_at)} PKT` : 'Class time unavailable';
     return <article key={s.id} className="min-w-0 rounded-xl border bg-card p-5 max-sm:px-[16px] [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-start justify-between gap-3"><h3 className="min-w-0 text-base font-bold">{s.title}</h3><StatusBadge status={s.status}/></div>
-      <p className="mt-2 text-sm text-muted-foreground">{time} · {s.class_mode}</p>
-      <p className="mt-1 flex items-start gap-2 text-xs text-muted-foreground"><Users aria-hidden="true" className="mt-1 size-4 shrink-0"/><span>Planned class capacity: {s.capacity}. Actual Teams licence/provider limits apply.</span></p>
-      <p className="mt-2 text-xs text-muted-foreground">{s.recording_enabled ? 'Teams recording requested; successful capture and release are separate.' : 'Teams recording not requested.'}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{time} · {s.class_mode} · {s.delivery_mode === 'in_class' ? 'In-class only' : s.delivery_mode === 'hybrid' ? 'Hybrid' : 'Online only'}{s.room_name ? ` · ${s.room_name}` : ''}</p>
+      {!teacher && s.delivery_mode === 'hybrid' && <p className="mt-2 text-sm font-semibold">{allocation?.attendance_mode === 'in_class' ? 'Your planned attendance: in class' : allocation?.attendance_mode === 'remote' ? 'Your planned attendance: remote via Teams' : 'Your attendance allocation is unavailable; contact your tutor.'}</p>}
+      <p className="mt-1 flex items-start gap-2 text-xs text-muted-foreground"><Users aria-hidden="true" className="mt-1 size-4 shrink-0"/><span>Planned class capacity: {s.capacity}. {s.delivery_mode !== 'in_class' && 'Actual Teams licence/provider limits apply.'}</span></p>
+      <p className="mt-2 text-xs text-muted-foreground">{s.delivery_mode === 'in_class' ? 'Physical lesson; any authorised local recording must be reviewed before release.' : s.recording_enabled ? 'Teams recording requested; successful capture and release are separate.' : 'Teams recording not requested.'}</p>
       <div className="mt-4 flex flex-wrap items-center gap-2 [&_a]:max-w-full">
-        {state === 'open' && isTeamsUrl(s.join_url)
+        {s.delivery_mode === 'in_class' ? <p className="text-sm font-semibold">Attend at the designated classroom. No Teams meeting is required.</p> : state === 'open' && isTeamsUrl(s.join_url)
           ? <TeamsLink className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground max-sm:px-[16px] [overflow-wrap:normal]" href={s.join_url!} target="_blank" rel="noopener noreferrer">Join Teams <ExternalLink aria-hidden="true" className="size-4 shrink-0"/></TeamsLink>
           : <p className="text-xs font-semibold text-muted-foreground">{s.status === 'cancelled' ? 'Class cancelled' : state === 'ended' ? 'Class completed' : state === 'unavailable' ? 'Class time needs confirmation before joining' : state === 'scheduled' ? 'Teams join opens 20 minutes before start' : 'Verified Teams link not configured'}</p>}
         <Link className="inline-flex min-h-11 items-center rounded-md border px-4 py-2 text-sm font-semibold max-sm:px-[16px] [overflow-wrap:normal]" to={'/classroom/teaching/'+s.id}>{teacher ? 'Teaching desk · groups & recordings' : 'Class resources & recordings'}</Link>
@@ -142,6 +154,7 @@ function ClassroomWorkspace({moduleId, sessionId}: {moduleId: string; sessionId:
       <h2 className="flex items-start gap-2 text-base font-bold"><ShieldCheck aria-hidden="true" className="mt-1 size-5 shrink-0"/>Invited students and allocated teachers only</h2>
       <p className="mt-2 text-sm text-muted-foreground">Only classes authorised for your signed-in centre and current role appear below. A valid invitation and permission are still required to join. The Teams link opens 20 minutes before the start. All times are Pakistan Standard Time (PKT). Have your microphone, headphones and course notes ready; your teacher controls access to the live board and released recordings.</p>
       {teacher && <p className="mt-2 text-xs text-muted-foreground">Microsoft Teams lobby, presenter and recording permissions must be configured separately.</p>}
+      <Link className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline" to="/classroom/studio">Open classroom studio</Link>
       {teacher && <div className="mt-3 flex flex-wrap gap-4">
         <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-bold underline" to="/lecturer/class-scheduler"><Calendar aria-hidden="true" className="size-4 shrink-0"/>Class scheduling and bulk invitations</Link>
         <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-bold underline" to="/lecturer/whiteboards"><PenTool aria-hidden="true" className="size-4 shrink-0"/>Whiteboard Studio</Link>

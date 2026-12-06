@@ -4,7 +4,7 @@ import {MemoryRouter} from 'react-router-dom';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import LessonBuilder from '@/pages/learning/LessonBuilder';
 const mock=vi.hoisted(()=>({rows:[] as any[]}));
-vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'teacher',tenantId:'centre'}})}));
+vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'teacher',tenantId:'centre',role:'lecturer',roles:['lecturer']}})}));
 vi.mock('@/components/layout/DashboardLayout',()=>({default:({children}:any)=><main>{children}</main>}));
 vi.mock('@/components/assessment/ModuleJourney',()=>({default:()=>null}));
 vi.mock('@/lib/db',()=>({db:{from:(table:string)=>{const q:any={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,then:(resolve:any)=>Promise.resolve({data:table==='unipathway_lessons'?mock.rows:[],error:null}).then(resolve)};return q;}}}));

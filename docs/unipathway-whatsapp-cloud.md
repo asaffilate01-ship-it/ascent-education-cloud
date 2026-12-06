@@ -18,3 +18,6 @@ This branch adds a signed Meta webhook, idempotent inbound text logging, conserv
 - Provider outbound error marks a staff follow-up; no automated retry queue, delivery confirmation or full message lifecycle.
 - The simple FAQ rules are deterministic, not generative AI; no private student database query is made.
 - Production deployment, hosted DB migration, Meta verification and live end-to-end testing were **not performed** by committing these source files.
+
+## Reconciled database foundation — 6 December 2026
+Ingress now has a separate disabled-by-default `UNIPATHWAY_WA_INGRESS_ENABLED` server gate. It verifies the HMAC against bounded raw request bytes, validates the active UniPathway tenant, and the SQL candidate explicitly restricts both tables to the service role. Keep ingress and auto-replies off until migration backup, verified provider credentials, staffed inbox, reliable concurrent transition/outbox and replay handling, and consent/retention have been accepted. The new PGlite rehearsal tests only schema and grants, not a deployed webhook. No live DDL or provider calls.

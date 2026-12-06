@@ -27,7 +27,7 @@ async function records(context: BrowserContext, role: string, tables: Record<str
     const request = route.request(), url = new URL(request.url());
     const name = url.pathname.split('/').at(-1) || '';
     requests.push({name, method: request.method(), params: url.searchParams});
-    const headers = {'access-control-allow-origin': '*', 'content-type': 'application/json'};
+    const headers = {'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', 'content-type': 'application/json'};
     if (failures.has(name) || failures.has(`${request.method()}:${name}`)) {
       return route.fulfill({status: 503, headers, body: JSON.stringify({message: 'Synthetic unavailable source'})});
     }
@@ -221,3 +221,84 @@ test('calendar recovers failed reads, opens every same-day event and reports fai
   expect(deletion?.params.get('id')).toBe('eq.event-one');
   expect(fixture.requests.filter(read => read.name === 'academic_events').every(read => read.params.get('tenant_id') === `eq.${tenant}`)).toBe(true);
 });
+
+test('dashboard keeps its phone header and notification controls reachable at enlarged text', async ({context, page}) => {
+  await records(context, 'admissions_admin', {});
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.setViewportSize({width: 360, height: 900});
+  await page.goto('/admissions');
+  await dismissConsent(page);
+  const menu = page.getByRole('button', {name: 'Open navigation', exact: true});
+  const search = page.getByRole('button', {name: 'Search workspace'});
+  const comms = page.getByRole('link', {name: 'Communications', exact: true});
+  const bell = page.getByRole('button', {name: 'Notifications', exact: true});
+  for (const action of [menu, search, comms, bell]) await expect(action).toBeVisible();
+  const ordinaryMenu = (await menu.boundingBox())!;
+  const ordinarySearch = (await search.boundingBox())!;
+  expect(ordinarySearch.y).toBeLessThan(ordinaryMenu.y + ordinaryMenu.height);
+
+  await page.evaluate(() => {
+    document.documentElement.classList.add('dark');
+    document.documentElement.style.fontSize = '32px';
+  });
+  for (const action of [menu, search, comms, bell]) {
+    await expect(action).toBeInViewport({ratio: 1});
+    const bounds = (await action.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(360);
+  }
+  const largeMenu = (await menu.boundingBox())!;
+  const actions = (await page.getByRole('group', {name: 'Workspace actions'}).boundingBox())!;
+  expect(largeMenu.height).toBeGreaterThanOrEqual(44);
+  expect(largeMenu.width).toBeGreaterThanOrEqual(44);
+  expect(largeMenu.x + largeMenu.width <= actions.x + 1 || largeMenu.y + largeMenu.height <= actions.y + 1).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await bell.focus();
+  await bell.press('Enter');
+  await expect(page.getByRole('dialog', {name: 'Recent notifications'})).toBeInViewport({ratio: 1});
+  await expect(page.getByRole('link', {name: 'View all notifications'})).toBeInViewport({ratio: 1});
+});
+
+
+test('student bottom navigation follows the active task on phones and tablets and stays hidden on desktop',async({context,page})=>{
+ await records(context,'student',{});
+ for(const width of [360,768,1024]){
+  await page.setViewportSize({width,height:1000});
+  await page.goto('/student/courses');
+  if(width===360)await dismissConsent(page);
+  await expect(page.getByRole('heading',{name:'My courses',exact:true})).toBeVisible();
+  const tabs=page.getByRole('navigation',{name:'Dashboard mobile tabs'});
+  if(width<1024){
+   await expect(tabs).toBeVisible();
+   await expect(tabs.getByRole('link',{name:'Courses',exact:true})).toHaveAttribute('aria-current','page');
+  }else await expect(tabs).toBeHidden();
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/education-centre');
+ await expect(page.getByRole('navigation',{name:'Quick navigation'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Dashboard mobile tabs'})).toHaveCount(0);
+ await expect(page.getByRole('navigation',{name:'Quick navigation'}).getByRole('link',{name:'Courses'})).toHaveAttribute('aria-current','page');
+});
+
+
+test('desktop sidebar collapse releases workspace space and retains specialist navigation', async ({context,page})=>{
+  await records(context,'admissions_admin',{});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto('/admissions');
+  await dismissConsent(page);
+  const nav=page.getByRole('complementary',{name:'Dashboard navigation'});
+  const main=page.locator('#dashboard-content');
+  await expect(nav).toBeVisible();
+  const expanded=await main.boundingBox();
+  await page.getByRole('button',{name:'Collapse navigation'}).click();
+  await expect.poll(async()=> (await main.boundingBox())?.x ?? 1440).toBeLessThan((expanded?.x??0)-100);
+  await expect(nav.getByRole('link',{name:'Reports',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Expand navigation'}).click();
+  await expect.poll(async()=> (await main.boundingBox())?.x ?? 0).toBeGreaterThanOrEqual((expanded?.x??0)-1);
+});
+
+// Existing navigation scenarios are independent of the announcement; the dedicated
+// January campaign scenario below (public smoke) uses a fresh, unsuppressed visit.
+test.beforeEach(async({page},testInfo)=>{if(testInfo.title==='January 2027 campaign closes and preserves both enquiry routes')return;await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));});

@@ -1,4 +1,4 @@
-import {cleanup,render,screen,fireEvent,waitFor} from '@testing-library/react';
+import {cleanup,render,screen,fireEvent,waitFor,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {beforeEach,afterEach,it,expect,vi} from 'vitest';
 
@@ -60,6 +60,9 @@ it('counts all 251 centre-and-reviewer allocations rather than silently capping 
  ]);
  expect(state.queries.some(q=>q.table==='unipathway_assessment_attempts')).toBe(true);
  expect(state.queries.filter(q=>q.table==='unipathway_assessment_attempts')).toHaveLength(6);
+ expect(within(region).getByRole('link',{name:/Review allocated marks/})).toHaveAttribute('href','/qa/assessment-approval?stage=review');
+ expect(within(region).getByRole('link',{name:/Review approved marks for release/})).toHaveAttribute('href','/qa/assessment-approval?stage=release');
+ expect(within(region).getByRole('link',{name:'View all allocated work'})).toHaveAttribute('href','/qa/assessment-approval?stage=all');
 });
 function withinTotals(region:HTMLElement):string[]{
  return ['Awaiting IQA review','Awaiting separate release','Other allocated attempts']
@@ -73,6 +76,7 @@ it('shows no partial totals if the second allocation page cannot be verified, th
  const region=screen.getByRole('region',{name:'My assigned IQA workload'});
  expect(await screen.findByRole('alert')).toHaveTextContent('No partial figures are shown');
  expect(withinTotals(region)).toEqual(['','','']);
+ expect(within(region).queryByRole('link')).not.toBeInTheDocument();
  state.failSecondPage=false;
  fireEvent.click(screen.getByRole('button',{name:'Refresh'}));
  await waitFor(()=>expect(withinTotals(region)).toEqual(['201','20','30']));

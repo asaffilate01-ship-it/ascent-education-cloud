@@ -28,6 +28,10 @@ verify_jwt = false
 [functions.unipathway-secure-contact]
 verify_jwt = false
 
-# Meta webhook uses raw-body HMAC SHA-256 validation rather than a user JWT.
+# Authenticated institutional learner; dedicated server-only catalogue proxy.
+[functions.unipathway-zakstrader-education]
+verify_jwt = true
+
+# Meta ingress verifies bounded raw-body HMAC; explicit server feature gate defaults off.
 [functions.unipathway-whatsapp-webhook]
 verify_jwt = false

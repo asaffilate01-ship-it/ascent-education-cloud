@@ -3,7 +3,7 @@
 -- Service-role-only ingress. No student/guardian row exposure through the Data API.
 create table if not exists public.uni_whatsapp_conversations (
   id uuid primary key default gen_random_uuid(),
-  tenant_id uuid not null,
+  tenant_id uuid not null references public.tenants(id),
   phone_number_id text not null,
   wa_id text not null,
   status text not null default 'open' check (status in ('open','needs_staff','closed')),
@@ -24,6 +24,8 @@ create index if not exists uni_whatsapp_messages_conversation_idx
   on public.uni_whatsapp_messages(conversation_id, created_at desc);
 alter table public.uni_whatsapp_conversations enable row level security;
 alter table public.uni_whatsapp_messages enable row level security;
-revoke all on public.uni_whatsapp_conversations from anon, authenticated;
-revoke all on public.uni_whatsapp_messages from anon, authenticated;
+revoke all on public.uni_whatsapp_conversations from public, anon, authenticated;
+revoke all on public.uni_whatsapp_messages from public, anon, authenticated;
+grant select, insert, update on public.uni_whatsapp_conversations to service_role;
+grant select, insert on public.uni_whatsapp_messages to service_role;
 -- Do not add permissive policies. Access by server-side service-role only.

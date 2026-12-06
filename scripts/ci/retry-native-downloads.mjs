@@ -42,6 +42,26 @@ function gradleDownloadFailure(lines) {
   const help = lines.indexOf('* Try:', wrong);
   if (failure < 0 || wrong !== failure + 1 || help < 0) return false;
   const causes = lines.slice(wrong + 1, help);
+  // Observed Maven Central rate limiting while resolving Android's root
+  // classpath (job 145988868921). Every detailed cause must be a dependency
+  // resolution chain ending in the exact official repository's HTTP 429.
+  if (causes[0] === "A problem occurred configuring root project 'android'." && causes[1] === "> Could not resolve all artifacts for configuration 'classpath'.") {
+    const maven = String.raw`https://repo\.maven\.apache\.org/maven2/[A-Za-z0-9_.+/-]+\.(?:pom|jar|module|aar)`;
+    const resource = new RegExp("^> Could not get resource '" + maven + "'\\.$");
+    const limited = new RegExp("^> Could not GET '" + maven + "'\\. Received status code 429 from server: Too Many Requests$");
+    const coordinate = /^> Could not resolve [A-Za-z0-9_.+-]+:[A-Za-z0-9_.+-]+:[A-Za-z0-9_.+-]+\.$/;
+    let count=0, pending=false, resourceUrl='';
+    for (const line of causes.slice(2)) {
+      if (coordinate.test(line)) { pending=true; continue; }
+      if (line==='Required by:' || /^root project :(?: > [A-Za-z0-9_.:+-]+)+$/.test(line)) continue;
+      if (resource.test(line) && pending && !resourceUrl) { resourceUrl=line.split("'")[1]; continue; }
+      if (limited.test(line) && pending && resourceUrl===line.split("'")[1]) { count++;pending=false;resourceUrl='';continue; }
+      if (/^> There are \d+ more failures with identical causes\.$/.test(line) && !pending && !resourceUrl && count) continue;
+      return false;
+    }
+    return count>0 && !pending && !resourceUrl && !hasOtherFailure(lines.slice(0,failure))
+      && lines.slice(help+1).every(line=>/^> (?:Run |Get more help at https:\/\/help\.gradle\.org)/.test(line)||/^BUILD FAILED in [\w .]+$/.test(line));
+  }
   const task = causes[0]?.match(/^Execution failed for task '(:[^']+)'\.$/)?.[1];
   const download = new RegExp(`^> Could not GET '${KOTLIN_ARTIFACT}'\\. Received status code 504 from server: Gateway Time-out$`);
   const resource = new RegExp(`^> Could not get resource '${KOTLIN_ARTIFACT}'\\.$`);

@@ -25,7 +25,11 @@ const EXPECTED={
  assessor:['assessor','dev.asses@educloud.test'],
  eqa:['awarding_body_eqa','dev.eqa@educloud.test'],
  welfare:['welfare_officer','dev.welf@educloud.test'],
- parent:['parent_guardian','dev.parent@educloud.test']
+ parent:['parent_guardian','dev.parent@educloud.test'],
+ office:['office_admin','dev.office@educloud.test'],
+ hr:['hr_officer','dev.hr@educloud.test'],
+ secretary:['secretary','dev.secretary@educloud.test'],
+ security:['security_officer','dev.security@educloud.test']
 };
 const mustEnv=(key)=>{
  const value=process.env[key];
@@ -41,7 +45,7 @@ const productionRef=mustEnv('UNIPATHWAY_PRODUCTION_PROJECT_REF').trim().toLowerC
 if(!/^[a-z0-9]{20}$/.test(ref) || !/^[a-z0-9]{20}$/.test(productionRef))throw Error('Invalid Supabase project reference');
 if(ref===productionRef || ref==='sthrhcmjypwuorlbscfw')throw Error('Staging project must differ from production and unchecked repository configuration');
 const parsed=new URL(address);
-if(parsed.protocol!=='https:'||parsed.hostname!==ref+'.supabase.co'||parsed.pathname!=='/')
+if(parsed.protocol!=='https:'||parsed.hostname!==ref+'.supabase.co'||parsed.pathname!=='/'||parsed.origin!=='https://'+ref+'.supabase.co'||parsed.username||parsed.password||parsed.search||parsed.hash)
  throw Error('Staging URL does not match the explicitly approved project reference');
 let fixture;
 try{fixture=JSON.parse(mustEnv('STAGING_ACADEMIC_FIXTURES_JSON'));}catch{throw Error('Invalid staging academic fixtures JSON');}
@@ -68,7 +72,14 @@ for(const name of ['studentB','uninvitedStudentA']){
  assert(person&&person.id&&person.email&&person.password&&person.role==='student'&&person.tenantId,
   'Missing isolation test learner: '+name);
  assert.equal(person.tenantId,name==='studentB'?tenants.b:tenants.a);
+ assert.equal(person.email.toLowerCase(),name==='studentB'?'dev.studentb@educloud.test':'dev.uninvited@educloud.test','Unexpected learner fixture identity: '+name);
 }
+// All accounts must be distinct and use unique protected credentials before
+// any network request. Never include identities or credential values in errors.
+const accountList=[...Object.keys(EXPECTED),'studentB','uninvitedStudentA'].map(name=>accounts[name]);
+assert.equal(new Set(accountList.map(person=>person.id)).size,accountList.length,'Fixture user IDs must be distinct');
+assert(accountList.every(person=>typeof person.password==='string'&&person.password.length>=24&&person.password.length<=128&&!/\s/.test(person.password)),'Invalid fixture credential length or whitespace');
+assert.equal(new Set(accountList.map(person=>person.password)).size,accountList.length,'Fixture credentials must be distinct');
 const tokens=new Map();
 let checks=0;
 function makeClient(){
@@ -115,8 +126,15 @@ async function checkSigned(client,path,allow,label){
  checks++;
 }
 try{
- // Auth logins run sequentially to avoid rate-limiting 19 simultaneous sign-ins.
+ // Auth logins run sequentially to avoid rate-limiting 23 simultaneous sign-ins.
  for(const name of [...Object.keys(EXPECTED),'studentB','uninvitedStudentA'])await connect(name);
+ // Non-academic staff must not see private assessment evidence or another centre's resources.
+ for(const name of ['office','hr','secretary','security']){
+  const staff=tokens.get(name);
+  await readTable(staff,'unipathway_assessment_ai_drafts','id',objects.studentAIRecommendationA,false,name+' private AI draft');
+  await readTable(staff,'unipathway_assessment_human_marks','attempt_id',objects.studentHumanMarkA,false,name+' provisional mark');
+  await readTable(staff,'unipathway_assessment_attempts','id',objects.studentAttemptB,false,name+' cross-centre coursework');
+ }
  const a=tokens.get('student'),b=tokens.get('studentB'),peer=tokens.get('uninvitedStudentA');
  const lecturer=tokens.get('lecturer'),marker=tokens.get('assessor'),qa=tokens.get('qa');
  const programme=tokens.get('programme'),director=tokens.get('director');

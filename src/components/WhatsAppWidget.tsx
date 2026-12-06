@@ -30,6 +30,6 @@ export default function WhatsAppWidget() {
         <p className="text-xs leading-relaxed text-muted-foreground">{url ? 'Opens WhatsApp with your draft. Your message is sent only when you send it there.' : 'You can reach our admissions team using the contact form.'}</p>
       </div>
     </section>}
-    <button type="button" onClick={open ? close : show} aria-expanded={open} aria-label={open ? 'Close WhatsApp widget' : 'Open WhatsApp chat'} className="flex min-h-14 items-center gap-2 rounded-full border border-success/30 bg-primary px-4 text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-success focus-visible:ring-offset-2"><WhatsappGlyph className="size-6 text-green-300" /><span>Chat with us</span></button>
+    <button type="button" onClick={open ? close : show} aria-expanded={open} aria-label={open ? 'Close WhatsApp widget' : 'Open WhatsApp chat'} className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full border border-success/30 bg-primary p-[12px] text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-success focus-visible:ring-offset-2 lg:min-h-[56px] lg:gap-2 lg:px-4"><WhatsappGlyph className="size-[24px] shrink-0 text-green-300" /><span className="hidden lg:inline">Chat with us</span></button>
   </aside>;
 }

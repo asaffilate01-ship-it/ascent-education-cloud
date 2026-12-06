@@ -23,7 +23,7 @@ async function call(value: unknown = event()) {
 }
 beforeEach(async () => {
   vi.stubGlobal('crypto', webcrypto);
-  env = {STRIPE_WEBHOOK_SECRET: 'test-secret', STRIPE_WEBHOOK_MODE: 'test', SUPABASE_URL: 'https://example.test', SUPABASE_SERVICE_ROLE_KEY: 'fixture'};
+  env = {STRIPE_WEBHOOK_SECRET: 'test-secret', STRIPE_WEBHOOK_MODE: 'test', SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'fixture', UNIPATHWAY_PAYMENT_ENVIRONMENT:'test', UNIPATHWAY_PAYMENT_LIVE_PROJECT_REF:'zyxwvutsrqponmlkjihg', UNIPATHWAY_PAYMENT_TEST_PROJECT_REF:'abcdefghijklmnopqrst', UNIPATHWAY_STRIPE_LEGACY_CALLBACKS_ENABLED:'true'};
   vi.stubGlobal('Deno', {env: {get: (key: string) => env[key]}, serve: (fn: typeof handler) => {handler = fn;}});
   fixture.rpc.mockReset().mockResolvedValue({data: {status: 'recorded'}, error: null});
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -63,6 +63,9 @@ describe('Stripe invoice webhook', () => {
     env.STRIPE_WEBHOOK_MODE = '';
     expect((await call()).status).toBe(503);
     env.STRIPE_WEBHOOK_MODE = 'live';
+    expect((await call()).status).toBe(503);
+    env.UNIPATHWAY_PAYMENT_ENVIRONMENT='live';
+    env.SUPABASE_URL='https://'+env.UNIPATHWAY_PAYMENT_LIVE_PROJECT_REF+'.supabase.co';
     expect((await call()).status).toBe(400);
     expect(fixture.rpc).not.toHaveBeenCalled();
   });
@@ -94,4 +97,21 @@ describe('Stripe invoice webhook', () => {
     expect(response.status).toBe(503);
     expect(await response.text()).not.toContain('private detail');
   });
+});
+
+describe('durable Stripe reservation callbacks',()=>{
+ it('routes a signed attempt-bound event to the atomic reservation ledger',async()=>{
+  env.UNIPATHWAY_STRIPE_LEGACY_CALLBACKS_ENABLED='false';env.UNIPATHWAY_STRIPE_CHECKOUT_ENABLED='true';
+  const value=event();Object.assign(value.data.object.metadata,{payment_attempt_id:id});
+  expect((await call(value)).status).toBe(200);
+  expect(fixture.rpc).toHaveBeenCalledExactlyOnceWith('reconcile_unipathway_reserved_stripe_payment',expect.objectContaining({p_attempt:id,p_invoice_id:id,p_amount_minor:2500}));
+ });
+ it('does not silently downgrade invalid or absent reservation metadata',async()=>{
+  env.UNIPATHWAY_STRIPE_LEGACY_CALLBACKS_ENABLED='false';
+  expect((await call()).status).toBe(503);
+  const value=event();Object.assign(value.data.object.metadata,{payment_attempt_id:'invalid'});
+  expect((await call(value)).status).toBe(400);
+  env.UNIPATHWAY_STRIPE_LEGACY_CALLBACKS_ENABLED='true';env.UNIPATHWAY_STRIPE_CHECKOUT_ENABLED='true';
+  expect((await call()).status).toBe(503);expect(fixture.rpc).not.toHaveBeenCalled();
+ });
 });

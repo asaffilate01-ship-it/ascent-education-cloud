@@ -6,6 +6,8 @@ import {Input} from '@/components/ui/input';
 import {useAuth} from '@/contexts/AuthContext';
 import {useSupabaseQuery} from '@/hooks/useSupabaseQuery';
 import AdmissionsJourney from '@/components/admissions/AdmissionsJourney';
+import StaffTaskBoard from '@/components/StaffTaskBoard';
+import {admissionsTaskDraft,type StaffTaskDraft} from '@/lib/admissionsTaskHandoff';
 import {admissionsPath} from '@/lib/admissionsNavigation';
 
 const content = {
@@ -55,6 +57,7 @@ export default function AdmissionsReviewDesk() {
   const filtered = apps.filter(a => !term || [a.student_name, a.email, a.programme_name || '', a.stage.replace(/_/g, ' ')].some(v => v.toLowerCase().includes(term)));
   const ready = authorised && !scoped.loading && !scoped.error;
   const selected = ready ? apps.find(a => a.id === params.get('application')) : undefined;
+  const taskDraft = selected ? admissionsTaskDraft(selected,user?.tenantId||'') : null;
   const applicationContext = selected?.id ?? (ready ? null : params.get('application'));
   const showPicker = !selected || choosingApplicant;
   useEffect(() => {
@@ -131,9 +134,20 @@ export default function AdmissionsReviewDesk() {
           </div>
           {search && <Button variant="outline" onClick={() => {updateParam('reviewSearch', ''); applicantSearch.current?.focus();}}>Clear applicant search</Button>}
         </section>}
+        {selected && taskDraft && <FollowUpHandoff key={JSON.stringify([user?.id,user?.tenantId,user?.role,selected.id])} draft={taskDraft}/>}
         {selected && <AdmissionsJourney key={[user?.id, user?.role, user?.tenantId, selected.id].join(':')} application={selected}/>}
         {ready && !selected && <p role="status">Choose an applicant above to inspect identity, funding, offer, enrolment and allocation evidence.</p>}
       </>}
     </div>
   </DashboardLayout>;
+}
+
+function FollowUpHandoff({draft}:{draft:StaffTaskDraft}){
+ const [open,setOpen]=useState(false);
+ return <section className="rounded-xl border bg-card p-4 sm:p-5 space-y-3" aria-labelledby="admissions-task-handoff-heading">
+  <h2 id="admissions-task-handoff-heading" className="font-semibold">Owned admissions follow-up</h2>
+  <p className="text-sm text-muted-foreground">Prepare a private internal task using the selected application reference only. Review existing tasks to avoid duplicates, choose an authorised owner and due date, and save explicitly. An appointment or student communication must be arranged separately.</p>
+  <Button type="button" variant="outline" aria-expanded={open} aria-controls="admissions-task-handoff-board" onClick={()=>setOpen(value=>!value)}>{open?'Close follow-up workspace':'Prepare follow-up task'}</Button>
+  {open&&<div id="admissions-task-handoff-board" className="rounded-lg border p-3 sm:p-4"><StaffTaskBoard initialDraft={draft}/></div>}
+ </section>;
 }

@@ -3,16 +3,17 @@ import { normalizeWhatsAppText } from '../_shared/unipathway-whatsapp.ts';
 import { enquiryTurn, type EnquiryState } from '../_shared/unipathway-enquiry-dialogue.ts';
 
 const plain = (body: string, status = 200) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-async function validSignature(raw: string, header: string | null, secret: string): Promise<boolean> {
+async function validSignature(raw: Uint8Array, header: string | null, secret: string): Promise<boolean> {
   if (!header || !/^sha256=[0-9a-f]{64}$/i.test(header)) return false;
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const actual = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw)));
+  const actual = new Uint8Array(await crypto.subtle.sign('HMAC', key, raw));
   const expected = header.slice(7).match(/.{2}/g)!.map(part => parseInt(part, 16));
   let mismatch = 0;
   for (let i = 0; i < actual.length; i++) mismatch |= actual[i] ^ expected[i];
   return mismatch === 0;
 }
 Deno.serve(async req => {
+  if(Deno.env.get('UNIPATHWAY_WA_INGRESS_ENABLED')!=='true')return plain('Not enabled',503);
   const verifyToken = Deno.env.get('UNIPATHWAY_WA_VERIFY_TOKEN');
   const appSecret = Deno.env.get('UNIPATHWAY_WA_APP_SECRET');
   const phoneId = Deno.env.get('UNIPATHWAY_WA_PHONE_NUMBER_ID');
@@ -26,21 +27,30 @@ Deno.serve(async req => {
       ? plain(u.searchParams.get('hub.challenge')!) : plain('Forbidden', 403);
   }
   if (req.method !== 'POST') return plain('Method not allowed', 405);
-  const raw = await req.text();
-  if (raw.length > 256_000) return plain('Payload too large', 413);
-  if (!await validSignature(raw, req.headers.get('x-hub-signature-256'), appSecret)) return plain('Unauthorized', 401);
+  const length=Number(req.headers.get('content-length')||0);
+  if(length>256_000)return plain('Payload too large',413);
+  const reader=req.body?.getReader();
+  if(!reader)return plain('Missing body',400);
+  const raw=new Uint8Array(256_000);let offset=0;
+  try{
+    for(;;){const {done,value}=await reader.read();if(done)break;if(offset+value.length>raw.length){await reader.cancel().catch(()=>{});return plain('Payload too large',413);}raw.set(value,offset);offset+=value.length;}
+  }catch{return plain('Invalid body',400);}finally{reader.releaseLock();}
+  const bytes=raw.slice(0,offset);
+  if (!await validSignature(bytes, req.headers.get('x-hub-signature-256'), appSecret)) return plain('Unauthorized', 401);
   let payload: any;
-  try { payload = JSON.parse(raw); } catch { return plain('Invalid JSON', 400); }
+  try { payload = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)); } catch { return plain('Invalid JSON', 400); }
   if (payload?.object !== 'whatsapp_business_account') return plain('OK');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const url = Deno.env.get('SUPABASE_URL');
   if (!serviceKey || !url) return plain('Storage unavailable', 503);
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
-  for (const entry of payload.entry ?? []) {
-    for (const change of entry.changes ?? []) {
-      if (change.field !== 'messages' || change.value?.metadata?.phone_number_id !== phoneId) continue;
-      for (const message of change.value?.messages ?? []) {
-        if (typeof message.id !== 'string' || typeof message.from !== 'string' ||
+  const tenant=await db.from('tenants').select('id').eq('id',tenantId).eq('slug','unipathway').eq('status','active').maybeSingle();
+  if(tenant.error||!tenant.data?.id)return plain('Tenant unavailable',503);
+  for (const entry of Array.isArray(payload.entry)?payload.entry:[]) {
+    for (const change of Array.isArray(entry?.changes)?entry.changes:[]) {
+      if (change?.field !== 'messages' || change.value?.metadata?.phone_number_id !== phoneId) continue;
+      for (const message of Array.isArray(change.value?.messages)?change.value.messages:[]) {
+        if (!message || typeof message.id !== 'string' || typeof message.from !== 'string' ||
             !/^\d{7,18}$/.test(message.from)) continue;
         const body = normalizeWhatsAppText(message);
         // Do not store unsupported media or sensitive attachments in this first release.

@@ -1,3 +1,5 @@
+import CentreCardWorkspace from '@/components/admissions/CentreCardWorkspace';
+import ModuleRegistrationEditor from '@/components/admissions/ModuleRegistrationEditor';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StatusBadge from '@/components/ui/StatusBadge';
 import DataTable from '@/components/ui/DataTable';
@@ -8,20 +10,23 @@ import {useEffect,useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {supabase} from '@/integrations/supabase/client';
 import {useAuth} from '@/contexts/AuthContext';
+import {pagedRows} from '@/lib/pagedRows';
+import {matchesLocalSearch} from '@/lib/localSearch';
+import type {Tables} from '@/integrations/supabase/types';
 import {DashboardSkeleton} from '@/components/ui/Skeletons';
 
 type StudentRow={
- id:string;studentId:string;name:string;email:string;programme:string;
- enrolledAt:string;status:string;attendanceRate:number|null;
+ id:string;studentId:string;programmeId:string;name:string;email:string;programme:string;
+ modules:string[];enrolledAt:string;status:string;attendanceRate:number|null;
 };
 export default function StudentManagement(){
  const {user}=useAuth();
- return <ScopedStudentRegistry key={[user?.id,user?.tenantId,user?.role].join(':')}/>;
+ return <ScopedStudentRegistry key={[user?.id,user?.tenantId,user?.role,user?.roles?.join(',')].join(':')}/>;
 }
 function ScopedStudentRegistry(){
  const {user}=useAuth();
  const teacher=user?.role==='lecturer';
- const authorised=!!user&&['centre_director','programme_leader','superadmin'].includes(user.role);
+ const authorised=!!user?.id&&user.roles?.includes(user.role)===true&&['centre_director','programme_leader','superadmin'].includes(user.role);
  const tenant=user?.tenantId;
  const [search,setSearch]=useState('');
  const [page,setPage]=useState(0);
@@ -35,28 +40,35 @@ function ScopedStudentRegistry(){
   setLoading(true);setError('');setStudents([]);
   void (async()=>{
    try{
-    const [es,ps,programmes,attendance]=await Promise.all([
-     supabase.from('student_enrolments').select('id,student_id,programme_id,status,enrolled_at').eq('tenant_id',tenant),
-     supabase.from('profiles').select('user_id,tenant_id,full_name,email').eq('tenant_id',tenant),
-     supabase.from('programmes').select('id,title').eq('tenant_id',tenant),
-     supabase.from('attendance_records').select('student_id,status').eq('tenant_id',tenant),
+    const current=()=>live;
+    const [es,ps,programmes,attendance,modules]=await Promise.all([
+     pagedRows<Pick<Tables<'student_enrolments'>,'id'|'student_id'|'programme_id'|'status'|'enrolled_at'>>(()=>supabase.from('student_enrolments').select('id,student_id,programme_id,status,enrolled_at').eq('tenant_id',tenant),current),
+     pagedRows<Pick<Tables<'profiles'>,'id'|'user_id'|'tenant_id'|'full_name'|'email'>>(()=>supabase.from('profiles').select('id,user_id,tenant_id,full_name,email').eq('tenant_id',tenant),current),
+     pagedRows<Pick<Tables<'programmes'>,'id'|'title'>>(()=>supabase.from('programmes').select('id,title').eq('tenant_id',tenant),current),
+     pagedRows<Pick<Tables<'attendance_records'>,'id'|'student_id'|'status'>>(()=>supabase.from('attendance_records').select('id,student_id,status').eq('tenant_id',tenant),current),
+     pagedRows<Pick<Tables<'modules'>,'id'|'programme_id'|'title'|'code'>>(()=>supabase.from('modules').select('id,programme_id,title,code').eq('tenant_id',tenant),current),
     ]);
-    if([es,ps,programmes,attendance].some(q=>q.error))throw Error('Student registry data unavailable');
-    const profiles=new Map((ps.data||[]).filter(p=>p.tenant_id===tenant).map(p=>[p.user_id,p]));
-    const titles=new Map((programmes.data||[]).map(p=>[p.id,p.title]));
+    if(!current())return;
+    for(const collection of [es,ps,programmes,attendance,modules]){
+     if(new Set(collection.map(row=>row.id)).size!==collection.length)throw Error('Registry changed during pagination; retry');
+    }
+    const profiles=new Map(ps.filter(p=>p.tenant_id===tenant).map(p=>[p.user_id,p]));
+    const titles=new Map(programmes.map(p=>[p.id,p.title]));
+    const moduleMap=new Map<string,string[]>();
+    for(const m of modules){const list=moduleMap.get(m.programme_id)||[];list.push([m.code,m.title].filter(Boolean).join(' — '));moduleMap.set(m.programme_id,list);}
     const marks=new Map<string,{present:number;total:number}>();
-    for(const mark of attendance.data||[]){
+    for(const mark of attendance){
      if(!['present','late','absent'].includes(mark.status))continue;
      const previous=marks.get(mark.student_id)||{present:0,total:0};
      previous.total++;if(['present','late'].includes(mark.status))previous.present++;
      marks.set(mark.student_id,previous);
     }
-    const rows=(es.data||[]).map(e=>{
+    const rows=es.map(e=>{
      const profile=profiles.get(e.student_id);
      const record=marks.get(e.student_id);
-     return {id:e.id,studentId:e.student_id,name:profile?.full_name||'Student record unavailable',
+     return {id:e.id,studentId:e.student_id,programmeId:e.programme_id,name:profile?.full_name||'Student record unavailable',
       email:profile?.email||'',programme:titles.get(e.programme_id)||'Programme record unavailable',
-      enrolledAt:e.enrolled_at,status:e.status,
+      modules:moduleMap.get(e.programme_id)||[],enrolledAt:e.enrolled_at,status:e.status,
       attendanceRate:record&&record.total?Math.round(record.present*100/record.total):null} satisfies StudentRow;
     });
     if(live)setStudents(rows);
@@ -67,7 +79,7 @@ function ScopedStudentRegistry(){
   return()=>{live=false;};
  },[authorised,tenant,refresh]);
  const filtered=useMemo(()=>students.filter(row=>
-  [row.name,row.email,row.programme].some(value=>value.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
+  matchesLocalSearch([row.name,row.email,row.programme,...row.modules].join(' '),search)
  ),[students,search]);
  const count=filtered.length;
  const pages=Math.max(1,Math.ceil(count/20));
@@ -75,6 +87,7 @@ function ScopedStudentRegistry(){
  const columns=[
   {key:'name',label:'Learner',render:(s:StudentRow)=><div><p className="text-sm font-semibold">{s.name}</p><p className="text-xs text-muted-foreground">{s.email}</p></div>},
   {key:'programme',label:'Programme',render:(s:StudentRow)=><span className="text-sm">{s.programme}</span>},
+  {key:'modules',label:'Programme modules',render:(s:StudentRow)=><div><details><summary className="cursor-pointer text-sm">{s.modules.length} curriculum modules</summary><ul className="mt-2 space-y-1 text-xs">{s.modules.map((m,i)=><li key={i}>{m}</li>)}</ul><p className="mt-2 text-xs text-muted-foreground">Programme curriculum, not individually confirmed module registrations.</p></details><ModuleRegistrationEditor key={s.id} enrolmentId={s.id} tenantId={tenant!} programmeId={s.programmeId} active={s.status==='active'}/></div>},
   {key:'attendance',label:'Recorded attendance',render:(s:StudentRow)=><span className="text-sm">{s.attendanceRate===null?'Not available':s.attendanceRate+'%'}</span>},
   {key:'status',label:'Recorded enrolment status',render:(s:StudentRow)=><StatusBadge status={s.status} variant={s.status==='active'?'success':'neutral'}/>}
  ];
@@ -93,7 +106,8 @@ function ScopedStudentRegistry(){
    <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-4"/>Academic decisions remain independent</h2>
    <p className="mt-2 text-sm text-muted-foreground">Completion of an enrolment is not an external award, official certificate or university admission decision. Grades and certificates require verified independent assessment and authorised release.</p>
   </section>
-  <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
+  <CentreCardWorkspace/>
+  <div className="mb-5 grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 lg:grid-cols-3">
    <StatCard label="Enrolment records" value={students.length} icon={GraduationCap}/>
    <StatCard label="Active enrolments" value={students.filter(s=>s.status==='active').length} icon={BookOpen}/>
    <StatCard label="Attendance recorded" value={students.filter(s=>s.attendanceRate!==null).length} icon={Calendar}/>
@@ -101,10 +115,11 @@ function ScopedStudentRegistry(){
   <label className="mb-4 block max-w-xl text-sm font-semibold">Search centre enrolments
    <span className="relative mt-2 block"><Search className="absolute left-3 top-3 size-4 text-muted-foreground"/>
     <input aria-label="Search centre enrolments" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}
-     type="search" maxLength={120} placeholder="Name, email or programme"
+     type="search" maxLength={120} placeholder="Name, email, programme or module"
      className="min-h-11 w-full rounded-lg border bg-background pl-9 pr-3 text-sm"/>
    </span>
   </label>
+  <div className="mb-3 flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setRefresh(x=>x+1)}>Refresh registry</Button>{search&&<Button variant="ghost" onClick={()=>{setSearch('');setPage(0);}}>Clear search</Button>}</div>
   <p role="status" className="mb-3 text-sm text-muted-foreground">{filtered.length} of {students.length} authorised enrolment records shown by this filter.</p>
   <DataTable data={filtered.slice(current*20,current*20+20)} columns={columns}
    emptyTitle="No matching enrolments" emptyDescription="Only authorised enrolments in your assigned centre are displayed."/>
