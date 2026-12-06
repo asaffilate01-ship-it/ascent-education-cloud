@@ -139,7 +139,7 @@ test('payment practice reconciles distinct guardian Raast and student Adyen shar
  await expect(ledger).toContainText('Adyen · student');
  await expect(ledger).toContainText('pending');
  await role.selectOption('parent_guardian');
- await invoice.selectOption('DEMO-INV-002');
+ await expect(invoice).toHaveValue('DEMO-INV-002');
  await page.getByLabel('Payment channel',{exact:true}).selectOption('raast');
  await page.getByLabel('Amount in PKR').fill('5000');
  await page.getByRole('button',{name:'Submit practice receipt'}).click();
@@ -188,5 +188,42 @@ test('payment practice reconciles distinct guardian Raast and student Adyen shar
  await page.getByRole('button',{name:'Confirm reset'}).click();
  await expect(invoice.locator('option')).toHaveCount(3);
  await expect(ledger).toContainText('No receipts for this invoice and role.');
+ expect(remote).toEqual([]);
+});
+
+test('task inbox finds an exact cross-workflow handoff on mobile, tablet and desktop',async({context,page})=>{
+ const remote:string[]=[];
+ await context.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(['127.0.0.1','localhost'].includes(url.hostname))return route.continue();
+  remote.push(url.hostname);return route.abort();
+ });
+ await page.setViewportSize({width:360,height:850});
+ await page.goto('/demo/training?role=office_admin');
+ await page.getByLabel('Practice access code').fill('UNIPATHWAY');
+ await page.getByRole('button',{name:'Start practice'}).click();
+ await page.getByLabel('Role workflow').selectOption('suppliers');
+ await page.getByRole('button',{name:'Add practice record'}).click();
+ const id='TR-'+String(newTrainingState().nextRecord).padStart(3,'0');
+ await page.getByRole('button',{name:'My tasks',exact:true}).click();
+ const inbox=page.getByRole('region',{name:'Role task inbox'});
+ await inbox.getByLabel('Find tasks across workflows').fill(id);
+ await expect(inbox.getByRole('listitem')).toHaveCount(1);
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:850});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect(page.getByRole('navigation',{name:'Training views'})).toBeVisible();
+ }
+ await inbox.getByRole('button',{name:'Open practice task '+id,exact:true}).click();
+ const records=page.getByRole('region',{name:'Practice records'});
+ await expect(records.getByLabel('Find practice records')).toHaveValue(id);
+ const row=records.getByRole('listitem').filter({has:page.getByText(id,{exact:true})});
+ await row.getByRole('button',{name:'Submit purchase request for '+id}).click();
+ await row.getByRole('button',{name:'Switch to Secretary for '+id}).click();
+ await expect(records.getByLabel('Find practice records')).toHaveValue(id);
+ await expect(row.getByRole('button',{name:'Check practice request for '+id})).toBeVisible();
+ await page.getByRole('button',{name:'My tasks',exact:true}).click();
+ await inbox.getByLabel('Find tasks across workflows').fill(id);
+ await expect(inbox.getByRole('listitem')).toHaveCount(1);
  expect(remote).toEqual([]);
 });
