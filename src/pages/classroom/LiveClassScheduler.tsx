@@ -16,6 +16,7 @@ import {canUseActiveRole} from '@/lib/roleMembership';
 import {confirmedClassSave, pakistanClassInput, readClassCandidates, validateClassTimes, verifiedScheduledClasses, type ClassTimeErrors} from '@/lib/liveClassScheduling';
 
 type DeliveryMode = 'online' | 'hybrid' | 'in_class';
+const deferredOrganiser = '__plan_without_teams__';
 const deliveryLabels: Record<DeliveryMode, string> = {online: 'Online only', hybrid: 'Hybrid', in_class: 'In-class only'};
 type TeachingModule = {id: string; title: string; tenant_id: string; lecturer_id: string | null};
 type Class = {id: string; tenant_id: string; module_id: string; organiser_user_id: string; title: string; starts_at: string; ends_at: string; status: string; teams_sync_status: string; join_url: string | null; delivery_mode?: DeliveryMode; room_name?: string | null};
@@ -94,7 +95,9 @@ function Scheduler() {
     return data;
   }});
   const candidateReady = candidates.isSuccess && !candidates.isFetching;
-  const organiserAvailable = candidateReady && (delivery === 'in_class' ? !!selectedModule?.lecturer_id : candidates.data.organisers.some(item => item.id === organiser));
+  const deferTeams = delivery === 'hybrid' && organiser === deferredOrganiser;
+  const deliveryReady = delivery === 'online' || candidates.data?.delivery_ready === true;
+  const organiserAvailable = candidateReady && deliveryReady && (delivery === 'in_class' || deferTeams ? !!selectedModule?.lecturer_id : candidates.data.organisers.some(item => item.id === organiser));
   const visibleClasses = state.data?.classes.filter(item => !module || item.module_id === module) || [];
 
   function reset() {
@@ -104,7 +107,7 @@ function Scheduler() {
   function loadEdit(item: Class) {
     if (!state.data || operation.current) return;
     setEditing(item); setEditRevision(state.data.jobs.find(job => job.session_id === item.id)?.revision || 0);
-    setId(item.id); setTitle(item.title); setOrganiser(item.organiser_user_id);
+    setId(item.id); setTitle(item.title); setOrganiser(item.delivery_mode === 'hybrid' && item.teams_sync_status === 'setup_required' ? deferredOrganiser : item.organiser_user_id);
     setDelivery(item.delivery_mode || 'online'); setRoom(item.room_name || '');
     setInRoom(state.data.invites.filter(invite => invite.session_id === item.id && invite.attendance_mode === 'in_class').map(invite => invite.user_id));
     setStart(pakistanClassInput(item.starts_at)); setEnd(pakistanClassInput(item.ends_at));
@@ -141,7 +144,8 @@ function Scheduler() {
     setNotice(''); setSaveError('');
     const errors = validateClassTimes(start, end); setTimeErrors(errors);
     if (!title.trim()) { setSaveError('Enter a class title.'); document.getElementById('class-title')?.focus(); return; }
-    if (!organiserAvailable) { setSaveError(delivery === 'in_class' ? 'Assign a lecturer to this module first.' : 'Choose a connected organiser before saving.'); return; }
+    if (!deliveryReady) { setSaveError('Classroom delivery database setup is pending. Contact your centre administrator.'); return; }
+    if (!organiserAvailable) { setSaveError(delivery === 'in_class' || deferTeams ? 'Assign a lecturer to this module first.' : 'Choose a connected organiser before saving.'); return; }
     if (delivery !== 'online' && !room.trim()) { setSaveError('Enter the centre and classroom.'); return; }
     if (Object.keys(errors).length) { document.getElementById(errors.start ? 'class-start' : 'class-end')?.focus(); return; }
     if (students.length > 300 || students.some(student => !candidates.data.students.some(item => item.id === student))) {
@@ -150,7 +154,7 @@ function Scheduler() {
     const ticket = begin('save'); if (!ticket) return;
     try {
       const args = {
-        p_id: id, p_module: module, p_organiser: delivery === 'in_class' ? selectedModule.lecturer_id : organiser, p_title: title.trim(),
+        p_id: id, p_module: module, p_organiser: delivery === 'in_class' ? selectedModule.lecturer_id : deferTeams ? null : organiser, p_title: title.trim(),
         p_start: calendarInputToIso(start, false), p_end: calendarInputToIso(end, false),
         p_students: students, p_revision: editing ? editRevision : 0,
       };
@@ -160,7 +164,7 @@ function Scheduler() {
       if (!isCurrent(ticket)) return;
       if (response.error) throw Error('Class could not be saved. Your draft has been kept. Refresh classes and check for a timetable clash or changed class details before retrying.');
       if (!confirmedClassSave(response.data, id)) throw Error('Save could not be confirmed. Your draft has been kept. Refresh classes and check whether this class was saved before retrying.');
-      reset(); setNotice(delivery === 'in_class' ? 'Physical class saved. LMS invitations are available; no Teams meeting is required.' : 'Class saved. Microsoft invitation delivery is queued, not yet confirmed.');
+      reset(); setNotice(delivery === 'in_class' ? 'Physical class saved. LMS invitations are available; no Teams meeting is required.' : deferTeams ? 'Hybrid plan saved. No Teams meeting or email invitations have been created. Choose a connected organiser when ready.' : 'Class saved. Microsoft invitation delivery is queued, not yet confirmed.');
       await cache.invalidateQueries({queryKey: key});
     } catch (error) {
       if (isCurrent(ticket)) setSaveError(error instanceof Error ? error.message : 'Class could not be saved. Your draft has been kept.');
@@ -178,7 +182,7 @@ function Scheduler() {
     }
     if (editing?.id === item.id) reset();
     setCancelTarget(null); setCancelError('');
-    setNotice(item.delivery_mode === 'in_class' ? `“${item.title}” is cancelled in UniPathway.` : `“${item.title}” is cancelled in UniPathway. Microsoft cancellation delivery is confirmed separately.`);
+    setNotice(item.delivery_mode === 'in_class' || item.teams_sync_status === 'setup_required' ? `“${item.title}” is cancelled in UniPathway.` : `“${item.title}” is cancelled in UniPathway. Microsoft cancellation delivery is confirmed separately.`);
   }
   async function cancelClass() {
     if (!cancelTarget) return;
@@ -212,7 +216,7 @@ function Scheduler() {
     finally { finish(ticket); }
   }
 
-  return <DashboardLayout title="Schedule a live class" subtitle="Choose the class and learners; track Microsoft invitation delivery here">
+  return <DashboardLayout title="Schedule a live class" subtitle="Schedule online, hybrid and physical teaching in Pakistan time; track Microsoft delivery separately">
     <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <Link className="underline" to={`/lecturer/classroom${module ? `?module=${encodeURIComponent(module)}` : ''}`}>View classroom</Link>
@@ -235,16 +239,17 @@ function Scheduler() {
           {!state.data?.modules.length && <p>No teaching modules are available in your current role. Ask your centre team to check your module assignment.</p>}
           {module && !selectedModule && <p role="alert">This module is not available in your current teaching role. Choose an assigned module.</p>}
           {selectedModule && <>
-            <p className="text-sm text-muted-foreground">{delivery === 'in_class' ? 'Physical lessons use the assigned lecturer and LMS invitations without creating a Teams meeting.' : 'Use a connected @unipathway.pk organiser. Saving a class queues its invitations; Microsoft delivery is confirmed separately below.'}</p>
+            <p className="text-sm text-muted-foreground">{delivery === 'in_class' ? 'Physical lessons use the assigned lecturer and LMS invitations without creating a Teams meeting.' : deferTeams ? 'Reserve the hybrid classroom and allocate learners now. Remote meeting access and email invitations remain pending until you explicitly select a connected organiser.' : 'Use a connected @unipathway.pk organiser. Saving a class queues its invitations; Microsoft delivery is confirmed separately below.'}</p>
             {candidates.isFetching && <p role="status">Checking enrolled learners and connected organisers…</p>}
             {candidates.isError && <div role="alert" className="space-y-3"><p>{candidates.error.message}</p><Button variant="outline" disabled={busy || candidates.isFetching} onClick={() => void candidates.refetch()}>Retry learners and organisers</Button></div>}
-            {delivery !== 'in_class' && candidateReady && !candidates.data.organisers.length && <p role="alert">No enabled Microsoft organiser is connected. Ask your centre administrator to complete Teams setup before scheduling.</p>}
+            {delivery !== 'online' && candidateReady && !deliveryReady && <p role="alert" className="rounded-lg border p-3">Classroom delivery database setup is pending. Existing online scheduling remains available.</p>}
+            {delivery !== 'in_class' && candidateReady && !candidates.data.organisers.length && <p role="alert">No enabled Microsoft organiser is connected. {delivery === 'hybrid' && deliveryReady ? 'You can reserve the room and plan the lesson without a Teams meeting.' : 'Ask your centre administrator to complete Teams setup before scheduling.'}</p>}
             <fieldset disabled={busy} className="min-w-0 max-w-full space-y-4">
               <legend className="sr-only">Class details</legend>
               <label className="block" htmlFor="class-title">Class title</label>
               <Input id="class-title" className="min-w-0 max-w-full max-sm:px-[12px]" value={title} maxLength={120} onChange={event => setTitle(event.target.value)}/>
               <label className="block min-w-0">Delivery mode
-                <select className="mt-1 min-h-11 w-full rounded border bg-background p-2" value={delivery} disabled={!!editing} onChange={event => { setDelivery(event.target.value as DeliveryMode); setInRoom([]); }}>
+                <select className="mt-1 min-h-11 w-full rounded border bg-background p-2" value={delivery} disabled={!!editing} onChange={event => { const mode=event.target.value as DeliveryMode; setDelivery(mode); setInRoom([]); setOrganiser(mode==='hybrid' ? deferredOrganiser : ''); }}>
                   {Object.entries(deliveryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
@@ -253,8 +258,9 @@ function Scheduler() {
                 <Input value={room} maxLength={120} placeholder="Jhelum · Room 1" onChange={event => setRoom(event.target.value)}/>
               </label>}
               {delivery === 'in_class' ? <p>Physical classroom lecturer: {selectedModule.lecturer_id ? 'Assigned module lecturer' : 'Not assigned — contact your centre administrator'}</p> : <label className="block min-w-0">Meeting organiser
-                <select id="class-organiser" disabled={!!editing || !candidateReady} value={organiser} onChange={event => setOrganiser(event.target.value)} className="mt-1 min-h-11 w-full min-w-0 max-w-full rounded border bg-background p-2">
+                <select id="class-organiser" disabled={(!!editing && editing.teams_sync_status !== 'setup_required') || !candidateReady} value={organiser} onChange={event => setOrganiser(event.target.value)} className="mt-1 min-h-11 w-full min-w-0 max-w-full rounded border bg-background p-2">
                   <option value="">Choose connected organiser</option>
+                  {delivery === 'hybrid' && (!editing || editing.teams_sync_status === 'setup_required') && <option value={deferredOrganiser}>Plan without Teams — connect later</option>}
                   {candidates.data?.organisers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
               </label>}
@@ -265,7 +271,7 @@ function Scheduler() {
               <p id="class-time-zone" className="text-sm text-muted-foreground">All class times use Pakistan time (Asia/Karachi, UTC+5), regardless of your device timezone. Classes can last up to 12 hours.</p>
               <fieldset disabled={!candidateReady} className="min-w-0 max-w-full rounded-lg border p-3 max-sm:px-[12px]">
                 <legend className="max-w-full">Invited learners ({students.length})</legend>
-                {delivery === 'hybrid' && <p className="mb-2 text-xs text-muted-foreground">Choose attendance location for each learner. Remote learners receive Teams invitations; all selected learners receive LMS access. In room: {students.filter(student => inRoom.includes(student)).length} · Remote: {students.filter(student => !inRoom.includes(student)).length}</p>}
+                {delivery === 'hybrid' && <p className="mb-2 text-xs text-muted-foreground">Choose attendance location for each learner. Remote learners receive Teams invitations only after provider delivery; all selected learners receive LMS access. In room: {students.filter(student => inRoom.includes(student)).length} · Remote: {students.filter(student => !inRoom.includes(student)).length}</p>}
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="ghost" className="max-sm:px-[12px]" disabled={!candidateReady || !candidates.data.students.length || candidates.data.students.length > 300} onClick={() => { if (candidateReady) setStudents(candidates.data.students.map(item => item.id)); }}>Select all enrolled learners</Button>
                   <Button type="button" variant="ghost" className="max-sm:px-[12px]" disabled={!candidateReady || !students.length} onClick={() => setStudents([])}>Clear learner selection</Button>
@@ -280,7 +286,7 @@ function Scheduler() {
                 </>}
               </fieldset>
               <div className="flex flex-wrap gap-3">
-                <Button disabled={state.isFetching || !candidateReady || !organiserAvailable || !title.trim() || !start || !end || (delivery !== 'online' && !room.trim())} onClick={() => void save()}>{pending === 'save' ? 'Saving class…' : delivery === 'in_class' ? (editing ? 'Save classroom update' : 'Schedule physical class') : editing ? 'Queue calendar update' : 'Schedule and invite'}</Button>
+                <Button disabled={state.isFetching || !candidateReady || !organiserAvailable || !title.trim() || !start || !end || (delivery !== 'online' && !room.trim())} onClick={() => void save()}>{pending === 'save' ? 'Saving class…' : delivery === 'in_class' ? (editing ? 'Save classroom update' : 'Schedule physical class') : deferTeams ? 'Save hybrid plan' : editing ? 'Queue calendar update' : 'Schedule and invite'}</Button>
                 {editing && <><Button variant="outline" onClick={reset}>New class</Button><Button variant="outline" aria-label={`Cancel ${editing.title}`} onClick={event => openCancellation(editing, event.currentTarget)}>Cancel class</Button></>}
               </div>
             </fieldset>
@@ -295,9 +301,11 @@ function Scheduler() {
             const job = state.data!.jobs.find(current => current.session_id === item.id);
             return <article key={item.id} className="min-w-0 rounded-xl border bg-card p-4 max-sm:px-[16px]">
               <h3 className="break-words font-semibold">{item.title}</h3>
-              <p className="my-2 text-sm">{pakistanClassTime(item.starts_at)} PKT · {item.status} · {deliveryLabels[item.delivery_mode || 'online']}{item.room_name ? ` · ${item.room_name}` : ''} · {item.delivery_mode === 'in_class' ? 'Teams not required' : job?.status?.replace(/_/g, ' ') || 'Existing manual meeting'}</p>
+              <p className="my-2 text-sm">{pakistanClassTime(item.starts_at)} PKT · {item.status} · {deliveryLabels[item.delivery_mode || 'online']}{item.room_name ? ` · ${item.room_name}` : ''} · {item.delivery_mode === 'in_class' ? 'Teams not required' : item.teams_sync_status === 'setup_required' ? 'Room reserved · Teams setup pending' : job?.status?.replace(/_/g, ' ') || 'Existing manual meeting'}</p>
               {job?.error_code && <p className="text-sm" role="alert">Delivery needs attention: {job.error_code.replace(/_/g, ' ')}. No delivery success has been assumed.</p>}
               <div className="mt-3 flex flex-wrap gap-3">
+                {item.status !== 'cancelled' && <Button asChild variant="outline"><Link to={`/classroom/teaching/${encodeURIComponent(item.id)}`}>Open teaching desk</Link></Button>}
+                {item.delivery_mode && item.delivery_mode !== 'online' && item.status !== 'cancelled' && <Button asChild variant="outline"><Link to={`/classroom/teaching/${encodeURIComponent(item.id)}#host-plan-heading`}>Assign classroom host</Link></Button>}
                 {job && <Button variant="outline" aria-label={`Edit class / invitees: ${item.title}`} disabled={busy || ['processing', 'needs_review'].includes(job.status) || item.status === 'cancelled'} onClick={() => edit(item)}>Edit class / invitees</Button>}
                 {job && item.status !== 'cancelled' && <Button variant="outline" disabled={busy} aria-label={`Cancel ${item.title}`} onClick={event => openCancellation(item, event.currentTarget)}>Cancel class</Button>}
                 {job?.status === 'needs_review' && <Button variant="outline" aria-label={`Verify provider status: ${item.title}`} disabled={busy} onClick={() => void review(item.id)}>Verify provider status</Button>}
@@ -315,7 +323,7 @@ function Scheduler() {
       }}>
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel live class?</AlertDialogTitle>
-          <AlertDialogDescription>Cancel “{cancelTarget?.title}” in UniPathway. {cancelTarget?.delivery_mode === 'in_class' ? 'No Microsoft cancellation is required.' : 'Microsoft cancellation notices are queued and delivery is confirmed separately in the class status.'}</AlertDialogDescription>
+          <AlertDialogDescription>Cancel “{cancelTarget?.title}” in UniPathway. {cancelTarget?.delivery_mode === 'in_class' || cancelTarget?.teams_sync_status === 'setup_required' ? 'No Microsoft cancellation is required.' : 'Microsoft cancellation notices are queued and delivery is confirmed separately in the class status.'}</AlertDialogDescription>
         </AlertDialogHeader>
         {cancelError && <div className="space-y-3"><p role="alert">{cancelError}</p><Button variant="outline" disabled={busy} onClick={() => void refreshCancellation()}>{pending === 'check-cancellation' ? 'Checking class status…' : 'Refresh cancellation status'}</Button></div>}
         <AlertDialogFooter>

@@ -1,6 +1,6 @@
 # Supervised server workers
 
-These Linux systemd units prepare the existing one-shot recording and native-push workers for ongoing operation. They do not deploy themselves, enable providers, publish recordings or prove delivery. Keep deployment deferred until hosted reconciliation and operator approval are complete.
+These Linux systemd units prepare the existing one-shot recording, native-push, Teams calendar and Teams attendance workers for ongoing operation. They do not deploy themselves, enable providers, publish recordings or prove delivery. Keep deployment deferred until hosted reconciliation and operator approval are complete.
 
 ## Prepare an isolated worker host
 
@@ -8,7 +8,7 @@ Use Node 22+ installed at `/usr/bin/node`, a dedicated `unipathway-worker` syste
 
 Create `/etc/unipathway` owned by root with group `unipathway-worker` and mode 0750. Store environment files with mode 0600 owned by root; systemd loads them before dropping privileges. These are systemd EnvironmentFile syntax, not shell scripts. Never put credentials in the repository or frontend variables. Use a separate environment file per worker to avoid exposing unrelated provider keys.
 
-Both files need `SUPABASE_URL` (HTTPS origin), `SUPABASE_SERVICE_ROLE_KEY` and `UNIPATHWAY_TENANT_ID` (UUID). Service-role credentials bypass RLS: use a dedicated trusted host and verify the tenant against the actual hosted project.
+All worker environment files need `SUPABASE_URL` (HTTPS origin), `SUPABASE_SERVICE_ROLE_KEY` and `UNIPATHWAY_TENANT_ID` (UUID). Service-role credentials bypass RLS: use a dedicated trusted host and verify the tenant against the actual hosted project.
 
 `recordings.env` additionally needs `MS_TENANT_ID`, `MS_CLIENT_ID` and `MS_CLIENT_SECRET`. Confirm Microsoft consent, organiser ownership, licences and access policy separately.
 
@@ -21,7 +21,7 @@ Credential files must be root-owned, group-readable by `unipathway-worker` (0640
 
 ## Install and activate only when authorised
 
-Copy the four `.service`/`.timer` files to `/etc/systemd/system/`. Run `systemd-analyze verify` on the installed units and `systemctl daemon-reload`. Review the environment before any service start: starting a service processes real queued jobs.
+Copy only the approved `.service`/`.timer` files to `/etc/systemd/system/`. Run `systemd-analyze verify` on the installed units and `systemctl daemon-reload`. Review the environment before any service start: starting a service processes real queued jobs.
 
 When approved, enable the relevant timer with `systemctl enable --now unipathway-recordings.timer` or `systemctl enable --now unipathway-push.timer`. Enable only configured providers. No installer automatically starts either service.
 
@@ -38,3 +38,7 @@ Perform live acceptance with authorised accounts: actual Teams recording transfe
 ## Stop and roll back
 
 Stop timers first, then services: `systemctl disable --now unipathway-recordings.timer unipathway-push.timer` followed by `systemctl stop unipathway-recordings.service unipathway-push.service`. Timers alone do not stop an in-flight service. Restore a reviewed compatible source revision before restarting; preserve database jobs and let leases expire normally. Rotate credentials if host access is compromised.
+
+## Calendar and attendance deployment (independent activation)
+
+Use `calendar.env` and `attendance.env` with the same base database and Microsoft settings as recordings, but separate credentials/consent as required. Calendar additionally requires `MS_CALENDAR_ENABLED=true`; attendance requires `MS_ATTENDANCE_ENABLED=true`. Both one-shot workers refuse to claim jobs when their flags or credentials are missing. Install `unipathway-teams-calendar.service/.timer` and `unipathway-teams-attendance.service/.timer` separately; verify units with `systemd-analyze verify`. Enable each timer only after its database RPCs, tenant scope, actual Microsoft permissions and a supervised lesson have been verified. Calendar needs approved mailbox/calendar access; attendance needs OnlineMeetings.Read.All and OnlineMeetingArtifact.Read.All and an application access policy for approved organisers. The hybrid planning hold never queues a Graph operation. Neither timer updates staff-confirmed attendance marks. See `docs/UNIPATHWAY_CLASSROOM_HOSTED_ROLLOUT_20261206.md`. Stop the relevant timer and service if access, provider verification or queue handling fails; do not alter leases or fabricate reports.

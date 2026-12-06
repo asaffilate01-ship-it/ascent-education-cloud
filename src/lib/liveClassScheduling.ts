@@ -2,7 +2,7 @@ import {CALENDAR_TIME_ZONE, calendarInputToIso} from '@/lib/academicCalendar';
 import {parseZonedAcademicTimestamp} from '@/lib/academicTime';
 
 export type ClassCandidate = {id: string; name: string};
-export type ClassCandidates = {students: ClassCandidate[]; organisers: ClassCandidate[]};
+export type ClassCandidates = {students: ClassCandidate[]; organisers: ClassCandidate[]; delivery_ready?: boolean};
 
 /** A missing or malformed response is unavailable data, never an empty roster. */
 export function readClassCandidates(value: unknown): ClassCandidates | null {
@@ -11,7 +11,7 @@ export function readClassCandidates(value: unknown): ClassCandidates | null {
   const valid = (rows: unknown): rows is ClassCandidate[] => Array.isArray(rows) && rows.every(row =>
     row && typeof row === 'object' && typeof row.id === 'string' && row.id.length > 0 && typeof row.name === 'string');
   return valid(candidates.students) && valid(candidates.organisers)
-    ? {students: candidates.students, organisers: candidates.organisers} : null;
+    ? {students: candidates.students, organisers: candidates.organisers, ...(candidates.delivery_ready===true ? {delivery_ready:true} : {})} : null;
 }
 
 /** Display the stored instant in Pakistan; editing must never reinterpret UTC as device-local time. */

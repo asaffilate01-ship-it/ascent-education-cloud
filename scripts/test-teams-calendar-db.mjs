@@ -18,8 +18,9 @@ INSERT INTO student_enrolments VALUES('${id(2)}','${id(10)}','${id(30)}','active
 INSERT INTO microsoft_education_accounts VALUES('${id(1)}','${id(10)}','${id(50)}','teacher@unipathway.pk',NULL,'active','lecturer'),('${id(2)}','${id(10)}','${id(51)}','student@unipathway.pk',NULL,'active','student');`);
 await db.exec(readFileSync('supabase/migrations/20261026134517_teams_calendar_connection.sql','utf8'));
 await db.exec(readFileSync('supabase/migrations/20261026140250_calendar_cancellation_without_active_mailbox.sql','utf8'));
-await db.exec(readFileSync('supabase/migrations/20261130142000_class_delivery_modes.sql','utf8'));
-await db.exec(readFileSync('supabase/migrations/20261130165000_uni_session_register.sql','utf8'));
+await db.exec(readFileSync('drizzle/migrations/0031_class_delivery_mode_columns.sql','utf8'));
+await db.exec(readFileSync('scripts/activation/unipathway-classroom-delivery-forward.sql','utf8'));
+await db.exec(readFileSync('scripts/activation/unipathway-classroom-register-forward.sql','utf8'));
 async function actor(n,sql){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id(n)]);await db.exec('SET ROLE authenticated');try{return await db.query(sql)}finally{await db.exec('RESET ROLE')}}
 async function denied(n,sql){await assert.rejects(()=>actor(n,sql));checks++;}
 const save=(n=40,revision=0,cancel=false)=>`SELECT save_uni_calendar_class('${id(n)}','${id(20)}','${id(1)}','Writing class',now()+interval '2 days',now()+interval '2 days 1 hour',ARRAY['${id(2)}']::uuid[],${revision},${cancel})`;
@@ -80,6 +81,25 @@ await actor(1,delivery(61,'in_class',empty,"'Room A'",1));
 await actor(1,`SELECT cancel_uni_calendar_class('${id(61)}')`);
 assert.equal((await actor(4,`SELECT id FROM live_class_sessions WHERE id='${id(61)}'`)).rows.length,0);checks++;
 assert.equal((await db.query(`SELECT claim_uni_calendar_job('${id(10)}') x`)).rows[0].x,null);checks++;
+// The production predecessor can plan hybrid rooms with no Microsoft organiser.
+const heldId=id(63);
+await actor(1,`SELECT save_uni_delivery_class('${heldId}','${id(20)}',NULL,'Deferred hybrid lesson',now()+interval '6 days',now()+interval '6 days 1 hour',ARRAY['${id(2)}','${id(4)}']::uuid[],ARRAY['${id(2)}']::uuid[],'hybrid','Room B',0)`);
+const held=(await db.query(`SELECT s.teams_sync_status,s.organiser_user_id,s.join_url,j.status FROM live_class_sessions s JOIN uni_calendar_jobs j ON j.session_id=s.id WHERE s.id='${heldId}'`)).rows[0];
+assert.deepEqual(held,{teams_sync_status:'setup_required',organiser_user_id:id(1),join_url:null,status:'completed'});checks++;
+assert.equal((await db.query(`SELECT claim_uni_calendar_job('${id(10)}') x`)).rows[0].x,null);checks++;
+await denied(1,`SELECT save_uni_delivery_class('${heldId}','${id(20)}','${id(1)}','Deferred hybrid lesson',now()+interval '6 days',now()+interval '6 days 1 hour',ARRAY['${id(2)}']::uuid[],ARRAY['${id(2)}']::uuid[],'hybrid','Room B',1)`);
+await db.exec(`UPDATE microsoft_education_accounts SET disabled_at=NULL WHERE user_id='${id(1)}'`);
+await actor(1,`SELECT save_uni_delivery_class('${heldId}','${id(20)}','${id(1)}','Deferred hybrid lesson',now()+interval '6 days',now()+interval '6 days 1 hour',ARRAY['${id(2)}','${id(4)}']::uuid[],ARRAY['${id(2)}']::uuid[],'hybrid','Room B',1)`);
+const released=(await db.query(`SELECT claim_uni_calendar_job('${id(10)}') x`)).rows[0].x;
+assert.equal(released.session.id,heldId);assert.equal(released.attendees.length,1);checks+=2;
+await db.query(`SELECT finish_uni_calendar_job('${heldId}','${released.job.lease}','event4','https://teams.microsoft.com/l/meetup-join/test')`);
+await denied(1,`SELECT save_uni_delivery_class('${heldId}','${id(20)}',NULL,'Do not defer a linked meeting',now()+interval '6 days',now()+interval '6 days 1 hour',ARRAY['${id(2)}']::uuid[],ARRAY['${id(2)}']::uuid[],'hybrid','Room B',2)`);
+await db.exec(`UPDATE microsoft_education_accounts SET disabled_at=now() WHERE user_id='${id(1)}'`);
+const cancelledHold=id(64);
+await actor(1,`SELECT save_uni_delivery_class('${cancelledHold}','${id(20)}',NULL,'Local hybrid plan',now()+interval '8 days',now()+interval '8 days 1 hour',ARRAY['${id(2)}']::uuid[],ARRAY['${id(2)}']::uuid[],'hybrid','Room B',0)`);
+await actor(1,`SELECT cancel_uni_calendar_class('${cancelledHold}')`);
+assert.equal((await db.query(`SELECT claim_uni_calendar_job('${id(10)}') x`)).rows[0].x,null);checks++;
+
 // Register marks are per session, manually evidenced, revision checked and scoped.
 await actor(1,delivery(62,'in_class',empty,"'Room A'"));
 const mark=(student,n=0,source='room_observation',status='present')=>`SELECT mark_uni_session_attendance('${id(62)}','${id(student)}','${status}','${source}','Observed in class',${n}) x`;

@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule UniPathway Teams calendar queue processing
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+RandomizedDelaySec=10s
+Unit=unipathway-teams-calendar.service
+
+[Install]
+WantedBy=timers.target

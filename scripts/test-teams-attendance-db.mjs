@@ -18,16 +18,19 @@ INSERT INTO student_enrolments VALUES('${id(2)}','${id(10)}','${id(30)}','active
 INSERT INTO microsoft_education_accounts VALUES('${id(1)}','${id(10)}','${id(50)}','teacher@unipathway.pk',NULL,'active','lecturer'),('${id(2)}','${id(10)}','${id(51)}','student@unipathway.pk',NULL,'active','student');`);
 await db.exec(readFileSync('supabase/migrations/20261026134517_teams_calendar_connection.sql','utf8'));
 await db.exec(readFileSync('supabase/migrations/20261026140250_calendar_cancellation_without_active_mailbox.sql','utf8'));
-await db.exec(readFileSync('supabase/migrations/20261130142000_class_delivery_modes.sql','utf8'));
+await db.exec(readFileSync('drizzle/migrations/0031_class_delivery_mode_columns.sql','utf8'));
+await db.exec(readFileSync('scripts/activation/unipathway-classroom-delivery-forward.sql','utf8'));
 async function actor(n,sql){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id(n)]);await db.exec('SET ROLE authenticated');try{return await db.query(sql)}finally{await db.exec('RESET ROLE')}}
 async function denied(n,sql){await assert.rejects(()=>actor(n,sql));checks++;}
 const save=(n=40,revision=0,cancel=false)=>`SELECT save_uni_calendar_class('${id(n)}','${id(20)}','${id(1)}','Writing class',now()+interval '2 days',now()+interval '2 days 1 hour',ARRAY['${id(2)}']::uuid[],${revision},${cancel})`;
-await db.exec(readFileSync('supabase/migrations/20261130191500_teams_attendance_evidence.sql','utf8'));
+await db.exec(readFileSync('scripts/activation/unipathway-classroom-teams-attendance-forward.sql','utf8'));
 await actor(1,save());
 await denied(1,`SELECT request_uni_teams_attendance('${id(40)}')`); // future lesson
 await db.exec(`UPDATE live_class_sessions SET starts_at=now()-interval '2 hours',ends_at=now()-interval '1 hour',join_url='https://teams.microsoft.com/l/meetup-join/test' WHERE id='${id(40)}'`);
 const request=`SELECT request_uni_teams_attendance('${id(40)}')`;
-await denied(2,request);await denied(3,request);await actor(1,request);
+await denied(2,request);await denied(3,request);
+await db.exec(`UPDATE microsoft_education_accounts SET disabled_at=now() WHERE user_id='${id(1)}'`);await denied(1,request);
+await db.exec(`UPDATE microsoft_education_accounts SET disabled_at=NULL WHERE user_id='${id(1)}'`);await actor(1,request);
 await denied(2,`SELECT get_uni_teams_attendance('${id(40)}')`);
 await denied(1,`SELECT claim_uni_teams_attendance('${id(10)}')`);
 const claim=(await db.query(`SELECT claim_uni_teams_attendance('${id(10)}') x`)).rows[0].x;

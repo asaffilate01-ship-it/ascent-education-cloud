@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {validateWorkerConfig} from '../lib/worker-config.mjs';
 const uuid = '11111111-2222-3333-4444-555555555555';
@@ -37,3 +38,5 @@ test('offline CLI rejects missing credential files and redacts secret values and
   assert.ok(!result.stderr.includes(push.GOOGLE_APPLICATION_CREDENTIALS));
   assert.ok(!result.stderr.includes(base.SUPABASE_SERVICE_ROLE_KEY));
 });
+
+for(const kind of ['calendar','attendance'])test('Teams '+kind+' has separate supervised worker units and explicit provider opt-in',()=>{const name='unipathway-teams-'+kind;const service=readFileSync('deploy/workers/'+name+'.service','utf8');const timer=readFileSync('deploy/workers/'+name+'.timer','utf8');const worker=readFileSync('scripts/teams-'+kind+'-worker.mjs','utf8');assert.ok(service.includes('EnvironmentFile=/etc/unipathway/'+kind+'.env'));assert.ok(service.includes('ExecStart=/usr/bin/node scripts/teams-'+kind+'-worker.mjs'));assert.ok(service.includes('User=unipathway-worker'));assert.ok(service.includes('ProtectSystem=strict'));assert.ok(timer.includes('Unit='+name+'.service'));assert.ok(timer.includes('OnUnitInactiveSec='));assert.ok(worker.includes(kind==='calendar'?'calendarConfig(env)':'MS_ATTENDANCE_ENABLED'));});

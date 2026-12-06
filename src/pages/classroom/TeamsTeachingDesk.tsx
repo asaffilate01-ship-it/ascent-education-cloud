@@ -17,7 +17,7 @@ import SessionRegister from '@/components/classroom/SessionRegister';
 import LessonLabs from '@/components/classroom/LessonLabs';
 import ClassroomHostPlan from '@/components/classroom/ClassroomHostPlan';
 
-type Session={id:string;tenant_id:string;title:string;delivery_mode?:'online'|'hybrid'|'in_class';room_name?:string|null;join_url:string|null;starts_at:string;ends_at:string;status:string};
+type Session={id:string;tenant_id:string;title:string;delivery_mode?:'online'|'hybrid'|'in_class';room_name?:string|null;teams_sync_status?:string;join_url:string|null;starts_at:string;ends_at:string;status:string};
 export default function TeamsTeachingDesk(){
  const {sessionId}=useParams();const {user}=useAuth();
  return <DashboardLayout title="Smart teaching studio" subtitle="Whole-class teaching, private tutor support and group work across all subjects">
@@ -46,7 +46,7 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
    if(p.error)throw Error('Your class invitation or teaching-plan permissions could not be verified.');
    const verifiedPlan=readTeachingPlan(p.data,activeClassroomTeacher(user));
    const [sess,boardsResponse]=await Promise.all([
-    db.from('live_class_sessions').select('id,tenant_id,title,join_url,starts_at,ends_at,status,delivery_mode,room_name')
+    db.from('live_class_sessions').select('id,tenant_id,title,join_url,starts_at,ends_at,status,delivery_mode,room_name,teams_sync_status')
      .eq('id',sessionId).eq('tenant_id',centre).maybeSingle(),
     db.from('lesson_whiteboards').select('id,title,tenant_id,session_id')
      .eq('session_id',sessionId).eq('tenant_id',centre).order('created_at',{ascending:false}).limit(20)
@@ -94,6 +94,8 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
   {plan&&session&&!loading&&<>
    <section className="rounded-xl border bg-card p-3 sm:p-5 space-y-3">
     <h2 className="text-xl font-semibold">{session.title}</h2>
+    <p className="text-sm font-semibold">{session.delivery_mode==='hybrid'?'Hybrid lesson':session.delivery_mode==='in_class'?'In-class lesson':'Online lesson'}{session.delivery_mode==='hybrid'&&session.room_name?' · '+session.room_name:''}</p>
+    {session.teams_sync_status==='setup_required'&&<p role="status" className="rounded-lg border p-3 text-sm">Hybrid room and learner allocation saved. Microsoft setup is pending; no Teams meeting has been created. {plan.can_manage&&<Link className="underline" to="/lecturer/class-scheduler">Connect an organiser in scheduling when ready.</Link>}</p>}
     <p className="text-sm text-muted-foreground">{session.delivery_mode==='in_class'?'Physical classroom teaching. Use the interactive board and LMS resources in the room. No Teams meeting is required.':'Microsoft Teams Education / Enterprise is the live classroom. Audio, cameras, screen sharing and room membership are controlled in Teams. This desk prepares the teaching plan and course resources.'}</p>
     {session.delivery_mode==='in_class'?<p className="text-sm font-semibold">Classroom: {session.room_name || 'Contact your centre'}</p>:isTeamsMeetingUrl(session.join_url)&&joinable?<TeamsLink className="inline-block rounded-md bg-primary px-4 py-2 text-primary-foreground" target="_blank" rel="noopener noreferrer" href={session.join_url}>Open Teams classroom</TeamsLink>:<p className="text-sm">{!isTeamsMeetingUrl(session.join_url)?'A verified Teams meeting link is required.':'Joining is available from 20 minutes before the class until 30 minutes after it ends.'}</p>}
     {session.delivery_mode!=='in_class'&&<p className="text-sm">Join with your institutional work or school account. The lecturer appears in the participant list when joining your room. You control when to unmute or share your screen.</p>}
@@ -149,7 +151,7 @@ export function TeachingDesk({sessionId}:{sessionId:string}){
     {!boards.length&&!boardError&&<p className="text-sm">No saved board created for this lesson.</p>}{plan.can_manage&&<Link className="block underline" to="/lecturer/whiteboards">Create or manage lesson boards</Link>}
    </section>
    <details className="rounded-xl border p-3 sm:p-5"><summary className="cursor-pointer font-semibold">Shared practice recording controls</summary><p className="my-3 text-sm">Optional recorded practice for any subject. Use Teams Include sound for shared playback in the meeting, or let each student listen through this player. Avoid playing both audio paths together.</p><GuidedSession session={sessionId}/></details>
-   {plan.can_manage&&activeClassroomTeacher(user)&&session.delivery_mode!=='in_class'&&<TeamsAttendanceEvidence sessionId={sessionId} ended={Date.now()>=Date.parse(session.ends_at)}/>}
+   {plan.can_manage&&activeClassroomTeacher(user)&&session.delivery_mode!=='in_class'&&<TeamsAttendanceEvidence sessionId={sessionId} ended={Date.now()>=Date.parse(session.ends_at)} meetingReady={session.teams_sync_status!=='setup_required'&&isTeamsMeetingUrl(session.join_url)}/>}
    <TeamsRecordingStatus sessionId={sessionId} manager={plan.can_manage} localOnly={session.delivery_mode==='in_class'}/>
    <LectureInteractions sessionId={sessionId} compact/>
    <p className="text-sm text-muted-foreground">Teams licences, meeting policies, recording notices and institutional sign-in must be configured by your Microsoft administrator. A saved plan does not verify those settings. <a className="underline" href="https://support.microsoft.com/en-gb/teams/meetings/manage-breakout-rooms-in-microsoft-teams" target="_blank" rel="noopener noreferrer">Microsoft breakout room guide</a></p>
