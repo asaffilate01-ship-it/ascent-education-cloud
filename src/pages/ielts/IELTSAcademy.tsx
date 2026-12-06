@@ -17,6 +17,9 @@ import IELTSSpeakingPractice from '@/components/ielts/IELTSSpeakingPractice';
 import IELTSSpeakingTutorQueue from '@/components/ielts/IELTSSpeakingTutorQueue';
 import IELTSReadinessPanel from '@/components/ielts/IELTSReadinessPanel';
 import IELTSMockRehearsals from '@/components/ielts/IELTSMockRehearsals';
+import IELTSClassAgenda from '@/components/ielts/IELTSClassAgenda';
+import IELTSWeekStudio from '@/components/ielts/IELTSWeekStudio';
+import {nextIeltsStudyWeek} from '@/lib/ieltsLessonExperience';
 import {
   IELTS_SKILLS, IELTS_UNITS, IELTS_OFFICIAL_RESOURCES,
   type IeltsTrack, type IeltsSkill, unitPrompt,
@@ -97,6 +100,7 @@ function IELTSWorkspace() {
   const unitSubmissions = mySubmissions.filter(s=>s.unit_week===selectedWeek);
   const writingFeedback = mySubmissions.filter(s=>s.teacher_band!==null && s.skill==='writing');
   const progressPct=Math.round(100*completedWeeks.size/IELTS_UNITS.length);
+  const nextWeek=nextIeltsStudyWeek(completedWeeks);
 
   async function savePlan(){
     if(!tenant||!student||busy||teacher)return;
@@ -199,6 +203,7 @@ function IELTSWorkspace() {
            <p className="text-muted-foreground">This is not an official IELTS test or test centre. Teacher estimates and practice accuracy are not official IELTS scores. No target band is guaranteed.</p>
          </div>
        </section>
+       <IELTSClassAgenda/>
        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
          {IELTS_SKILLS.map(skill=>{const Icon=skillIcons[skill.key];return <div key={skill.key} className="surface-card p-4 space-y-2"><Icon className="w-5 h-5 text-primary" /><h3 className="font-semibold">{skill.label}</h3><p className="text-sm">{skill.time}</p><p className="text-xs text-muted-foreground">{skill.format}</p></div>;})}
        </div>
@@ -214,6 +219,7 @@ function IELTSWorkspace() {
            <label className="text-xs font-medium">Study goal<Input className="mt-1" maxLength={1000} value={studyGoal} placeholder="University admission, professional goals…" onChange={e=>setStudyGoal(e.target.value)} /></label>
          </div>
          <Button onClick={()=>void savePlan()} disabled={busy}>{activePlan?'Update study plan':'Start IELTS preparation'}</Button>
+         {activePlan&&nextWeek!==null&&<Button type="button" variant="outline" onClick={()=>{setSelectedWeek(nextWeek);document.getElementById('ielts-week-learning')?.scrollIntoView({block:'start'});}}>Continue Week {nextWeek}</Button>}
          {activePlan&&<p className="text-xs text-muted-foreground">Changing test type starts a separate set of weekly completions. Existing submitted work remains visible in its original test type.</p>}
        </section>}
        {!teacher&&activePlan&&student&&<IELTSReadinessPanel tenant={tenant} student={student} track={activeTrack} submissions={mySubmissions} onSelectWeek={setSelectedWeek}/>}
@@ -244,10 +250,11 @@ function IELTSWorkspace() {
              <span className="flex-1">{unit.title}</span><ChevronRight className="w-4 h-4 shrink-0"/>
            </button>)}
          </nav>
-         <section className="surface-card p-5 sm:p-7 space-y-5">
+         <section id="ielts-week-learning" className="surface-card p-5 sm:p-7 space-y-5 scroll-mt-24">
            <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs uppercase font-bold tracking-widest text-primary">Week {selectedUnit.week} of 8 · {selectedUnit.skill}</span><span className="text-sm text-muted-foreground">Suggested activity {selectedUnit.minutes} min</span></div>
            <h3 className="text-2xl font-bold">{selectedUnit.title}</h3><p className="text-muted-foreground">{selectedUnit.focus}</p>
            <div className="rounded-xl border p-4 space-y-3"><h4 className="font-semibold">Learning outcomes</h4><ul className="list-disc pl-5 space-y-2 text-sm">{selectedUnit.learningObjectives.map(x=><li key={x}>{x}</li>)}</ul></div>
+           <IELTSWeekStudio week={selectedWeek} track={activeTrack} teacher={teacher}/>
            {!teacher&&selectedWeek===2&&<IELTSListeningLab available={!!activePlan&&!busy} onSave={saveListeningDrill}/>}
            {!teacher&&selectedWeek===3&&<IELTSReadingLab track={activeTrack} available={!!activePlan&&!busy} onSave={saveReadingDrill}/>} 
             {!teacher&&selectedWeek===6&&student&&<IELTSSpeakingPractice key={`${tenant}-${student}`} tenant={tenant} student={student} track={activeTrack} enabled={!!activePlan&&!busy}/>}
