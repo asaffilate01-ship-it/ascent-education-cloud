@@ -18,9 +18,9 @@ export function approvedCheckoutUrl(provider:unknown,value:unknown,mode:'test'|'
  if(typeof value!=='string'||value.length>4096)return null;
  try{
   const u=new URL(value);
-  if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash||u.pathname==='/')return null;
+  if(u.protocol!=='https:'||u.username||u.password||u.port||u.pathname==='/')return null;
   if(provider==='stripe'&&u.hostname==='checkout.stripe.com')return u.href;
-  if(provider==='adyen'&&u.hostname===(mode==='test'?'test.adyen.link':'adyen.link'))return u.href;
+  if(provider==='adyen'&&!u.hash&&u.hostname===(mode==='test'?'test.adyen.link':'adyen.link'))return u.href;
   return null;
  }catch{return null;}
 }
