@@ -10,6 +10,7 @@ import Seo from '@/components/Seo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { academyTracks,type AcademyKind } from '@/lib/academyCatalog';
+import TradingPracticeLab from '@/components/finance/TradingPracticeLab';
 import LaunchPhaseBadge from '@/components/launch/LaunchPhaseBadge';
 import { academyTrackPhase,byLaunchPhase,registerInterestUrl,techCertifications } from '@/lib/launchPhases';
 
@@ -17,6 +18,7 @@ const levels=['All','Foundation','Intermediate','Advanced','Exam preparation'] a
 export default function AcademyPage({kind}:{kind:AcademyKind}){
  const tech=kind==='tech';
  const [level,setLevel]=useState<string>('All'),[query,setQuery]=useState('');
+ const [showTradingPreview,setShowTradingPreview]=useState(false);
  const tracks=useMemo(()=>byLaunchPhase(academyTracks(kind).filter(t=>
   (level==='All'||t.level===level)&&`${t.title} ${t.summary} ${t.topics.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase())
  ),t=>academyTrackPhase(kind,t.id)),[kind,level,query]);
@@ -35,6 +37,7 @@ export default function AcademyPage({kind}:{kind:AcademyKind}){
 <section id={tech?'certification-prep':'acca-launch'} aria-labelledby="phase-one-academy" className="scroll-mt-28 rounded-2xl border border-success/30 bg-success/5 p-6"><LaunchPhaseBadge phase={1}/><h2 id="phase-one-academy" className="mt-3 text-2xl font-bold">{tech?'Opening first: certification preparation and AI courses':'Opening first: ACCA exam preparation'}</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">{tech?'We start with preparation for these vendor exams and our AI and machine learning courses. Coding, cyber security and wider digital skills courses follow in Phase 2.':'We start with ACCA Applied Knowledge and Applied Skills preparation. Bookkeeping, tax, finance and software courses follow in Phase 2.'}</p>{tech?<div className="mt-4 grid gap-3 sm:grid-cols-3">{techCertifications.map(c=><div key={c.vendor} className="rounded-xl border bg-card p-4"><h3 className="font-bold">{c.vendor}</h3><ul className="mt-2 space-y-1 text-sm text-muted-foreground">{c.exams.map(e=><li key={e}>{e}</li>)}</ul></div>)}</div>:<Button asChild className="mt-4"><a href="#acca-prep">See ACCA preparation details</a></Button>}</section>
 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[{icon:BookOpen,title:'Structured syllabuses',desc:'Clear modules and objectives'},{icon:Laptop,title:'Practical projects',desc:'Exercises and portfolios'},{icon:ClipboardCheck,title:'Tutor feedback',desc:'Assignments and revision'},{icon:GraduationCap,title:'Progression advice',desc:'Next course and career step'}].map(({icon:Icon,title,desc})=><div key={title} className="rounded-xl border bg-white p-4 dark:bg-card"><Icon className="size-6 text-success"/><h2 className="mt-2 text-sm font-bold">{title}</h2><p className="mt-1 text-xs text-muted-foreground">{desc}</p></div>)}</div>
 
+     {!tech&&<section id="financial-trading-preview" className="scroll-mt-28 rounded-2xl border bg-card p-4 sm:p-6" aria-label="Financial trading lab preview"><LaunchPhaseBadge phase={2}/><h2 className="mt-2 text-2xl font-bold">Investment banking and financial trading lab</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">Preview original fictional market exercises for the planned finance academy. This local educational simulator is not a live Zakstrader connection, brokerage or accredited course. No personal details, money or account are required.</p><Button className="mt-4 min-h-11" variant="outline" aria-expanded={showTradingPreview} onClick={()=>setShowTradingPreview(v=>!v)}>{showTradingPreview?'Close trading lab preview':'Open synthetic trading lab preview'}</Button>{showTradingPreview&&<div className="mt-5"><TradingPracticeLab/></div>}</section>}
      <section aria-labelledby="academy-programmes-heading" className="space-y-5">
        <div><p className="text-label text-success">Course catalogue</p><h2 id="academy-programmes-heading" className="mt-2 text-2xl font-bold sm:text-3xl">{tech?'Technology and digital learning pathways':'Accounting and finance learning pathways'}</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">These are course descriptions and teaching plans, not a guarantee that every track is currently running or externally certified. Admissions will confirm timetables, eligibility, teaching staff and fees.</p></div>
        <div className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_220px]">
@@ -46,7 +49,7 @@ export default function AcademyPage({kind}:{kind:AcademyKind}){
          <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-bold uppercase tracking-wide text-success">{track.level}</p><LaunchPhaseBadge phase={phase}/></div><h3 className="mt-2 text-xl font-bold">{track.title}</h3><p className="mt-2 text-sm text-muted-foreground">{track.summary}</p>
          <div className="mt-5"><h4 className="text-sm font-semibold">Topics and modules</h4><ul className="mt-3 space-y-2">{track.topics.map(item=><li key={item} className="flex items-start gap-2 text-sm"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success"/><span>{item}</span></li>)}</ul></div>
          <div className="mb-5 mt-5 border-t pt-4"><p className="text-sm font-semibold">Practical outcome</p><p className="mt-1 text-sm text-muted-foreground">{track.practical}</p><p className="mt-3 text-sm font-semibold">Who it suits</p><p className="mt-1 text-sm text-muted-foreground">{track.forWhom}</p><p className="mt-3 text-xs text-muted-foreground">{track.certification}</p></div>
-         <Button asChild variant="outline" className="mt-auto self-start"><Link to={phase===1?`/contact?${new URLSearchParams({course:track.title})}`:registerInterestUrl(tech?'technology':'accounting')}>{phase===1?'Request course details':'Register interest for Phase 2'}</Link></Button>
+         <Button asChild variant="outline" className="mt-auto self-start"><Link to={phase===1?`/contact?${new URLSearchParams({course:track.title})}`:registerInterestUrl(tech?'technology':'accounting',track.title)}>{phase===1?'Request course details':'Register interest for Phase 2'}</Link></Button>
        </article>})}</div>
      </section>
      <section className="grid gap-5 rounded-xl border bg-secondary/40 p-6 md:grid-cols-2">
