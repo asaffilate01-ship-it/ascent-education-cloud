@@ -70,7 +70,7 @@
         "auth",
         "users",
         "email",
-        "text"
+        "character varying"
       ],
       [
         "auth",

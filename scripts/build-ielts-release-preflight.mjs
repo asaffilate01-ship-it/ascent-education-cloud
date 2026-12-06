@@ -45,7 +45,7 @@ export function describeRelease(rows,m=config){
   const expected=[...s.tables.map(n=>['table',n]),...s.functions.map(f=>['rpc',f.signature]),...(s.columns||[]).map(c=>['column',c.slice(0,3).join('.')])];
   const checks=expected.map(([kind,name])=>({kind,name,status:map.get(s.key+':'+kind+':'+name)||'UNVERIFIED'}));
   const blockers=checks.filter(c=>c.status!=='PRESENT_CHECKED');
-  const unmet=(s.depends||[]).filter(d=>statuses[d]!=='catalogue_checked');
+  const unmet=[...(s.key==='foundation'?[]:['foundation']),...(s.depends||[])].filter(d=>statuses[d]!=='catalogue_checked');
   const state=blockers.length?'needs_reconciliation':unmet.length?'dependency_unverified':'catalogue_checked';
   statuses[s.key]=state;
   return {stage:s.key,state,unmet,blockers,...(s.path?{path:s.path,sha256:createHash('sha256').update(readFileSync(s.path)).digest('hex')}:{})};

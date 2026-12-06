@@ -47,7 +47,7 @@ columns(stage,schem,tab,col,typ) AS (VALUES
  ('foundation','public','modules','title','text'),
  ('foundation','public','modules','lecturer_id','uuid'),
  ('foundation','public','programmes','awarding_body','USER-DEFINED'),
- ('foundation','auth','users','email','text'),
+ ('foundation','auth','users','email','character varying'),
  ('foundation','auth','users','email_confirmed_at','timestamp with time zone'),
  ('foundation','auth','users','deleted_at','timestamp with time zone'),
  ('foundation','auth','users','is_anonymous','boolean'),
