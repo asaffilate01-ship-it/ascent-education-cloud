@@ -84,6 +84,8 @@ jobs:
         run: node scripts/test-unipathway-course-specification-rights-db.mjs
       - name: Cross-centre office role, invitation and tech lab RLS rehearsal
         run: node scripts/test-unipathway-office-and-tech-db.mjs
+      - name: Jhelum fee settlement and refund idempotency rehearsal
+        run: node scripts/test-jhelum-fee-commissions-db.mjs
       - name: Centre physical security, visitor idempotency and two-tenant RLS rehearsal
         run: node scripts/test-unipathway-physical-security-db.mjs
       - name: Private student application planning and cross-centre access rehearsal
