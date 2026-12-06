@@ -24,3 +24,11 @@ export function stemcoachCentreJoinUrl(slug: string, configuredOrigin?: string |
   link.searchParams.set("code", slug);
   return link.toString();
 }
+
+/** Derive a discovery route only from an already validated centre join link.
+ * No centre slug, student ID or authorisation parameter is carried forward. */
+export function stemcoachStudentEntryUrl(slug: string, configuredOrigin?: string | null): string | null {
+  const join = stemcoachCentreJoinUrl(slug, configuredOrigin);
+  if (!join) return null;
+  return new URL("/education-partners?source=unipathway", join).toString();
+}
