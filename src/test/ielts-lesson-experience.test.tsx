@@ -1,5 +1,5 @@
-import {act,afterEach,beforeEach,expect,it,vi} from 'vitest';
-import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {act,cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import IELTSClassAgenda from '@/components/ielts/IELTSClassAgenda';
 import IELTSWeekStudio from '@/components/ielts/IELTSWeekStudio';
