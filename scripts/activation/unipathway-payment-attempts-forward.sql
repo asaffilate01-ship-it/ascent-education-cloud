@@ -142,7 +142,7 @@ BEGIN
  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_intent_id,0));
  SELECT * INTO inv FROM public.invoices WHERE id=p_invoice_id FOR UPDATE;
  SELECT * INTO a FROM public.unipathway_payment_attempts WHERE id=p_attempt FOR UPDATE;
- IF NOT FOUND OR a.provider<>'stripe' OR a.mode<>CASE WHEN p_live THEN 'live' ELSE 'test' END
+ IF NOT FOUND OR a.provider<>'stripe' OR a.mode IS DISTINCT FROM (CASE WHEN p_live THEN 'live' ELSE 'test' END)
  OR a.invoice_id IS DISTINCT FROM p_invoice_id OR a.tenant_id IS DISTINCT FROM p_tenant_id
  OR a.student_id IS DISTINCT FROM p_student_id OR a.amount_minor IS DISTINCT FROM p_amount_minor
  OR p_currency IS DISTINCT FROM 'pkr' THEN RAISE EXCEPTION 'Signed payment does not match reserved attempt';END IF;
