@@ -62,6 +62,20 @@ create table if not exists public.centre_fee_commission_lines (
  foreign key(tenant_id,settlement_id) references public.centre_fee_settlements(tenant_id,id),
  foreign key(tenant_id,payee_referrer_id) references public.centre_fee_referrers(tenant_id,id)
 );
+-- A receipt is necessary even when the approved rate produces zero lines.
+-- Lock the settlement and record completion once; a later rate/representative
+-- change must not create new lines when the provider retries an old event.
+create table if not exists public.centre_fee_accrual_receipts (
+ tenant_id uuid not null,
+ settlement_id uuid not null,
+ accrued_at timestamptz not null default now(),
+ primary key(tenant_id,settlement_id),
+ foreign key(tenant_id,settlement_id) references public.centre_fee_settlements(tenant_id,id)
+);
+alter table public.centre_fee_accrual_receipts enable row level security;
+revoke all on public.centre_fee_accrual_receipts from public,anon,authenticated;
+grant select,insert on public.centre_fee_accrual_receipts to service_role;
+
 create index if not exists centre_fee_lines_review on public.centre_fee_commission_lines(tenant_id,status,created_at desc);
 create index if not exists centre_fee_payments_month on public.centre_fee_settlements(tenant_id,verified_at desc);
 
@@ -164,18 +178,30 @@ declare ref public.centre_fee_referrers;
 declare old_line record;
 declare amount numeric(16,2);
 declare rows_created integer:=0;
+declare prior_refund_gross numeric(16,2);
 begin
  select * into e from public.centre_fee_settlements where id=_event_id for update;
  if e.id is null then raise exception 'Verified fee event not found' using errcode='22023'; end if;
+ if exists(select 1 from public.centre_fee_accrual_receipts r
+   where r.tenant_id=e.tenant_id and r.settlement_id=e.id) then return 0; end if;
  if e.kind='refund' then
-  if not exists(select 1 from public.centre_fee_commission_lines
-    where settlement_id=e.original_event_id and tenant_id=e.tenant_id) then
+  -- Serialise adjustments against the original settlement. Compute deltas
+  -- from cumulative refunded gross so many fractional refunds never reverse
+  -- more than the original rounded commission.
+  perform 1 from public.centre_fee_settlements s
+   where s.tenant_id=e.tenant_id and s.id=e.original_event_id for update;
+  if not exists(select 1 from public.centre_fee_accrual_receipts r
+    where r.settlement_id=e.original_event_id and r.tenant_id=e.tenant_id) then
     raise exception 'Original settlement must be accrued before refund adjustment'
       using errcode='22023';
   end if;
+  select coalesce(sum(s.eligible_gross_pkr),0) into prior_refund_gross
+   from public.centre_fee_settlements s
+   join public.centre_fee_accrual_receipts r on r.tenant_id=s.tenant_id and r.settlement_id=s.id
+   where s.tenant_id=e.tenant_id and s.original_event_id=e.original_event_id and s.kind='refund';
   for old_line in select payee_referrer_id,kind,bps from public.centre_fee_commission_lines
      where settlement_id=e.original_event_id and tenant_id=e.tenant_id loop
-   amount:=-round(e.eligible_gross_pkr*old_line.bps/10000,2);
+   amount:=-(round((prior_refund_gross+e.eligible_gross_pkr)*old_line.bps/10000,2)-round(prior_refund_gross*old_line.bps/10000,2));
    if amount<>0 then
     insert into public.centre_fee_commission_lines(tenant_id,settlement_id,payee_referrer_id,kind,bps,signed_pkr)
     values(e.tenant_id,e.id,old_line.payee_referrer_id,old_line.kind,old_line.bps,amount)
@@ -183,6 +209,7 @@ begin
     if found then rows_created:=rows_created+1; end if;
    end if;
   end loop;
+  insert into public.centre_fee_accrual_receipts(tenant_id,settlement_id) values(e.tenant_id,e.id);
   return rows_created;
  end if;
  select * into mgr from public.centre_fee_referrers
@@ -217,6 +244,7 @@ begin
    end if;
   end if;
  end if;
+ insert into public.centre_fee_accrual_receipts(tenant_id,settlement_id) values(e.tenant_id,e.id);
  return rows_created;
 end $$;
 revoke all on function public.accrue_centre_fee_commission(uuid) from public,anon,authenticated;
