@@ -10,6 +10,7 @@ import { useSupabaseQuery } from '@/hooks/useSupabaseQuery';
 import { DashboardSkeleton } from '@/components/ui/Skeletons';
 import {Input} from '@/components/ui/input';
 import {matchesLocalSearch} from '@/lib/localSearch';
+import {awardingBodyLabel,isIndependentPreparation} from '@/lib/ieltsProgrammeSetup';
 
 export default function ProgrammeManagement() {
   const {user,loading}=useAuth();
@@ -56,7 +57,7 @@ function ProgrammeWorkspace(){
           <p className="text-xs text-muted-foreground mt-1">Recorded enrolled counters (not independently reconciled)</p>
         </div>
         <div className="surface-card p-4 text-center">
-          <p className="text-2xl font-bold">{new Set(programmes.map((p) => p.awarding_body)).size}</p>
+          <p className="text-2xl font-bold">{new Set(programmes.filter(p=>!isIndependentPreparation(p.awarding_body)).map(p=>p.awarding_body)).size}</p>
           <p className="text-xs text-muted-foreground mt-1">Awarding Bodies</p>
         </div>
         <div className="surface-card p-4 text-center">
@@ -83,12 +84,12 @@ function ProgrammeWorkspace(){
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{prog.awarding_body}</span>
+                      <span className="text-[10px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{awardingBodyLabel(prog.awarding_body)}</span>
                       <span className="text-[10px] text-muted-foreground">{prog.level}</span>
                     </div>
                     <p className="text-sm font-semibold">{prog.title}</p>
                     <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {prog.credits || 0} credits</span>
+                      <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {isIndependentPreparation(prog.awarding_body)?'Non-credit preparation':(prog.credits||0)+' credits'}</span>
                       <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {prog.duration || '—'}</span>
                       <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {prog.enrolled || 0}</span>
                     </div>
@@ -109,7 +110,7 @@ function ProgrammeWorkspace(){
             <div className="flex items-center justify-between mb-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{selected.awarding_body}</span>
+                  <span className="text-[10px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{awardingBodyLabel(selected.awarding_body)}</span>
                   <span className="text-[10px] text-muted-foreground">{selected.level}</span>
                 </div>
                 <h2 className="text-lg font-bold">{selected.title}</h2>
@@ -127,8 +128,8 @@ function ProgrammeWorkspace(){
                 <p className="text-[10px] text-muted-foreground">Modules</p>
               </div>
               <div className="surface-data p-3 rounded-lg text-center">
-                <p className="text-lg font-bold">{selected.credits || 0}</p>
-                <p className="text-[10px] text-muted-foreground">Credits</p>
+                <p className="text-lg font-bold">{isIndependentPreparation(selected.awarding_body)?'—':selected.credits||0}</p>
+                <p className="text-[10px] text-muted-foreground">{isIndependentPreparation(selected.awarding_body)?'No award credits':'Credits'}</p>
               </div>
             </div>
 
@@ -139,7 +140,7 @@ function ProgrammeWorkspace(){
                 <div key={mod.id} className="flex flex-wrap items-center justify-between p-2.5 surface-data rounded-lg">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-medium">{mod.title}</span>
-                    <span className="text-[9px] text-muted-foreground">({mod.credits || 0} credits)</span>
+                    <span className="text-[9px] text-muted-foreground">({isIndependentPreparation(selected.awarding_body)?'Non-credit':(mod.credits||0)+' credits'})</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] text-muted-foreground">{mod.code || ''}</span>

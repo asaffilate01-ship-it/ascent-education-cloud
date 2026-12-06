@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {Button} from '@/components/ui/button';
 import {useAuth} from '@/contexts/AuthContext';
 import {db} from '@/lib/db';
+import IELTSProgrammeProvisioning from '@/components/ielts/IELTSProgrammeProvisioning';
 import {readPreparationSetup,mayProbePreparation,readPreparationProbe,type PreparationSetup} from '@/lib/ieltsCentreSetup';
 type Role='centre_director'|'programme_leader';
 export default function IELTSCentreSetup(){
@@ -47,6 +48,7 @@ function Panel({tenant,role}:{tenant:string;role:Role}){
    </div>}
   </>}
   <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to={role==='centre_director'?'/director/programmes':'/programme'}>Review programme and lecturer assignments</Link></Button>{role==='centre_director'&&<Button asChild variant="outline"><Link to="/director/microsoft-education">Microsoft education setup</Link></Button>}</div>
-  <p className="text-xs text-muted-foreground">The panel never creates programmes, assigns tutors, enrolls learners, consumes credits or starts provider calls. Existing RLS and calendar commands remain authoritative.</p>
+  <p className="text-xs text-muted-foreground">The catalogue checks above are read-only. Use the separately gated programme setup below for explicit reviewed director decisions. Existing RLS and calendar commands remain authoritative.</p>
+  <IELTSProgrammeProvisioning/>
  </section>;
 }

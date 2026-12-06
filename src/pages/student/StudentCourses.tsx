@@ -11,6 +11,7 @@ import {useAuth} from '@/contexts/AuthContext';
 import {useSupabaseQuery} from '@/hooks/useSupabaseQuery';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import type {Tables} from '@/integrations/supabase/types';
+import {isIndependentPreparation,awardingBodyLabel} from '@/lib/ieltsProgrammeSetup';
 
 const learningTools = [
   {label: 'Open the Tech Lab', to: '/labs/tech', Icon: Code2, detail: 'Coding and technology practice'},
@@ -112,11 +113,12 @@ function CourseModules({programme: p, modules, total}: {programme: Tables<'progr
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(modules.length / 6));
   const current = Math.min(page, pages - 1);
-  const metadata = [p.awarding_body, p.level ? `Level ${p.level}` : ''].filter(Boolean).join(' · ');
+  const metadata = isIndependentPreparation(p.awarding_body)?awardingBodyLabel(p.awarding_body):[p.awarding_body, p.level ? `Level ${p.level}` : ''].filter(Boolean).join(' · ');
   return <section className="surface-card min-w-0 p-3 sm:p-5 [overflow-wrap:anywhere]" aria-label={`Enrolled programme ${p.title}`}>
     <div className="border-b pb-4">
       {metadata && <p className="mb-1 text-sm font-medium text-muted-foreground">{metadata}</p>}
       <h2 className="text-xl font-bold tracking-tight">{p.title}</h2>
+      {isIndependentPreparation(p.awarding_body)&&<Button className="mt-3" asChild variant="outline"><Link to="/student/ielts">Open IELTS preparation academy</Link></Button>}
       {total > 0 && <p className="mt-2 text-sm text-muted-foreground">Showing {modules.length ? current * 6 + 1 : 0}–{Math.min((current + 1) * 6, modules.length)} of {modules.length} matching modules · {total} in this programme</p>}
     </div>
     <div className="mt-4 grid gap-3 2xl:grid-cols-2">{modules.slice(current * 6, current * 6 + 6).map(m => <article key={m.id} className="min-w-0 rounded-xl border bg-background/50 p-3 sm:p-4">
