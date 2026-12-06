@@ -155,6 +155,29 @@ test('payment practice reconciles distinct guardian Raast and student Adyen shar
  await raast.getByRole('button',{name:'Verify practice settlement'}).click();
  await expect(adyen).toContainText('verified');
  await expect(raast).toContainText('verified');
+ // The original guardian receipt is preserved while a partial refund is handed
+ // through finance and a different role for approval.
+ await role.selectOption('parent_guardian');
+ await invoice.selectOption('DEMO-INV-002');
+ const refunds=page.getByRole('region',{name:'Fictional refund review'});
+ await refunds.getByLabel('Refund amount in PKR',{exact:true}).fill('1250');
+ await refunds.getByRole('button',{name:'Request practice refund',exact:true}).click();
+ await expect(refunds).toContainText('requested');
+ await role.selectOption('finance_officer');
+ await invoice.selectOption('DEMO-INV-002');
+ await refunds.getByRole('button',{name:'Review practice refund',exact:true}).click();
+ await expect(refunds).toContainText('reviewed');
+ await expect(refunds.getByRole('button',{name:'Approve practice refund',exact:true})).toHaveCount(0);
+ await role.selectOption('centre_director');
+ await invoice.selectOption('DEMO-INV-002');
+ await refunds.getByRole('button',{name:'Approve practice refund',exact:true}).click();
+ await expect(refunds).toContainText('approved');
+ await role.selectOption('finance_officer');
+ await invoice.selectOption('DEMO-INV-002');
+ await refunds.getByRole('button',{name:'Record fictional refund completion',exact:true}).click();
+ await expect(refunds).toContainText('completed');
+ await expect(raast).toContainText('verified');
+ await expect(page.getByText('Due: PKR 1,250.00',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Add practice invoice'}).click();
  await expect(invoice.locator('option')).toHaveCount(4);
  for(const width of [360,390,768,1440]){
