@@ -267,6 +267,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Run a live lab', icon: Monitor, path: '/labs/teach' },
       { label: 'Classroom screen', icon: Monitor, path: '/classroom-screen' },
       { label: 'Modules', icon: BookOpen, path: '/programme/modules' },
+      { label: 'IELTS Academy', icon: GraduationCap, path: '/programme/ielts' },
        { label: 'Class resource release', icon: Clock, path: '/programme/class-release' },
       { label: 'Curriculum & Accreditation', icon: Award, path: '/programme/beauty-accreditation' },
       { label: 'Knowledge Library', icon: BookOpen, path: '/programme/knowledge' },

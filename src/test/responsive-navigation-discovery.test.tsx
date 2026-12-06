@@ -24,6 +24,27 @@ describe('responsive route and service navigation',()=>{
   expect(activeDashboardTab('lecturer',lecturer,'/classroom/teaching/session')).toBe('/lecturer/classroom');
   expect(activeDashboardTab('lecturer',lecturer,'/student/lessons')).toBeUndefined();
  });
+ it('selects an IELTS task tab for each academic role without treating navigation as permission',()=>{
+  const cases=[
+   ['student','/student/ielts','/student/courses'],
+   ['lecturer','/lecturer/ielts','/lecturer/teaching'],
+   ['centre_director','/director/ielts','/director/programmes'],
+   ['programme_leader','/programme/ielts','/programme/modules'],
+   ['programme_leader','/lecturer/class-scheduler','/programme/schedule'],
+   ['exams_officer','/exams/ielts','/exams/session-plans'],
+  ] as const;
+  for(const [role,route,target] of cases){
+   expect(activeDashboardTab(role,BOTTOM_NAV[role].map(i=>i.path),route)).toBe(target);
+  }
+  expect(activeDashboardTab('student',BOTTOM_NAV.student.map(i=>i.path),'/programme/ielts')).toBeUndefined();
+ });
+ it('renders a selected director Courses tab on the IELTS workspace',()=>{
+  state.user={role:'centre_director',roles:['centre_director']};
+  render(<MemoryRouter initialEntries={['/director/ielts']}><MobileBottomNav/></MemoryRouter>);
+  const nav=screen.getByRole('navigation',{name:'Dashboard mobile tabs'});
+  expect(within(nav).getByRole('link',{name:'Programmes'})).toHaveAttribute('aria-current','location');
+  expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
+ });
  it('keeps only one role tab bar and preserves module context for relevant destinations',()=>{
   render(<MemoryRouter initialEntries={['/student/lessons?module=math&learner=private']}><MobileBottomNav/></MemoryRouter>);
   const nav=screen.getByRole('navigation',{name:'Dashboard mobile tabs'});

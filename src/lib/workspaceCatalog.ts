@@ -57,6 +57,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
  ],
  lecturer:[group('Teaching and learners',[
   ['Modules and subjects','/lecturer/teaching','Assigned teaching, learning journeys and saved weekly plans.'],
+  ['IELTS Academy','/lecturer/ielts','Independent preparation lessons, tutorials and authorised tutor feedback.'],
   ['Schedule classes','/lecturer/class-scheduler','Prepare class invitations and delivery times.'],
   ['Confirm class end and release','/lecturer/class-release','Record actual delivery and apply post-class embargo.'],
   ['Classroom','/lecturer/classroom','Manage invited in-class and remote sessions.'],
@@ -81,6 +82,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['Recruitment enquiries','/office/recruitment','Review centre-scoped academic expressions of interest.'],
   ['Recruitment evidence','/office/recruitment-evidence','Record and independently review qualification and reference evidence.'],
   ['Courses and subjects','/director/programmes','Manage programme and module records.'],
+  ['IELTS Academy and centre readiness','/director/ielts','Check independent programme provisioning, lecturer reviews and IELTS scheduling readiness.'],
   ['Course content by awarding body','/director/course-content','Review centre programmes, module resources and curriculum coverage.'],
   ['Syllabuses','/director/syllabuses','Review curriculum and board readiness.'],
   ['Scheduling','/director/schedule','Manage saved teaching schedules.'],
@@ -97,6 +99,15 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['Teams setup','/director/microsoft-education','Configure classroom organiser readiness.'],
   ['Academic operations review','/ai-recommendations','Review centre-scoped attendance, submitted work and teaching cover with human oversight.'],
   ['Reports','/director/reports','Inspect available centre reports.'],
+ ])],
+ programme_leader:[group('Academic planning',[
+  ['Programme modules','/programme/modules','Review assigned programme and lecturer allocations.'],
+  ['IELTS Academy','/programme/ielts','Review preparation programmes, teaching plans and centre readiness; activation remains director-controlled.'],
+  ['Programme schedule','/programme/schedule','Inspect teaching schedules for your authorised centre.'],
+ ])],
+ exams_officer:[group('Exam operations',[
+  ['Exam session plans','/exams/session-plans','Prepare supervised assessment sessions.'],
+  ['IELTS practice exams','/exams/ielts','Review supervised IELTS rehearsals, not official IELTS examinations.'],
  ])],
  superadmin:[group('Platform operations',[
   ['Centres and setup','/landlord/centres','Review centre records and onboarding.'],
