@@ -40,6 +40,8 @@ Deno.serve(async(req:Request)=>{
  }catch{return json({error:'Invalid request'},400);}
  const data=validateSecureContact(input);
  if(!data)return json({error:'Check your contact details, message, privacy acknowledgement and security challenge.'},400);
+ // Preserve existing secure recruitment and its private HR record.
+ if(data.subject!=='Recruitment Enquiry'&&Deno.env.get('UNIPATHWAY_REQUIRE_BRANDED_MESSAGES')==='true')return json({error:'Please refresh and use the current UniPathway admissions enquiry form.'},403);
  const challenge=await validateChallenge(data.captchaToken);
  if(challenge===null)return json({error:'Secure enquiry service is not configured.'},503);
  if(!challenge)return json({error:'Security verification failed or expired. Please retry.'},403);

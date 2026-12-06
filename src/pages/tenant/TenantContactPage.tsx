@@ -1,3 +1,4 @@
+import {PUBLIC_MESSAGE_ROUTING_ENABLED,verifyPublicMessageReceipt,publicMessageStatus} from '@/lib/publicMessageDelivery';
 import PublicFooter from '@/components/PublicFooter';
 import SocialIcons, { SOCIAL_LINKS, WhatsappGlyph } from '@/components/SocialIcons';
 import { WHATSAPP_DISPLAY } from '@/lib/publicContact';
@@ -38,7 +39,9 @@ function ContactWorkspace({slug}:{slug?:string}) {
   const recruitment=campaign?.kind==='recruitment';
   const acquisition=campaign?.kind==='study'?acquisitionContext(params):null;
   const intro=acquisition?introductoryPrefill(params,location.state):null;
-  const secureContact=(recruitment||import.meta.env.VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED==='true')&&(slug||'unipathway')==='unipathway';
+  const mailRouting=!recruitment&&PUBLIC_MESSAGE_ROUTING_ENABLED&&(slug||'unipathway')==='unipathway';
+  const secureContact=(mailRouting||recruitment||import.meta.env.VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED==='true')&&(slug||'unipathway')==='unipathway';
+  const [mailAttempt,setMailAttempt]=useState<{id:string;retry:boolean}|null>(null);
   const [privacyAcknowledged,setPrivacyAcknowledged]=useState(false);
   const [captchaToken,setCaptchaToken]=useState('');
   const [challengeRevision,setChallengeRevision]=useState(0);
@@ -52,7 +55,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(pending.current)return;
+    if(pending.current||mailAttempt?.retry===false)return;
     if (!formData.name || !formData.email || !formData.message) {
       toast.error('Please fill in all required fields');
       return;
@@ -63,21 +66,26 @@ function ContactWorkspace({slug}:{slug?:string}) {
     if(secureContact&&!captchaToken){toast.error('Complete security verification before sending.');return;}
     pending.current=true;setSending(true);setFeedback(null);
     try {
-      const endpoint=secureContact?'unipathway-secure-contact':'contact-form';
+      const endpoint=mailRouting?'unipathway-public-message':secureContact?'unipathway-secure-contact':'contact-form';
+      const attempt=mailRouting?(mailAttempt??{id:crypto.randomUUID(),retry:true}):null;
+      if(attempt)setMailAttempt(attempt);
       const body=secureContact
-        ? {...formData,...(recruitment?{subject:'Recruitment Enquiry',candidate_profile:profile}:{}),tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken}
+        ? {...formData,...(recruitment?{subject:'Recruitment Enquiry',candidate_profile:profile}:{}),tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken,...(attempt?{request_id:attempt.id,channel:'admissions'}:{})}
         : {...formData,tenant_slug:slug||'unipathway'};
       const {data,error}=await supabase.functions.invoke(endpoint,{body});
       if(!alive.current)return;
       if(error||(secureContact?data?.ok!==true:data?.success!==true)||(recruitment&&(data?.kind!=='recruitment'||data?.profile_version!==1)))throw new Error('Your message could not be confirmed. Please try again.');
-      const message=campaign?.kind==='recruitment'?'Message sent. UniPathway will review your recruitment enquiry and reply using your contact details.':'Message sent. Our admissions team will reply using your contact details.';
+      const receipt=attempt?verifyPublicMessageReceipt(data,attempt.id,'admissions'):null;
+      if(receipt&&!receipt.complete){setMailAttempt({id:attempt!.id,retry:receipt.retryAvailable});setFeedback({kind:'success',message:publicMessageStatus(receipt,'admissions')});return;}
+      if(receipt)setMailAttempt(null);
+      const message=receipt?publicMessageStatus(receipt,'admissions'):campaign?.kind==='recruitment'?'Message sent. UniPathway will review your recruitment enquiry and reply using your contact details.':'Message sent. Our admissions team will reply using your contact details.';
       setFeedback({kind:'success',message});toast.success(message);
       setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
       if(recruitment)setCandidate(emptyCandidate);
       if(secureContact)setPrivacyAcknowledged(false);
     } catch {
       if(!alive.current)return;
-      const message=recruitment?'Your recruitment enquiry could not be confirmed. Your details are still here. Please retry or contact info@unipathway.pk.':'Your message could not be confirmed. Your details are still here. Please retry or contact admissions by email.';
+      const message=mailRouting?'Your message could not be confirmed. Keep this reference and retry the original details after another security check, or contact admissions.':recruitment?'Your recruitment enquiry could not be confirmed. Your details are still here. Please retry or contact info@unipathway.pk.':'Your message could not be confirmed. Your details are still here. Please retry or contact admissions by email.';
       setFeedback({kind:'error',message});toast.error(message);
     } finally {
       pending.current=false;
@@ -97,7 +105,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
             <p className="text-label text-success">Talk to UniPathway</p>
             <h1 className="mt-3 text-3xl font-bold sm:text-5xl">Let’s find your next step.</h1>
             <p className="mt-4 text-muted-foreground">{recruitment?'Express your interest in teaching or centre-based academic roles. Tell us about your qualifications and experience; do not send identity documents or sensitive information.':'For students based in Pakistan. Ask about subjects, entry requirements, class times or fees, with online learning across Pakistan and in-class learning in Jhelum.'}</p>
-            <a href="#contact-form" className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground">Send an enquiry</a>
+            <div className="mt-6 flex flex-wrap gap-3"><a href="#contact-form" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground">Send an enquiry</a>{(slug||'unipathway')==='unipathway'&&!recruitment&&<Button asChild variant="outline" className="min-h-11"><Link to="/teach-with-us">Teach with UniPathway</Link></Button>}</div>
             <p className="mt-4 text-sm text-muted-foreground">Use the form below for general questions. Please do not include identity documents or bank details.</p>
           </PublicHero></div>
 
@@ -144,7 +152,8 @@ function ContactWorkspace({slug}:{slug?:string}) {
               {!campaign&&interest.summary&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">Your selected study interest</p><p className="mt-1 break-words">{interest.summary}</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" to={courseInterestEditUrl(params)}>Change study choices</Link><p className="mt-1 text-muted-foreground">Please review the course, level and study format in your message before sending. Admissions must confirm approval, fees and the next available intake. This is an enquiry, not an application or confirmed place.</p></div>}
               {advice&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">Your selected advice topic</p><p className="mt-1">{advice.title}</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" to={consultation?"/consultation":"/international-study"} state={consultation?location.state:undefined}>{consultation?"Change consultation preferences":"Change advice topic"}</Link><p className="mt-1 text-muted-foreground">Review or edit your message before sending. This is an enquiry, not a service agreement or immigration assessment. Do not include passports, bank statements or other sensitive documents.</p></div>}
               {feedback&&<p role={feedback.kind==='error'?'alert':'status'} className="mb-4 rounded-lg border p-3 text-sm">{feedback.message}</p>}
-              <fieldset disabled={sending} className="min-w-0">
+              {mailAttempt&&<p className="mb-4 break-all rounded-lg border p-3 text-xs">Request reference: {mailAttempt.id}. Original details remain locked while the result is reconciled.</p>}
+              <fieldset disabled={sending||!!mailAttempt} className="min-w-0">
               <legend className="sr-only">{recruitment?'Recruitment enquiry details':'Admissions enquiry details'}</legend>
               <div className="grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-4 mb-4 [&>div]:min-w-0">
                 <div>
@@ -186,18 +195,18 @@ function ContactWorkspace({slug}:{slug?:string}) {
                   placeholder="How can we help you?"
                 />
               </div>
+              </fieldset>
               {secureContact&&<div className="mb-4 space-y-3">
                 <label className="flex min-h-11 items-start gap-3 text-sm">
-                  <input type="checkbox" required className="mt-1 size-4 shrink-0" checked={privacyAcknowledged} onChange={e=>setPrivacyAcknowledged(e.target.checked)}/>
+                  <input type="checkbox" required disabled={sending} className="mt-1 size-4 shrink-0" checked={privacyAcknowledged} onChange={e=>setPrivacyAcknowledged(e.target.checked)}/>
                   <span>I have read the <Link to="/privacy" className="font-semibold underline underline-offset-4">UniPathway privacy notice</Link> and understand that UniPathway will use these details to respond to my enquiry.</span>
                 </label>
                 <TurnstileChallenge onToken={setCaptchaToken} resetSignal={challengeRevision}/>
                 {!import.meta.env.VITE_TURNSTILE_SITE_KEY&&<p role="status" className="text-sm text-muted-foreground">{recruitment?'Secure recruitment verification is not configured. Please use info@unipathway.pk or WhatsApp above while this service is being activated.':'Secure enquiry verification is not configured. Please contact admissions by email while this service is being activated.'}</p>}
               </div>}
-              <Button className="w-full px-3 sm:w-auto sm:px-8" type="submit" disabled={sending||(secureContact&&(!privacyAcknowledged||!captchaToken))}>
-                {sending ? 'Sending...' : <><Send aria-hidden="true" className="hidden w-4 h-4 mr-1.5 sm:block" /><span className="whitespace-normal [overflow-wrap:normal]">Send Message</span></>}
+              <Button className="w-full px-3 sm:w-auto sm:px-8" type="submit" disabled={sending||mailAttempt?.retry===false||(secureContact&&(!privacyAcknowledged||!captchaToken))}>
+                {sending ? 'Sending...' : <><Send aria-hidden="true" className="hidden w-4 h-4 mr-1.5 sm:block" /><span className="whitespace-normal [overflow-wrap:normal]" >{mailAttempt?'Retry same message':'Send Message'}</span></>}
               </Button>
-              </fieldset>
             </form>
           </div>
         </div>
