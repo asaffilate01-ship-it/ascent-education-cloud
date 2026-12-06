@@ -43,7 +43,7 @@ BEGIN
    SELECT w.id,w.tenant_id,w.student_id,CASE WHEN manager THEN coalesce(p.full_name,'Learner') ELSE NULL END student_name,w.topic,w.mode,w.status,w.revision,w.requested_at,w.expires_at,w.fulfilled_slot,
     CASE WHEN w.status='waiting' AND w.expires_at>now() THEN unipathway_ielts_tutorial.wait_matches(t,w.student_id,w.topic,w.mode) ELSE 0 END matching_count
    FROM unipathway_ielts_tutorial.waitlist w LEFT JOIN public.profiles p ON p.user_id=w.student_id AND p.tenant_id=t
-   WHERE w.tenant_id=t AND (w.student_id=a OR (manager AND w.status='waiting' AND w.expires_at>now() AND unipathway_ielts_tutorial.approved(t,w.student_id,'student')))
+   WHERE w.tenant_id=t AND ((r='student' AND w.student_id=a) OR (manager AND w.status='waiting' AND w.expires_at>now() AND unipathway_ielts_tutorial.approved(t,w.student_id,'student')))
    ORDER BY w.requested_at,w.id LIMIT 201
   ) q;
   IF jsonb_array_length(rows)>200 THEN RAISE EXCEPTION 'Waiting list exceeds verified review limit'; END IF;
