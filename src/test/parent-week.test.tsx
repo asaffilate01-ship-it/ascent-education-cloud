@@ -1,6 +1,6 @@
 import {MemoryRouter,useLocation,useNavigate} from 'react-router-dom';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import {cleanup,render,screen,fireEvent} from '@testing-library/react';
+import {cleanup,render,screen,fireEvent,waitFor} from '@testing-library/react';
 import {afterEach,expect,it,vi} from 'vitest';
 import ParentWeeklyOverview from '@/components/guardian/ParentWeeklyOverview';
 import {guardianWeek,inGuardianWeek} from '@/lib/guardianWeek';
@@ -31,15 +31,15 @@ it('keeps the verified default and learner history explicit without dropping oth
  show('/parent?campaign=autumn#updates');
  const select=await screen.findByRole('combobox',{name:'Child'});
  expect(select).toHaveValue('a');
- expect(screen.getByTestId('location')).toHaveTextContent('/parent?campaign=autumn&learner=a#updates');
+ await waitFor(()=>expect(screen.getByTestId('location')).toHaveTextContent('/parent?campaign=autumn&learner=a#updates'));
  fireEvent.change(select,{target:{value:'b'}});
- expect(screen.getByTestId('location')).toHaveTextContent('/parent?campaign=autumn&learner=b#updates');
+ await waitFor(()=>expect(screen.getByTestId('location')).toHaveTextContent('/parent?campaign=autumn&learner=b#updates'));
  expect(screen.getByRole('link',{name:'Open learning plan'})).toHaveAttribute('href','/parent/learning?learner=b');
  fireEvent.click(screen.getByRole('button',{name:'Back'}));
- expect(select).toHaveValue('a');
+ await waitFor(()=>expect(select).toHaveValue('a'));
  expect(screen.getByRole('link',{name:'Open learning plan'})).toHaveAttribute('href','/parent/learning?learner=a');
  fireEvent.click(screen.getByRole('button',{name:'Forward'}));
- expect(select).toHaveValue('b');
+ await waitFor(()=>expect(select).toHaveValue('b'));
 });
 it('does not switch to another child after the selected link is withdrawn on refresh',async()=>{
  let revoked=false;
