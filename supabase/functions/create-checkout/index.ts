@@ -1,6 +1,7 @@
 import {invoicePaymentMinorUnits} from '../_shared/invoice-payment.ts';
-import {approvedPaymentDeployment,stripeKeyMatchesMode,paymentUuid,approvedStripePrice,stripeInvoiceCheckoutKey} from '../_shared/payment-environment.ts';
+import {approvedPaymentDeployment,stripeKeyMatchesMode,paymentUuid,approvedStripePrice} from '../_shared/payment-environment.ts';
 import {authenticateRequest} from '../_shared/auth.ts';
+import {openReservedStripeCheckout} from '../_shared/invoice-attempt-gateway.ts';
 import Stripe from 'https://esm.sh/stripe@18.5.0';
 import {createClient} from 'npm:@supabase/supabase-js@2.57.2';
 import {corsHeaders,rateLimit,rateLimitResponse,getClientIp} from '../_shared/cors.ts';
@@ -52,6 +53,7 @@ Deno.serve(async(req)=>{
    minor=invoicePaymentMinorUnits(invoice,auth.userId);
    if(amount!==undefined&&invoicePaymentMinorUnits(invoice,auth.userId,amount)!==minor)throw Error('Partial card payments require a separately verified payment arrangement. Contact finance.');
   }catch(e){return json({error:e instanceof Error?e.message:'Invoice payment unavailable'},400);}
+  if(env('UNIPATHWAY_PAYMENT_RESERVATION_APPROVED')!=='true'||env('UNIPATHWAY_STRIPE_LEGACY_CALLBACKS_ENABLED')==='true')return json({error:'Reserved invoice checkout is awaiting reconciliation approval. Contact finance.'},503);
   // A checkout must not accept money before the receipt ledger exists. The
   // service client is used only to check this private schema, never to read
   // or choose a learner invoice or expose receipt contents.
@@ -60,15 +62,23 @@ Deno.serve(async(req)=>{
   const service=createClient(env('SUPABASE_URL')||'',serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const readiness=await service.from('unipathway_stripe_receipts').select('event_id').limit(0);
   if(readiness.error)return json({error:'Payment receipt ledger is not available. Contact finance.'},503);
-  const session=await stripe.checkout.sessions.create({
-   customer_email:verified.user.email,mode:'payment',payment_method_types:['card'],
-   line_items:[{price_data:{currency:'pkr',unit_amount:minor,product_data:{name:'UniPathway '+(invoice.type||'tuition')+' invoice'}},quantity:1}],
-   payment_intent_data:{metadata:{invoice_id:invoice.id,tenant_id:tenant,paid_by:auth.userId}},
-   metadata:{invoice_id:invoice.id,tenant_id:tenant},
-   success_url:deployment.origin+'/student/finance?payment=success',cancel_url:deployment.origin+'/student/finance?payment=cancelled',
-  },{idempotencyKey:stripeInvoiceCheckoutKey(invoice.id,auth.userId,minor)});
-  if(!session.url||!session.url.startsWith('https://checkout.stripe.com/'))return json({error:'Checkout unavailable'},503);
-  return json({provider:'stripe',url:session.url,mode:deployment.mode});
+  const payerEmail=verified.user.email;
+  const expected={invoiceId:invoice.id,tenantId:tenant,studentId:auth.userId,amountMinor:minor,mode:deployment.mode};
+  const result=await openReservedStripeCheckout(
+   async(name,args)=>await service.rpc(name,args),expected,{
+    create:async(attempt,idempotencyKey)=>{
+     const metadata={invoice_id:invoice.id,tenant_id:tenant,paid_by:auth.userId,payment_attempt_id:attempt.id};
+     return stripe.checkout.sessions.create({
+      customer_email:payerEmail,mode:'payment',payment_method_types:['card'],
+      client_reference_id:attempt.id,
+      line_items:[{price_data:{currency:'pkr',unit_amount:minor,product_data:{name:'UniPathway '+(invoice.type||'tuition')+' invoice'}},quantity:1}],
+      payment_intent_data:{metadata},metadata,
+      success_url:deployment.origin+'/student/finance?payment=success',cancel_url:deployment.origin+'/student/finance?payment=cancelled',
+     },{idempotencyKey});
+    },
+    retrieve:reference=>stripe.checkout.sessions.retrieve(reference),
+   });
+  return json(result);
  }catch{
   // No raw provider errors, request metadata, secrets or PII in responses.
   console.error('UniPathway checkout unavailable');
