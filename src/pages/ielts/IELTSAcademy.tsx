@@ -22,6 +22,7 @@ import IELTSWeekStudio from '@/components/ielts/IELTSWeekStudio';
 import IELTSPersonalDiagnostic from '@/components/ielts/IELTSPersonalDiagnostic';
 import IELTSFeedbackHistory from '@/components/ielts/IELTSFeedbackHistory';
 import IELTSTutorialWorkspace from '@/components/ielts/IELTSTutorialWorkspace';
+import IELTSTutorialWaitlist from '@/components/ielts/IELTSTutorialWaitlist';
 import {diagnosticGoalsFromRecord} from '@/lib/ieltsPersonalLearning';
 import {nextIeltsStudyWeek} from '@/lib/ieltsLessonExperience';
 import {
@@ -210,6 +211,7 @@ function IELTSWorkspace() {
        </section>
        <IELTSClassAgenda/>
        {(teacher||activePlan)&&<IELTSTutorialWorkspace/>}
+       {(teacher||activePlan)&&<IELTSTutorialWaitlist/>}
        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
          {IELTS_SKILLS.map(skill=>{const Icon=skillIcons[skill.key];return <div key={skill.key} className="surface-card p-4 space-y-2"><Icon className="w-5 h-5 text-primary" /><h3 className="font-semibold">{skill.label}</h3><p className="text-sm">{skill.time}</p><p className="text-xs text-muted-foreground">{skill.format}</p></div>;})}
        </div>
