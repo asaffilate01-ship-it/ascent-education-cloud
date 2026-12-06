@@ -19,6 +19,9 @@ import IELTSReadinessPanel from '@/components/ielts/IELTSReadinessPanel';
 import IELTSMockRehearsals from '@/components/ielts/IELTSMockRehearsals';
 import IELTSClassAgenda from '@/components/ielts/IELTSClassAgenda';
 import IELTSWeekStudio from '@/components/ielts/IELTSWeekStudio';
+import IELTSPersonalDiagnostic from '@/components/ielts/IELTSPersonalDiagnostic';
+import IELTSFeedbackHistory from '@/components/ielts/IELTSFeedbackHistory';
+import {diagnosticGoalsFromRecord} from '@/lib/ieltsPersonalLearning';
 import {nextIeltsStudyWeek} from '@/lib/ieltsLessonExperience';
 import {
   IELTS_SKILLS, IELTS_UNITS, IELTS_OFFICIAL_RESOURCES,
@@ -27,10 +30,10 @@ import {
 
 const db: SupabaseClient = supabase;
 const teachingRoles = ['lecturer','programme_leader','centre_director','superadmin'];
-type Plan = { id:string; track:IeltsTrack; target_band:number; study_goal:string };
-type Completion = { id:string; track:IeltsTrack; unit_week:number };
+type Plan = { id:string; tenant_id:string; student_id:string; track:IeltsTrack; target_band:number; study_goal:string };
+type Completion = { id:string; tenant_id:string; student_id:string; track:IeltsTrack; unit_week:number };
 type Submission = {
- id:string; student_id:string; track:IeltsTrack; unit_week:number; skill:IeltsSkill;
+ id:string; tenant_id:string; student_id:string; track:IeltsTrack; unit_week:number; skill:IeltsSkill;
  answer_text:string; submitted_at:string; teacher_band:number|null; teacher_feedback:string|null; reviewed_at:string|null;
 };
 const skillIcons = {listening:Headphones,reading:BookOpen,writing:PencilLine,speaking:Mic};
@@ -71,12 +74,13 @@ function IELTSWorkspace() {
     setLoading(true);setError('');
     try {
       const [p,c,s] = await Promise.all([
-        teacher ? Promise.resolve({data:[],error:null}) : db.from('ielts_study_plans').select('id,track,target_band,study_goal').eq('tenant_id',tenant).eq('student_id',student).limit(1),
-        teacher ? Promise.resolve({data:[],error:null}) : db.from('ielts_unit_completions').select('id,track,unit_week').eq('tenant_id',tenant).eq('student_id',student),
-        teacher ? db.from('ielts_practice_submissions').select('id,student_id,track,unit_week,skill,answer_text,submitted_at,teacher_band,teacher_feedback,reviewed_at').eq('tenant_id',tenant).order('submitted_at',{ascending:false}).limit(100)
-                : db.from('ielts_practice_submissions').select('id,student_id,track,unit_week,skill,answer_text,submitted_at,teacher_band,teacher_feedback,reviewed_at').eq('tenant_id',tenant).eq('student_id',student).order('submitted_at',{ascending:false}).limit(100),
+        teacher ? Promise.resolve({data:[],error:null}) : db.from('ielts_study_plans').select('id,tenant_id,student_id,track,target_band,study_goal').eq('tenant_id',tenant).eq('student_id',student).limit(1),
+        teacher ? Promise.resolve({data:[],error:null}) : db.from('ielts_unit_completions').select('id,tenant_id,student_id,track,unit_week').eq('tenant_id',tenant).eq('student_id',student),
+        teacher ? db.from('ielts_practice_submissions').select('id,tenant_id,student_id,track,unit_week,skill,answer_text,submitted_at,teacher_band,teacher_feedback,reviewed_at').eq('tenant_id',tenant).order('submitted_at',{ascending:false}).limit(100)
+                : db.from('ielts_practice_submissions').select('id,tenant_id,student_id,track,unit_week,skill,answer_text,submitted_at,teacher_band,teacher_feedback,reviewed_at').eq('tenant_id',tenant).eq('student_id',student).order('submitted_at',{ascending:false}).limit(100),
       ]);
-      if(p.error||c.error||s.error)throw p.error||c.error||s.error;
+      if(p.error||c.error||s.error||!Array.isArray(p.data)||!Array.isArray(c.data)||!Array.isArray(s.data))throw Error('Unverified IELTS records');
+      if([...p.data,...c.data,...s.data].some(row=>row?.tenant_id!==tenant||(!teacher&&row?.student_id!==student)))throw Error('Unexpected centre or learner scope');
       setPlans((p.data||[]) as Plan[]);
       setCompletions((c.data||[]) as Completion[]);
       const rows=(s.data||[]) as Submission[];
@@ -98,7 +102,7 @@ function IELTSWorkspace() {
   const completedWeeks = useMemo(()=>new Set(completions.filter(c=>c.track===activeTrack).map(c=>c.unit_week)),[completions,activeTrack]);
   const mySubmissions = submissions.filter(s=>s.track===activeTrack);
   const unitSubmissions = mySubmissions.filter(s=>s.unit_week===selectedWeek);
-  const writingFeedback = mySubmissions.filter(s=>s.teacher_band!==null && s.skill==='writing');
+  const latestDiagnostic=mySubmissions.find(s=>s.skill==='diagnostic'&&s.unit_week===1&&diagnosticGoalsFromRecord(s.answer_text,activeTrack))?.answer_text;
   const progressPct=Math.round(100*completedWeeks.size/IELTS_UNITS.length);
   const nextWeek=nextIeltsStudyWeek(completedWeeks);
 
@@ -222,6 +226,8 @@ function IELTSWorkspace() {
          {activePlan&&nextWeek!==null&&<Button type="button" variant="outline" onClick={()=>{setSelectedWeek(nextWeek);document.getElementById('ielts-week-learning')?.scrollIntoView({block:'start'});}}>Continue Week {nextWeek}</Button>}
          {activePlan&&<p className="text-xs text-muted-foreground">Changing test type starts a separate set of weekly completions. Existing submitted work remains visible in its original test type.</p>}
        </section>}
+       {!teacher&&activePlan&&student&&<IELTSPersonalDiagnostic tenant={tenant} student={student} track={activeTrack} latest={latestDiagnostic} onSaved={()=>{toast.success('Starting-point review saved');void reload();}} onSelectWeek={week=>{setSelectedWeek(week);document.getElementById('ielts-week-learning')?.scrollIntoView({block:'start'});}}/>}
+       {!teacher&&activePlan&&student&&<IELTSFeedbackHistory track={activeTrack} target={Number(activePlan.target_band)} rows={mySubmissions}/>}
        {!teacher&&activePlan&&student&&<IELTSReadinessPanel tenant={tenant} student={student} track={activeTrack} submissions={mySubmissions} onSelectWeek={setSelectedWeek}/>}
        {teacher && tab==='review'?<div className="space-y-5"><section className="surface-card p-5 space-y-4">
          <h3 className="font-semibold">Tutor review queue · latest 100 centre submissions</h3>
