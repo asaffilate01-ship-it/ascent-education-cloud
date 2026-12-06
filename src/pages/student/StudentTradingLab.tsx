@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import TradingPracticeLab from '@/components/finance/TradingPracticeLab';
+import FinanceLearningLab from '@/components/finance/FinanceLearningLab';
 import {Button} from '@/components/ui/button';
 import {useAuth} from '@/contexts/AuthContext';
 import {supabase} from '@/integrations/supabase/client';
@@ -23,6 +23,6 @@ function StudentLab(){
  }
  return <DashboardLayout title="Financial trading lab" subtitle="Financial-market exercises · education only">
   <section className="mb-4 rounded-xl border bg-card p-4 sm:p-5"><h2 className="text-lg font-semibold">Zakstrader education bridge</h2><p className="mt-2 text-sm text-muted-foreground">The local simulator works independently. An authorised centre may verify the versioned synthetic catalogue through the server; no student data or account credentials are sent to Zakstrader. This does not establish a live trading or paper-broker connection.</p><Button variant="outline" className="mt-3 min-h-11" disabled={status==='checking'} onClick={()=>void check()}>{status==='checking'?'Checking education catalogue…':'Verify Zakstrader education catalogue'}</Button>{status!=='idle'&&<p role="status" className="mt-2 text-sm">{status==='verified'?'Synthetic catalogue verified for this session. No broker is connected.':status==='unavailable'?'The bridge is not verified or available. Local practice remains available.':'Checking authorised connection…'}</p>}</section>
-  <TradingPracticeLab/>
+  <FinanceLearningLab/>
  </DashboardLayout>;
 }

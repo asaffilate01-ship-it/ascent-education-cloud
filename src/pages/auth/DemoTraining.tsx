@@ -7,11 +7,12 @@ import {matchesLocalSearch} from '@/lib/localSearch';
 import {acceptsTrainingCode,TRAINING_ENTRY_CODE,trainingRoleLabels,trainingWorkflows,workflowsForRole,newTrainingState,applyTrainingCommand,trainingStatus,trainingNext,trainingExamples,trainingTasksForRole,MAX_TRAINING_EXAMPLES,type TrainingCommand,type TrainingState,type TrainingRecord} from '@/lib/demoTraining';
 import type {UserRole} from '@/types/platform';
 import PaymentTraining from '@/components/finance/PaymentTraining';
+import FinanceLearningLab from '@/components/finance/FinanceLearningLab';
 import {newPracticePayments} from '@/lib/finance/practicePayments';
 
 const field='min-h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const link='inline-flex min-h-11 items-center font-semibold underline underline-offset-4';
-type View='practice'|'tasks'|'activity'|'roles'|'payments';
+type View='practice'|'tasks'|'activity'|'roles'|'payments'|'finance-lab';
 const paymentRoles:readonly UserRole[]=['student','parent_guardian','finance_officer','centre_director','superadmin'];
 
 function preferredRole():UserRole{
@@ -77,11 +78,13 @@ function PracticeSession({initialRole}:{initialRole:UserRole}){
      {([{id:'practice',label:'Workflows',icon:Layers},{id:'tasks',label:'My tasks',icon:ClipboardList},{id:'activity',label:'Activity',icon:History},{id:'roles',label:'Roles',icon:Users}] as const).map(({id,label,icon:Icon})=><Button key={id} variant={view===id?'default':'ghost'} aria-pressed={view===id} className="h-auto min-h-12 min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-xs lg:flex-row lg:justify-start lg:px-3 lg:text-sm" onClick={()=>setView(id)}><Icon aria-hidden="true"/><span className="min-w-0">{label}</span>{id==='tasks'&&<span aria-hidden="true" className="tabular-nums text-[10px] lg:ml-auto lg:text-xs">{tasks.length} open</span>}</Button>)}
      {paymentRoles.includes(role)&&<Button className="h-auto min-h-12 min-w-0 flex-col gap-1 whitespace-normal px-1 py-2 text-xs lg:flex-row lg:justify-start lg:px-3 lg:text-sm" variant={view==='payments'?'default':'ghost'} aria-pressed={view==='payments'} onClick={()=>setView('payments')}><Wallet aria-hidden="true"/> Payment practice</Button>}
     </nav>
+    <Button variant={view==='finance-lab'?'default':'outline'} aria-pressed={view==='finance-lab'} className="w-full min-h-11 justify-start whitespace-normal" onClick={()=>setView('finance-lab')}><BookOpen aria-hidden="true"/> Finance learning lab</Button>
     {view==='practice'&&<div className="space-y-2"><label htmlFor="practice-workflow" className="block text-sm font-semibold">Role workflow</label><select id="practice-workflow" className={field} value={workflow.id} onChange={e=>selectWorkflow(e.target.value)}>{workflows.map(w=><option key={w.id} value={w.id}>{w.title}</option>)}</select><p className="text-xs text-muted-foreground">{workflows.length} connected exercises for this role.</p></div>}
    </aside>
    <div className="min-w-0 space-y-4">
     {session.message&&view!=='payments'&&<p role={session.failed?'alert':'status'} className="rounded-lg border bg-card p-3 text-sm font-medium">{session.message}</p>}
     {view==='payments'&&paymentRoles.includes(role)&&<PaymentTraining key={role+':'+paymentRevision} role={role} state={payments} update={setPayments} invoiceId={paymentInvoiceId} onInvoiceChange={setPaymentInvoiceId}/>}
+    {view==='finance-lab'&&<section className="min-w-0 space-y-4" aria-label="Practice finance academy"><h2 className="text-xl font-bold">Finance academy practicals</h2><p className="text-sm text-muted-foreground">Local educational exercises for every training role. No external account, real trade, learner assessment or model call.</p><FinanceLearningLab key={paymentRevision}/></section>}
     {view==='practice'&&<>
      <section className="rounded-xl border bg-card p-4 sm:p-5" aria-label="Selected practice workflow"><h2 className="text-xl font-bold">{workflow.title}</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{workflow.description}</p>
       <h3 className="mt-4 text-sm font-semibold">Workflow steps</h3><ol className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">{workflow.steps.map((s,i)=><li key={i} className={'min-w-0 rounded-lg border p-3 text-sm '+(s.role===role?'border-primary bg-primary/5':'bg-background')}><p className="text-xs font-semibold text-muted-foreground">Step {i+1} · {trainingRoleLabels[s.role]}</p><p className="mt-1 font-medium">{s.action}</p></li>)}</ol>
