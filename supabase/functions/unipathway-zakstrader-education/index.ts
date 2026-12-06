@@ -2,7 +2,7 @@ import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {authenticateRequest} from '../_shared/auth.ts';
 import {corsHeaders,rateLimit,rateLimitResponse,getClientIp} from '../_shared/cors.ts';
 import {educationCatalog,matchesEducationCatalog,EDUCATION_VERSION} from '../_shared/education-contract.ts';
-import {boundedStudentToolBody} from '../_shared/unipathway-student-read-tools.ts';
+import {boundedStudentToolBody} from '../_shared/unipathway-student-mcp.ts';
 const headers={...corsHeaders,'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const unavailable=()=>json({error:'The education bridge has not been verified for this centre.'},503);
