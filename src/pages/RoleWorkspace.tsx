@@ -49,7 +49,8 @@ function Workspace(){
   <section className="rounded-2xl border border-border/70 bg-card p-3 sm:p-5 lg:p-7" aria-labelledby="workspace-intro">
    <div className="flex flex-wrap items-start justify-between gap-4">
     <div className="max-w-2xl">
-     <p className="text-xs font-semibold uppercase tracking-[0.12em] text-success">Your authorised tools</p>
+     <p className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">Your authorised tools</p>
+     <div className="mt-2 flex flex-wrap gap-2 text-xs font-medium"><span className="rounded-md border bg-background px-2 py-1">{user?.role==='superadmin'?'Platform Owner':user&&ROLE_LABELS[user.role]}</span><span className="rounded-md border bg-background px-2 py-1">{total} services in this role</span></div>
      <h2 id="workspace-intro" className="mt-2 text-xl font-bold">Find your next task</h2>
      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Browse the services assigned to your current role. Each service opens its own records and permissions, rather than exposing a shared list of learners or staff.</p>
     </div>
@@ -62,7 +63,7 @@ function Workspace(){
      </label>
      <label className="block text-sm font-semibold">Service area
       <select className="mt-2 block min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm" value={area} onChange={e=>setArea(e.target.value)}>
-       <option value="all">All service areas</option>{[...new Set(groups.map(g=>g.title))].map(title=><option key={title} value={title}>{title}</option>)}
+       <option value="all">All service areas</option>{[...new Set(groups.map(g=>g.title))].map(title=><option key={title} value={title}>{title} ({groups.find(g=>g.title===title)?.items.length||0})</option>)}
       </select>
      </label>
     </div>

@@ -15,6 +15,7 @@ import type { LucideIcon } from 'lucide-react';
 interface BottomNavItem {
   label: string;
   icon: LucideIcon;
+  shortLabel?: string;
   path: string;
 }
 
@@ -80,7 +81,7 @@ export const BOTTOM_NAV: Record<UserRole, BottomNavItem[]> = {
     { label: 'Pipeline', icon: Home, path: '/agent' },
     { label: 'Leads', icon: UserPlus, path: '/agent/leads' },
     { label: 'Resources', icon: BookOpen, path: '/agent/resources' },
-    { label: 'Commission status', icon: CreditCard, path: '/agent/commissions' },
+    { label: 'Commission status', shortLabel: 'Commission', icon: CreditCard, path: '/agent/commissions' },
     { label: 'Chat', icon: MessageSquare, path: '/messaging' },
   ],
   parent_guardian: [
@@ -176,12 +177,12 @@ export default function MobileBottomNav() {
 
   const active=activeDashboardTab(user.role,items.map(item=>item.path),pathname);
   return (
-    <nav aria-label="Dashboard mobile tabs" className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-white/95 shadow-[0_-8px_28px_rgba(11,45,91,0.08)] backdrop-blur-xl dark:bg-card/95 lg:hidden">
-      <div className="mx-auto flex max-w-xl items-stretch justify-around gap-0.5 px-1 pt-1 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
-        {items.map(({ label, icon: Icon, path }) => (
-          <Link key={path} to={workspacePath(path,search)} aria-current={active===path?(pathname===path?'page':'location'):undefined} aria-label={label} className={`flex min-h-[55px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active===path ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary'}`}>
+    <nav aria-label="Dashboard mobile tabs" className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-white/95 shadow-[0_-8px_28px_rgba(11,45,91,0.08)] backdrop-blur-xl dark:bg-card/95 lg:hidden">
+      <div className="mobile-tab-items mx-auto max-w-2xl items-stretch gap-[2px] px-[4px] pt-[4px] pb-[max(6px,env(safe-area-inset-bottom))]">
+        {items.map(({ label, shortLabel, icon: Icon, path }) => (
+          <Link key={path} to={workspacePath(path,search)} aria-current={active===path?(pathname===path?'page':'location'):undefined} aria-label={label} className={`flex min-h-[55px] min-w-0 flex-1 flex-col items-center justify-center gap-[2px] rounded-xl px-[2px] py-[4px] text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active===path ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary'}`}>
             <Icon aria-hidden={true} className="size-[21px] shrink-0" />
-            <span className="max-w-full break-words text-[10px] font-semibold leading-tight [overflow-wrap:anywhere]">{label}</span>
+            <span className="max-w-full text-xs font-semibold leading-tight">{shortLabel || label}</span>
           </Link>
         ))}
       </div>

@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {useNavigate,useLocation} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {useAuth} from '@/contexts/AuthContext';
+import {activeRoleVerified} from '@/lib/roleMembership';
 import {searchNavigation} from '@/lib/searchNavigation';
 import {matchesSearch,searchWorkspace,SEARCH_LIMIT} from '@/lib/workspaceSearch';
 import {CommandDialog,CommandInput,CommandList,CommandGroup,CommandItem} from '@/components/ui/command';
@@ -11,13 +12,14 @@ type Props={open:boolean;onOpenChange:(open:boolean)=>void};
 export default function CommandPalette({open,onOpenChange}:Props){
  const {user}=useAuth();
  useEffect(()=>{const handler=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key==='k'){event.preventDefault();onOpenChange(!open);}};document.addEventListener('keydown',handler);return()=>document.removeEventListener('keydown',handler);},[open,onOpenChange]);
- return open?<WorkspaceSearch key={`${user?.id}:${user?.tenantId}:${user?.role}`} onOpenChange={onOpenChange}/>:null;
+ return open?<WorkspaceSearch key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles?.slice().sort()])} onOpenChange={onOpenChange}/>:null;
 }
 function WorkspaceSearch({onOpenChange}:Pick<Props,'onOpenChange'>){
  const {user}=useAuth(),navigate=useNavigate(),location=useLocation();
  const [query,setQuery]=useState(''),[term,setTerm]=useState('');
- const canSearch=!!user?.tenantId&&['student','lecturer'].includes(user.role);
- const pages=useMemo(()=>searchNavigation(user?.role).filter(p=>matchesSearch(`${p.label} ${p.section}`,query)),[user?.role,query]);
+ const verified=!!user&&activeRoleVerified(user);
+ const canSearch=verified&&!!user?.tenantId&&['student','lecturer'].includes(user.role);
+ const pages=useMemo(()=>searchNavigation(verified?user?.role:undefined).filter(p=>verified&&matchesSearch(`${p.label} ${p.section}`,query)),[user?.role,query,verified]);
  useEffect(()=>{const timer=setTimeout(()=>setTerm(query.trim()),250);return()=>clearTimeout(timer);},[query]);
  const records=useQuery({queryKey:['workspace-search',user?.id,user?.tenantId,user?.role,term],enabled:canSearch&&term.length>=2,gcTime:0,staleTime:0,retry:false,
   queryFn:({signal})=>searchWorkspace({id:user!.id,tenantId:user!.tenantId!,role:user!.role},term,signal)});
@@ -33,7 +35,8 @@ function WorkspaceSearch({onOpenChange}:Pick<Props,'onOpenChange'>){
   <CommandList>
    {searching&&<p role="status" className="px-4 py-3 text-sm">Searching your learning content…</p>}
    {canSearch&&current&&term.length>=2&&records.isError&&<div role="alert" className="px-4 py-3 text-sm">Learning search could not be verified. <button className="underline" onClick={()=>void records.refetch()}>Retry search</button></div>}
-   {!searching&&!pages.length&&!total&&!records.isError&&<p role="status" className="px-4 py-3 text-sm">No matches. Try another title or course code.</p>}
+   {!verified&&<p role="alert" className="px-4 py-3 text-sm">Your active role could not be verified. No workspace pages or records are shown.</p>}
+   {verified&&!searching&&!pages.length&&!total&&!records.isError&&<p role="status" className="px-4 py-3 text-sm">No matches. Try another title or course code.</p>}
    {canSearch&&query.trim().length<2&&<p className="px-4 py-2 text-sm text-muted-foreground">Type at least two characters to search learning content.</p>}
    {groups.map(([kind,rows])=>rows.length>0&&<CommandGroup key={kind} heading={kind==='courses'?'Your courses':kind==='lessons'?'Your lessons':'Your materials'}>
     {rows.slice(0,SEARCH_LIMIT).map(row=><CommandItem key={row.id} value={`${kind}:${row.id}`} onSelect={()=>go(row.path,false)}><span className="min-w-0 break-words">{row.title}<span className="block text-xs text-muted-foreground">{row.detail}</span></span></CommandItem>)}

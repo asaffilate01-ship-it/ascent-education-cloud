@@ -39,7 +39,7 @@ function ScheduleContent(){
   setBusy(true);try{const {id,...fields}=candidate;const changes={...fields,room:room.trim()||'Virtual',recurrence:'weekly',change_reason:reason.trim()};const ok=editing?await schedule.updateLecture(editing.id,editing.updated_at,changes):await schedule.addLecture(changes);if(!ok)setError('The schedule was not saved. Check clashes and assignments, refresh and try again.');else{setNotice(editing?'Timetable updated. Review live invitations separately.':'Weekly class saved.');setEditing(null);setReason('');void history.refetch();}}finally{setBusy(false);}
  }
  if(!user?.tenantId)return <DashboardLayout title="Timetable"><p role="alert">A centre assignment is required.</p></DashboardLayout>;
- if(schedule.loading||modules.loading)return <DashboardSkeleton/>;
+ if(schedule.loading||modules.loading)return <main tabIndex={-1}><DashboardSkeleton/></main>;
  if(schedule.error||modules.error)return <DashboardLayout title="Timetable"><p role="alert">Your timetable could not be loaded.</p><Button onClick={()=>{void schedule.refetch();void modules.refetch();}}>Retry</Button></DashboardLayout>;
  const input='mt-1 block min-h-11 w-full rounded-lg border bg-background px-3 text-base';
  return <DashboardLayout title="Timetable" subtitle="Saved weekly classes · Pakistan time" actions={<Button variant="outline" onClick={()=>void schedule.refetch()}>Refresh timetable</Button>}>

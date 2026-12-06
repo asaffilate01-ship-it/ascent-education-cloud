@@ -9,6 +9,7 @@ import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {toast} from 'sonner';
+import {validLabLaunchResponse} from '../../../supabase/functions/_shared/managed-lab-launch';
 import {BookOpen,Cloud,Code2,Clock,ExternalLink,HelpCircle,LockKeyhole,
  GraduationCap,Monitor,Play,Plus,RefreshCcw,ShieldCheck,Users} from 'lucide-react';
 
@@ -20,11 +21,11 @@ type Module={id:string;programme_id:string;title:string;lecturer_id:string|null;
 type Run={id:string;template_id:string;cohort_reference:string;starts_at:string|null;ends_at:string|null;
  max_concurrent:number;status:string;lead_instructor_id:string;tenant_id:string};
 type Session={id:string;student_id:string;template_id:string;offering_id:string|null;class_run_id:string|null;
- launch_mode:Mode|null;status:string;created_at:string;expires_at:string|null;minutes_used:number;tenant_id:string};
+ launch_mode:Mode|null;status:string;created_at:string;expires_at:string|null;minutes_used:number;tenant_id:string;stop_requested_at?:string|null};
 type Task={id:string;template_id:string;title:string;instructions:string|null;sequence_no:number;points:number};
 type Help={id:string;session_id:string;student_id:string;message:string|null;status:string;claimed_by:string|null};
 type TaskProgress={id:string;session_id:string;task_id:string;status:string;verification_result:Record<string,unknown>};
-type LabResults={url:string;sessionId:string;validitySeconds:number;status:string};
+type LabResults={url:string;sessionId:string;validitySeconds:number;status:string;expiresAt:number;offeringId:string};
 const modes:Mode[]=['self_study','online','in_centre'];
 const providerName=(p:string)=>({
  aws_managed:'AWS virtual desktop (managed)',
@@ -55,6 +56,8 @@ function LMSVirtualLabsContent(){
  const [invites,setInvites]=useState<{run_id:string;student_id:string;status:string}[]>([]);
  const [selectedId,setSelectedId]=useState('');const [mode,setMode]=useState<Mode>('self_study');
  const [classRun,setClassRun]=useState('');const [launch,setLaunch]=useState<LabResults|null>(null);
+ const launchGeneration=useRef(0),launchLock=useRef(false),mounted=useRef(true);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;launchGeneration.current++;};},[]);
  const [busy,setBusy]=useState(false);const [helpText,setHelpText]=useState('');
  const [taskNotes,setTaskNotes]=useState<Record<string,string>>({});
  const [search,setSearch]=useState('');const searchInput=useRef<HTMLInputElement>(null);
@@ -84,7 +87,7 @@ function LMSVirtualLabsContent(){
     db.from('lab_templates').select('id,module_id,provider,title,duration_minutes,active').eq('tenant_id',tenant).limit(250),
     db.from('modules').select('id,programme_id,title,lecturer_id,tenant_id').eq('tenant_id',tenant).limit(300),
     db.from('lab_class_runs').select('id,template_id,cohort_reference,starts_at,ends_at,max_concurrent,status,lead_instructor_id,tenant_id').eq('tenant_id',tenant).limit(300),
-    db.from('lab_sessions').select('id,student_id,template_id,offering_id,class_run_id,launch_mode,status,created_at,expires_at,minutes_used,tenant_id').eq('tenant_id',tenant).eq(staff?'tenant_id':'student_id',staff?tenant:user.id).order('created_at',{ascending:false}).limit(300),
+    db.from('lab_sessions').select('id,student_id,template_id,offering_id,class_run_id,launch_mode,status,created_at,expires_at,minutes_used,tenant_id,stop_requested_at').eq('tenant_id',tenant).eq(staff?'tenant_id':'student_id',staff?tenant:user.id).order('created_at',{ascending:false}).limit(300),
     db.from('lab_tasks').select('id,template_id,title,instructions,sequence_no,points').eq('tenant_id',tenant).order('sequence_no').limit(500),
     db.from('lab_help_requests').select('id,session_id,student_id,message,status,claimed_by').eq('tenant_id',tenant).eq(staff?'tenant_id':'student_id',staff?tenant:user.id)
       .in('status',['waiting','claimed','assisting']).limit(200),
@@ -143,7 +146,8 @@ function LMSVirtualLabsContent(){
  const query=search.trim().toLocaleLowerCase();
  const matchingOfferings=visibleOfferings.filter(o=>[o.title,o.description,modules.find(m=>m.id===o.module_id)?.title,providerName(templates.find(t=>t.id===o.template_id)?.provider||'')].join(' ').toLocaleLowerCase().includes(query));
  const selected=matchingOfferings.find(x=>x.id===selectedId)||matchingOfferings[0]||null;
- useEffect(()=>{setLaunch(null);setClassRun('');setMode('self_study');setHelpText('');},[selected?.id]);
+ useEffect(()=>{launchGeneration.current++;setLaunch(null);setClassRun('');setMode('self_study');setHelpText('');},[selected?.id]);
+ useEffect(()=>{if(!launch)return;const timer=setTimeout(()=>setLaunch(null),Math.max(0,launch.expiresAt-Date.now()));return()=>clearTimeout(timer);},[launch]);
  const template=templates.find(x=>x.id===selected?.template_id);
  const activeRuns=runs.filter(r=>r.template_id===template?.id&&['scheduled','active'].includes(r.status)&&
   (staff||invites.some(i=>i.run_id===r.id&&i.student_id===user?.id&&i.status==='invited')));
@@ -156,22 +160,35 @@ function LMSVirtualLabsContent(){
  const providerReady=!!selected?.launch_enabled && !!selected?.published && managedProvider && awsReady;
  const possibleMode=selected?.modes?.includes(mode)?mode:(selected?.modes?.[0]||'self_study');
  const call=async(action:'request_and_launch'|'launch_existing',args:Record<string,unknown>)=>{
+  if(launchLock.current||!selected||!providerReady||staff)return;
+  launchLock.current=true;const generation=++launchGeneration.current,started=Date.now(),offeringId=selected.id;
+  const current=()=>mounted.current&&generation===launchGeneration.current;
   setBusy(true);setLaunch(null);
   try{
    const {data,error:e}=await supabase.functions.invoke('unipathway-aws-lab-gateway',{body:{action,...args}});
-   if(e||data?.error||!data?.url){toast.error('Cloud workspace could not be opened. Please retry or contact your instructor.');return;}
-   if(typeof data.url!=='string'||!data.url.startsWith('https://')){toast.error('AWS returned an invalid launch URL');return;}
-   setLaunch({url:data.url,status:String(data.status),sessionId:String(data.sessionId),validitySeconds:Number(data.validitySeconds)||60});
-   toast.success('Your lab is ready. Open it now – the link expires shortly.');
+   if(!current())return;
+   if(e||data?.error)throw Error('Launch unavailable');
+   const receipt=validLabLaunchResponse(data,action==='launch_existing'?String(args.sessionId):undefined);
+   const expiresAt=Math.min(started+60000,Date.now()+receipt.validitySeconds*1000);
+   if(expiresAt<=Date.now())throw Error('Expired receipt');
+   setLaunch({...receipt,expiresAt,offeringId});
+   toast.success('AWS launch link issued. Open it before expiry; streaming is not yet verified.');
    void reload();
-  }catch{toast.error('Cloud workspace request failed. Please check your connection and retry.');}
-  finally{setBusy(false);}
+  }catch{if(current())toast.error('Cloud workspace request could not be verified. Refresh and retry or contact your instructor.');}
+  finally{launchLock.current=false;if(mounted.current)setBusy(false);}
  };
  const request=()=>{
-  if(!selected||!providerReady||!user?.id)return;
+  if(!selected||!providerReady||!user?.id||ownSession?.stop_requested_at)return;
   if(possibleMode!=='self_study'&&!classRun){toast.error('Choose an available lecturer-led practical first');return;}
   void call('request_and_launch',{offeringId:selected.id,mode:possibleMode,
    classRunId:possibleMode==='self_study'?null:classRun});
+ };
+ const requestStop=async()=>{
+  if(staff||!ownSession||ownSession.stop_requested_at||busy||!window.confirm('Request closure of this lab? Save your work first. Provider closure is asynchronous.'))return;
+  launchGeneration.current++;setLaunch(null);setBusy(true);
+  try{const r=await db.rpc('request_uni_aws_lab_stop',{p_session:ownSession.id});if(r.error||r.data!==ownSession.id)throw Error();toast.success('Closure requested. Provider cleanup is not yet confirmed.');await reload();}
+  catch{toast.error('Closure request could not be confirmed. Refresh or contact your instructor.');}
+  finally{if(mounted.current)setBusy(false);}
  };
  const askHelp=async()=>{
   if(!ownSession||!helpText.trim())return;
@@ -288,6 +305,7 @@ function LMSVirtualLabsContent(){
    <p className="text-sm"><strong>AWS managed lab:</strong> {awsReady?'Server configuration detected (fleet, cost and identity checks still required).':'Not activated — students cannot start paid cloud workspaces.'}</p>
    <Button size="sm" variant="outline" onClick={refreshLabs}><RefreshCcw className="mr-1 size-4"/>Refresh labs</Button>
    {gatewayNote&&<p className="w-full text-xs text-muted-foreground">{gatewayNote}</p>}
+   {user?.role==='centre_director'&&user.roles?.includes('centre_director')&&<Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to="/director/cloud-lab-operations">Cloud provider operations and cleanup evidence</Link>}
   </div>
   {loading&&<p role="status">Loading your authorised lab catalogue…</p>}
   {error&&<section role="alert" className="space-y-3 rounded-xl border border-destructive p-5">
@@ -347,15 +365,16 @@ function LMSVirtualLabsContent(){
        <Button disabled={busy||!providerReady||(possibleMode!=='self_study'&&!classRun)} onClick={request}>
         <Play className="mr-2 size-4"/>Request secure cloud workspace
        </Button>
-       {launch&&<div role="status" className="rounded-lg border border-primary bg-primary/5 p-4">
+       {launch&&launch.offeringId===selected?.id&&launch.expiresAt>Date.now()&&<div role="status" className="rounded-lg border border-primary bg-primary/5 p-4">
         <p className="text-sm font-semibold">AWS issued a 60-second access link. Opening it is required to actually join; issuing it is not proof of connection.</p>
-        <a href={launch.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Open AWS virtual lab <ExternalLink className="size-4"/></a>
+        <a href={launch.url} onClick={event=>{if(launch.expiresAt<=Date.now()){event.preventDefault();setLaunch(null);toast.error('Launch link expired. Request a fresh link.');}}} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Open AWS virtual lab <ExternalLink className="size-4"/></a>
         <p className="mt-2 text-xs text-muted-foreground">If expired, request a fresh link below.</p>
        </div>}
        {ownSession&&<div className="mt-3 rounded-lg border p-3">
         <p className="font-semibold text-sm">Latest lab attempt: {ownSession.status}</p>
+        {ownSession.stop_requested_at?<p className="text-sm text-muted-foreground">Closure requested — waiting for provider confirmation.</p>:<Button className="mt-2" variant="outline" disabled={busy||!managedProvider} onClick={()=>void requestStop()}>Request workspace closure</Button>}
         <p className="mt-1 text-xs text-muted-foreground">{ownSession.launch_mode} · expires {ownSession.expires_at?new Date(ownSession.expires_at).toLocaleString():'Not supplied'} · {ownSession.minutes_used||0} verified minutes recorded (provider telemetry pending).</p>
-        <Button className="mt-2" variant="outline" size="sm" disabled={busy||!providerReady} onClick={()=>void call('launch_existing',{sessionId:ownSession.id})}>
+        <Button className="mt-2" variant="outline" size="sm" disabled={busy||!providerReady||!!ownSession.stop_requested_at} onClick={()=>void call('launch_existing',{sessionId:ownSession.id})}>
          Get a fresh 60-second launch link
         </Button>
        </div>}

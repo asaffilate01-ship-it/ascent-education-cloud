@@ -9,7 +9,7 @@ export default function PrivacyPolicyPage() {
       <PublicNav />
       <Seo title="Privacy Policy — UniPathway" description="How UniPathway collects, uses, stores and protects your personal data, and the rights you have over it." canonical="/privacy" />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+      <main id="main-content" tabIndex={-1} className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         <h1 className="text-3xl font-bold mb-2">Privacy Policy</h1>
         <p className="text-muted-foreground mb-8">Last updated: 16 March 2026</p>
 
@@ -79,7 +79,7 @@ export default function PrivacyPolicyPage() {
             <p>For data protection enquiries, contact our Data Protection Officer at <strong>dpo@unipathway.pk</strong>.</p>
           </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -37,14 +37,14 @@ describe('student lesson handoff',()=>{
   expect(screen.getByLabelText('Current location')).toHaveTextContent(`lesson=${target}&from=agenda`);
   expect(screen.getByRole('link',{name:'Open module overview'})).toHaveAttribute('href','/student/module?module=module');
   fireEvent.click(screen.getByRole('button',{name:'Choose an available lesson'}));await screen.findByRole('heading',{name:'Lesson 1'});
-  expect(screen.getByLabelText('Current location')).toHaveTextContent('module=module&from=agenda&lesson=first');
+  await waitFor(()=>expect(screen.getByLabelText('Current location')).toHaveTextContent('module=module&from=agenda&lesson=first'));
  });
  it('resumes the next lesson only when no explicit lesson was requested',async()=>{
   mock.progress=[{lesson_id:'first',revision:2,position_seconds:50,completed:true,updated_at:'2026-11-01T10:00:00Z'}];
   render(tree('/student/lessons?module=module&from=agenda'));await screen.findByRole('heading',{name:'Lesson 2'});
-  expect(screen.getByLabelText('Current location')).toHaveTextContent('module=module&from=agenda&lesson=second');
+  await waitFor(()=>expect(screen.getByLabelText('Current location')).toHaveTextContent('module=module&from=agenda&lesson=second'));
   fireEvent.change(screen.getByLabelText('Choose lesson'),{target:{value:'first'}});await screen.findByRole('heading',{name:'Lesson 1'});
-  expect(screen.getByLabelText('Current location')).toHaveTextContent('module=module&from=agenda&lesson=first');
+  await waitFor(()=>expect(screen.getByLabelText('Current location')).toHaveTextContent('module=module&from=agenda&lesson=first'));
  });
  it('does not expose draft, foreign-centre or other-module lessons returned by a read',async()=>{
   mock.lessons=[{...lesson('draft',3),status:'draft'},{...lesson('foreign',4),tenant_id:'another-centre'},{...lesson('other',5),module_id:'another-module'},lesson('first',1)];

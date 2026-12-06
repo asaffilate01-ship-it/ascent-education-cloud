@@ -3,18 +3,24 @@ import {useAuth} from '@/contexts/AuthContext';
 import {Link} from 'react-router-dom';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StatusBadge from '@/components/ui/StatusBadge';
-import { BookOpen, Plus, Users, Award, Clock, Edit, Trash2 } from 'lucide-react';
+import { BookOpen, Users, Award, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useSupabaseQuery } from '@/hooks/useSupabaseQuery';
 import { DashboardSkeleton } from '@/components/ui/Skeletons';
-import type { Tables } from '@/integrations/supabase/types';
+import {Input} from '@/components/ui/input';
+import {matchesLocalSearch} from '@/lib/localSearch';
 
 export default function ProgrammeManagement() {
-  const {user}=useAuth();
-  const verified=!!user?.id&&!!user.tenantId&&user.roles?.includes(user.role)&&['centre_director','programme_leader'].includes(user.role);
+  const {user,loading}=useAuth();
+  return <ProgrammeWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading)])}/>;
+}
+function ProgrammeWorkspace(){
+  const {user,loading:authLoading}=useAuth();
+  const verified=!authLoading&&!!user?.id&&!!user.tenantId&&user.roles?.includes(user.role)&&['centre_director','programme_leader'].includes(user.role);
   const filters=verified?[{column:'tenant_id',operator:'eq' as const,value:user!.tenantId!}]:[];
   const [selectedProgramme, setSelectedProgramme] = useState<string | null>(null);
+  const [query,setQuery]=useState(''),[status,setStatus]=useState('all'),[page,setPage]=useState(0);
   const { data: programmes, loading, error: programmeError, refetch: refreshProgrammes } = useSupabaseQuery('programmes', {
     enabled:verified, filters, orderBy: { column: 'title', ascending: true },
   });
@@ -24,8 +30,13 @@ export default function ProgrammeManagement() {
 
   if (!verified) return <DashboardLayout title="Programme Management"><p role="alert">An active Programme Leader or Centre Director role and verified centre membership are required.</p></DashboardLayout>;
   if (programmeError || moduleError) return <DashboardLayout title="Programme Management"><p role="alert">Courses or modules could not be loaded.</p><Button onClick={()=>{void refreshProgrammes();void refreshModules();}}>Retry</Button></DashboardLayout>;
-  if (loading || modulesLoading) return <DashboardSkeleton />;
+  if (loading || modulesLoading) return <DashboardLayout title="Programme Management"><DashboardSkeleton /></DashboardLayout>;
 
+  const programmeIds=new Set(programmes.map(p=>p.id));
+  if(programmeIds.size!==programmes.length||programmes.some(p=>p.tenant_id!==user.tenantId)||new Set(modules.map(m=>m.id)).size!==modules.length||modules.some(m=>m.tenant_id!==user.tenantId||!programmeIds.has(m.programme_id)))return <DashboardLayout title="Programme Management"><p role="alert">Programme and module relationships could not be verified.</p><Button onClick={()=>{void refreshProgrammes();void refreshModules();}}>Retry records</Button></DashboardLayout>;
+  const matches=programmes.filter(p=>(status==='all'||p.status===status)&&matchesLocalSearch([p.title,p.level,p.awarding_body,p.course_number].filter(Boolean).join(' '),query));
+  const last=Math.max(0,Math.ceil(matches.length/20)-1),currentPage=Math.min(page,last);
+  const contentPath=user.role==='programme_leader'?'/programme/course-content':'/director/course-content';
   const selected = programmes.find((p) => p.id === selectedProgramme);
   const selectedModules = modules.filter((m) => m.programme_id === selectedProgramme);
 
@@ -33,7 +44,7 @@ export default function ProgrammeManagement() {
     <DashboardLayout
       title="Programme Management"
       subtitle="Manage courses, modules, and curriculum"
-      actions={<Button size="sm" asChild><Link to={user.role==='programme_leader'?'/programme/modules':'/director/admissions'}>{user.role==='programme_leader'?'Manage teaching':'Manage admissions & enrolments'}</Link></Button>}
+      actions={<Button size="sm" asChild><Link to={contentPath}>Open curriculum library</Link></Button>}
     >
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="surface-card p-4 text-center">
@@ -54,9 +65,10 @@ export default function ProgrammeManagement() {
         </div>
       </div>
 
+      <div className="mb-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Find a programme<Input type="search" maxLength={120} className="mt-1 min-h-11" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label><label className="text-sm font-medium">Programme status<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={status} onChange={e=>{setStatus(e.target.value);setPage(0);}}><option value="all">All statuses</option>{[...new Set(programmes.map(p=>p.status))].sort().map(value=><option key={value}>{value}</option>)}</select></label><p role="status" className="text-sm text-muted-foreground sm:col-span-2">{matches.length} of {programmes.length} recorded programmes shown</p></div>
       <div className="flex flex-col lg:flex-row gap-4">
         <div className={`space-y-2 ${selectedProgramme ? 'w-full lg:w-1/2' : 'w-full'}`}>
-          {programmes.map((prog) => (
+          {matches.slice(currentPage*20,currentPage*20+20).map((prog) => (
             <div
               key={prog.id}
               role="button" tabIndex={0} aria-pressed={selectedProgramme === prog.id}
@@ -86,13 +98,14 @@ export default function ProgrammeManagement() {
               </div>
             </div>
           ))}
-          {programmes.length === 0 && (
-            <div className="surface-card p-12 text-center text-muted-foreground text-sm">No programmes found</div>
+          {matches.length>20&&<nav aria-label="Programme pages" className="flex flex-wrap items-center gap-2"><Button variant="outline" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous programmes</Button><span className="text-sm">Page {currentPage+1} of {last+1}</span><Button variant="outline" disabled={currentPage===last} onClick={()=>setPage(currentPage+1)}>Next programmes</Button></nav>}
+          {matches.length === 0 && (
+            <div className="surface-card p-12 text-center text-muted-foreground text-sm">{programmes.length?'No programmes match the filters':'No programmes found'}</div>
           )}
         </div>
 
         {selected && (
-          <div className="w-full lg:w-1/2 surface-card p-6 lg:sticky lg:top-20 self-start">
+          <div className="w-full min-w-0 lg:w-1/2 surface-card p-3 sm:p-6 lg:sticky lg:top-20 self-start">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -119,6 +132,7 @@ export default function ProgrammeManagement() {
               </div>
             </div>
 
+            <Button className="mb-4 w-full sm:w-auto" variant="outline" asChild><Link to={contentPath+'?'+new URLSearchParams({programme:selected.id})}>Review programme delivery</Link></Button>
             <h3 className="text-sm font-semibold mb-2">Modules</h3>
             <div className="space-y-1.5">
               {selectedModules.map((mod) => (

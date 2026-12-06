@@ -46,13 +46,16 @@ try{
  await deny(()=>val(guard,'SELECT public.list_unipathway_security_centres() value'));
  const inv=await camera(guard,a,'security_officer');assert.equal(inv.length,1);assert.equal(inv[0].id,cam);assert.equal('provider_camera_id' in inv[0],false);checks+=3;
  await deny(()=>camera(guard,b,'security_officer'));await deny(()=>camera(wrong,a,'security_officer'));await deny(()=>camera(learner,a,'superadmin'));
- assert.equal((await camera(owner,b,'superadmin'))[0].id,foreignCam);checks++;
+ await deny(()=>camera(owner,b,'superadmin'));
  await deny(()=>actor(guard,'SELECT provider_camera_id FROM public.unipathway_cctv_cameras'));
  assert.equal((await actor(guard,'SELECT id FROM public.unipathway_cctv_cameras')).rows.length,1);checks++;
  await deny(()=>actor(guard,'INSERT INTO public.unipathway_cctv_cameras(tenant_id,name,location,provider_camera_id,enabled,security_live,security_playback) VALUES($1,$2,$3,$4,true,true,true)',[a,'Denied','No','REF']));
  assert.equal((await actor(guard,'UPDATE public.unipathway_cctv_cameras SET enabled=false WHERE id=$1 RETURNING id',[cam])).rows.length,0);checks++;
  await db.exec('UPDATE unipathway_security.activation_gate SET physical_reads_enabled=true');
  assert.deepEqual((await read(guard,a,'facilities')).rows,[]);checks++;
+ await deny(()=>read(owner,b,'facilities'));
+ await db.exec('UPDATE unipathway_site_ops.gate SET owner_reads_enabled=true');
+ assert.equal((await camera(owner,b,'superadmin'))[0].id,foreignCam);checks++;
  assert.equal((await read(owner,b,'facilities')).tenant_id,b);checks++;
  await deny(()=>read(guard,b,'facilities'));await deny(()=>read(learner,a,'cards'));await deny(()=>read(wrong,a,'audit'));
  await deny(()=>asset(director,a,id(41)));await deny(()=>card(director,a,id(42)));

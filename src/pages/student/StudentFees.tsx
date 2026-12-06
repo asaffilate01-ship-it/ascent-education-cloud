@@ -2,6 +2,7 @@ import {db} from '@/lib/db';
 import {feeLiability} from '@/lib/feeLiability';
 import {canUseActiveRole} from '@/lib/roleMembership';
 import {paymentMinorUnits} from '@/lib/finance/paymentReceipt';
+import {approvedCheckoutUrl,paymentChannels} from '@/lib/finance/paymentChannels';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { supabase } from '@/integrations/supabase/client';
@@ -101,14 +102,15 @@ function FeesWorkspace(){
     starting.current=true;setPayingId(invoice.id);
     try {
       const { data, error } = await supabase.functions.invoke('create-checkout', {
-        body: { invoiceId: invoice.id },
+        body: { invoiceId: invoice.id, provider:'stripe' },
       });
       if(!alive.current)return;
       if (error) throw error;
       if (typeof data?.url==='string') {
-        const target=new URL(data.url);
-        if(target.origin!=='https://checkout.stripe.com'||target.username||target.password)throw new Error('Payment destination could not be verified. Contact finance.');
-        window.location.href = target.href;
+        const mode=window.location.hostname==='demo.unipathway.pk'?'test':'live';
+        const target=approvedCheckoutUrl('stripe',data.url,mode);
+        if(!target||data.provider!=='stripe'||data.mode!==mode)throw new Error('Payment destination could not be verified. Contact finance.');
+        window.location.href = target;
         return;
       }
       throw new Error(data?.error || 'Card payments are not available yet.');
@@ -199,13 +201,14 @@ function FeesWorkspace(){
           <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-2 mb-2">
               <Landmark className="w-4 h-4 text-primary" />
-              <h2 className="text-sm font-bold text-foreground">Prefer a local transfer?</h2>
+              <h2 className="text-sm font-bold text-foreground">Payment channels and local transfer guidance</h2>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Contact the finance office for the payment methods and verified account details available for your centre.
               Confirm your invoice reference and currency before transferring. A transfer reference alone does not
               confirm that payment has been received or applied to your invoice.
             </p>
+            <details className="mt-4 rounded-lg border bg-secondary/20 p-3"><summary className="min-h-11 cursor-pointer text-sm font-semibold">Card and Pakistan payment channels</summary><p className="mt-2 text-sm text-muted-foreground">The directory below is not a list of connected providers. Card checkout requires a verified merchant account and receipt ledger; ask finance which local methods are approved for your centre.</p><ul className="mt-3 grid gap-2 sm:grid-cols-2">{paymentChannels.map(channel=><li key={channel.id} className="min-w-0 rounded-lg border bg-card p-3"><p className="font-semibold text-sm">{channel.label}</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{channel.detail}</p></li>)}</ul></details>
           </div>
         </div>
       )}

@@ -41,7 +41,7 @@ type Material={id:string;tenant_id:string;module_id:string;title:string;kind:str
 export function visibleDeadlineItems(rows:readonly Brief[],tenantId:string,moduleIds:readonly string[],nowIso:string){
  const modules=new Set(moduleIds),now=Date.parse(nowIso);
  return rows.filter(r=>r.tenant_id===tenantId&&modules.has(r.module_id)&&r.status==='published'&&
-  Number.isFinite(Date.parse(r.submission_cutoff))&&Date.parse(r.submission_cutoff)>=now)
+  Number.isFinite(Date.parse(r.due_at))&&Number.isFinite(Date.parse(r.submission_cutoff))&&Date.parse(r.submission_cutoff)>=now)
   .sort((a,b)=>Date.parse(a.due_at)-Date.parse(b.due_at)||a.id.localeCompare(b.id))
   .slice(0,MAX_OUTPUT_RECORDS)
   .map(r=>({recordId:r.id,moduleId:r.module_id,title:r.title,dueAt:r.due_at,submissionCutoff:r.submission_cutoff}));
@@ -118,4 +118,21 @@ export function studentToolEvidenceResponse(
   trust:'untrusted-record-metadata' as const,
   notice,
  };
+}
+
+/** Verify the exact versioned receipt and every row/reference pair at any
+ * consumer boundary. Rebuilding references must never conceal a mismatch.
+ * This validates source shape, not the caller's authorization or query completeness.
+ */
+export function validateStudentToolEvidence(value:unknown,tool:StudentReadTool):ReturnType<typeof studentToolEvidenceResponse>{
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Unverified study response');
+ const v=value as Record<string,unknown>;
+ if(Object.keys(v).sort().join(',')!=='asOf,complete,items,notice,schemaVersion,sourceRefs,tool,trust'||v.schemaVersion!=='2026-11-12-v1'||v.tool!==tool||v.complete!==true||v.trust!=='untrusted-record-metadata'||!STUDENT_READ_TOOLS.includes(tool)||!Array.isArray(v.items)||typeof v.asOf!=='string'||typeof v.notice!=='string'||!Array.isArray(v.sourceRefs))throw Error('Unverified study response');
+ const safe=studentToolEvidenceResponse(tool,v.items,v.asOf,v.notice);
+ if(v.sourceRefs.length!==safe.sourceRefs.length||v.sourceRefs.some((raw,i)=>{
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return true;
+  const r=raw as Record<string,unknown>;
+  return Object.keys(r).sort().join(',')!=='recordId,recordType'||r.recordId!==safe.sourceRefs[i].recordId||r.recordType!==safe.sourceRefs[i].recordType;
+ }))throw Error('Unverified study references');
+ return safe;
 }

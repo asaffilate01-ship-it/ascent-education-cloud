@@ -27,3 +27,7 @@ verify_jwt = false
 # and the frontend secure-contact flag have passed hosted acceptance.
 [functions.unipathway-secure-contact]
 verify_jwt = false
+
+# Authenticated institutional learner; dedicated server-only catalogue proxy.
+[functions.unipathway-zakstrader-education]
+verify_jwt = true

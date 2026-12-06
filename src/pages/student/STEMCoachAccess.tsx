@@ -1,3 +1,18 @@
-import { db } from '@/lib/db';
-import DashboardLayout from '@/components/layout/DashboardLayout'; import StatusBadge from '@/components/ui/StatusBadge'; import {useEffect,useState} from 'react'; import {supabase} from '@/integrations/supabase/client'; import {Brain,BookOpen,Smartphone,ArrowUpRight} from 'lucide-react';
-export default function STEMCoachAccess(){const [e,setE]=useState<any[]>([]),[c,setC]=useState<any[]>([]);useEffect(()=>{Promise.all([db.from('stemcoach_entitlements').select('*').eq('status','active'),db.from('stemcoach_partner_campaigns').select('*').eq('active',true).eq('region','PK')]).then(([a,b])=>{setE(a.data||[]);setC(b.data||[])})},[]);return <DashboardLayout title="STEMCoach" subtitle="Free learning support included with your eligible UniPathway enrolment"><section className="surface-card p-6 bg-gradient-to-br from-primary/10 via-card to-card"><div className="flex flex-col sm:flex-row justify-between gap-5"><div><div className="flex items-center gap-2"><Brain className="w-6 h-6 text-primary"/><h2 className="text-xl font-bold">STEMCoach</h2></div><p className="text-sm text-muted-foreground mt-2 max-w-2xl">Practice, revision, adaptive questions and tuition support for your enrolled courses. Eligible registered UniPathway students receive course-linked access.</p><div className="flex gap-2 mt-4"><StatusBadge status={e.length?'Access active':'Activation pending'} variant={e.length?'success':'warning'}/>{c[0]&&<span className="text-xs px-2 py-1 rounded-lg bg-secondary">{c[0].partner_name}</span>}</div></div><div className="grid grid-cols-2 gap-2 min-w-[220px]"><div className="surface-data p-3"><BookOpen className="w-4 h-4"/><p className="text-xs mt-2">Course-linked</p></div><div className="surface-data p-3"><Smartphone className="w-4 h-4"/><p className="text-xs mt-2">Web + app</p></div></div></div></section></DashboardLayout>}
+import {Link} from 'react-router-dom';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import {Button} from '@/components/ui/button';
+import {useAuth} from '@/contexts/AuthContext';
+import {useSupabaseQuery} from '@/hooks/useSupabaseQuery';
+import STEMCoachLearningAccess from '@/components/student/STEMCoachLearningAccess';
+export default function STEMCoachAccess(){
+ const {user}=useAuth();
+ const verified=!!user?.id&&!!user.tenantId&&user.role==='student'&&user.roles?.includes('student');
+ const query=useSupabaseQuery('student_enrolments',{enabled:verified,select:'id,tenant_id,student_id,status',filters:[{column:'tenant_id',operator:'eq',value:user?.tenantId||''},{column:'student_id',operator:'eq',value:user?.id||''},{column:'status',operator:'eq',value:'active'}]});
+ const valid=query.data.every(row=>row.tenant_id===user?.tenantId&&row.student_id===user?.id&&row.status==='active');
+ return <DashboardLayout title="STEMCoach" subtitle="Optional school-level practice and revision">
+  <div className="mx-auto max-w-4xl space-y-4">
+   <Button variant="outline" asChild><Link to="/student">Back to Today</Link></Button>
+   {!verified?<p role="alert">A verified student role and assigned centre are required.</p>:query.loading?<p role="status">Checking your current enrolments…</p>:query.error||!valid?<div className="rounded-xl border p-4 space-y-3"><p role="alert">Your current enrolments could not be verified. No STEMCoach connection has been requested.</p><Button variant="outline" onClick={()=>void query.refetch()}>Retry enrolments</Button></div>:<STEMCoachLearningAccess enrolled={query.data.length>0}/>}
+  </div>
+ </DashboardLayout>;
+}
