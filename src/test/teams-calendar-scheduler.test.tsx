@@ -26,7 +26,7 @@ beforeEach(() => {
   mock.errors = {};
   mock.candidates = {students: [{id: 'student', name: 'Learner'}], organisers: [{id: 'teacher', name: 'Teacher'}]};
   mock.rpc.mockReset(); mock.from.mockReset();
-  mock.rpc.mockImplementation(async (name: string, args: Row) => ({data: name === 'uni_calendar_candidates' ? mock.candidates : name === 'save_uni_calendar_class' ? args.p_id : null, error: null}));
+  mock.rpc.mockImplementation(async (name: string, args: Row) => ({data: name === 'uni_calendar_candidates' ? mock.candidates : (name === 'save_uni_calendar_class' || name === 'save_uni_delivery_class') ? args.p_id : null, error: null}));
   mock.from.mockImplementation((table: string) => {
     const filters: ((row: Row) => boolean)[] = [];
     let offset = 0, count = Infinity;
@@ -288,4 +288,27 @@ it('blocks edit and cancellation when saved class time has no timezone, with an 
   expect(screen.queryByRole('button', {name: 'Edit class / invitees: Existing writing class'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button', {name: 'Cancel Existing writing class'})).not.toBeInTheDocument();
   expect(savedCalls()).toHaveLength(0);
+});
+
+
+it('reserves a hybrid room without an enabled Microsoft organiser only when the forward capability is verified', async () => {
+  mock.candidates={students:[{id:'student',name:'Learner'}],organisers:[],delivery_ready:true};
+  show(); await screen.findByText('Learner');
+  fireEvent.change(screen.getByLabelText('Delivery mode'),{target:{value:'hybrid'}});
+  fireEvent.change(screen.getByLabelText('Class title'),{target:{value:'Hybrid writing'}});
+  fireEvent.change(screen.getByLabelText('Centre and classroom'),{target:{value:'Jhelum · Room 1'}});
+  fireEvent.change(screen.getByLabelText('Starts (Pakistan time)'),{target:{value:'2030-12-01T09:00'}});
+  fireEvent.change(screen.getByLabelText('Ends (Pakistan time)'),{target:{value:'2030-12-01T10:00'}});
+  fireEvent.click(screen.getByLabelText('Learner'));
+  fireEvent.change(screen.getByLabelText('Attendance location for Learner'),{target:{value:'in_class'}});
+  fireEvent.click(screen.getByRole('button',{name:'Save hybrid plan'}));
+  await screen.findByText(/Hybrid plan saved. No Teams meeting/);
+  expect(mock.rpc.mock.calls.filter(c=>c[0]==='save_uni_delivery_class')).toEqual([[ 'save_uni_delivery_class',expect.objectContaining({p_organiser:null,p_delivery:'hybrid',p_room:'Jhelum · Room 1',p_students:['student'],p_remote_students:[]})]]);
+});
+it('does not attempt a physical save when the hosted delivery migration has not been confirmed', async () => {
+  show(); await screen.findByText('Learner');
+  fireEvent.change(screen.getByLabelText('Delivery mode'),{target:{value:'in_class'}});
+  expect(screen.getByText(/Classroom delivery database setup is pending/)).toBeInTheDocument();
+  expect(screen.getByRole('button',{name:'Schedule physical class'})).toBeDisabled();
+  expect(mock.rpc.mock.calls.some(c=>c[0]==='save_uni_delivery_class')).toBe(false);
 });

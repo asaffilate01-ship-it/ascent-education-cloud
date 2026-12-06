@@ -18,15 +18,16 @@ INSERT INTO student_enrolments VALUES('${id(2)}','${id(10)}','${id(30)}','active
 INSERT INTO microsoft_education_accounts VALUES('${id(1)}','${id(10)}','${id(50)}','teacher@unipathway.pk',NULL,'active','lecturer'),('${id(2)}','${id(10)}','${id(51)}','student@unipathway.pk',NULL,'active','student');`);
 await db.exec(readFileSync('supabase/migrations/20261026134517_teams_calendar_connection.sql','utf8'));
 await db.exec(readFileSync('supabase/migrations/20261026140250_calendar_cancellation_without_active_mailbox.sql','utf8'));
-await db.exec(readFileSync('supabase/migrations/20261130142000_class_delivery_modes.sql','utf8'));
-await db.exec(readFileSync('supabase/migrations/20261130165000_uni_session_register.sql','utf8'));
+await db.exec(readFileSync('drizzle/migrations/0031_class_delivery_mode_columns.sql','utf8'));
+await db.exec(readFileSync('scripts/activation/unipathway-classroom-delivery-forward.sql','utf8'));
+await db.exec(readFileSync('scripts/activation/unipathway-classroom-register-forward.sql','utf8'));
 async function actor(n,sql){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id(n)]);await db.exec('SET ROLE authenticated');try{return await db.query(sql)}finally{await db.exec('RESET ROLE')}}
 async function denied(n,sql){await assert.rejects(()=>actor(n,sql));checks++;}
 const save=(n=40,revision=0,cancel=false)=>`SELECT save_uni_calendar_class('${id(n)}','${id(20)}','${id(1)}','Writing class',now()+interval '2 days',now()+interval '2 days 1 hour',ARRAY['${id(2)}']::uuid[],${revision},${cancel})`;
 await db.exec(`CREATE FUNCTION public.get_user_tenant_id(u uuid) RETURNS uuid LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$SELECT tenant_id FROM public.profiles WHERE user_id=u$$;
 INSERT INTO profiles(user_id,tenant_id,full_name) VALUES('${id(5)}','${id(10)}','Room host'),('${id(6)}','${id(10)}','Other host'),('${id(7)}','${id(11)}','Other centre host');
 INSERT INTO user_roles VALUES('${id(5)}','${id(10)}','secretary'),('${id(6)}','${id(10)}','office_admin'),('${id(7)}','${id(11)}','secretary'),('${id(2)}','${id(10)}','student');`);
-await db.exec(readFileSync('supabase/migrations/20261130222000_classroom_host_handoff.sql','utf8'));
+await db.exec(readFileSync('scripts/activation/unipathway-classroom-host-forward.sql','utf8'));
 await actor(1,save());
 const assign=(host,rev=0)=>`SELECT assign_uni_room_host('${id(40)}',${host===null?'NULL':"'"+id(host)+"'"},${rev}) x`;
 await denied(1,assign(5)); // online-only
