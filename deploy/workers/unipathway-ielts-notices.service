@@ -1,0 +1,26 @@
+[Unit]
+Description=UniPathway IELTS tutorial notices
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=unipathway-worker
+Group=unipathway-worker
+WorkingDirectory=/opt/unipathway
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/unipathway/ielts-notices.env
+ExecStartPre=/usr/bin/node scripts/ielts-notice-worker.mjs --check
+ExecStart=/usr/bin/node scripts/ielts-notice-worker.mjs
+TimeoutStartSec=5min
+TimeoutStopSec=30s
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
