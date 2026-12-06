@@ -128,7 +128,7 @@ jobs:
         with: {deno-version: v2.9.6}
       - run: npm run check:intelligence
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-aws-lab-gateway/index.ts supabase/functions/aws-lab-manager/index.ts scripts/aws-lab-expiry-worker.ts
-      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/create-checkout/index.ts supabase/functions/webhook-stripe/index.ts
+      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/create-checkout/index.ts supabase/functions/webhook-stripe/index.ts supabase/functions/create-education-payment/index.ts supabase/functions/_shared/adyen-sandbox.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/invite-staff/index.ts supabase/functions/unipathway-secure-contact/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/ai-assessment-agent/index.ts supabase/functions/omniqora-assessment-advisory/index.ts supabase/functions/ai-study-assistant/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-student-read-tools/index.ts supabase/functions/ai-tutor/index.ts

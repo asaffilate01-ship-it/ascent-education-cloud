@@ -33,7 +33,8 @@ Deno.serve(async(req)=>{
   ]);
   if(profile.error||roles.error||!Array.isArray(roles.data))return json({error:'Verified role membership required'},403);
   const tenant=profile.data?.tenant_id;
-  const hasRole=(role:string)=>roles.data.some(r=>r.role===role&&(role==='superadmin'?r.tenant_id===null:paymentUuid(tenant)&&r.tenant_id===tenant));
+  const memberships=roles.data;
+  const hasRole=(role:string)=>memberships.some(r=>r.role===role&&(role==='superadmin'?r.tenant_id===null:paymentUuid(tenant)&&r.tenant_id===tenant));
   const stripe=new Stripe(secret,{apiVersion:'2025-08-27.basil'});
   if(price_id!==undefined){
    if(env('UNIPATHWAY_STRIPE_SUBSCRIPTIONS_ENABLED')!=='true'||!approvedStripePrice(price_id,env('UNIPATHWAY_STRIPE_APPROVED_PRICE_IDS'))||!(hasRole('superadmin')||hasRole('centre_director')))return json({error:'Subscription checkout is not authorised for this plan and account'},403);
