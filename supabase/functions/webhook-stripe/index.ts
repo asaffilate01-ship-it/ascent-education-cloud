@@ -1,4 +1,5 @@
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+import {approvedPaymentDeployment} from '../_shared/payment-environment.ts';
 import {verifyStripeSignature, stripeInvoicePayment} from '../_shared/stripe-webhook.ts';
 
 Deno.serve(async (req) => {
@@ -7,7 +8,7 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get('STRIPE_WEBHOOK_SECRET');
   const mode = Deno.env.get('STRIPE_WEBHOOK_MODE');
   const url = Deno.env.get('SUPABASE_URL'), key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (!secret || !url || !key || !['test', 'live'].includes(mode || '')) return json({error: 'Webhook configuration unavailable'}, 503);
+  if (!secret || !url || !key || !approvedPaymentDeployment(key=>Deno.env.get(key),mode)) return json({error: 'Webhook configuration unavailable'}, 503);
   let body: string;
   try {body = await req.text();} catch {return json({error: 'Invalid request'}, 400);}
   if (body.length > 1024 * 1024) return json({error: 'Request too large'}, 413);
