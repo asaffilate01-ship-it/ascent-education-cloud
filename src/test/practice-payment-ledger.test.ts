@@ -2,9 +2,9 @@ import {describe,expect,it} from 'vitest';
 import {applyPracticePayment,newPracticePayments,practiceBalance,type PracticePaymentState} from '@/lib/finance/practicePayments';
 describe('split payer practice ledger',()=>{
  it('reserves pending funds, verifies card only after authorisation, and rejects stale actions',()=>{
-  let state=newPracticePayments(),invoice=state.invoices[1];
+  let state=newPracticePayments();const invoice=state.invoices[1];
   const submit={kind:'submit',role:'student',invoiceId:invoice.id,channel:'adyen',amount:'10000',payer:'student'} as const;
-  let result=applyPracticePayment(state,submit);expect(result.ok).toBe(true);state=result.state;
+  const result=applyPracticePayment(state,submit);expect(result.ok).toBe(true);state=result.state;
   const receipt=state.receipts[0];expect(practiceBalance(state,invoice,'student')).toMatchObject({due:1000000,pending:1000000,available:0,verified:0});
   expect(applyPracticePayment(state,submit).ok).toBe(false);
   expect(applyPracticePayment(state,{kind:'verify',role:'finance_officer',receiptId:receipt.id,revision:0}).ok).toBe(false);
@@ -18,7 +18,7 @@ describe('split payer practice ledger',()=>{
   expect(practiceBalance(state,invoice,'sponsor').due).toBe(300000);
  });
  it('handles separate Raast and sponsor receipts without pooling or overpaying allocations',()=>{
-  let state:PracticePaymentState=newPracticePayments(),invoice=state.invoices[1];
+  let state:PracticePaymentState=newPracticePayments();const invoice=state.invoices[1];
   const command={kind:'submit',role:'parent_guardian',invoiceId:invoice.id,channel:'raast',amount:'5000',payer:'guardian'} as const;
   expect(applyPracticePayment(state,{...command,role:'student'}).ok).toBe(false);
   expect(applyPracticePayment(state,{...command,amount:'5000.01'}).ok).toBe(false);
