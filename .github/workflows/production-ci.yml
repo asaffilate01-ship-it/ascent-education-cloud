@@ -132,6 +132,8 @@ jobs:
         run: node --test scripts/tests/ielts-notice-worker.test.mjs
       - name: IELTS independent coaching approval and request budget rehearsal
         run: node scripts/test-ielts-coach-budget-db.mjs
+      - name: IELTS shareable study-time credential rehearsal
+        run: node scripts/test-ielts-study-credential-db.mjs
       - name: Fresh schema and access checks (hosted extensions deferred)
         run: npm run test:fresh-schema
   edge-tests:

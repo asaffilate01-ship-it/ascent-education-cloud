@@ -1,0 +1,9 @@
+import {describe,it,expect} from 'vitest';
+import {normaliseStudyCode,readStudyVerification,readCredentialWorkspace,shareReceipt,credentialReceipt} from './ieltsStudyCredential';
+const id=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const t=id(1),u=id(2),row={id:id(3),tenant_id:t,student_id:u,student_name:null,minutes:65,state:'issued',revision:2,requested_at:'2026-12-06T09:00:00Z',issued_at:'2026-12-06T10:00:00Z',expires_at:'2027-12-06T10:00:00Z',share_active:true,source_current:true};
+const w={tenant_id:t,actor_id:u,role:'student',enabled:true,verified_minutes:65,credentials:[row]};
+describe('IELTS credential verification',()=>{
+ it('accepts own issued statement and exact receipts, rejects unrelated data',()=>{expect(readCredentialWorkspace(w,t,u,'student').credentials.length).toBe(1);for(const v of [{...w,credentials:[{...row,student_id:id(9)}]},{...w,credentials:[row,row]},{...w,credentials:[{...row,student_name:'private'}]},{...w,credentials:[{...row,expires_at:row.requested_at}]},{...w,enabled:false}])expect(()=>readCredentialWorkspace(v,t,u,'student')).toThrow();expect(credentialReceipt(row,t,u,row.id,2,'issued',65)).toBe(true);expect(shareReceipt({...row,revision:3,code:'a'.repeat(64)},t,u,row.id,3,true)).toBe('a'.repeat(64));expect(()=>shareReceipt({...row,revision:3,code:'bad'},t,u,row.id,3,true)).toThrow();});
+ it('requires exact code and minimal status-only receipt',()=>{expect(normaliseStudyCode('A'.repeat(64))).toBe('a'.repeat(64));expect(normaliseStudyCode('bad')).toBeNull();const r={kind:'unipathway_study_time',status:'valid',verified_minutes:65,checked_on:'2026-12-06'};expect(readStudyVerification(r).verified_minutes).toBe(65);expect(()=>readStudyVerification({...r,student_name:'Private'})).toThrow();expect(()=>readStudyVerification({...r,status:'revoked'})).toThrow();expect(readStudyVerification({...r,status:'revoked',verified_minutes:null}).status).toBe('revoked');});
+});
