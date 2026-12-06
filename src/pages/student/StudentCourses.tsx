@@ -88,6 +88,13 @@ function Courses() {
         </>}
         {user?.tenantId && user.role === 'student' && user.roles?.includes('student') && <StudentRegistrationSummary tenantId={user.tenantId} enrolmentIds={enrolments.data.map(e => e.id)} modules={modules.data}/>}
       </>}
+      {!loading && !error && user?.role === 'student' && <section aria-labelledby="finance-academy-heading" className="surface-card min-w-0 space-y-3 p-4 sm:p-5">
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Specialist academic practicals</p>
+        <h2 id="finance-academy-heading" className="text-lg font-semibold">ZaksTrader Finance &amp; Trading Academy</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">Practise investment banking, corporate finance, M&amp;A, valuation, risk and fictional multi-asset trading. Founder pilot only; separate approved sign-in is required. Independent practice is not programme credit or an accredited qualification.</p>
+        {import.meta.env.VITE_ZAKSTRADER_ACADEMY_ENABLED === 'true' ? <a href="https://zakstrader.com/academy?source=unipathway" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Open approved Academy pilot</a> : <p role="status" className="rounded-md border bg-card p-3 text-sm">Awaiting Academy release and centre activation.</p>}
+        <p className="text-xs text-muted-foreground">No learner data, enrolment or marks are transferred automatically. Submit practice evidence only through your tutor’s approved assessment process.</p>
+      </section>}
       {!loading && <section aria-label="Learning tools" className="border-t pt-5">
         <h2 className="font-semibold">Practice tools</h2>
         <p className="mt-1 text-sm text-muted-foreground">Additional spaces for independent study and course practicals.</p>
