@@ -108,4 +108,22 @@ test.describe('UniPathway synthetic browser acceptance (no live database)',()=>{
   await expect(form.getByRole('checkbox')).toBeVisible();
   await expect(form.getByRole('button',{name:'Request counselling'})).toBeDisabled();
  });
+ test('public reading preview works at phone, tablet and desktop widths',async({page})=>{
+  for(const width of [390,768,1440]){
+   await page.setViewportSize({width,height:844});
+   await page.goto('/ielts-preparation');
+   const preview=page.locator('#ielts-practice-preview');
+   await expect(preview.getByRole('heading',{name:'Try a free reading mini-lesson'})).toBeVisible();
+   await expect(preview.getByRole('button',{name:'Review my answers'})).toBeDisabled();
+   await preview.getByRole('button',{name:'General Training'}).click();
+   await preview.getByRole('radio',{name:'Friday evening'}).check();
+   await preview.getByRole('radio',{name:'A pen and a notebook'}).check();
+   await preview.getByRole('radio',{name:'No',exact:true}).check();
+   await preview.getByRole('button',{name:'Review my answers'}).click();
+   await expect(preview.getByText('3 of 3 correct')).toBeVisible();
+   expect(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+   await preview.getByRole('button',{name:'Start again'}).click();
+   await expect(preview.getByText('0 of 3 answered')).toBeVisible();
+  }
+ });
 });
