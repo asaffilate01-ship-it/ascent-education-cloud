@@ -23,7 +23,7 @@ async function call(value: unknown = event()) {
 }
 beforeEach(async () => {
   vi.stubGlobal('crypto', webcrypto);
-  env = {STRIPE_WEBHOOK_SECRET: 'test-secret', STRIPE_WEBHOOK_MODE: 'test', SUPABASE_URL: 'https://example.test', SUPABASE_SERVICE_ROLE_KEY: 'fixture'};
+  env = {STRIPE_WEBHOOK_SECRET: 'test-secret', STRIPE_WEBHOOK_MODE: 'test', SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'fixture', UNIPATHWAY_PAYMENT_ENVIRONMENT:'test', UNIPATHWAY_PAYMENT_LIVE_PROJECT_REF:'zyxwvutsrqponmlkjihg', UNIPATHWAY_PAYMENT_TEST_PROJECT_REF:'abcdefghijklmnopqrst'};
   vi.stubGlobal('Deno', {env: {get: (key: string) => env[key]}, serve: (fn: typeof handler) => {handler = fn;}});
   fixture.rpc.mockReset().mockResolvedValue({data: {status: 'recorded'}, error: null});
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -63,6 +63,9 @@ describe('Stripe invoice webhook', () => {
     env.STRIPE_WEBHOOK_MODE = '';
     expect((await call()).status).toBe(503);
     env.STRIPE_WEBHOOK_MODE = 'live';
+    expect((await call()).status).toBe(503);
+    env.UNIPATHWAY_PAYMENT_ENVIRONMENT='live';
+    env.SUPABASE_URL='https://'+env.UNIPATHWAY_PAYMENT_LIVE_PROJECT_REF+'.supabase.co';
     expect((await call()).status).toBe(400);
     expect(fixture.rpc).not.toHaveBeenCalled();
   });

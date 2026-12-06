@@ -115,3 +115,55 @@ test('fictional supplier directory supports creation, correction and rework with
  await expect(record).toHaveCount(0);
  expect(remote).toEqual([]);
 });
+
+test('payment practice reconciles distinct guardian Raast and student Adyen shares without network calls',async({context,page})=>{
+ test.setTimeout(90000);
+ const remote:string[]=[];
+ await context.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(['127.0.0.1','localhost'].includes(url.hostname))return route.continue();
+  remote.push(url.hostname);return route.abort();
+ });
+ await page.setViewportSize({width:390,height:850});
+ await page.goto('/demo/training?role=student');
+ await page.getByLabel('Practice access code').fill('UNIPATHWAY');
+ await page.getByRole('button',{name:'Start practice'}).click();
+ await page.getByRole('button',{name:'Payment practice',exact:true}).click();
+ const role=page.getByLabel('Switch practice role');
+ const invoice=page.getByLabel('Fictional invoice');
+ await invoice.selectOption('DEMO-INV-002');
+ await page.getByLabel('Payment channel',{exact:true}).selectOption('adyen');
+ await page.getByLabel('Amount in PKR').fill('10000');
+ await page.getByRole('button',{name:'Submit practice receipt'}).click();
+ const ledger=page.getByRole('region',{name:'Fictional receipts'});
+ await expect(ledger).toContainText('Adyen · student');
+ await expect(ledger).toContainText('pending');
+ await role.selectOption('parent_guardian');
+ await invoice.selectOption('DEMO-INV-002');
+ await page.getByLabel('Payment channel',{exact:true}).selectOption('raast');
+ await page.getByLabel('Amount in PKR').fill('5000');
+ await page.getByRole('button',{name:'Submit practice receipt'}).click();
+ await expect(ledger).toContainText('Raast · guardian');
+ await expect(ledger).not.toContainText('Adyen · student');
+ await role.selectOption('finance_officer');
+ await invoice.selectOption('DEMO-INV-002');
+ const adyen=ledger.getByRole('listitem').filter({hasText:'Adyen · student'});
+ const raast=ledger.getByRole('listitem').filter({hasText:'Raast · guardian'});
+ await adyen.getByRole('button',{name:'Simulate card authorisation'}).click();
+ await expect(adyen).toContainText('authorised');
+ await adyen.getByRole('button',{name:'Verify practice settlement'}).click();
+ await raast.getByRole('button',{name:'Verify practice settlement'}).click();
+ await expect(adyen).toContainText('verified');
+ await expect(raast).toContainText('verified');
+ await page.getByRole('button',{name:'Add practice invoice'}).click();
+ await expect(invoice.locator('option')).toHaveCount(4);
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:850});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+ await page.getByRole('button',{name:'Reset practice data'}).click();
+ await page.getByRole('button',{name:'Confirm reset'}).click();
+ await expect(invoice.locator('option')).toHaveCount(3);
+ await expect(ledger).toContainText('No receipts for this invoice and role.');
+ expect(remote).toEqual([]);
+});

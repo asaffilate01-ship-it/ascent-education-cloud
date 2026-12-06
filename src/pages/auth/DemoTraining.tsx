@@ -1,15 +1,18 @@
 import {useState,type FormEvent} from 'react';
-import {ArrowRight,BookOpen,CheckCircle2,ClipboardList,History,Layers,Plus,RotateCcw,ShieldCheck,Users} from 'lucide-react';
+import {ArrowRight,BookOpen,CheckCircle2,ClipboardList,History,Layers,Plus,RotateCcw,ShieldCheck,Users,Wallet} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {KNOWN_UNIPATHWAY_ROLES} from '@/lib/roleMembership';
 import {workspaceRoleFamilies} from '@/lib/workspaceRoleCatalog';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import {acceptsTrainingCode,TRAINING_ENTRY_CODE,trainingRoleLabels,trainingWorkflows,workflowsForRole,newTrainingState,applyTrainingCommand,trainingStatus,trainingNext,trainingExamples,MAX_TRAINING_EXAMPLES,type TrainingCommand,type TrainingState,type TrainingRecord} from '@/lib/demoTraining';
 import type {UserRole} from '@/types/platform';
+import PaymentTraining from '@/components/finance/PaymentTraining';
+import {newPracticePayments} from '@/lib/finance/practicePayments';
 
 const field='min-h-12 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const link='inline-flex min-h-11 items-center font-semibold underline underline-offset-4';
-type View='practice'|'activity'|'roles';
+type View='practice'|'activity'|'roles'|'payments';
+const paymentRoles:readonly UserRole[]=['student','parent_guardian','finance_officer','centre_director','superadmin'];
 
 function preferredRole():UserRole{
  const value=new URLSearchParams(window.location.search).get('role');
@@ -42,6 +45,8 @@ function PracticeSession({initialRole}:{initialRole:UserRole}){
  const [workflowId,setWorkflowId]=useState(()=>workflowsForRole(initialRole)[0].id);
  const [entity,setEntity]=useState(''),[query,setQuery]=useState(''),[actionable,setActionable]=useState(false);
  const [view,setView]=useState<View>('practice'),[resetPending,setResetPending]=useState(false);
+ const [payments,setPayments]=useState(newPracticePayments);
+ const [paymentRevision,setPaymentRevision]=useState(0);
  const [session,setSession]=useState<{data:TrainingState;message:string;failed:boolean}>(()=>({data:newTrainingState(),message:'',failed:false}));
  const workflows=workflowsForRole(role),workflow=workflows.find(w=>w.id===workflowId)||workflows[0];
  const examples=trainingExamples(session.data,workflow.id);
@@ -51,11 +56,11 @@ function PracticeSession({initialRole}:{initialRole:UserRole}){
  const performed=new Set(session.data.events.filter(e=>e.kind==='advance').map(e=>e.role));
  function chooseRole(next:UserRole,area?:string){
   const allowed=workflowsForRole(next);
-  setRole(next);setWorkflowId(allowed.find(w=>w.id===area)?.id||allowed[0].id);setEntity('');setQuery('');setActionable(false);setView('practice');
+  setRole(next);setWorkflowId(allowed.find(w=>w.id===area)?.id||allowed[0].id);setEntity('');setQuery('');setActionable(false);setView(current=>current==='payments'&&paymentRoles.includes(next)?'payments':'practice');
  }
  function selectWorkflow(id:string){setWorkflowId(id);setEntity('');setQuery('');setActionable(false);}
  function command(action:TrainingCommand){setSession(old=>{const result=applyTrainingCommand(old.data,action);return {data:result.state,message:result.message,failed:!result.ok};});}
- function reset(){setSession({data:newTrainingState(),message:'Practice dataset reset. No institutional records were changed.',failed:false});setResetPending(false);setQuery('');setActionable(false);}
+ function reset(){setPayments(newPracticePayments());setPaymentRevision(v=>v+1);setSession({data:newTrainingState(),message:'Practice dataset reset. No institutional records were changed.',failed:false});setResetPending(false);setQuery('');setActionable(false);}
  return <div className="mx-auto max-w-7xl min-w-0 space-y-5 px-4 py-5 sm:px-8 sm:py-8">
   <section aria-label="Training session" className="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b pb-4"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Training session · no institutional access</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">{trainingRoleLabels[role]} workspace</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Switch roles to follow the same practice records through the next team's actions. The actual authenticated dashboards are separate.</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>setResetPending(true)}><RotateCcw aria-hidden="true"/> Reset practice data</Button></div></section>
   {resetPending&&<section role="alert" className="rounded-xl border border-destructive/40 bg-card p-4"><p className="font-semibold">Reset all fictional records and activity for this session?</p><div className="mt-3 flex flex-wrap gap-2"><Button variant="destructive" onClick={reset}>Confirm reset</Button><Button variant="outline" onClick={()=>setResetPending(false)}>Keep practising</Button></div></section>}
@@ -64,10 +69,12 @@ function PracticeSession({initialRole}:{initialRole:UserRole}){
    <aside className="min-w-0 space-y-4 rounded-xl border bg-card p-4 lg:sticky lg:top-4" aria-label="Practice navigation">
     <label htmlFor="practice-role" className="block text-sm font-semibold">Switch practice role</label><select id="practice-role" className={field} value={role} onChange={e=>{const next=KNOWN_UNIPATHWAY_ROLES.find(r=>r===e.target.value);if(next)chooseRole(next);}}>{workspaceRoleFamilies.map(group=><optgroup label={group.label} key={group.id}>{group.roles.map(r=><option key={r} value={r}>{trainingRoleLabels[r]}</option>)}</optgroup>)}</select>
     <nav aria-label="Training views" className="grid grid-cols-3 gap-2 lg:grid-cols-1">{([{id:'practice',label:'Workflows',icon:Layers},{id:'activity',label:'Activity',icon:History},{id:'roles',label:'Roles',icon:Users}] as const).map(({id,label,icon:Icon})=><Button key={id} variant={view===id?'default':'outline'} aria-pressed={view===id} className="min-h-12 flex-col gap-1 px-2 lg:flex-row lg:justify-start" onClick={()=>setView(id)}><Icon aria-hidden="true"/>{label}</Button>)}</nav>
+    {paymentRoles.includes(role)&&<Button className="w-full min-h-12 justify-start" variant={view==='payments'?'default':'outline'} aria-pressed={view==='payments'} onClick={()=>setView('payments')}><Wallet aria-hidden="true"/> Payment practice</Button>}
     {view==='practice'&&<div className="space-y-2"><label htmlFor="practice-workflow" className="block text-sm font-semibold">Role workflow</label><select id="practice-workflow" className={field} value={workflow.id} onChange={e=>selectWorkflow(e.target.value)}>{workflows.map(w=><option key={w.id} value={w.id}>{w.title}</option>)}</select><p className="text-xs text-muted-foreground">{workflows.length} connected exercises for this role.</p></div>}
    </aside>
    <div className="min-w-0 space-y-4">
-    {session.message&&<p role={session.failed?'alert':'status'} className="rounded-lg border bg-card p-3 text-sm font-medium">{session.message}</p>}
+    {session.message&&view!=='payments'&&<p role={session.failed?'alert':'status'} className="rounded-lg border bg-card p-3 text-sm font-medium">{session.message}</p>}
+    {view==='payments'&&paymentRoles.includes(role)&&<PaymentTraining key={role+':'+paymentRevision} role={role} state={payments} update={setPayments}/>}
     {view==='practice'&&<>
      <section className="rounded-xl border bg-card p-4 sm:p-5" aria-label="Selected practice workflow"><h2 className="text-xl font-bold">{workflow.title}</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{workflow.description}</p>
       <h3 className="mt-4 text-sm font-semibold">Workflow steps</h3><ol className="mt-3 grid min-w-0 gap-2 sm:grid-cols-2 xl:grid-cols-3">{workflow.steps.map((s,i)=><li key={i} className={'min-w-0 rounded-lg border p-3 text-sm '+(s.role===role?'border-primary bg-primary/5':'bg-background')}><p className="text-xs font-semibold text-muted-foreground">Step {i+1} · {trainingRoleLabels[s.role]}</p><p className="mt-1 font-medium">{s.action}</p></li>)}</ol>
