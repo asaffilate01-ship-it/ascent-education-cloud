@@ -1,3 +1,4 @@
+import EmployerLogoBanner from '@/components/career/EmployerLogoBanner';
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, BriefcaseBusiness, GraduationCap, Globe2, School, Video, Search, CheckCircle2 } from 'lucide-react';
@@ -93,6 +94,7 @@ export default function PromoHome() {
         <details ref={launchGuide} className="mt-8 rounded-xl border bg-secondary/20 px-4 sm:px-5"><summary className="min-h-11 cursor-pointer py-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">First courses and launch phases<span className="mt-1 block text-sm font-normal text-muted-foreground">Phase 1 courses are enrolling first. Phase 2 courses are coming soon.</span></summary><div className="border-t py-5"><PhaseOneLaunch eyebrow="Now launching · Phase 1" /></div></details>
         <div className="mt-6 flex flex-wrap gap-x-8 gap-y-2"><Link className="inline-flex min-h-11 items-center gap-2 font-semibold" to="/study">View the full course guide <ArrowRight className="size-4" /></Link><Link className="inline-flex min-h-11 items-center gap-2 font-semibold" to="/employer-learning">Learning for your team <ArrowRight className="size-4" /></Link></div>
       </div></section>
+      <div id="internships" className="mx-auto max-w-7xl px-5 py-6 sm:px-8"><EmployerLogoBanner /></div>
       <section id="how-it-works" className="scroll-mt-28 border-y bg-secondary/40 py-14 sm:py-20"><div className="mx-auto max-w-7xl px-5 sm:px-8"><p className="text-xs font-bold uppercase tracking-widest text-success">02 / Know what happens next</p><h2 className="mt-3 text-3xl font-bold sm:text-4xl">A clear path from interest to learning.</h2><div className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-8">{[
         ['Choose your course','Explore the subjects, skills and qualifications that fit your goals.'],
         ['Confirm the details','We’ll help you check eligibility, availability, fees and whether your course is online, in class or a mix of both.'],
