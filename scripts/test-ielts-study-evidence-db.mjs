@@ -66,6 +66,10 @@ await db.query("INSERT INTO public.uni_session_register(session_id,tenant_id,stu
 await classify(5,'centre_director',77,76,0,true);
 assert.equal((await read(1,'lecturer')).candidates.length,0);
 await db.query("INSERT INTO public.uni_teams_attendance_imports(session_id,tenant_id,requested_by,status,evidence,imported_at) VALUES($1,$2,$3,'complete',$4::jsonb,now())",[id(76),id(10),id(1),JSON.stringify([{student_id:id(2),seconds:1040}])]);
+// A malformed duplicate report identity is not usable evidence.
+await db.query("UPDATE public.uni_teams_attendance_imports SET evidence=$2::jsonb WHERE session_id=$1",[id(76),JSON.stringify([{student_id:id(2),seconds:1040},{student_id:id(2),seconds:3000}])]);
+assert.equal((await read(1,'lecturer')).candidates.length,0);
+await db.query("UPDATE public.uni_teams_attendance_imports SET evidence=$2::jsonb WHERE session_id=$1",[id(76),JSON.stringify([{student_id:id(2),seconds:1040}])]);
 const remote=(await read(1,'lecturer')).candidates[0];assert.equal(remote.max_minutes,17);
 await assert.rejects(()=>act(1,'lecturer',78,'submit',79,'class',76,2,0,18,remote.source_hash));
 await act(1,'lecturer',78,'submit',79,'class',76,2,0,17,remote.source_hash);await act(6,'programme_leader',80,'approve',79,'class',76,2,1);

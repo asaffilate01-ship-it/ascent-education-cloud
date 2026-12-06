@@ -59,7 +59,7 @@ $f$;
 -- Returns an authoritative cap and source fingerprint. The cap is not attendance duration:
 -- a staff attestation and separate approval are required, and stale evidence is never counted.
 CREATE FUNCTION unipathway_ielts_study.evidence(t uuid,k text,source uuid,u uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $f$
-DECLARE s public.live_class_sessions; h unipathway_ielts_study.classifications; i public.live_class_invitations; reg public.uni_session_register; imp public.uni_teams_attendance_imports; slot unipathway_ielts_tutorial.slots; cap integer; secs integer; v jsonb;
+DECLARE s public.live_class_sessions; h unipathway_ielts_study.classifications; i public.live_class_invitations; reg public.uni_session_register; imp public.uni_teams_attendance_imports; slot unipathway_ielts_tutorial.slots; cap integer; secs integer; matches integer; v jsonb;
 BEGIN
  IF NOT unipathway_ielts_tutorial.member(t,u,'student') THEN RETURN NULL;END IF;
  IF k='tutorial' THEN
@@ -82,8 +82,8 @@ BEGIN
    IF reg.evidence_source<>'reviewed_teams_report' OR s.delivery_mode='in_class' OR s.provider<>'microsoft_teams' THEN RETURN NULL;END IF;
    SELECT * INTO imp FROM public.uni_teams_attendance_imports x WHERE x.session_id=s.id AND x.tenant_id=t AND x.status='complete' AND x.imported_at IS NOT NULL;
    IF NOT FOUND THEN RETURN NULL;END IF;
-   SELECT CASE WHEN (z.value->>'seconds') ~ '^[0-9]{1,6}$' THEN (z.value->>'seconds')::integer ELSE NULL END INTO secs FROM jsonb_array_elements(imp.evidence) z WHERE z.value->>'student_id'=u::text;
-   IF secs IS NULL OR secs<=0 THEN RETURN NULL;END IF;
+   SELECT count(*)::integer,min(CASE WHEN (z.value->>'seconds') ~ '^[0-9]{1,6}$' THEN (z.value->>'seconds')::integer ELSE NULL END) INTO matches,secs FROM jsonb_array_elements(imp.evidence) z WHERE z.value->>'student_id'=u::text;
+   IF matches<>1 OR secs IS NULL OR secs<=0 THEN RETURN NULL;END IF;
    cap:=least(cap,floor(secs/60.0)::integer);
   ELSE RETURN NULL;END IF;
   IF cap<1 THEN RETURN NULL;END IF;

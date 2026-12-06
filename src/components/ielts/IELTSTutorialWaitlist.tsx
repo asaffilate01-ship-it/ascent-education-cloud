@@ -28,7 +28,7 @@ function Panel({tenant,actor,role}:{tenant:string;actor:string;role:WaitRole}){
    const q=await db.rpc('manage_ielts_tutorial_waitlist',{p_tenant:tenant,p_request:attempt.request,p_action:attempt.action,p_entry:attempt.id,p_revision:attempt.revision,p_topic:attempt.topic,p_mode:attempt.mode});
    if(q.error||!waitReceipt(q.data,tenant,actor,attempt.id,attempt.revision+1,attempt.topic,attempt.mode,attempt.action==='join'?'waiting':'withdrawn'))throw Error();
    pending.current=null;if(active.current){setUncertain(false);setNotice(attempt.action==='join'?'Waiting-list request recorded. This is not a reservation.':'Waiting-list withdrawal recorded.');await refresh();}
-  }catch{if(active.current){setUncertain(true);setError('Action not confirmed. Retry this exact request or refresh and reconcile the recorded request before continuing.');}}
+  }catch{if(active.current){setData(null);setUncertain(true);setError('Action not confirmed. Retry this exact request or refresh and reconcile the recorded request before continuing.');}}
   finally{lock.current=false;if(active.current)setBusy(false);}
  }
  const existing=data?.requests.find(r=>r.topic===topic&&r.mode===mode);

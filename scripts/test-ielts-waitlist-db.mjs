@@ -73,6 +73,14 @@ try{
  await db.query("UPDATE unipathway_ielts_tutorial.waitlist SET requested_at=now()-interval '32 days',expires_at=now()-interval '2 days' WHERE id=$1",[w2]);
  assert.equal((await waiting(manager,'centre_director')).requests.length,0);
  assert.equal((await request(student2,id(74),'join',w2,1)).revision,2);
+ // A multi-role coordinator must not see their own closed learner request in the staff queue.
+ await db.query("INSERT INTO public.user_roles VALUES($1,$2,'student')",[manager,t]);
+ await db.query('INSERT INTO public.ielts_study_plans VALUES($1,$2)',[t,manager]);
+ await approve(manager,'centre_director',id(76),manager,'student');
+ await request(manager,id(77),'join',id(78),0,'grammar','online');
+ await request(manager,id(79),'withdraw',id(78),1,'grammar','online');
+ assert.equal((await waiting(manager,'centre_director')).requests.length,1);
+ assert.equal((await waiting(manager,'student')).requests[0].status,'withdrawn');
  await db.query("UPDATE unipathway_ielts_tutorial.gates SET enabled=false WHERE tenant_id=$1",[t]);
  assert.equal((await waiting(student,'student')).enabled,false);
  await assert.rejects(()=>request(student2,id(75),'withdraw',w2,2));

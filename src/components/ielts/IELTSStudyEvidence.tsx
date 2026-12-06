@@ -26,7 +26,7 @@ function Panel({tenant,actor,role}:{tenant:string;actor:string;role:StudyRole}){
  async function run(attempt:Request){
   if(lock.current||role==='student')return;lock.current=true;setBusy(true);setError('');setNotice('');pending.current=attempt;
   try{const q=await db.rpc(attempt.rpc,attempt.args);if(q.error||!attempt.valid(q.data))throw Error();pending.current=null;if(active.current){setUncertain(false);setNotice(attempt.label);await refresh();}}
-  catch{if(active.current){setUncertain(true);setError('Action not confirmed. Retry the exact request or refresh and reconcile the recorded evidence before proceeding.');}}
+  catch{if(active.current){setData(null);setUncertain(true);setError('Action not confirmed. Retry the exact request or refresh and reconcile the recorded evidence before proceeding.');}}
   finally{lock.current=false;if(active.current)setBusy(false);}
  }
  function classify(c:StudyClass){
