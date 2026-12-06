@@ -3,7 +3,7 @@ import { normalizeWhatsAppText } from '../_shared/unipathway-whatsapp.ts';
 import { enquiryTurn, type EnquiryState } from '../_shared/unipathway-enquiry-dialogue.ts';
 
 const plain = (body: string, status = 200) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-async function validSignature(raw: Uint8Array, header: string | null, secret: string): Promise<boolean> {
+async function validSignature(raw: Uint8Array<ArrayBuffer>, header: string | null, secret: string): Promise<boolean> {
   if (!header || !/^sha256=[0-9a-f]{64}$/i.test(header)) return false;
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const actual = new Uint8Array(await crypto.subtle.sign('HMAC', key, raw));
