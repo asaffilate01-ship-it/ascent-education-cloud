@@ -52,6 +52,13 @@ export const trainingExamples=(state:TrainingState,workflow:string):readonly str
 export const canReviseTrainingRecord=(record:TrainingRecord,role:UserRole)=>trainingNext(record)?.role===role;
 export const trainingStatus=(record:TrainingRecord)=>{const w=workflowFor(record.workflow);return w?w.steps[record.stage]?.status??w.finished:'Unknown practice record';};
 export const trainingNext=(record:TrainingRecord)=>workflowFor(record.workflow)?.steps[record.stage];
+/** Role-scoped, local task inbox. Derive from current records, never the
+ * bounded activity log; handoffs and returned records update immediately. */
+export function trainingTasksForRole(state:TrainingState,role:UserRole){
+ return workflowsForRole(role).flatMap(workflow=>state.records.filter(record=>record.workflow===workflow.id&&trainingNext(record)?.role===role).map(record=>({
+  record,workflowTitle:workflow.title,action:workflow.steps[record.stage].action,step:record.stage+1,totalSteps:workflow.steps.length,
+ })));
+}
 export function newTrainingState():TrainingState{
  const records:TrainingRecord[]=[];let nextRecord=1;
  for(const w of trainingWorkflows){

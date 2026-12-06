@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {KNOWN_UNIPATHWAY_ROLES} from '@/lib/roleMembership';
-import {acceptsTrainingCode,TRAINING_ENTRY_CODE,trainingRoleLabels,trainingWorkflows,workflowsForRole,newTrainingState,applyTrainingCommand,trainingStatus,trainingNext,trainingExamples,MAX_TRAINING_EXAMPLES} from '@/lib/demoTraining';
+import {acceptsTrainingCode,TRAINING_ENTRY_CODE,trainingRoleLabels,trainingWorkflows,workflowsForRole,newTrainingState,applyTrainingCommand,trainingStatus,trainingNext,trainingExamples,trainingTasksForRole,MAX_TRAINING_EXAMPLES} from '@/lib/demoTraining';
 import type {UserRole} from '@/types/platform';
 
 describe('isolated practice state machine',()=>{
@@ -137,5 +137,34 @@ describe('practice directory and reviewer decisions',()=>{
   for(let i=0;i<20;i++)state=applyTrainingCommand(state,{kind:'add_example',role:'office_admin',workflow:'suppliers'}).state;
   expect(trainingExamples(state,'suppliers')).toHaveLength(MAX_TRAINING_EXAMPLES);
   expect(applyTrainingCommand(state,{kind:'add_example',role:'office_admin',workflow:'suppliers'}).state).toBe(state);
+ });
+});
+
+describe('cross-workflow practice task inbox',()=>{
+ it('shows current actionable records for every role, exactly once and no completed records',()=>{
+  const state=newTrainingState();
+  for(const role of KNOWN_UNIPATHWAY_ROLES){
+   const tasks=trainingTasksForRole(state,role);
+   expect(tasks.length).toBeGreaterThan(0);
+   expect(new Set(tasks.map(t=>t.record.id)).size).toBe(tasks.length);
+   expect(tasks.every(t=>trainingNext(t.record)?.role===role&&t.step===t.record.stage+1&&t.step<=t.totalSteps)).toBe(true);
+   expect(tasks.map(t=>t.record.id).sort()).toEqual(state.records.filter(r=>trainingNext(r)?.role===role).map(r=>r.id).sort());
+  }
+ });
+ it('moves a task to the next role, returns it for corrections and removes it after completion',()=>{
+  let state=newTrainingState();
+  const task=trainingTasksForRole(state,'office_admin').find(t=>t.record.workflow==='suppliers')!;
+  const id=task.record.id;
+  const has=(role:UserRole)=>trainingTasksForRole(state,role).some(t=>t.record.id===id);
+  const advance=(role:UserRole,stage:number,revision:number)=>{const result=applyTrainingCommand(state,{kind:'advance',role,recordId:id,expectedStage:stage,expectedRevision:revision});expect(result.ok).toBe(true);state=result.state;};
+  expect(has('office_admin')).toBe(true);
+  advance('office_admin',0,0);
+  expect(has('office_admin')).toBe(false);expect(has('secretary')).toBe(true);
+  const returned=applyTrainingCommand(state,{kind:'return',role:'secretary',recordId:id,expectedStage:1,expectedRevision:1});
+  expect(returned.ok).toBe(true);state=returned.state;
+  expect(has('secretary')).toBe(false);expect(has('office_admin')).toBe(true);
+  advance('office_admin',0,2);advance('secretary',1,3);advance('centre_director',2,4);advance('finance_officer',3,5);
+  for(const role of KNOWN_UNIPATHWAY_ROLES)expect(has(role)).toBe(false);
+  expect(trainingTasksForRole(newTrainingState(),'office_admin').some(t=>t.record.id===id)).toBe(true);
  });
 });
