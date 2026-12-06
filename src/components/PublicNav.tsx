@@ -1,3 +1,4 @@
+import {matchesLocalSearch} from '@/lib/localSearch';
 import WhatsAppWidget from '@/components/WhatsAppWidget';
 import SocialIcons from '@/components/SocialIcons';
 import { useEffect, useRef, useState } from 'react';
@@ -7,22 +8,35 @@ import { Button } from '@/components/ui/button';
 import BrandLogo from '@/components/BrandLogo';
 import PublicBottomNav from '@/components/PublicBottomNav';
 import { cn } from '@/lib/utils';
+import { byLaunchPhase, routePhase } from '@/lib/launchPhases';
+import { isMobileTabActive } from '@/lib/mobileTabRoutes';
+
+const acquisitionLinks=[
+  {label:'Online across Pakistan',detail:'Online tuition, IELTS, ACCA and technology programmes',to:'/online',icon:Globe2},
+  {label:'Jhelum centre',detail:'In-class and online learning at 10 Civil Lines',to:'/jhelum',icon:School},
+  {label:'Compare course fees',detail:'Monthly tuition and short-course fee guide',to:'/fees',icon:BookOpen},
+  {label:'Introductory lesson request',detail:'Ask about a free trial lesson before enrolling',to:'/free-trial',icon:GraduationCap},
+  {label:'Centre visit request',detail:'Ask about a Jhelum open day or visit',to:'/jhelum/open-day',icon:School},
+];
 
 export const studyLinks = [
+  ...acquisitionLinks,
   { label: 'Complete Education Centre', detail: 'Pakistan board exams, O/A Levels, global languages, professional certification, care, beauty and UK diplomas', to: '/education-centre', icon: GraduationCap },
   { label: 'All study options', detail: 'Live online / in-centre tuition, qualifications, digital skills, finance and more', to: '/study', icon: BookOpen },
   { label: 'European country explorer', detail: 'All EU university destinations with language and study preparation', to: '/europe', icon: Globe2 },
-  { label: 'UniPathway scholarships', detail: 'Foundation opportunity fund for merit and financial need', to: '/scholarships', icon: GraduationCap },
+  { label: 'UniPathway Foundation', detail: 'Reduced or fully funded fees, talent and financial need, employer co-funding', to: '/scholarships', icon: GraduationCap },
   { label: 'School partnerships', detail: 'Tuition support, referrals and optional school software', to: '/school-partners', icon: School },
   { label: 'Study in Pakistan', detail: 'HEC universities, local degree progression and study guidance', to: '/pakistan', icon: School },
-  { label: 'Women’s Beauty & Aesthetics', detail: 'CIBTAC centre approval pathway, salon skills and CPD training', to: '/beauty-aesthetics', icon: GraduationCap },
-  { label: 'UK & international qualifications', detail: 'Browse planned diplomas and awarding-body details', to: '/qualifications', icon: GraduationCap },
+  { label: 'Women’s Beauty & Aesthetics', detail: 'CIBTAC, VTCT Skills guidance, salon skills and CPD training', to: '/beauty-aesthetics', icon: GraduationCap },
+  { label: 'Art, Crafts & Sewing', detail: 'Fine art, sewing, tailoring, embroidery, ceramics and selling handmade products', to: '/creative-crafts', icon: BookOpen },
+
+  { label: 'UK & international qualifications', detail: 'OTHM, Qualifi, ATHE, Pearson BTEC and VTCT Skills guidance', to: '/qualifications', icon: GraduationCap },
   { label: 'University progression directory', detail: 'OTHM and Qualifi named university routes with in-site guidance', to: '/university-progression', icon: GraduationCap },
-  { label: 'Years 8–12 tuition', detail: 'Matric, Intermediate/FSc, Cambridge; online and in-centre', to: '/tuition', icon: School },
+  { label: 'Classes 9–12 tuition', detail: 'Pakistan boards, IGCSE, O/A Level: sciences, maths, English, tech, commerce', to: '/tuition', icon: School },
   { label: 'IELTS preparation', detail: 'Academic and General Training practice', to: '/ielts-preparation', icon: BookOpen },
   { label: 'German language courses', detail: 'A1–C1, Goethe, TestDaF, telc and DSH preparation', to: '/german-preparation', icon: BookOpen },
-  { label: 'Technology Academy', detail: 'AI, Python, coding, cyber defence, cloud and DevOps', to: '/tech-academy', icon: BookOpen },
-  { label: 'Accounting & Finance Academy', detail: 'Bookkeeping, tax, finance, IFA and ACCA revision', to: '/finance-academy', icon: GraduationCap },
+  { label: 'Technology Academy', detail: 'AI courses; Microsoft, AWS and Cisco certification prep', to: '/tech-academy', icon: BookOpen },
+  { label: 'Accounting & Finance Academy', detail: 'ACCA exam preparation', to: '/finance-academy', icon: GraduationCap },
   { label: 'Employer learning', detail: 'Skills for teams and organisations', to: '/employer-learning', icon: BriefcaseBusiness },
   { label: 'Education consultancy', detail: 'Universities, admissions, counselling and career guidance', to: '/pathways', icon: Globe2 },
   { label: 'Pakistan funded skills', detail: 'PSDF, PITB e-Rozgaar, WDD SEHR and NAVTTC', to: '/funded-courses', icon: BriefcaseBusiness },
@@ -31,6 +45,8 @@ export const studyLinks = [
 ];
 
 export const destinationLinks = [
+  { label: 'International study & visa guidance', detail: 'Country guides and official immigration links for applicants from Pakistan', to: '/international-study' },
+  { label: 'Request a consultation', detail: 'Prepare study preferences and request an adviser meeting', to: '/consultation' },
   { label: 'All overseas destinations', detail: 'Explore university progression beyond Pakistan', to: '/pathways' },
   { label: 'Europe — all EU countries', detail: 'EU study destinations, universities, languages and training', to: '/europe' },
   { label: 'University progression directory', detail: 'Named OTHM and Qualifi university routes', to: '/university-progression' },
@@ -41,34 +57,53 @@ export const destinationLinks = [
   { label: 'Canada', detail: 'English/French study routes and university options', to: '/canada' },
 ];
 
-const primaryStudyLinks = studyLinks.filter(link => ['/study', '/qualifications', '/tuition', '/ielts-preparation', '/german-preparation', '/tech-academy', '/finance-academy', '/beauty-aesthetics'].includes(link.to));
+const primaryStudyLinks = byLaunchPhase(studyLinks.filter(link => ['/study', '/scholarships', '/qualifications', '/tuition', '/ielts-preparation', '/german-preparation', '/tech-academy', '/finance-academy', '/beauty-aesthetics', '/creative-crafts'].includes(link.to)), link => routePhase(link.to));
 
 const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
 
 export default function PublicNav() {
   const headerRef = useRef<HTMLElement>(null);
+  const mobileTrigger = useRef<HTMLButtonElement>(null);
+  const coursesTrigger = useRef<HTMLButtonElement>(null);
+  const destinationsTrigger = useRef<HTMLButtonElement>(null);
   const [courseQuery, setCourseQuery] = useState('');
-  const matchingCourses = studyLinks.filter(link => `${link.label} ${link.detail}`.toLowerCase().includes(courseQuery.trim().toLowerCase()));
+  const matchingCourses = studyLinks.filter(link => matchesLocalSearch(`${link.label} ${link.detail}`,courseQuery));
   const [open, setOpen] = useState(false);
   const [studyOpen, setStudyOpen] = useState(false);
   const [destinationsOpen, setDestinationsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { pathname } = useLocation();
-  useEffect(() => { setOpen(false); setStudyOpen(false); setDestinationsOpen(false); setCourseQuery(''); }, [pathname]);
+  const { pathname, key: locationKey } = useLocation();
+  const courseSection = isMobileTabActive('/study', pathname);
+  const abroadSection = isMobileTabActive('/international-study', pathname);
+  // Selecting a link to this same path still completes the navigation task.
+  // Router keys also change for query/hash navigation and same-path links.
+  useEffect(() => { setOpen(false); setStudyOpen(false); setDestinationsOpen(false); setCourseQuery(''); }, [locationKey]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; return () => { document.body.style.overflow = ''; }; }, [open]);
+  useEffect(() => {
+    if(!open)return;
+    const previous=document.body.style.overflow;
+    document.body.style.overflow='hidden';
+    return ()=>{document.body.style.overflow=previous;};
+  },[open]);
+  useEffect(()=>{
+    const media=window.matchMedia('(min-width: 1024px)');
+    const resize=()=>{setOpen(false);setStudyOpen(false);setDestinationsOpen(false);setCourseQuery('');};
+    media.addEventListener?.('change',resize);
+    return()=>media.removeEventListener?.('change',resize);
+  },[]);
 
   useEffect(() => {
-    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setOpen(false); setStudyOpen(false); setDestinationsOpen(false); headerRef.current?.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]')?.focus(); } };
-    const outside = (event: PointerEvent) => { if (!headerRef.current?.contains(event.target as Node)) { setStudyOpen(false); setDestinationsOpen(false); } };
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { const trigger = open ? mobileTrigger : studyOpen ? coursesTrigger : destinationsOpen ? destinationsTrigger : null; setOpen(false); setStudyOpen(false); setDestinationsOpen(false); trigger?.current?.focus(); } };
+    const outside = (event: Event) => { if (!headerRef.current?.contains(event.target as Node)) { setStudyOpen(false); setDestinationsOpen(false); } };
     document.addEventListener('keydown', close);
     document.addEventListener('pointerdown', outside);
-    return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', outside); };
-  }, []);
+    document.addEventListener('focusin', outside);
+    return () => { document.removeEventListener('keydown', close); document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); };
+  }, [open, studyOpen, destinationsOpen]);
   useEffect(() => {
     if (!open) return;
     const containFocus = (event: KeyboardEvent) => {
@@ -82,40 +117,41 @@ export default function PublicNav() {
     return () => document.removeEventListener('keydown', containFocus);
   }, [open]);
   return <>{!open && <WhatsAppWidget />}{!open && <PublicBottomNav />}<header ref={headerRef} className={cn('sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-shadow', scrolled ? 'border-border shadow-surface-lg' : 'border-transparent')}>
-    <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-5 px-4 sm:h-20 sm:px-8 lg:h-20">
-      <Link to="/" aria-label="UniPathway home" className="shrink-0"><BrandLogo className="h-11 lg:h-14" /></Link>
-      <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
-        <Link to="/" className={linkCls(pathname === '/')}>Home</Link>
-        <div className="relative">
-          <button type="button" aria-haspopup="true" aria-expanded={studyOpen} onClick={() => { setStudyOpen(!studyOpen); setDestinationsOpen(false); }} className={cn(linkCls(studyOpen), 'inline-flex items-center gap-1')}>Courses <ChevronDown className={cn('size-4 transition-transform', studyOpen && 'rotate-180')} /></button>
-          {studyOpen && <div className="absolute left-1/2 top-full w-[760px] -translate-x-1/2 pt-3 animate-in fade-in-0 slide-in-from-top-1"><div className="grid grid-cols-[1fr_220px] overflow-hidden rounded-2xl border border-border bg-card shadow-surface-xl">
-            <div className="grid max-h-[min(75vh,620px)] grid-cols-2 gap-1 overflow-y-auto p-3">
-              {primaryStudyLinks.map(({ label, detail, to, icon: Icon }) => <Link key={label} to={to} className="group/item flex gap-3 rounded-xl p-3 transition-colors hover:bg-secondary"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/10 text-success transition-colors group-hover/item:bg-success group-hover/item:text-success-foreground"><Icon className="size-4" /></span><span><span className="block text-sm font-bold text-foreground">{label}</span><span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{detail}</span></span></Link>)}
-            </div>
-            <div className="flex flex-col justify-between bg-primary p-5 text-primary-foreground"><div><p className="text-[11px] font-bold uppercase tracking-widest text-gold">Find your next step</p><p className="mt-2 text-lg font-bold leading-snug">Not sure where to start?</p><p className="mt-2 text-xs text-primary-foreground/75">Get free, personal guidance on the right course for you.</p></div><Button variant="secondary" size="sm" asChild className="mt-4"><Link to="/contact">Talk to an adviser <ArrowRight /></Link></Button></div>
+    <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8">
+      <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-14" /></Link>
+      <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-1 lg:flex">
+        <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={linkCls(pathname === '/')}>Home</Link>
+        <div>
+          <button ref={coursesTrigger} type="button" aria-expanded={studyOpen} aria-current={courseSection ? 'location' : undefined} aria-controls="desktop-course-navigation" onClick={() => { setStudyOpen(!studyOpen); setDestinationsOpen(false); setCourseQuery(''); }} className={cn(linkCls(studyOpen || courseSection), 'inline-flex items-center gap-1')}>Courses <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', studyOpen && 'rotate-180')} /></button>
+          {studyOpen && <div id="desktop-course-navigation" role="region" aria-label="Course options" className="absolute inset-x-4 top-full mx-auto w-[760px] max-w-[calc(100%_-_2rem)] pt-3 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"><div className="flex max-h-[min(60dvh,40rem)] flex-wrap overflow-y-auto rounded-2xl border border-border bg-card shadow-surface-xl">
+            <div className="min-w-0 flex-[3_1_30rem] p-3"><label className="block text-sm font-semibold" htmlFor="desktop-course-search">Search course options</label><input id="desktop-course-search" type="search" maxLength={120} value={courseQuery} onChange={e=>setCourseQuery(e.target.value)} placeholder="Search courses and services" className="mt-2 min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"/><div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span role="status">{courseQuery.trim()?matchingCourses.length+" matching options":"Popular courses and study routes"}</span>{courseQuery.trim()&&<button type="button" className="min-h-11 underline" onClick={()=>{setCourseQuery('');document.getElementById('desktop-course-search')?.focus();}}>Clear course options</button>}</div>{courseQuery.trim()&&!matchingCourses.length&&<p className="p-3 text-sm">No matching course options. Try another search or ask an adviser.</p>}<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1">
+              {(courseQuery.trim()?matchingCourses:primaryStudyLinks).map(({ label, detail, to, icon: Icon }) => <Link key={label} to={to} className="group/item flex min-w-0 gap-3 rounded-xl p-3 transition-colors hover:bg-secondary"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/10 text-success transition-colors group-hover/item:bg-success group-hover/item:text-success-foreground"><Icon className="size-4" /></span><span className="min-w-0 [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}{routePhase(to)===2&&<span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Coming soon</span>}</span><span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{detail}</span></span></Link>)}
+            </div></div>
+            <div className="flex min-w-0 flex-[1_1_13.75rem] flex-col justify-between bg-primary p-5 text-primary-foreground"><div><p className="text-[11px] font-bold uppercase tracking-widest text-gold">Find your next step</p><p className="mt-2 text-lg font-bold leading-snug">Not sure where to start?</p><p className="mt-2 text-xs text-primary-foreground/75">Get free, personal guidance on the right course for you.</p></div><div className="mt-4 grid gap-1" aria-label="Enrolment shortcuts">{acquisitionLinks.map(({label,to})=><Link key={to} to={to} className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-primary-foreground/20 px-3 text-xs font-semibold hover:bg-primary-foreground/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground">{label}<ArrowRight aria-hidden="true" className="size-4 shrink-0"/></Link>)}</div><Button variant="secondary" size="sm" asChild className="mt-4"><Link to="/consultation">Talk to an adviser <ArrowRight /></Link></Button></div>
           </div></div>}
         </div>
-        <div className="relative">
-          <button type="button" aria-haspopup="true" aria-expanded={destinationsOpen} onClick={() => { setDestinationsOpen(!destinationsOpen); setStudyOpen(false); }} className={cn(linkCls(destinationsOpen), 'inline-flex items-center gap-1')}>Study Abroad <ChevronDown className={cn('size-4 transition-transform', destinationsOpen && 'rotate-180')} /></button>
-          {destinationsOpen && <div className="absolute left-1/2 top-full w-[500px] -translate-x-1/2 pt-3 animate-in fade-in-0 slide-in-from-top-1"><div className="grid grid-cols-2 gap-1 rounded-2xl border border-border bg-card p-3 shadow-surface-xl">
-            {destinationLinks.map(({ label, detail, to }) => <Link key={to} to={to} className="rounded-xl p-3 transition-colors hover:bg-secondary"><span className="block text-sm font-bold text-foreground">{label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span></Link>)}
+        <div>
+          <button ref={destinationsTrigger} type="button" aria-expanded={destinationsOpen} aria-current={abroadSection ? 'location' : undefined} aria-controls="desktop-destination-navigation" onClick={() => { setDestinationsOpen(!destinationsOpen); setStudyOpen(false); setCourseQuery(''); }} className={cn(linkCls(destinationsOpen || abroadSection), 'inline-flex items-center gap-1')}>Study Abroad <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', destinationsOpen && 'rotate-180')} /></button>
+          {destinationsOpen && <div id="desktop-destination-navigation" role="region" aria-label="Study abroad options" className="absolute inset-x-4 top-full mx-auto w-[500px] max-w-[calc(100%_-_2rem)] pt-3 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"><div className="grid max-h-[min(60dvh,40rem)] grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1 overflow-y-auto rounded-2xl border border-border bg-card p-3 shadow-surface-xl">
+            {destinationLinks.map(({ label, detail, to }) => <Link key={to} to={to} className="min-w-0 rounded-xl p-3 transition-colors hover:bg-secondary [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span></Link>)}
           </div></div>}
         </div>
-        <Link to="/about" className={linkCls(pathname === '/about')}>About</Link>
-        <Link to="/contact" className={linkCls(pathname === '/contact')}>Contact</Link>
+        <Link to="/about" aria-current={pathname === '/about' || pathname === '/tenant/unipathway/about' ? 'page' : undefined} className={linkCls(pathname === '/about' || pathname === '/tenant/unipathway/about')}>About</Link>
+        <Link to="/contact" aria-current={pathname === '/contact' || pathname === '/tenant/unipathway/contact' ? 'page' : undefined} className={linkCls(pathname === '/contact' || pathname === '/tenant/unipathway/contact')}>Contact</Link>
       </nav>
       <div className="hidden items-center gap-2 lg:flex"><Button variant="ghost" className="rounded-full font-semibold" asChild><Link to="/login">Sign in</Link></Button><Button className="rounded-full px-5 shadow-surface-lg" asChild><Link to="/apply">Apply now <ArrowRight /></Link></Button></div>
-      <Button variant="outline" size="icon" className="rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
+      <Button ref={mobileTrigger} variant="outline" size="icon" className="shrink-0 rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-public-navigation" onClick={() => {setOpen(!open);setCourseQuery('');}}>{open ? <X /> : <Menu />}</Button>
     </div>
-    {open && <nav aria-label="Mobile navigation" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 pb-28 pt-4 animate-in fade-in-0 slide-in-from-top-2 sm:h-[calc(100dvh-5rem)] sm:px-8 lg:hidden">
-      <div className="mb-6 grid grid-cols-2 gap-2">{[['All courses','/study'],['Contact admissions','/contact'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 items-center rounded-xl border bg-card px-4 text-sm font-semibold">{label}</Link>)}</div>
+    {open && <nav id="mobile-public-navigation" aria-label="Mobile navigation" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 pb-28 pt-4 animate-in fade-in-0 slide-in-from-top-2 sm:h-[calc(100dvh-5rem)] sm:px-8 lg:hidden">
+      <div className="mb-6 grid grid-cols-2 gap-2">{[['All courses','/study'],['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
+      <section className="mb-6 space-y-2" aria-label="Enrolment shortcuts"><h2 className="text-sm font-bold">Start learning</h2><div className="grid gap-2 sm:grid-cols-2">{acquisitionLinks.map(({label,to,icon:Icon})=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Icon aria-hidden="true" className="size-4 shrink-0 text-success"/><span className="min-w-0 flex-1 break-words">{label}</span><ArrowRight aria-hidden="true" className="size-4 shrink-0"/></Link>)}</div></section>
       <label htmlFor="mobile-course-search" className="text-label">Find a course or service</label>
-      <input id="mobile-course-search" type="search" value={courseQuery} onChange={e => setCourseQuery(e.target.value)} placeholder="Try IELTS, tuition, technology…" className="mt-2 min-h-12 w-full rounded-xl border border-border bg-card px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
-      <p role="status" className="mt-2 text-xs text-muted-foreground">{courseQuery ? `${matchingCourses.length} matching options` : 'Explore our most popular courses'}</p>
-      {courseQuery && matchingCourses.length === 0 && <p className="mt-3 text-sm">No matches. <Link className="underline" to="/contact">Ask an adviser for help</Link>.</p>}
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">{(courseQuery ? matchingCourses : primaryStudyLinks).map(({ label, detail, to, icon: Icon }) => <Link key={to} to={to} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 active:scale-[0.99] transition-transform"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success/10 text-success"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-sm font-bold">{label}</span><span className="block text-xs leading-relaxed text-muted-foreground">{detail}</span></span><ArrowRight className="size-4 shrink-0 text-muted-foreground" /></Link>)}</div>
+      <input id="mobile-course-search" type="search" maxLength={120} value={courseQuery} onChange={e => setCourseQuery(e.target.value)} placeholder="Try IELTS, tuition, technology…" className="mt-2 min-h-12 w-full rounded-xl border border-border bg-card px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
+      <p role="status" className="mt-2 text-xs text-muted-foreground">{courseQuery.trim() ? `${matchingCourses.length} matching options` : 'Explore our most popular courses'}</p>
+      {courseQuery.trim() && matchingCourses.length === 0 && <p className="mt-3 text-sm">No matches. <button type="button" className="min-h-11 underline font-semibold" onClick={()=>{setCourseQuery('');document.getElementById('mobile-course-search')?.focus();}}>Clear course search</button> or <Link className="underline" to="/contact">Ask an adviser for help</Link>.</p>}
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">{(courseQuery.trim() ? matchingCourses : primaryStudyLinks).map(({ label, detail, to, icon: Icon }) => <Link key={to} to={to} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 active:scale-[0.99] transition-transform motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success/10 text-success"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-sm font-bold">{label}{routePhase(to)===2&&<span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Coming soon</span>}</span><span className="block text-xs leading-relaxed text-muted-foreground">{detail}</span></span><ArrowRight className="size-4 shrink-0 text-muted-foreground" /></Link>)}</div>
       <details className="mt-6 rounded-xl border p-4"><summary className="cursor-pointer py-2 font-semibold">Explore study-abroad destinations</summary>
-      <div className="mt-3 flex flex-wrap gap-2">{destinationLinks.map(({ label, to }) => <Link key={to} to={to} className="rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold">{label}</Link>)}</div>
+      <div className="mt-3 flex flex-wrap gap-2">{destinationLinks.map(({ label, to }) => <Link key={to} to={to} className="inline-flex min-h-11 max-w-full items-center rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
       </details><div className="mt-7 grid grid-cols-2 gap-2">{[['Learning advice', '/blog'], ['Apply now', '/apply']].map(([label, to]) => <Link key={to} to={to} className="rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold">{label}</Link>)}</div>
       <div className="mt-5"><SocialIcons className="mt-3" /></div>
       <Button size="lg" className="mt-5 w-full rounded-full" asChild><Link to="/apply">Apply now <ArrowRight /></Link></Button>

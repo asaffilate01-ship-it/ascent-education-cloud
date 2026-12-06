@@ -3,11 +3,14 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
+import { previewWorkerReset } from "./src/lib/previewWorkerReset";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
+    // Exact host used by the managed preview; keep Vite's host check enabled.
+    allowedHosts: ["terminal.local"],
     port: 8080,
     hmr: {
       overlay: false,
@@ -16,22 +19,23 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     mode === "development" && componentTagger(),
+    previewWorkerReset(),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: null,
       devOptions: { enabled: false },
-      includeAssets: ["favicon.ico", "robots.txt", "og-image.png"],
+      includeAssets: ["favicon.png", "brand/unipathway-mark.svg", "robots.txt", "brand/unipathway-social.png", "pwa-192x192.png", "pwa-512x512.png", "pwa-maskable-512x512.png"],
       workbox: {
         importScripts: ["purge-private-cache.js"],
         navigateFallback: null,
         navigateFallbackDenylist: [/^\/~oauth/],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        globPatterns: ["**/*.{js,css,ico,png,svg,woff2,jpg,webp}"],
+        globPatterns: ["**/*.{js,css,ico,png,svg,woff2,jpg,webp}", "offline.html"],
         runtimeCaching: [
           {
             urlPattern: ({ request, url, sameOrigin }) => request.mode === 'navigate' && sameOrigin && !url.pathname.startsWith('/~oauth'),
             handler: "NetworkFirst",
-            options: { cacheName: "app-navigations", networkTimeoutSeconds: 10, expiration: { maxEntries: 20 } },
+            options: { cacheName: "app-navigations", networkTimeoutSeconds: 10, expiration: { maxEntries: 20 }, precacheFallback: { fallbackURL: "/offline.html" } },
           },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -44,7 +48,7 @@ export default defineConfig(({ mode }) => ({
             options: { cacheName: "google-fonts-webfonts", expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 } },
           },
           {
-            urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/i,
+            urlPattern: ({url,sameOrigin}) => sameOrigin && !url.pathname.startsWith('/storage/') && /\.(?:png|jpg|jpeg|svg|gif|webp)$/i.test(url.pathname),
             handler: "CacheFirst",
             options: { cacheName: "images-cache", expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 } },
           },
@@ -57,18 +61,20 @@ export default defineConfig(({ mode }) => ({
         theme_color: "#0B2D5B",
         background_color: "#ffffff",
         display: "standalone",
-        orientation: "portrait-primary",
+        orientation: "any",
         start_url: "/",
         scope: "/",
+        shortcuts: [{ name: "Practice academy", short_name: "Training", description: "Explore fictional UniPathway role workflows", url: "/demo/training" }],
         icons: [
           { src: "/brand/unipathway-mark.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-          { src: "/pwa-192x192.png", sizes: "192x192", type: "image/png" },
-          { src: "/pwa-512x512.png", sizes: "512x512", type: "image/png" },
-          { src: "/pwa-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "/pwa-192x192.png?v=2", sizes: "192x192", type: "image/png" },
+          { src: "/pwa-512x512.png?v=2", sizes: "512x512", type: "image/png" },
+          { src: "/pwa-maskable-512x512.png?v=2", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
     }),
   ].filter(Boolean),
+  build: { rollupOptions: { input: { main: path.resolve(__dirname, "index.html"), offline: path.resolve(__dirname, "offline.html") } } },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

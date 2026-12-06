@@ -19,3 +19,13 @@
   .employer-logo-copy, .employer-motion-control { display: none; }
   .employer-logo-card { width: 100%; }
 }
+
+.employer-logo-window:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .employer-banner[data-expanded='false'] .employer-logo-window { overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-inline: contain; }
+  .employer-banner[data-expanded='false'] .employer-logo-track { animation: none; }
+  .employer-banner[data-expanded='false'] .employer-logo-set { padding-inline: 1.25rem; }
+  .employer-banner[data-expanded='false'] .employer-logo-set > li { scroll-snap-align: start; }
+  .employer-logo-copy, .employer-motion-control { display: none; }
+  .employer-logo-card { width: 160px; }
+}

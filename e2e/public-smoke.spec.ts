@@ -14,7 +14,7 @@ test.describe('public production smoke', () => {
     await expect(page).toHaveURL(/\/login(?:[/?#]|$)/);
   });
 
-  test('native public bottom tabs navigate and retain active state across redirected routes', async ({ page }) => {
+  test('native public bottom tabs navigate to international study and retain active state', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     const tabs = page.getByRole('navigation', { name: 'Quick navigation' });
@@ -28,12 +28,12 @@ test.describe('public production smoke', () => {
     await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('navigation', { name: 'Dashboard mobile tabs' })).toHaveCount(0);
 
-    await tabs.getByRole('link', { name: 'Study' }).click();
+    await tabs.getByRole('link', { name: 'Courses' }).click();
     await expect(page).toHaveURL(/\/study(?:\/?$|\?)/);
-    await expect(tabs.getByRole('link', { name: 'Study' })).toHaveAttribute('aria-current', 'page');
+    await expect(tabs.getByRole('link', { name: 'Courses' })).toHaveAttribute('aria-current', 'page');
 
     await tabs.getByRole('link', { name: 'Abroad' }).click();
-    await expect(page).toHaveURL(/\/tenant\/unipathway\/pathways/);
+    await expect(page).toHaveURL(/\/international-study$/);
     await expect(tabs.getByRole('link', { name: 'Abroad' })).toHaveAttribute('aria-current', 'page');
   });
 });
@@ -48,9 +48,9 @@ test('page navigation starts at top instead of carrying old scroll positions', a
 
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'auto' }));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-  await tabs.getByRole('link', { name: 'Study' }).click();
+  await tabs.getByRole('link', { name: 'Courses' }).click();
   await expect(page).toHaveURL(/\/study(?:\/?$|\?)/);
-  await expect(page.getByRole('heading', { name: 'Qualifications, skills and your next step.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Find the right course for you.' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(10);
 });
 
@@ -110,7 +110,7 @@ test('employer partnership management and student vacancies remain private when 
 
 test('UniPathway tenant homepage uses approved brand instead of legacy unverified claims', async ({ page }) => {
   await page.goto('/tenant/unipathway');
-  await expect(page.locator('main h1').first()).toContainText('Online learning.');
+  await expect(page.locator('main h1').first()).toContainText('Learn online.');
   await expect(page.getByText('342+', { exact: true })).toHaveCount(0);
   await expect(page.getByText('95% Pass Rate', { exact: false })).toHaveCount(0);
   await expect(page.getByText('50–70%', { exact: false })).toHaveCount(0);
@@ -138,7 +138,11 @@ test('selected overseas university and awarding body stay in UniPathway enquiry'
   const consent=page.getByRole('dialog',{name:'Cookie preferences'});
   if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
   await expect(page.getByRole('heading',{name:/Find universities that list OTHM or Qualifi/i})).toBeVisible();
-  await expect(page.locator('main a[href^="http"]')).toHaveCount(0);
+  // The App shell also wraps navigation, footer and public social links in a main element.
+  // Restrict this assertion to the university directory's own content, not the public contact surfaces.
+  const directory=page.getByRole('main').filter({has:page.getByRole('heading',{name:/Find universities that list OTHM or Qualifi/i})});
+  await expect(directory).toHaveCount(1);
+  await expect(directory.locator('a[href^="http"],a[href^="//"]')).toHaveCount(0);
   await page.getByRole('button',{name:'USA',exact:true}).click();
   const card=page.locator('article').filter({has:page.getByRole('heading',{name:'Thomas Edison State University'})});
   await expect(card).toBeVisible();
@@ -162,11 +166,11 @@ test('study Explore options buttons navigate to working academy and qualificatio
  await page.goto('/study');
  const consent=page.getByRole('dialog',{name:'Cookie preferences'});
  if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
- await page.locator('article').filter({has:page.getByRole('heading',{name:'Accounting and finance',exact:true})}).getByRole('link',{name:'Explore options'}).click();
+ await page.locator('article').filter({has:page.getByRole('heading',{name:'Accounting and finance',exact:true})}).getByRole('link',{name:'View course details'}).click();
  await expect(page).toHaveURL(/\/finance-academy/);
  await expect(page.locator('main h1').first()).toBeVisible();
  await page.goto('/study');
- await page.locator('article').filter({has:page.getByRole('heading',{name:'UK business and professional diplomas'})}).getByRole('link',{name:'Explore options'}).click();
+ await page.locator('article').filter({has:page.getByRole('heading',{name:'UK business and professional diplomas'})}).getByRole('link',{name:'View course details'}).click();
  await expect(page).toHaveURL(/\/qualifications\?body=OTHM/);
  await expect(page.getByRole('button',{name:'OTHM',exact:true})).toHaveAttribute('aria-pressed','true');
 });
@@ -206,8 +210,11 @@ test('European explorer filters all EU and wider European countries and stays on
 
 test('education-first homepage leads to learning and European explorer rather than only visa sales', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:/Education comes first. International opportunity follows./i})).toBeVisible();
-  const action=page.getByRole('link',{name:/Explore all 27 EU countries/i});
+  await expect(page.locator('main h1')).toContainText('Learn online.');
+  const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+  if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Study Abroad'}).click();
+  const action=page.getByRole('link',{name:/Europe — all EU countries/i}).first();
   await expect(action).toBeVisible();
   await action.click();
   await expect(page).toHaveURL(/\/europe(?:\/?$|\?)/);
@@ -228,4 +235,133 @@ test('focused course menu closes with Escape and course search recovers from no 
  await page.getByRole('button',{name:'Clear filters'}).click();
  await expect(page.getByLabel('Search subjects and training')).toHaveValue('');
  await expect(page.getByRole('heading',{name:'No matching study options'})).toHaveCount(0);
+});
+
+test('international study guides keep academic and immigration routes separate', async ({ page }) => {
+  const countries = [
+    ['uk', 'United Kingdom', 'www.gov.uk'],
+    ['italy', 'Italy', 'www.universitaly.it'],
+    ['germany', 'Germany', 'pakistan.diplo.de'],
+    ['australia', 'Australia', 'immi.homeaffairs.gov.au'],
+    ['canada', 'Canada', 'www.canada.ca'],
+    ['usa', 'United States', 'travel.state.gov'],
+    ['france', 'France', 'www.pakistan.campusfrance.org'],
+    ['spain', 'Spain', 'www.exteriores.gob.es'],
+    ['netherlands', 'Netherlands', 'ind.nl'],
+  ];
+  await page.goto('/');
+  const mainNav = page.getByRole('navigation', { name: 'Main navigation' });
+  await expect(mainNav.getByRole('button', { name: 'Study Abroad' })).toBeVisible();
+  const consent = page.getByRole('dialog', { name: 'Cookie preferences' });
+  if (await consent.isVisible()) await consent.getByRole('button', { name: 'Reject all' }).click();
+  await mainNav.getByRole('button', { name: 'Study Abroad' }).click();
+  await mainNav.getByRole('link', { name: /International study & visa guidance/i }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'International study & visa guidance' })).toBeVisible();
+  const directory = page.getByRole('region', { name: 'Choose a destination' });
+  await expect(directory.getByRole('link')).toHaveCount(countries.length);
+  await expect(page.getByRole('link', { name: 'Explore the European study directory' })).toHaveAttribute('href', '/europe');
+
+  for (const [slug, country, authority] of countries) {
+    await directory.getByRole('link', { name: new RegExp(country) }).click();
+    await expect(page).toHaveURL(new RegExp(`/international-study/${slug}$`));
+    await expect(page.getByRole('heading', { level: 1, name: new RegExp(country) })).toBeVisible();
+    const education = page.getByRole('region', { name: 'Plan your academic application' });
+    await expect(education.getByRole('link', { name: new RegExp(country) })).toHaveAttribute('href', /^\/(?!international-study)/);
+    const immigration = page.getByRole('region', { name: /what to check/i });
+    const links = await immigration.getByRole('link').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+    expect(links.some(href => href?.startsWith(`https://${authority}/`))).toBe(true);
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', `https://unipathway.pk/international-study/${slug}`);
+    await expect(page.getByRole('complementary', { name: 'Scope of this guidance' })).toContainText('not individual immigration advice');
+    await page.getByRole('link', { name: 'All international study guides' }).click();
+  }
+
+  await page.goto('/international-study/unknown');
+  await expect(page.getByRole('heading', { level: 1, name: 'Destination guide not found' })).toBeVisible();
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /^noindex/);
+  await page.getByRole('link', { name: 'Open the guide directory' }).click();
+  await expect(directory).toBeVisible();
+});
+
+test('UK visa transition and TOEFL enquiry survive the country-to-academic deep link on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/international-study/uk');
+  await expect(page.getByRole('heading', { level: 1, name: 'Study in the United Kingdom' })).toBeVisible();
+  const consent = page.getByRole('dialog', { name: 'Cookie preferences' });
+  if (await consent.isVisible()) await consent.getByRole('button', { name: 'Reject all' }).click();
+  await page.getByRole('link', { name: /see UK Student visa costs and dated financial rules/i }).click();
+  await expect(page).toHaveURL(/\/tenant\/unipathway\/uk#student-visa-costs$/);
+  const cost = page.getByRole('region', { name: 'UK Student visa costs and financial evidence' });
+  await expect(cost.getByRole('heading', { level: 2 })).toBeInViewport();
+  await expect(cost.getByText('Before 30 November 2026')).toBeVisible();
+  await expect(cost.getByText(/£1,529\/month.*£1,171\/month/)).toBeVisible();
+  await expect(cost.getByText('From 30 November 2026')).toBeVisible();
+  await expect(cost.getByText(/£1,570\/month.*£1,203\/month/)).toBeVisible();
+  await expect(cost.getByRole('link', { name: /£558/ })).toHaveAttribute('href', 'https://www.gov.uk/student-visa');
+  await expect(cost.getByRole('link', { name: /£776 per year/ })).toBeVisible();
+  await expect(cost.getByText(/28 consecutive days.*31 days/)).toBeVisible();
+  await expect(cost).not.toContainText(/£1,483|£1,136|£524/);
+  const toefl = page.locator('.surface-card').filter({ has: page.getByRole('heading', { name: 'TOEFL iBT preparation enquiries' }) });
+  await expect(toefl).toContainText('Schedule to be confirmed');
+  await expect(toefl).toContainText('Ask for current quote');
+  await expect(toefl).not.toContainText(/Rs\.20,000|40 hours|Integrated and independent/i);
+  await expect(page.getByRole('heading', { name: 'PTE Academic Preparation' })).toBeVisible();
+
+  await page.reload();
+  await expect(cost.getByRole('heading', { level: 2 })).toBeInViewport();
+  await page.getByRole('link', { name: 'Read the UK student visa guide' }).click();
+  await expect(page).toHaveURL(/\/international-study\/uk$/);
+  await expect(page.getByRole('link', { name: 'Abroad' })).toHaveAttribute('aria-current', 'page');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.goto('/international-study/netherlands');
+  await expect(page.getByRole('heading', { level: 1, name: 'Study in the Netherlands' })).toBeVisible();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await expect(page.getByRole('link', { name: /NetherlandsWorldwide/ })).toBeVisible();
+});
+
+// Existing navigation scenarios are independent of the announcement; the dedicated
+// January campaign scenario below (public smoke) uses a fresh, unsuppressed visit.
+test.beforeEach(async({page},testInfo)=>{if(testInfo.title==='January 2027 campaign closes and preserves both enquiry routes')return;await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));});
+
+test('January 2027 campaign closes and preserves both enquiry routes',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(()=>localStorage.setItem('cookie_consent_v2',JSON.stringify({essential:true,analytics:false,marketing:false,timestamp:'2026-12-02T00:00:00.000Z'})));
+ await page.goto('/');
+ const popup=page.getByRole('dialog',{name:'Starting from January 2027'});
+ await expect(popup).toBeVisible();await expect(popup.getByRole('button',{name:'Close January 2027 announcement'})).toBeVisible();
+ await expect(popup.getByText('Part-time tutors')).toBeVisible();
+ await popup.getByRole('button',{name:'Close January 2027 announcement'}).click();await expect(popup).toHaveCount(0);
+ const banner=page.getByRole('region',{name:'January 2027 enrolment and recruitment'});
+ await expect(banner).toBeVisible();
+ await expect(banner.getByRole('heading',{name:'Starting from January 2027'})).toBeVisible();
+ for(const image of await banner.getByRole('img').all()){await image.scrollIntoViewIfNeeded();await expect.poll(()=>image.evaluate((node:HTMLImageElement)=>node.complete&&node.naturalWidth>0)).toBe(true);}
+ for(const size of [{width:390,height:844},{width:768,height:1024},{width:1440,height:900}]){await page.setViewportSize(size);await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+ await banner.getByRole('link',{name:/IELTS preparation/}).click();await expect(page).toHaveURL(/campaign=jan2027/);await expect(page.locator('#contact-message')).toHaveValue(/IELTS preparation/);
+ await page.goBack();await expect(popup).toHaveCount(0);await banner.getByRole('link',{name:'Register your interest'}).click();await expect(page.locator('#contact-message')).toHaveValue(/full-time course coordinator/);
+});
+
+test('introductory date requests survive review and edit on phone, tablet and desktop',async({page})=>{
+ await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));
+ for(const width of [390,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/free-trial?programme=ielts&market=pakistan&mode=online&channel=google');
+  const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+  if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+  const dateInput=page.getByLabel('Preferred date (optional)');
+  await expect(dateInput).toBeVisible();
+  const date=await dateInput.getAttribute('min');
+  expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await dateInput.fill(date!);
+  await page.getByLabel('Preferred time window').selectOption('evening');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole('link',{name:'Review enquiry'}).click();
+  await expect(page.getByRole('heading',{name:'Introductory lesson request'})).toBeVisible();
+  await expect(page.locator('#contact-message')).toHaveValue(new RegExp('Preferred introductory date \\(Pakistan time\\): '+date));
+  expect(page.url()).not.toContain(date!);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole('link',{name:'Change request preferences'}).click();
+  await expect(page.getByLabel('Preferred date (optional)')).toHaveValue(date!);
+  await expect(page.getByLabel('Preferred time window')).toHaveValue('evening');
+ }
 });

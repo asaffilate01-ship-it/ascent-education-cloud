@@ -8,13 +8,20 @@ import { Button } from '@/components/ui/button';
 import { Eye, EyeOff, ArrowRight, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import BrandLogo from '@/components/BrandLogo';
+import {INSTITUTIONAL_AUTH_ENABLED} from '@/lib/institutionalAuth';
+import {demoAccountActionsBlocked} from '@/lib/demoAccess';
 
 const ACCOUNT_TYPES = [
   { key: 'student', label: 'Student', desc: 'I want to study', role: 'student' },
   { key: 'agent', label: 'Agent', desc: 'Apply for verified recruitment-agent access', role: 'agent' },
 ] as const;
 
-export default function RegisterPage() {
+export default function RegisterPage(){
+ if(demoAccountActionsBlocked(null,window.location.hostname))return <main className="min-h-dvh grid place-items-center p-5"><section className="w-full max-w-md space-y-4 rounded-xl border bg-card p-5"><BrandLogo className="h-10"/><h1 className="text-xl font-bold">Demo registration is unavailable</h1><p>The fictional demonstration account is managed by the authorised demo administrator.</p><Button asChild><Link to="/login">Return to demo sign-in</Link></Button></section></main>;
+ if(INSTITUTIONAL_AUTH_ENABLED)return <main className="min-h-dvh bg-background flex items-center justify-center px-4 py-10"><section className="w-full max-w-md space-y-5"><BrandLogo className="h-10"/><h1 className="text-2xl font-bold">Request information from UniPathway</h1><p className="text-sm text-muted-foreground">Public registration is closed. Admissions and authorised administrators issue institutional accounts after approval. You can enquire with your personal email without creating an account.</p><Button asChild className="w-full min-h-11"><Link to="/contact">Contact admissions</Link></Button><Button asChild variant="outline" className="w-full min-h-11"><Link to="/login">Sign in with assigned account</Link></Button></section></main>;
+ return <LegacyRegistration/>;
+}
+function LegacyRegistration() {
   const [step, setStep] = useState<'type' | 'form'>('type');
   const [accountType, setAccountType] = useState<'student' | 'agent'>('student');
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', password: '' });
@@ -30,6 +37,7 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(demoAccountActionsBlocked(formData.email,window.location.hostname)){toast.error('The demonstration identity cannot be registered here.');return;}
     if (!formData.name || !formData.email || !formData.password) {
       toast.error('Please fill in all required fields');
       return;
@@ -90,17 +98,17 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-background flex">
+    <main tabIndex={-1} className="min-h-dvh bg-background flex">
       {/* Left: Branding */}
       <div className="hidden lg:flex lg:w-1/2 gradient-primary relative flex-col justify-between p-12">
         <div>
           <div className="flex items-center gap-3 mb-16">
             <span className="inline-flex rounded-xl bg-white p-2"><BrandLogo className="h-12" showTagline /></span>
           </div>
-          <h1 className="text-4xl font-bold text-primary-foreground leading-tight max-w-md">
+          <h1 className="text-4xl font-bold text-gradient-foreground leading-tight max-w-md">
             Join UniPathway
           </h1>
-          <p className="text-primary-foreground/70 mt-4 text-lg max-w-md leading-relaxed">
+          <p className="text-gradient-foreground/90 mt-4 text-lg max-w-md leading-relaxed">
             {accountType === 'student' && 'Start your journey to UK qualifications today.'}
             {accountType === 'agent' && 'Apply for recruitment-agent approval; commission payments require signed agreements and verified referrals.'}
             
@@ -108,13 +116,13 @@ export default function RegisterPage() {
         </div>
         <div className="space-y-3">
           {[
-            { icon: CheckCircle, text: 'OTHM, QUALIFI & IAB accredited' },
+            { icon: CheckCircle, text: 'Qualification routes subject to centre approval' },
             { icon: CheckCircle, text: 'University progression pathways' },
             { icon: CheckCircle, text: 'Virtual campus with live classes' },
           ].map((f) => (
             <div key={f.text} className="flex items-center gap-2">
-              <f.icon className="w-4 h-4 text-primary-foreground/80" />
-              <span className="text-primary-foreground/80 text-sm">{f.text}</span>
+              <f.icon className="w-4 h-4 text-gradient-foreground/90" />
+              <span className="text-gradient-foreground/90 text-sm">{f.text}</span>
             </div>
           ))}
         </div>
@@ -191,46 +199,46 @@ export default function RegisterPage() {
 
               <form onSubmit={handleRegister} className="space-y-4">
                 <div>
-                  <label className="text-label mb-1.5 block">Full Name *</label>
+                  <label htmlFor="register-name" className="text-label mb-1.5 block">Full Name *</label>
                   <input
                     type="text"
-                    value={formData.name}
+                    id="register-name" name="name" autoComplete="name" value={formData.name}
                     onChange={(e) => updateField('name', e.target.value)}
                     placeholder="Enter your full name"
                     className="w-full bg-secondary text-sm px-4 py-3 rounded-lg outline-none text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
                 <div>
-                  <label className="text-label mb-1.5 block">Email *</label>
+                  <label htmlFor="register-email" className="text-label mb-1.5 block">Email *</label>
                   <input
                     type="email"
-                    value={formData.email}
+                    id="register-email" name="email" autoComplete="email" value={formData.email}
                     onChange={(e) => updateField('email', e.target.value)}
                     placeholder="you@example.com"
                     className="w-full bg-secondary text-sm px-4 py-3 rounded-lg outline-none text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
                 <div>
-                  <label className="text-label mb-1.5 block">Phone</label>
+                  <label htmlFor="register-phone" className="text-label mb-1.5 block">Phone</label>
                   <input
                     type="tel"
-                    value={formData.phone}
+                    id="register-phone" name="phone" autoComplete="tel" value={formData.phone}
                     onChange={(e) => updateField('phone', e.target.value)}
                     placeholder="+92 300 1234567"
                     className="w-full bg-secondary text-sm px-4 py-3 rounded-lg outline-none text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
                 <div>
-                  <label className="text-label mb-1.5 block">Password *</label>
+                  <label htmlFor="register-password" className="text-label mb-1.5 block">Password *</label>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
-                      value={formData.password}
+                      id="register-password" name="password" autoComplete="new-password" value={formData.password}
                       onChange={(e) => updateField('password', e.target.value)}
-                      placeholder="Min 8 characters"
+                      placeholder="Min 8 characters" style={{paddingRight: '3.5rem'}}
                       className="w-full bg-secondary text-sm px-4 py-3 rounded-lg outline-none text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20"
                     />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute right-1 top-1/2 grid min-h-11 min-w-11 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground">
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
@@ -282,6 +290,6 @@ export default function RegisterPage() {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

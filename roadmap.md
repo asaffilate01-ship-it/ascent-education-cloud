@@ -8,10 +8,28 @@
 - [ ] Add real phone, WhatsApp and address (waiting on user).
 - [ ] Switch on bot protection for enquiry forms so "Request counselling" works (waiting on user's Cloudflare Turnstile site key + secret key).
 - [x] Reset the 14 existing test dashboard accounts and create the requested Assessor, Awarding Body/EQA and Welfare Officer test accounts securely.
+- [x] Assign the development student and lecturer to Level 4 Business Management and verify both signed-in course views.
 - [x] Audit PRs 47–53 against Live; identify missing schema, private Storage and provider configuration.
 - [x] Make Pakistan-wide online learning prominent in homepage/search metadata and relevant course pages; retain Jhelum as the first physical centre and research Pakistan keyword demand.
-- [ ] Diagnose the user's actual /blog preview access, cache and loading state; fix the evidenced cause (prioritised before activation).
+- [ ] Verify the user's editor preview resumes after repairing the offline-download type error and unreachable package-cache addresses; direct hosted access requires Lovable sign-in, so the actual editor tab remains unverified.
+- [x] Check the newly reported stuck homepage preview: fresh local browser renders the current homepage and navigates to art/crafts; no stale worker is registered. User's actual editor tab remains unverified under the existing preview task.
 - [ ] Connect Microsoft and validate consent/approved organisers (deferred by user; not a prerequisite for database preparation).
 - [ ] Reconcile and apply forward-only production migrations (ready for preparation; user deferred backup/export confirmation; recovery remains unverified; never replay fresh-staging replacements).
 - [ ] Verify authorised Teams, guided audio and recording journeys (blocked by missing hosted foundations, Microsoft administrator setup and external worker hosting).
 - [x] Request publication of the latest application; confirm public homepage rendering and hosted legacy retirement response 410. Paid AWS and payments remain unconfigured.
+- [x] Surface sewing, crafts and creative enterprise as its own public page with navigation, homepage, footer, sitemap and search metadata.
+- [x] Name and describe the new public page as art, crafts and sewing so fine art is discoverable in navigation, homepage, metadata and keywords.
+- [x] Reduce oversized site icons and homepage imagery; desktop/mobile image loading and course navigation verified, seven related tests passed; publish the lighter site.
+- [x] Audit all 17 role dashboards (desktop + phone), lessons, live/recorded classes, language lab and tech labs; findings in docs/DASHBOARD_AUDIT_20261122.md.
+- [x] Switch on messaging, IELTS + guided audio, whiteboards/Q&A/teaching plans/recordings/class release, attendance register + corrections, tech labs + coding workspaces + entitlements, placements, CCTV and syllabuses.
+- [ ] Switch on the remaining pages: Opportunity Fund, accreditation/curriculum readiness, knowledge library, assessor AI drafts, integrity cases, funding/tenders, course directory, residential extras, student life, office/onboarding, centre feedback, course rights.
+- [x] Polish dashboards: one-row phone header, menu labels wrap instead of truncating, plain-English error messages on IELTS, labs, employer, exams, progression and intelligence pages.
+- [ ] Lighten the dense compliance copy on student/lecturer dashboards.
+- [x] Add the eight Academic Writing lessons from the curriculum library (published at the user's request), a lesson plan and a weekly timetable to the test Level 4 Business Management course.
+- [x] Turn on private messages for every role.
+- [x] Make the browser tech labs (AI, Python, web, JavaScript, SQL, data, cyber) and the interactive language lab fully work in class and remotely: graded exercises, AI coach, speaking transcription/feedback, teacher live sessions with join codes and a monitoring console.
+- [x] Hikvision Ultra classroom screens: setup/device-check page and full-screen live-lab view with QR join.
+- [ ] Trial on a real Hikvision panel (touch, camera, microphones, Teams on the Windows OPS computer) — needs the hardware in the room.
+- [x] Global Partners and admissions pages: partner, pathway, agreement, referral, academic evidence, service enrolment and partner-application data switched on.
+- [x] Phase 1 / Phase 2 launch: mark Phase 1 (Classes 9–12 tuition, ACCA, IELTS, tech certification prep, OTHM/Qualifi Business & Accounting L3–5) across the public site; show the rest as Phase 2 "coming soon"; switch on the tuition academy data with Phase 1 boards (FBISE + all provincial boards incl. AJK; Cambridge + Pearson Edexcel) and subjects; tech = Microsoft, AWS, Cisco certification prep plus AI courses.
+- [ ] Remaining dashboard pages: prioritise Phase 1 areas (tuition director roster and reports — no saved design yet); Phase 2 areas (beauty, funding/tenders, residential extras) wait for Phase 2.

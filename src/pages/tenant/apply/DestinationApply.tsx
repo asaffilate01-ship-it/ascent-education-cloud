@@ -44,7 +44,7 @@ const STEPS = [
 ];
 
 const GERMANY_DOCS = [
-  'passport', 'transcripts', 'degree_certificates', 'aps_certificate',
+  'passport', 'transcripts', 'degree_certificates',
   'language_certificate', 'cv', 'motivation_letter', 'financial_evidence',
 ];
 const UK_DOCS = [
@@ -56,14 +56,13 @@ const DOC_LABELS: Record<string, string> = {
   passport: 'Valid passport',
   transcripts: 'Academic transcripts (attested)',
   degree_certificates: 'Degree certificate(s) (attested)',
-  aps_certificate: 'APS certificate (Pakistan applicants)',
   language_certificate: 'German or English language certificate',
-  english_evidence: 'Approved English language evidence',
+  english_evidence: 'English-language evidence accepted for your route',
   cv: 'CV / résumé',
   motivation_letter: 'Motivation letter / SOP',
   personal_statement: 'Personal statement',
-  financial_evidence: 'Financial evidence (Sperrkonto / bank statements)',
-  tb_test: 'TB test certificate (Pakistan)',
+  financial_evidence: 'Financial evidence accepted for your route, where required',
+  tb_test: 'TB test certificate, where required',
 };
 
 const EMPTY_FORM: FormState = {
@@ -146,7 +145,7 @@ export default function DestinationApply() {
       if (error || !data?.success || !data?.id) throw new Error('Your application could not be confirmed. Please try again; your draft is still available.');
 
       toast({ title: 'Application received', description: 'Our counselling team will review your details and contact you.' });
-      try {localStorage.removeItem(draftKey);} catch {}
+      try {localStorage.removeItem(draftKey);} catch { /* Submission succeeded even when local draft cleanup is unavailable. */ }
       setSubmitted(true);
     } catch (e: any) {
       toast({ title: 'Could not submit', description: e.message, variant: 'destructive' });

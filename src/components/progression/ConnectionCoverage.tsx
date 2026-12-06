@@ -1,14 +1,126 @@
-import {useState} from 'react';
-const connectionCoverage=[
- {name:'Lovable database migration parity',state:'Database reconciliation required',detail:'18 October live inspection: all 57 inspected public tables had RLS enabled, but only four earlier migrations were recorded. Newer international, IELTS and production readiness relations were absent. Source code alone does not establish live functionality.',next:'Backup Lovable Supabase, stage migration replay, validate dependencies and tenant RLS before applying production changes.'},
- {name:'Recruitment agent and referral security',state:'Security hotfix required',detail:'Legacy policy allowed a university_partner role to read private referral income across tenants; signup metadata could grant an agent role. This PR includes RLS and security-definer fixes, but the existing Supabase database needs separate migration confirmation.',next:'Apply reviewed RLS hotfix and run positive/negative cross-tenant tests before allowing recruitment accounts.'},
- {name:'Admissions and partner referrals',state:'Workflow wired',detail:'Application creation, learner consent, manual submission references and audit history use database workflows. Partner API submission is not implemented.',next:'Validate signed partner agreements and role-specific staging journeys.'},
- {name:'Knowledge and support',state:'Workflow wired',detail:'Reviewed text search, approval and support task workflows are connected to database operations. Vector search, OCR and model-generated answers are not included.',next:'Approve launch materials and validate private storage and learner access.'},
- {name:'Omniqora Factory',state:'Activation required',detail:'Manual event dispatch, retries and receipts are implemented. A receipt confirms acceptance only. No automatic scheduler or job-completion reconciliation is configured.',next:'Deploy the function and configure matching tenant bindings and server credentials; verify a real receipt.'},
- {name:'Microsoft Education',state:'Connector incomplete',detail:'The provisioning function returns preparation metadata. It does not create Graph users, assign licences or create Teams classrooms, and no frontend caller was found.',next:'Implement and test the approved Graph provisioning contract after institutional consent and licence setup.'},
- {name:'Institutional payments',state:'Connector incomplete',detail:'The education-payment endpoint provides manual instructions or a checkout-required response. Separate Stripe fee checkout has frontend callers; it does not complete institutional provider integration.',next:'Select institutional rails and implement checkout, signed webhooks and reconciliation.'},
- {name:'Virtual labs',state:'Connector incomplete',detail:'Generic lab provisioning returns connector-required. A separate AWS lab manager has UI callers and requires its own access and lifecycle validation.',next:'Validate provider contracts, tenant isolation, launch links, shutdown and cost limits.'},
- {name:'NADRA identity',state:'Contract verification required',detail:'Onboarding now calls an authenticated connection-status endpoint. Unverified live requests are blocked; no NADRA verification is claimed or identity data transmitted.',next:'Obtain institutional approval and API documentation, then implement and test the consent/OTP and verification contract.'},
- {name:'Intelligence calculation',state:'Staging verification required',detail:'Snapshot pages read stored records. Generators now require tenant-scoped staff roles, use recorded attendance and enrolled cohort membership, and stop on source errors. Completion and engagement remain unavailable.',next:'Deploy and verify authenticated calculation and snapshot reads in staging; frontend calculation controls are not connected.'},
+import {useRef,useState} from 'react';
+import {Input} from '@/components/ui/input';
+import {Button} from '@/components/ui/button';
+export const connectionCoverage=[
+  {
+    "name": "Publishing and permissions",
+    "state": "Verification required",
+    "detail": "Merged code and database tests do not confirm the public deployment or real-account permissions.",
+    "next": "Verify the published release, every role and cross-student/centre access, including class and material assignments."
+  },
+  {
+    "name": "Admissions",
+    "state": "Live journey required",
+    "detail": "The guarded admission handover creates enrolment without inventing payments. It has synthetic database coverage.",
+    "next": "Complete enquiry, assessment, documents, offer, funding, enrolment, class allocation and account activation with authorised test accounts."
+  },
+  {
+    "name": "Omniqora AI",
+    "state": "Credentials and deployment required",
+    "detail": "Tutor, communications and assessment advisory code use Omniqora. Successful live gateway operation is unverified; marking suggestions require human review.",
+    "next": "Configure compatible endpoint, tenant binding, credentials, approved model and budget. Assessment AI additionally requires a matching model receipt and explicit institutional activation. Review offline benchmark evidence and verify each purpose."
+  },
+  {
+    "name": "Teams and recordings",
+    "state": "Provider activation required",
+    "detail": "Account provisioning and calendar workers are implemented. Source code does not establish account activation, licences, meeting delivery or recording playback.",
+    "next": "Configure Microsoft consent and licences, host workers, reconcile active accounts, test invitations/cancellations and recording retrieval; finish weekly automation."
+  },
+  {
+    "name": "Language lab",
+    "state": "Browser lab implemented; classroom trial pending",
+    "detail": "Listen-and-repeat with speech checking, dictation, timed speaking with AI practice feedback, an AI conversation partner and teacher-led live sessions are implemented for classroom and remote learners; hosted acceptance remains required. Live pair audio and teacher intercom are not included.",
+    "next": "Trial with a real class on students' phones and headsets; decide whether pair/group audio is needed."
+  },
+  {
+    "name": "Virtual tech labs",
+    "state": "Browser labs implemented; cloud provider required",
+    "detail": "Marked AI, Python, web, JavaScript, SQL, data and cyber exercises, an AI coach and teacher-led live sessions are implemented in the browser; hosted acceptance remains required. Managed cloud environments (Linux desktops, servers) remain separate.",
+    "next": "Choose the cloud provider and complete provisioning, saved work, expiry, shutdown, capacity and cost limits."
+  },
+  {
+    "name": "Pakistan payments",
+    "state": "Merchant connection required",
+    "detail": "Funding records separate sponsor commitments from student liabilities. Live merchant checkout and settlement are unverified.",
+    "next": "Select the contracted gateway; implement and test Raast/JazzCash checkout, authenticated notifications, reconciliation and refunds."
+  },
+  {
+    "name": "Institutional email",
+    "state": "Hosted email activation required",
+    "detail": "Dashboard communications, tasks, audit history and an IMAP/SMTP worker are implemented. Hosted mailboxes and delivery are unverified.",
+    "next": "Configure unipathway.pk mailboxes and server credentials, host workers and test threading, attachments, delivery failures and history."
+  },
+  {
+    "name": "Assessment",
+    "state": "Further implementation required",
+    "detail": "Independent marking, IQA, full submitted revision snapshots, personal feedback phrases, saved drafts and text citations are implemented. Marker and IQA queues use bounded data requests and paginated cards.",
+    "next": "Complete PDF/DOCX inline annotation and institution-shared approved feedback. Verify large real queues and the review workflow with allocated staff accounts."
+  },
+  {
+    "name": "Learning content",
+    "state": "Implementation required",
+    "detail": "Structured lessons and editor history exist. SCORM/LTI compatibility is not established.",
+    "next": "Implement and test content launch contracts, approved reusable units and controlled publication."
+  },
+  {
+    "name": "Offline learning",
+    "state": "Further implementation required",
+    "detail": "Offline startup, opt-in text packs, private course-file downloads and all-module progress sync are implemented with 24-hour device access. Coursework uploads can resume after interruption.",
+    "next": "Verify the published service worker on student devices, private file downloads and reconnect sync with real enrolled accounts. External streaming, live classes and assessed submissions still require internet."
+  },
+  {
+    "name": "Parents and funding",
+    "state": "Live workflow verification required",
+    "detail": "Guardian views and sponsor funding workflows have database coverage. This is not real-account acceptance.",
+    "next": "Verify each child\u2019s permissions and results, commitments, funded places, claims, receipts and balances end to end."
+  },
+  {
+    "name": "NADRA and CCTV",
+    "state": "Approved provider details required",
+    "detail": "Unapproved identity calls remain blocked. A camera gateway contract does not establish NVR compatibility.",
+    "next": "Obtain authorised NADRA access and choose camera/NVR hardware; implement and verify consent, security-role viewing and playback."
+  },
+  {
+    "name": "Student application planning",
+    "state": "Hosted activation required",
+    "detail": "Public scholarship research, university comparison and calendar downloads are implemented. The private student planner has a separately gated reviewed database patch.",
+    "next": "Rehearse the private planner patch against the actual predecessor schema; verify student ownership, centre separation and retention before enabling the server and browser gates."
+  },
+  {
+    "name": "Public enquiry security",
+    "state": "Hosted activation required",
+    "detail": "Both contact handlers validate an active tenant and return safe public errors. The protected route has Turnstile and a durable quota, with a server-side legacy bypass prevention switch.",
+    "next": "Verify hosted handlers, challenge and quota, CRM routing and the coordinated secure-only server and client switches."
+  },
+  {
+    "name": "Facilities inspection records",
+    "state": "Hosted activation required",
+    "detail": "The facilities register includes centre-specific reads, separately gated director recording commands and a maintenance review queue derived from verified inspection history.",
+    "next": "Rehearse all three facilities patches; verify hosted centre permissions, separate server gates and idempotent recording commands. Review actual inspection evidence. The maintenance queue is not an automated reminder or safety certification."
+  },
+  {
+    "name": "Public information",
+    "state": "Institutional details required",
+    "detail": "ATHE, Pearson BTEC and VTCT guidance does not establish centre approval or an available intake.",
+    "next": "Verify the published WhatsApp, Facebook and Instagram links; confirm remaining official channel URLs and approved course claims, fees and intakes."
+  }
 ];
-export default function ConnectionCoverage(){const [filter,setFilter]=useState('all');const rows=connectionCoverage.filter(r=>filter==='all'||r.state===filter);return <section className="surface-card p-5 space-y-4"><h2 className="font-semibold">Implementation and connection coverage</h2><p className="text-sm text-muted-foreground">Source review updated 18 October 2026, including a read-only Lovable Supabase inspection. This describes inspected source evidence, not live health or current provider status. Recorded integration status and launch evidence are shown separately.</p><label>Filter implementation status<select className="block border rounded p-2 bg-background" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All areas</option>{[...new Set(connectionCoverage.map(r=>r.state))].map(state=><option key={state}>{state}</option>)}</select></label>{rows.map(r=><article key={r.name} className="border rounded p-4 space-y-2"><h3 className="font-medium">{r.name} · {r.state}</h3><p>{r.detail}</p><p className="text-sm"><strong>Next step:</strong> {r.next}</p></article>)}</section>;}
+export default function ConnectionCoverage(){
+ const [filter,setFilter]=useState('all'),[search,setSearch]=useState('');
+ const searchInput=useRef<HTMLInputElement>(null);
+ const query=search.trim().toLowerCase();
+ const rows=connectionCoverage.filter(r=>(filter==='all'||r.state===filter)&&`${r.name} ${r.state} ${r.detail} ${r.next}`.toLowerCase().includes(query));
+ const filtered=!!search||filter!=='all';
+ const clear=()=>{setFilter('all');setSearch('');searchInput.current?.focus();};
+ return <details className="surface-card p-5 space-y-4">
+  <summary className="min-h-11 font-semibold cursor-pointer">Implementation and connection guide · {connectionCoverage.length} areas</summary>
+  <p className="text-sm text-muted-foreground">Source review: 26 November 2026. This guide describes implementation boundaries, not live health. Use the recorded checks above for evidence and decisions. Never put credentials in review notes.</p>
+  <div className="grid gap-4 sm:grid-cols-2">
+   <label className="block text-sm font-medium">Find an integration<Input ref={searchInput} type="search" placeholder="Try recordings, payments or offline" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+   <label className="block text-sm font-medium">Filter implementation status<select className="mt-1 min-h-11 block w-full min-w-0 rounded-lg border p-2 bg-background" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All areas</option>{[...new Set(connectionCoverage.map(r=>r.state))].map(state=><option key={state}>{state}</option>)}</select></label>
+  </div>
+  <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" aria-atomic="true" className="text-sm text-muted-foreground">{rows.length} of {connectionCoverage.length} integration areas shown</p>{filtered&&rows.length>0&&<Button variant="outline" onClick={clear}>Clear integration filters</Button>}</div>
+  {!rows.length&&<div className="rounded-xl border p-5"><h3 className="font-semibold">No integration areas match</h3><p className="mt-2 text-sm text-muted-foreground">Try another service name or clear the status filter to see every area.</p><Button variant="outline" className="mt-3" onClick={clear}>Clear integration filters</Button></div>}
+  <div className="grid gap-3 md:grid-cols-2">{rows.map(r=><article aria-label={r.name} key={r.name} className="border rounded-xl p-4 space-y-2 min-w-0 break-words"><h3 className="font-semibold">{r.name}</h3><p className="text-sm font-medium text-muted-foreground">{r.state}</p><p className="text-sm leading-relaxed">{r.detail}</p><p className="text-sm leading-relaxed"><strong>Next step:</strong> {r.next}</p></article>)}</div>
+ </details>;
+}

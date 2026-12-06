@@ -10,7 +10,7 @@ export default function DisclaimerPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg gradient-primary flex items-center justify-center">
-              <Cloud className="w-4 h-4 text-primary-foreground" />
+              <Cloud className="w-4 h-4 text-gradient-foreground" />
             </div>
             <span className="font-bold text-foreground">UniPathway</span>
           </Link>
@@ -20,7 +20,7 @@ export default function DisclaimerPage() {
         </div>
       </nav>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+      <main id="main-content" tabIndex={-1} className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         <h1 className="text-3xl font-bold mb-2">Regulatory & Consumer Disclaimer</h1>
         <p className="text-muted-foreground mb-8">Last updated: 24 July 2026</p>
 
@@ -55,7 +55,7 @@ export default function DisclaimerPage() {
             <p>Links to third-party sites are provided for convenience. We are not responsible for their content, availability, or practices.</p>
           </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

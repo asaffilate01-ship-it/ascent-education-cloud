@@ -7,6 +7,7 @@ const sidebar=readFileSync('src/components/layout/DashboardSidebar.tsx','utf8');
 const classroom=readFileSync('src/pages/classroom/TeamsClassroom.tsx','utf8');
 const scheduler=readFileSync('src/pages/classroom/LiveClassScheduler.tsx','utf8');
 const materials=readFileSync('src/pages/learning/ModuleMaterials.tsx','utf8');
+const media=readFileSync('src/lib/learning/classMedia.ts','utf8');
 const archive=readFileSync('src/pages/student/LessonArchive.tsx','utf8');
 describe('UniPathway invitation-only Teams classrooms and academic materials',()=>{
  it('requires both enrolment and explicit invitation before learner join',()=>{
@@ -53,12 +54,22 @@ describe('UniPathway invitation-only Teams classrooms and academic materials',()
   expect(lecturer).not.toContain('modules.slice(0, 6)');
   expect(lecturer).toContain('m.lecturer_id===user?.id&&m.tenant_id===user?.tenantId');
  });
+ it('keeps Jitsi classroom lifecycle writes within the verified host centre',()=>{
+  const live=readFileSync('src/pages/classroom/LiveClassroom.tsx','utf8');
+  expect(live).toContain("!user.roles?.includes(user.role)||!isLecturer");
+  expect(live).toContain(".eq('id', id).eq('tenant_id',user.tenantId).eq('host_id',user.id)");
+  expect(live).toContain(".eq('id', sessionId).eq('tenant_id',user.tenantId).eq('host_id',user.id)");
+  expect(live).not.toContain("status: 'available'");
+ });
  it('surfaces provider/migration errors and never claims unpublished Teams recordings are playable',()=>{
-  expect(classroom).toContain("if(classes.error){setError(classes.error.message)");
+  expect(classroom).toContain('pagedRows<Session>');
+  expect(classroom).toContain('Classes could not be loaded');
+  expect(classroom).toContain('setError(true); setSessions([]); setBoards([])');
   expect(classroom).toContain('Microsoft Teams lobby, presenter and recording permissions must be configured separately.');
-  expect(scheduler).toContain('Automatic Graph scheduling and recording ingestion require');
-  expect(archive).toContain("a.publication_status!=='published'");
-  expect(archive).toContain('createSignedUrl(a.storage_reference,120)');
+  expect(scheduler).toContain('Saving a class queues its invitations; Microsoft delivery is confirmed separately below.');
+  expect(archive).toContain('publishedArchiveAssetAvailable(a,session)');
+  expect(archive).toContain('classMediaUrl(a.storage_reference)');
+  expect(media).toContain('createSignedUrl(path,120)');
   expect(materials).toContain("createSignedUrl(m.object_path,120)");
   expect(materials).toContain("publication_status:'draft'");
  });

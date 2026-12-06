@@ -12,7 +12,7 @@ export default function CookiePolicyPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg gradient-primary flex items-center justify-center">
-              <Cloud className="w-4 h-4 text-primary-foreground" />
+              <Cloud className="w-4 h-4 text-gradient-foreground" />
             </div>
             <span className="font-bold text-foreground">UniPathway</span>
           </Link>
@@ -22,7 +22,7 @@ export default function CookiePolicyPage() {
         </div>
       </nav>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
+      <main id="main-content" tabIndex={-1} className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         <h1 className="text-3xl font-bold mb-2">Cookie Policy</h1>
         <p className="text-muted-foreground mb-8">Last updated: 24 July 2026</p>
 
@@ -73,7 +73,7 @@ export default function CookiePolicyPage() {
             <p>For questions about this policy, email <a href="mailto:dpo@unipathway.pk" className="text-primary hover:underline">dpo@unipathway.pk</a>. See also our <Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link> and <Link to="/terms" className="text-primary hover:underline">Terms of Service</Link>.</p>
           </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

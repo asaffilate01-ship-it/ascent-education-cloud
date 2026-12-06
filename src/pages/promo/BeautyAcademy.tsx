@@ -1,6 +1,8 @@
+import AwardingBodyGuidance from '@/components/AwardingBodyGuidance';
 import CourseAtAGlance from '@/components/CourseAtAGlance';
 import PublicHero from '@/components/PublicHero';
 import PageContents from '@/components/PageContents';
+import PhaseTwoNotice from '@/components/launch/PhaseTwoNotice';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpenCheck, HeartHandshake, ShieldCheck, Sparkles, GraduationCap, ClipboardCheck, Search, Users } from 'lucide-react';
@@ -34,6 +36,7 @@ export default function BeautyAcademy() {
           <div className="mt-6 flex flex-wrap gap-3"><Button asChild size="lg"><Link to="/contact">Register your interest <ArrowRight className="ml-1 size-4"/></Link></Button><Button asChild variant="outline" size="lg"><a href="#qualifications">View programme options</a></Button></div>
         </div>
         </PublicHero>
+<PhaseTwoNotice area="creative" subject="Beauty & aesthetics"/>
 <CourseAtAGlance course="Beauty and aesthetics" delivery="Theory may be online; practical training and assessment require supervised in-person attendance."/><PageContents/>
 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[{icon:Users,title:'Women-focused',detail:'Planned dedicated cohorts'},{icon:GraduationCap,title:'Practical skills',detail:'Supervised in-centre learning'},{icon:BookOpenCheck,title:'Theory + LMS',detail:'Lessons, resources and assessment'},{icon:HeartHandshake,title:'Career development',detail:'Portfolio and salon opportunities'}].map(({icon:Icon,title,detail})=><div key={title} className="rounded-xl border bg-white/90 p-4 dark:bg-card"><Icon className="size-6 text-success"/><h2 className="mt-3 text-sm font-bold">{title}</h2><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div>)}
@@ -44,6 +47,8 @@ export default function BeautyAcademy() {
         <div><p className="text-label text-success">International awarding bodies</p><h2 id="academy-approval-heading" className="mt-2 text-2xl font-bold">Our centre-accreditation plans</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">UniPathway is pursuing these independent approval routes. Centre status, CPD provider membership and individual course certification are not currently presented as awarded.</p></div>
         <div className="grid gap-4 md:grid-cols-2">{academyAccreditationSchemes.slice(0,2).map(s=><article key={s.id} className="rounded-xl border bg-card p-6"><ShieldCheck className="size-6 text-success"/><h3 className="mt-3 text-xl font-bold">{s.name}</h3><p className="mt-2 text-sm text-muted-foreground">{s.description}</p><p className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Application preparation — approval pending</p></article>)}</div>
       </section>
+
+      <AwardingBodyGuidance beautyOnly/>
 
       <section id="qualifications" className="scroll-mt-28 space-y-5" aria-labelledby="beauty-qualifications-heading">
         <div><p className="text-label text-success">CIBTAC regulated qualification selection</p><h2 id="beauty-qualifications-heading" className="mt-2 text-2xl font-bold">Planned certificates, awards and diplomas</h2><p className="mt-2 max-w-4xl text-sm text-muted-foreground">Titles, codes and qualification numbers come from CIBTAC's official published lists. The awarding body must approve both the centre and its specific qualification offerings before CIBTAC enrolment or assessments are opened.</p></div>

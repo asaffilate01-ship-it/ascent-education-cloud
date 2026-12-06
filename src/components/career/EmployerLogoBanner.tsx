@@ -9,7 +9,7 @@ function BrandCard({ brand }: { brand: EmployerBrand }) {
   const [failed, setFailed] = useState(false);
   return <div className="employer-logo-card">
     <div className={`employer-logo-art ${brand.dark ? 'employer-logo-art-dark' : ''}`}>
-      {!failed && brand.logo ? <img src={brand.logo} alt="" width="180" height="72" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span className="font-semibold text-slate-800">{brand.name}</span>}
+      {!failed && brand.logo ? <img src={brand.logo} alt="" width="180" height="72" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <span className={`font-semibold ${brand.dark ? 'text-white' : 'text-slate-800'}`}>{brand.name}</span>}
     </div>
     <span className="text-xs font-semibold text-muted-foreground">{brand.name}</span>
   </div>;
@@ -24,7 +24,7 @@ export default function EmployerLogoBanner() {
       <div className="max-w-2xl">
         <p className="text-xs font-bold uppercase tracking-widest text-success">Build skills. Gain experience.</p>
         <h2 id={`${id}-title`} className="mt-2 text-xl font-bold sm:text-2xl">Explore internships & training opportunities</h2>
-        <p className="mt-3 text-sm text-muted-foreground">Discover our group brands and explore career pathways with leading employers in Pakistan and global technology companies.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Explore group brands and independent examples of employers in Pakistan and global technology. External logos are illustrative only; they do not imply endorsement, affiliation, open roles or a confirmed placement.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button className="employer-motion-control" variant="outline" size="sm" onClick={() => setPaused(!paused)} aria-pressed={paused} disabled={showAll}>
@@ -38,7 +38,7 @@ export default function EmployerLogoBanner() {
         const brands = employerBrands.filter(b => b.group === group);
         return <div key={group}>
           <h3 className="mb-3 px-5 text-xs font-bold uppercase tracking-wider text-muted-foreground sm:px-8">{group === 'group' ? 'Our group brands' : 'Pakistan & global employer pathways'}</h3>
-          <div className="employer-logo-window">
+          <div className="employer-logo-window" tabIndex={0} role="region" aria-label={group === 'group' ? 'Browse group brands' : 'Browse employer examples'}>
             <div className="employer-logo-track">
               <ul className="employer-logo-set" aria-label={group === 'group' ? 'Our group brands' : 'Employers to explore'}>
                 {brands.map(brand => <li key={brand.id}><BrandCard brand={brand} /></li>)}
