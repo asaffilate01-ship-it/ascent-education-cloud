@@ -1,14 +1,14 @@
 
 import {useMemo,useState} from 'react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import {useAuth} from '@/contexts/AuthContext';
+import SecurityCentrePicker,{useSecurityPrincipal} from '@/components/security/SecurityCentrePicker';
 import {useScopedSecurityRows} from '@/hooks/useScopedSecurityRows';
 import PhysicalSecurityReadiness from '@/components/security/PhysicalSecurityReadiness';
 import {physicalSecurityScope,PHYSICAL_SECURITY_ENABLED,occupancyStats,displayTime,type CentreAccessEvent,type CentreOccupant} from '@/lib/physicalSecurity';
 import {Button} from '@/components/ui/button';
-export default function CentreSecurity(){const {user}=useAuth();return <GateActivity key={`${user?.id}:${user?.tenantId}:${user?.role}:${user?.roles?.join(',')}`}/>;}
+export default function CentreSecurity(){const {user}=useSecurityPrincipal();return <GateActivity key={`${user?.id}:${user?.tenantId}:${user?.role}:${user?.roles?.join(',')}`}/>;}
 function GateActivity(){
- const {user}=useAuth(),permitted=!!physicalSecurityScope(user)&&PHYSICAL_SECURITY_ENABLED;
+ const {user}=useSecurityPrincipal(),permitted=!!physicalSecurityScope(user)&&PHYSICAL_SECURITY_ENABLED;
  const occupancy=useScopedSecurityRows<CentreOccupant>(user,'centre_occupancy','tenant_id,person_type,in_building,last_event_at,last_gate_id','person_key');
  const events=useScopedSecurityRows<CentreAccessEvent>(user,'centre_access_events','id,tenant_id,gate_id,direction,decision,occurred_at','id');
  const loading=occupancy.loading||events.loading,failed=occupancy.error||events.error;
@@ -18,6 +18,7 @@ function GateActivity(){
  const decisions=useMemo(()=>[...new Set(events.data.map(e=>e.decision))].sort(),[events.data]);
  const matching=useMemo(()=>events.data.filter(e=>(!gate||e.gate_id===gate)&&(!direction||e.direction===direction)&&(!decision||e.decision===decision)).sort((a,b)=>Date.parse(b.occurred_at)-Date.parse(a.occurred_at)),[events.data,gate,direction,decision]);
  return <DashboardLayout title="Gate activity and occupancy" subtitle="Centre-authorised, recorded entries and exits">
+  <SecurityCentrePicker/>
   <PhysicalSecurityReadiness/>
   {permitted&&<div className="my-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Recorded access activity, not live hardware telemetry.</p><Button variant="outline" disabled={loading} onClick={()=>{occupancy.refresh();events.refresh();}}>Refresh access records</Button></div>}
   {permitted&&loading&&<p role="status">Loading the recorded access log…</p>}
