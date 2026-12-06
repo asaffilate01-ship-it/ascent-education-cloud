@@ -18,6 +18,7 @@ import IELTSSpeakingTutorQueue from '@/components/ielts/IELTSSpeakingTutorQueue'
 import IELTSReadinessPanel from '@/components/ielts/IELTSReadinessPanel';
 import IELTSMockRehearsals from '@/components/ielts/IELTSMockRehearsals';
 import IELTSClassAgenda from '@/components/ielts/IELTSClassAgenda';
+import IELTSCentreSetup from '@/components/ielts/IELTSCentreSetup';
 import IELTSWeekStudio from '@/components/ielts/IELTSWeekStudio';
 import IELTSPersonalDiagnostic from '@/components/ielts/IELTSPersonalDiagnostic';
 import IELTSFeedbackHistory from '@/components/ielts/IELTSFeedbackHistory';
@@ -213,14 +214,25 @@ function IELTSWorkspace() {
            <p className="text-muted-foreground">This is not an official IELTS test or test centre. Teacher estimates and practice accuracy are not official IELTS scores. No target band is guaranteed.</p>
          </div>
        </section>
+       <nav aria-label="IELTS workspace sections" className="flex flex-wrap gap-2 rounded-xl border bg-card p-3">
+         <Button asChild variant="outline"><a href="#ielts-class-agenda">Classes</a></Button>
+         <Button asChild variant="outline"><a href="#ielts-learning-workspace">{teacher?'Teaching and review':'Study plan and practice'}</a></Button>
+         {(teacher||activePlan)&&<><Button asChild variant="outline"><a href="#ielts-tutorials-workspace">Tutorials</a></Button><Button asChild variant="outline"><a href="#ielts-evidence-workspace">Study evidence</a></Button></>}
+         {user?.role==='centre_director'||user?.role==='programme_leader'?<Button asChild variant="outline"><a href="#ielts-centre-setup">Centre setup</a></Button>:null}
+       </nav>
+       <IELTSCentreSetup/>
        <IELTSClassAgenda/>
-       {(teacher||activePlan)&&<IELTSTutorialWorkspace/>}
-       {(teacher||activePlan)&&<IELTSTutorialWaitlist/>}
-       {(teacher||activePlan)&&<IELTSTutorialNotices/>}
-       {(teacher||activePlan)&&<IELTSTranscriptCoach/>}
-       {(teacher||activePlan)&&<IELTSStudyEvidence/>}
-       {(teacher||activePlan)&&<IELTSStudyCredential/>}
-       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+       {(teacher||activePlan)&&<div id="ielts-tutorials-workspace" className="space-y-4 scroll-mt-24">
+         <IELTSTutorialWorkspace/>
+         <IELTSTutorialWaitlist/>
+         <IELTSTutorialNotices/>
+       </div>}
+       {(teacher||activePlan)&&<div id="ielts-evidence-workspace" className="space-y-4 scroll-mt-24">
+         <IELTSTranscriptCoach/>
+         <IELTSStudyEvidence/>
+         <IELTSStudyCredential/>
+       </div>}
+       <div id="ielts-learning-workspace" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 scroll-mt-24">
          {IELTS_SKILLS.map(skill=>{const Icon=skillIcons[skill.key];return <div key={skill.key} className="surface-card p-4 space-y-2"><Icon className="w-5 h-5 text-primary" /><h3 className="font-semibold">{skill.label}</h3><p className="text-sm">{skill.time}</p><p className="text-xs text-muted-foreground">{skill.format}</p></div>;})}
        </div>
        {teacher?<div className="flex flex-wrap gap-2">
