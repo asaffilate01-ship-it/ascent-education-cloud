@@ -218,6 +218,13 @@
       "when": 1795450440745,
       "tag": "0030_tuition_ajk_board",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796568781184,
+      "tag": "0031_class_delivery_mode_columns",
+      "breakpoints": true
     }
   ]
 }
