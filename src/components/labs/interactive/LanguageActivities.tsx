@@ -24,12 +24,57 @@ export function PlayButtons({ text, lang }: { text: string; lang: LabLanguage })
   </div>;
 }
 
+function RecordingPlayback({url}:{url:string}) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [rate,setRate] = useState(1);
+  const [loop,setLoop] = useState(false);
+  const [start,setStart] = useState<number|null>(null);
+  const [end,setEnd] = useState<number|null>(null);
+  const [segment,setSegment] = useState(false);
+  const validSegment=start!==null && end!==null && end-start>=0.25;
+  const seek = (delta:number) => {
+    const el=audio.current;
+    if(el && Number.isFinite(el.duration)) el.currentTime=Math.max(0,Math.min(el.duration,el.currentTime+delta));
+  };
+  return <section aria-label="Recording playback" className="w-full space-y-2 rounded-xl border bg-card p-3">
+    <audio ref={audio} controls src={url} loop={loop && !segment} onTimeUpdate={()=>{const el=audio.current;if(el && segment && start!==null && end!==null && el.currentTime>=end)el.currentTime=start;}} onEnded={()=>{const el=audio.current;if(el && segment && start!==null && validSegment){el.currentTime=start;void el.play().catch(()=>{});}}} className="w-full max-w-full" aria-label="Your recording" />
+    <div className="flex flex-wrap items-center gap-2">
+      <Button type="button" variant="outline" className="min-h-11" onClick={()=>seek(-5)}>Rewind 5s</Button>
+      <Button type="button" variant="outline" className="min-h-11" onClick={()=>seek(5)}>Forward 5s</Button>
+      <Button type="button" variant="outline" className="min-h-11" onClick={()=>{if(audio.current){audio.current.pause();audio.current.currentTime=0;}}}>Stop</Button>
+      <Button type="button" variant="outline" className="min-h-11" aria-pressed={loop} onClick={()=>setLoop(v=>!v)}>{loop?'Loop on':'Loop off'}</Button>
+      <label className="text-sm">Speed <select className="ml-1 min-h-11 rounded-md border bg-background px-2" value={rate} onChange={e=>{const next=Number(e.target.value);setRate(next);if(audio.current)audio.current.playbackRate=next;}}>
+        {[0.5,0.75,1,1.25,1.5].map(v=><option key={v} value={v}>{v}×</option>)}
+      </select></label>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+      <Button type="button" variant="outline" className="min-h-11" onClick={()=>{if(audio.current){setStart(audio.current.currentTime);setEnd(null);setSegment(false);}}}>Set A</Button>
+      <Button type="button" variant="outline" className="min-h-11" disabled={start===null} onClick={()=>{if(audio.current && start!==null && audio.current.currentTime-start>=0.25){setEnd(audio.current.currentTime);setSegment(false);}}}>Set B</Button>
+      <Button type="button" variant="outline" className="min-h-11" disabled={!validSegment} aria-pressed={segment} onClick={()=>{if(segment){setSegment(false);return;}if(audio.current && start!==null){audio.current.currentTime=start;setSegment(true);setLoop(false);}}}>{segment?'A–B loop on':'A–B loop off'}</Button>
+      <Button type="button" variant="ghost" className="min-h-11" onClick={()=>{setStart(null);setEnd(null);setSegment(false);}}>Clear markers</Button>
+      <p role="status" className="w-full text-xs text-muted-foreground">A: {start===null?'not set':start.toFixed(1)+'s'} · B: {end===null?'not set':end.toFixed(1)+'s'}. Set B at least 0.25 seconds after A.</p>
+    </div>
+  </section>;
+}
+
 function RecordControls({ rec, max }: { rec: ReturnType<typeof useRecorder>; max: number }) {
+  const selectedNotListed=!!rec.deviceId&&!rec.devices.some(d=>d.deviceId===rec.deviceId);
   return <div className="flex flex-wrap items-center gap-2">
-    {rec.state === 'recording'
-      ? <Button type="button" variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop recording ({fmt(rec.elapsed)} / {fmt(max)})</Button>
+    <label className="w-full text-sm font-medium">Recording microphone
+      <select className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3" value={rec.deviceId} disabled={rec.state!=='idle'} onChange={e=>rec.setDeviceId(e.target.value)}>
+        <option value="">System default microphone</option>
+        {selectedNotListed&&<option value={rec.deviceId}>Previously selected microphone (not currently listed)</option>}
+        {rec.devices.map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||'Microphone '+(i+1)}</option>)}
+      </select>
+    </label>
+    <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2">
+      <p className="min-w-0 flex-[1_1_12rem] break-words text-xs text-muted-foreground" role="status">{rec.deviceListState==='checking'?'Checking available microphones…':rec.deviceListState==='unavailable'?'This browser could not list microphones. You can still try the system default.':selectedNotListed?'The selected microphone is not currently listed. Reconnect it or choose another input.':rec.devices.length===0?'No named microphones listed yet. Names may appear after you grant permission.':`${rec.devices.length} selectable microphone${rec.devices.length===1?'':'s'}. Record and play back a short sample to check your headset.`}</p>
+      <Button type="button" variant="outline" className="min-h-11 whitespace-normal" disabled={rec.state!=='idle'||rec.deviceListState==='checking'} onClick={()=>void rec.refreshDevices()}>Refresh microphones</Button>
+    </div>
+    {(rec.state === 'recording' || rec.state === 'paused')
+      ? <><Button type="button" variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop recording ({fmt(rec.elapsed)} / {fmt(max)})</Button><Button type="button" variant="outline" className="min-h-11" onClick={rec.state==='paused'?rec.resume:rec.pause}>{rec.state==='paused'?'Resume recording':'Pause recording'}</Button><p className="w-full text-xs text-muted-foreground">The session time limit continues while paused. Your microphone remains connected until you stop.</p></>
       : <Button type="button" variant="outline" className="min-h-11" onClick={() => void rec.start()} disabled={rec.state === 'requesting'}><Mic className="mr-2 size-4" />{rec.state === 'requesting' ? 'Allow the microphone…' : rec.url ? 'Record again' : 'Record yourself'}</Button>}
-    {rec.url && rec.state === 'idle' && <audio controls src={rec.url} className="h-11 max-w-full" aria-label="Your recording" />}
+    {rec.url && rec.state === 'idle' && <RecordingPlayback key={rec.url} url={rec.url} />}
     {rec.error && <p role="alert" className="w-full text-sm text-destructive">{rec.error}</p>}
   </div>;
 }
@@ -198,7 +243,7 @@ export function ConversationPartner({ scenario, lang }: { scenario: Conversation
     <div className="flex flex-wrap items-end gap-2">
       <Textarea aria-label="Your reply" rows={2} className="min-w-0 flex-1 basis-60" value={draft} onChange={e => setDraft(e.target.value)} maxLength={1500} placeholder="Type or record your reply…"
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
-      {rec.state === 'recording' ? <Button variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop ({fmt(rec.elapsed)})</Button>
+      {(rec.state === 'recording' || rec.state === 'paused') ? <Button variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop ({fmt(rec.elapsed)})</Button>
         : <Button variant="outline" className="min-h-11" onClick={() => void rec.start()} disabled={!!busy}><Mic className="mr-2 size-4" />Speak</Button>}
       <Button className="min-h-11" onClick={() => void send()} disabled={!draft.trim() || !!busy}><Send className="mr-2 size-4" />Send</Button>
     </div>

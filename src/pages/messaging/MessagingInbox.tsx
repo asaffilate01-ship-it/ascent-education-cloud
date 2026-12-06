@@ -303,7 +303,7 @@ function EnabledMessagingInbox() {
   const filteredConvos = conversations.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
   const selectedConversation = conversations.find(c => c.id === selectedConvo);
 
-  if (loading) return <DashboardSkeleton />;
+  if (loading) return <main tabIndex={-1}><DashboardSkeleton /></main>;
 
   return (
     <DashboardLayout title="Messages" subtitle="Inbox and announcements"

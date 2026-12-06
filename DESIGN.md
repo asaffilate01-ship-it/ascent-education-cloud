@@ -89,3 +89,11 @@ Existing lint/build/test jobs remain required; detector results are non-blocking
 - Use the same desktop breakpoint for the dashboard sidebar and authenticated bottom tabs, with accessible touch labels on phones and tablets. Never display authenticated tabs on public pages or for an unverified selected role. Related learning destinations highlight the relevant task tab rather than the home tab. Preserve module context only for routes that already consume it.
 - Course discovery uses the existing local multiword search in both desktop and mobile menus; keep clear filters, result counts, keyboard focus and scroll recovery. Keep all original public destinations and launch phase notices. Reset transient menu state when crossing desktop/mobile breakpoints.
 - Merge overlapping workspace service groups without duplicating routes; retain the curated task labels and descriptions. Use semantic tokens and compact responsive cards. Validate real browser widths and enlarged text before release; no source-only layout claim is a live device certification.
+
+## Specialist queues and guardian context — 29 November 2026
+
+- Put the role's verified work queue, search and direct record actions before secondary preparation tools, aggregate totals and policy explanations. Keep required decision guidance beside the actual decision.
+- Keep an explicitly requested guardian learner link through weekly, activity, feedback and learning navigation, including browser history. Unknown, empty or revoked requests must show recovery; never silently select another learner. An unfiltered all-plans view is valid only when no learner is requested.
+- Preserve open assessment identity and unsent rationale when filtering the IQA queue. A filter or dashboard count never constitutes verification or release.
+- Mount optional discovery tools when first requested. Keep their loading and recovery local, preserve entered values when a guide closes, and verify retries in a real browser.
+- Use the existing Pakistan-time policy for academic timestamps; preserve date-only attendance semantics. Invalid or reversed submission windows need verification guidance rather than a reassuring default.

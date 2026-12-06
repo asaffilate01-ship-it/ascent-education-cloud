@@ -10,17 +10,28 @@ Deno.serve(async req=>{
   const auth=await authenticateRequest(req);if(auth instanceof Response)return auth;
   if(!rateLimit(`cctv:${auth.userId}`,20,60000))return rateLimitResponse();
   const body=await req.json();
-  if(!body||!['live','playback'].includes(body.mode)||!cameraIdValid(body.cameraId)||!cameraIdValid(body.tenantId))return json({error:'Choose a centre, camera and viewing mode'},400);
+  if(!body||!['live','playback'].includes(body.mode)||!cameraIdValid(body.cameraId))return json({error:'Choose a centre, camera and viewing mode'},400);
   const service=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  // Resolve exact current database memberships; a supplied role or JWT label alone never authorises access.
-  const [p,r,t]=await Promise.all([
+  const scoped=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_ANON_KEY')!,{global:{headers:{Authorization:req.headers.get('Authorization')!}}});
+  // Old cached clients may omit explicit scope. Resolve a centre-bound membership only.
+  const [p,r]=await Promise.all([
    service.from('profiles').select('user_id,tenant_id').eq('user_id',auth.userId).maybeSingle(),
    service.from('user_roles').select('user_id,role,tenant_id').eq('user_id',auth.userId),
-   service.from('tenants').select('id,status').eq('id',body.tenantId).maybeSingle(),
   ]);
-  if(p.error||r.error||t.error||!cameraScope(auth.userId,body.tenantId,body.role,p.data,r.data,t.data))return json({error:'Verified centre viewing membership required'},403);
-  const {data:camera,error}=await service.from('unipathway_cctv_cameras').select('id,tenant_id,provider_camera_id,enabled,security_live,security_playback').eq('tenant_id',body.tenantId).eq('id',body.cameraId).maybeSingle();
-  if(error||!camera||!canViewCamera(camera,body.tenantId,body.cameraId,body.role,body.mode))return json({error:'Camera unavailable to this account'},403);
+  if(p.error||r.error||!p.data||!Array.isArray(r.data))return json({error:'Verified centre membership required'},403);
+  let tenant=body.tenantId,role=body.role;
+  if(tenant===undefined&&role===undefined){tenant=p.data.tenant_id;role=['centre_director','security_officer','superadmin'].find(candidate=>r.data.some(row=>row.user_id===auth.userId&&row.role===candidate&&(candidate==='superadmin'?row.tenant_id===null:row.tenant_id===tenant)));}
+  if(!cameraIdValid(tenant))return json({error:'Select an authorised centre'},400);
+  const t=await service.from('tenants').select('id,status').eq('id',tenant).maybeSingle();
+  if(t.error||!cameraScope(auth.userId,tenant,role,p.data,r.data,t.data))return json({error:'Verified centre viewing membership required'},403);
+  // A selected-centre owner requires the independent hosted owner-read gate.
+  if(role==='superadmin'&&(body.siteScoped===true||tenant!==p.data.tenant_id)){
+   if(body.siteScoped!==true||Deno.env.get('UNIPATHWAY_SITE_OPERATIONS_ENABLED')!=='true')return json({error:'Selected-centre viewing not activated'},403);
+   const inventory=await scoped.rpc('get_unipathway_security_camera_inventory',{p_tenant:tenant,p_role:role});
+   if(inventory.error||!Array.isArray(inventory.data)||!inventory.data.some((row:{id?:unknown;tenant_id?:unknown})=>row?.id===body.cameraId&&row.tenant_id===tenant))return json({error:'Selected-centre camera access not verified'},403);
+  }
+  const {data:camera,error}=await service.from('unipathway_cctv_cameras').select('id,tenant_id,provider_camera_id,enabled,security_live,security_playback').eq('tenant_id',tenant).eq('id',body.cameraId).maybeSingle();
+  if(error||!camera||!canViewCamera(camera,tenant,body.cameraId,role,body.mode))return json({error:'Camera unavailable to this account'},403);
   let start:string|null=null,end:string|null=null,reason:string|null=null;
   if(body.mode==='playback'){
    const a=Date.parse(body.startsAt),b=Date.parse(body.endsAt);

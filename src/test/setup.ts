@@ -1,4 +1,7 @@
-import "@testing-library/jest-dom";
+import { expect } from "vitest";
+import * as domMatchers from "@testing-library/jest-dom/matchers";
+
+expect.extend(domMatchers);
 
 if (typeof window !== "undefined") Object.defineProperty(window, "matchMedia", {
   writable: true,

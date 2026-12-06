@@ -1,10 +1,10 @@
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MemoryRouter} from 'react-router-dom';
 
 const state=vi.hoisted(()=>({
  user:{id:'director',tenantId:'centre-a',role:'centre_director',roles:['centre_director']} as {id:string;tenantId:string;role:string;roles:string[]},
- fail:false,
+ fail:false,failDelivery:false,
  tables:{} as Record<string,Record<string,unknown>[]>,
  queries:[] as {table:string;filters:{column:string;value:unknown}[]}[],
 }));
@@ -21,7 +21,7 @@ vi.mock('@/lib/db',()=>({db:{from:(table:string)=>{
   order:()=>query,
   range:async(start:number,end:number)=>{
    state.queries.push({table,filters:[...filters]});
-   if(state.fail)return {data:null,error:{message:'permission denied'}};
+   if(state.fail||(state.failDelivery&&table==='unipathway_lessons'))return {data:null,error:{message:'permission denied'}};
    const data=(state.tables[table]||[]).filter(r=>filters.every(f=>Array.isArray(f.value)?f.value.includes(r[f.column]):r[f.column]===f.value));
    return {data:data.slice(start,end+1),error:null};
   },
@@ -31,7 +31,7 @@ import CourseContentHub from '@/pages/learning/CourseContentHub';
 const page=()=>render(<MemoryRouter><CourseContentHub/></MemoryRouter>);
 beforeEach(()=>{
  state.user={id:'director',tenantId:'centre-a',role:'centre_director',roles:['centre_director']};
- state.fail=false;state.queries=[];
+ state.fail=false;state.failDelivery=false;state.queries=[];
  state.tables={
   programmes:[
    {id:'p1',tenant_id:'centre-a',title:'Business Diploma',level:'Level 4',awarding_body:'OTHM',status:'active',course_number:'Q-001'},
@@ -86,4 +86,47 @@ it('avoids partial counts or material links on an inventory error',async()=>{
  expect(screen.queryByRole('link',{name:/^Materials$/})).toBeNull();
  state.fail=false;fireEvent.click(screen.getByRole('button',{name:'Retry'}));
  await waitFor(()=>expect(screen.queryByRole('alert')).toBeNull());
+});
+
+it('opens verified delivery evidence, filters gaps and links to individual teaching workflows',async()=>{
+ state.user={id:'teacher',tenantId:'centre-a',role:'lecturer',roles:['lecturer']};
+ state.tables.unipathway_lessons=[{id:'lesson',tenant_id:'centre-a',module_id:'m1',status:'published'}];
+ state.tables.unipathway_assessment_briefs=[{id:'brief',tenant_id:'centre-a',module_id:'m1',status:'draft'}];
+ state.tables.unipathway_exam_syllabuses=[{id:'syllabus',tenant_id:'centre-a',module_id:'m1',course_delivery_status:'approved_for_tuition',authorisation_status:'unverified'}];
+ state.tables.unipathway_syllabus_objectives=[{id:'objective',tenant_id:'centre-a',syllabus_id:'syllabus',objective_code:'LO1'}];
+ page();fireEvent.click(await screen.findByRole('button',{name:'Open delivery inventory'}));
+ const card=await screen.findByRole('article',{name:'Delivery: Business Foundations'});
+ expect(within(card).getByText('1 reviewed of 1 visible · 1 objectives recorded')).toBeInTheDocument();
+ expect(within(card).getByText('No published assessment brief visible')).toBeInTheDocument();
+ expect(within(card).getByRole('link',{name:'Individual learning plans'})).toHaveAttribute('href','/lecturer/learning-plans?module=m1');
+ expect(screen.queryByRole('article',{name:'Delivery: Operations'})).toBeNull();
+ fireEvent.change(screen.getByLabelText('Delivery priority'),{target:{value:'lessons'}});
+ expect(screen.getByText('No delivery modules match these filters.')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Clear delivery filters'}));
+ expect(screen.getByRole('article',{name:'Delivery: Business Foundations'})).toBeInTheDocument();
+ expect(state.queries.filter(q=>q.table==='unipathway_lessons').every(q=>q.filters.some(f=>f.column==='tenant_id'&&f.value==='centre-a'))).toBe(true);
+});
+it('does not show partial delivery totals after a lesson inventory failure and retries independently',async()=>{
+ state.failDelivery=true;
+ page();fireEvent.click(await screen.findByRole('button',{name:'Open delivery inventory'}));
+ await screen.findByText(/Delivery records could not be fully verified/);
+ expect(screen.queryByRole('article',{name:/Delivery:/})).toBeNull();
+ expect(screen.queryByLabelText('Visible delivery totals')).toBeNull();
+ state.failDelivery=false;fireEvent.click(screen.getByRole('button',{name:'Refresh delivery evidence'}));
+ await screen.findByRole('article',{name:'Delivery: Business Foundations'});
+});
+
+it('opens a verified programme-specific delivery inventory from management navigation',async()=>{
+ render(<MemoryRouter initialEntries={['/director/course-content?programme=p1']}><CourseContentHub/></MemoryRouter>);
+ await screen.findByRole('article',{name:'Delivery: Business Foundations'});
+ expect(screen.getByLabelText('Delivery programme')).toHaveValue('p1');
+ expect(screen.getByRole('button',{name:'Close delivery inventory'})).toBeInTheDocument();
+ expect(screen.queryByRole('article',{name:'Delivery: Cross-centre'})).toBeNull();
+});
+it('does not use a foreign programme URL preference to load foreign modules',async()=>{
+ render(<MemoryRouter initialEntries={['/director/course-content?programme=p2']}><CourseContentHub/></MemoryRouter>);
+ fireEvent.click(await screen.findByRole('button',{name:'Open delivery inventory'}));
+ await screen.findByRole('article',{name:'Delivery: Business Foundations'});
+ expect(screen.getByLabelText('Delivery programme')).toHaveValue('');
+ expect(screen.queryByRole('article',{name:'Delivery: Cross-centre'})).toBeNull();
 });

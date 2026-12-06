@@ -310,3 +310,31 @@ test('CLI rejects malformed arguments and preserves child failure status', async
   assert.equal(failedCli.code, 17);
   assert.equal(failedCli.stderr, 'build rejected\n');
 });
+
+const maven429 = `FAILURE: Build failed with an exception.
+* What went wrong:
+A problem occurred configuring root project 'android'.
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.2.0.
+     Required by:
+         root project : > com.android.tools.build:gradle:8.13.0
+      > Could not resolve org.jetbrains.kotlin:kotlin-stdlib:2.2.0.
+         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.0/kotlin-stdlib-2.2.0.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.0/kotlin-stdlib-2.2.0.pom'. Received status code 429 from server: Too Many Requests
+> There are 13 more failures with identical causes.
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Get more help at https://help.gradle.org.
+BUILD FAILED in 1m 16s`;
+test('retries the observed official Maven classpath rate limit, not mixed or unknown failures',async()=>{
+ assert.equal(classifyNativeDownloadFailure('gradle',failed(maven429)),true);
+ for(const output of [
+  maven429.replace('429 from server: Too Many Requests','404 from server: Not Found'),
+  maven429.replaceAll('repo.maven.apache.org','untrusted.example'),
+  maven429.replace('* Try:', '> Could not resolve missing:artifact:1.0.\n* Try:'),
+  maven429.replace('* Try:', '> Compilation failed.\n* Try:'),
+  maven429.replace("root project 'android'","root project 'other'"),
+ ])assert.equal(classifyNativeDownloadFailure('gradle',failed(output)),false);
+ const harness=runner([failed(maven429),{code:0,signal:null,output:'BUILD SUCCESSFUL'}]);
+ assert.deepEqual(await harness.run(),{code:0,signal:null,attempts:2});
+});

@@ -1,7 +1,7 @@
 {
   "version": "2026-10-31",
   "target_protocol": "MCP 2026-07-28",
-  "transport_status": "not deployed; SDK adapter requires separate approval",
+  "transport_status": "Private first-party stateless HTTP pilot implemented in source; not deployed; separately gated; external OAuth not implemented",
   "tools": [
     {
       "name": "list_my_programmes",

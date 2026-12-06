@@ -1,4 +1,4 @@
-import {cleanup,render,screen} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 const mocks=vi.hoisted(()=>({query:vi.fn(),user:{id:'teacher',tenantId:'centre',role:'lecturer',roles:['lecturer'],name:'Tutor'}}));
@@ -12,3 +12,13 @@ it('never substitutes another lecturer module when unassigned',()=>{mocks.query.
 it('lecturer failures are not shown as zero assigned modules',()=>{mocks.query.mockReturnValue({data:[],loading:false,error:'offline'});render(<MemoryRouter><LecturerDashboard/></MemoryRouter>);expect(screen.getByRole('alert')).toHaveTextContent('could not be verified');expect(screen.queryByText(/No modules are assigned/)).not.toBeInTheDocument();});
 it('platform management reports failed counts instead of zero users',()=>{mocks.query.mockReturnValue({data:[],loading:false,error:'offline'});render(<SuperadminPlatform/>);expect(screen.getByRole('alert')).toHaveTextContent('unavailable');expect(screen.queryByText('Platform Users')).not.toBeInTheDocument();});
 it('platform compliance labels require verification',()=>{render(<SuperadminPlatform/>);expect(screen.queryByText('✓ Active')).not.toBeInTheDocument();expect(screen.getAllByText('Verification required')).toHaveLength(3);expect(screen.getByText('Monitoring not connected')).toBeInTheDocument();});
+it('returns lecturer filter recovery to the assigned-module search field',()=>{
+ mocks.query.mockReturnValue({data:[{id:'module',title:'Assigned maths',status:'active',tenant_id:'centre',lecturer_id:'teacher'}],loading:false,error:null,refetch:vi.fn()});
+ render(<MemoryRouter><LecturerDashboard/></MemoryRouter>);
+ const search=screen.getByRole('searchbox',{name:'Search assigned modules'});
+ fireEvent.change(search,{target:{value:'no such module'}});
+ expect(screen.getByText('No assigned modules match these filters.')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Clear filters'}));
+ expect(search).toHaveFocus();expect(search).toHaveValue('');
+ expect(screen.getByRole('link',{name:'Assigned maths'})).toBeInTheDocument();
+});

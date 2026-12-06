@@ -1,3 +1,4 @@
+import WorkspaceShortcuts from '@/components/layout/WorkspaceShortcuts';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { BookOpen, Video, BarChart3, TrendingUp, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -5,7 +6,8 @@ import { Link } from 'react-router-dom';
 import { useSupabaseQuery } from '@/hooks/useSupabaseQuery';
 import { useAuth } from '@/contexts/AuthContext';
 import { DashboardSkeleton } from '@/components/ui/Skeletons';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { matchesLocalSearch } from '@/lib/localSearch';
 import { db } from '@/lib/db';
 import StudentLearningAgenda from '@/components/student/StudentLearningAgenda';
 import STEMCoachLearningAccess from '@/components/student/STEMCoachLearningAccess';
@@ -27,6 +29,7 @@ function StudentDashboardContent() {
   const programmesQuery = useSupabaseQuery('programmes', {enabled: verified && programmeIds.length > 0, filters: [...scope, {column: 'id', operator: 'in', value: programmeIds}]});
   const modulesQuery = useSupabaseQuery('modules', {enabled: verified && programmeIds.length > 0, filters: [...scope, {column: 'programme_id', operator: 'in', value: programmeIds}]});
   const moduleIds = modulesQuery.data.map(row => row.id);
+  const [programmeSearch,setProgrammeSearch]=useState('');
   type ReleasedBrief={id:string;tenant_id:string;module_id:string;title:string};
   const [gradeSummary,setGradeSummary]=useState<ReleasedOverview>({average:null,results:[],total:0});
   const [gradeRefresh,setGradeRefresh]=useState(0);
@@ -62,10 +65,16 @@ function StudentDashboardContent() {
   const loading = queries.some(query => query.loading);
 
   const approvedAverage=gradeSummary.average;
+  const modulesByProgramme=useMemo(()=>{
+    const grouped=new Map<string,typeof modules>();
+    for(const item of modules){const group=grouped.get(item.programme_id)||[];group.push(item);grouped.set(item.programme_id,group);}
+    return grouped;
+  },[modules]);
+  const visibleProgrammes=programmes.filter(p=>matchesLocalSearch([p.title,p.level,p.awarding_body,...(modulesByProgramme.get(p.id)||[]).map(m=>[m.code,m.title].filter(Boolean).join(' '))].join(' '),programmeSearch));
 
-  if (!verified) return <DashboardLayout title="Today"><p role="alert">An active, verified Student role and assigned centre are required. No learning data is loaded.</p></DashboardLayout>;
-  if (loading) return <DashboardSkeleton />;
-  if (queries.some(query => query.error)) return <DashboardLayout title="Today"><p role="alert">Your learning records could not be loaded completely.</p><Button onClick={() => queries.forEach(query => void query.refetch())}>Retry learning records</Button></DashboardLayout>;
+  if (!verified) return <DashboardLayout showShortcuts={false} title="Today"><p role="alert">An active, verified Student role and assigned centre are required. No learning data is loaded.</p></DashboardLayout>;
+  if (loading) return <DashboardLayout showShortcuts={false} title="Today"><DashboardSkeleton /></DashboardLayout>;
+  if (queries.some(query => query.error)) return <DashboardLayout showShortcuts={false} title="Today"><p role="alert">Your learning records could not be loaded completely.</p><Button onClick={() => queries.forEach(query => void query.refetch())}>Retry learning records</Button></DashboardLayout>;
 
   const stats = [
     { label: 'Courses', value: String(programmes.length), icon: BookOpen },
@@ -74,9 +83,11 @@ function StudentDashboardContent() {
   ];
 
   return (
-    <DashboardLayout title="Today" subtitle={`Welcome back, ${user?.name || 'Student'}`}>
+    <DashboardLayout showShortcuts={false} title="Today" subtitle={`Welcome back, ${user?.name || 'Student'}`}>
       <ContinueLearning modules={modules} />
       <StudentLearningAgenda tenant={user.tenantId} student={user.id} moduleIds={moduleIds} />
+      <WorkspaceShortcuts />
+      <section className="mb-5 rounded-xl border bg-card p-4 sm:p-5"><h2 className="font-semibold">Source-backed study tools</h2><p className="mt-1 text-sm text-muted-foreground">Check your authorised course records, published deadlines and released resources without sending them to an AI model.</p><Button className="mt-3 min-h-11" variant="outline" asChild><Link to="/student/study-tools">Open study tools</Link></Button></section>
       <section aria-labelledby="student-progress-heading" className="mb-5 rounded-xl border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="student-progress-heading" className="text-base font-semibold">Your learning overview</h2>
@@ -103,8 +114,8 @@ function StudentDashboardContent() {
       </section>
 
       {/* Recent Grades */}
-      <div className="grid lg:grid-cols-2 gap-4">
-        <div className="surface-card p-5">
+      <div className="grid min-w-0 lg:grid-cols-2 gap-4">
+        <div className="surface-card min-w-0 p-3 sm:p-5">
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-primary" /> Recent Grades
           </h3>
@@ -126,18 +137,20 @@ function StudentDashboardContent() {
           </div>
         </div>
 
-        <div className="surface-card p-5">
+        <div className="surface-card min-w-0 p-3 sm:p-5">
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-primary" /> Programme Overview
           </h3>
+          {programmes.length>0&&<div className="mb-4 flex flex-wrap items-end gap-2"><label className="min-w-0 flex-1 text-sm font-medium">Find a programme or module<input type="search" maxLength={120} value={programmeSearch} onChange={e=>setProgrammeSearch(e.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3 py-2" placeholder="Programme, module or code"/></label>{programmeSearch&&<Button variant="outline" onClick={()=>setProgrammeSearch('')}>Clear search</Button>}</div>}
+          <p role="status" className="mb-3 text-sm text-muted-foreground">{programmes.length===0?'No active programme records available. Contact admissions if you expect course access.':visibleProgrammes.length===0?'No programmes match your search.':programmeSearch?visibleProgrammes.length+' matching programmes':''}</p>
           <div className="space-y-4">
-            {programmes.map((p) => (
-              <div key={p.id}>
-                <div className="flex items-center justify-between mb-1.5">
+            {visibleProgrammes.map((p) => (
+              <div key={p.id} className="min-w-0 rounded-xl border border-border/70 p-3 sm:p-4 [overflow-wrap:anywhere]">
+                <div className="flex min-w-0 items-start justify-between mb-1.5">
                   <div>
                     <p className="text-sm font-medium">{p.title}</p>
                     <p className="text-xs text-muted-foreground">{p.level} · {p.awarding_body}</p>
-                    <details className="mt-2"><summary className="cursor-pointer text-sm">{modules.filter(m=>m.programme_id===p.id).length} programme {modules.filter(m=>m.programme_id===p.id).length===1?'module':'modules'}</summary><ul className="mt-2 space-y-1 text-sm">{modules.filter(m=>m.programme_id===p.id).map(m=><li key={m.id}><Link className="underline" to={'/student/module?module='+encodeURIComponent(m.id)}>{[m.code,m.title].filter(Boolean).join(' — ')}</Link></li>)}</ul><p className="text-xs text-muted-foreground">Modules in your enrolled programme curriculum; individual elective registration is not confirmed here.</p></details>
+                    <details className="mt-2"><summary className="min-h-11 cursor-pointer py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{(modulesByProgramme.get(p.id)||[]).length} programme {(modulesByProgramme.get(p.id)||[]).length===1?'module':'modules'}</summary><ul className="mt-2 space-y-1 text-sm">{(modulesByProgramme.get(p.id)||[]).map(m=><li key={m.id}><Link className="inline-flex min-h-11 items-center underline underline-offset-4" to={'/student/module?module='+encodeURIComponent(m.id)}>{[m.code,m.title].filter(Boolean).join(' — ')}</Link></li>)}</ul><p className="text-xs text-muted-foreground">Modules in your enrolled programme curriculum; individual elective registration is not confirmed here.</p></details>
                   </div>
                 </div>
               </div>
@@ -156,7 +169,7 @@ function StudentDashboardContent() {
         </div>
         <details className="mt-3 rounded-lg border px-3 py-2">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Optional revision and linked services</summary>
-          <div className="pt-3"><STEMCoachLearningAccess enrolled={enrolmentsQuery.data.length > 0} /></div>
+          <div className="pt-3"><STEMCoachLearningAccess enrolled={enrolmentsQuery.data.length > 0} /><Link to="/student/stemcoach" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Open STEMCoach access workspace</Link></div>
         </details>
       </section>
     </DashboardLayout>

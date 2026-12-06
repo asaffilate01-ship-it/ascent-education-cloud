@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {useAuth} from '@/contexts/AuthContext';
+import {activeRoleVerified} from '@/lib/roleMembership';
+import {db} from '@/lib/db';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Copy, Hand, Lock, MonitorSmartphone, Play, Radio, Send, Square, Unlock } from 'lucide-react';
 import ClassroomScreenView from '@/components/labs/interactive/ClassroomScreenView';
@@ -14,7 +17,7 @@ import { DRILL_SENTENCES, SPEAKING_PROMPTS, promptById, sentenceById } from '@/d
 import { recordingUrl, type Attempt, type Broadcast, type LabKind, type LiveSession, type Participant } from '@/lib/labs/labApi';
 import type { Json } from '@/integrations/supabase/types';
 
-const SESSION_COLUMNS = 'id,kind,title,join_code,status,activity_id,activity_revision,broadcast,locked,created_at,created_by';
+const SESSION_COLUMNS = 'id,tenant_id,kind,title,join_code,status,activity_id,activity_revision,broadcast,locked,created_at,created_by';
 const studentPath = (kind: LabKind) => (kind === 'tech' ? '/labs/tech' : '/labs/language');
 const online = (iso: string) => Date.now() - Date.parse(iso) < 45000;
 const activityName = (id: string | null) => {
@@ -25,10 +28,13 @@ const activityName = (id: string | null) => {
 
 export default function LabTeachingConsole() {
   const { sessionId } = useParams();
-  return sessionId ? <SessionMonitor sessionId={sessionId} /> : <SessionList />;
+  const {user}=useAuth();
+  if(!user?.id||!user.tenantId||!activeRoleVerified(user)||!['lecturer','programme_leader','centre_director','superadmin','assessor'].includes(user.role))return <DashboardLayout title="Live labs"><p role="alert">Verified teaching role and centre required.</p></DashboardLayout>;
+  const key=JSON.stringify([user.id,user.tenantId,user.role,user.roles,sessionId]);
+  return sessionId ? <SessionMonitor key={key} sessionId={sessionId} tenant={user.tenantId} /> : <SessionList key={key} tenant={user.tenantId} />;
 }
 
-function SessionList() {
+function SessionList({tenant}:{tenant:string}) {
   const navigate = useNavigate();
   const [sessions, setSessions] = useState<LiveSession[] | null>(null);
   const [error, setError] = useState('');
@@ -36,16 +42,21 @@ function SessionList() {
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    supabase.from('interactive_lab_sessions').select(SESSION_COLUMNS).order('created_at', { ascending: false }).limit(30)
-      .then(({ data, error: e }) => { if (e) setError('Lab sessions could not be loaded.'); else setSessions((data || []) as unknown as LiveSession[]); });
-  }, []);
+    let active=true;
+    void (async()=>{try{
+      const {data,error:e}=await supabase.from('interactive_lab_sessions').select(SESSION_COLUMNS).eq('tenant_id',tenant).order('created_at',{ascending:false}).limit(30);
+      if(e||!Array.isArray(data)||data.some(row=>row.tenant_id!==tenant))throw Error();
+      if(active)setSessions(data as unknown as LiveSession[]);
+    }catch{if(active)setError('Lab sessions could not be verified.');}})();
+    return()=>{active=false;};
+  }, [tenant]);
   const open = async () => {
     if (title.trim().length < 3 || busy) return;
     setBusy(true);
     const { data, error: e } = await supabase.rpc('open_interactive_lab', { p_kind: kind, p_title: title.trim() });
     setBusy(false);
-    if (e || !data) { toast.error(e?.message || 'Could not open the session.'); return; }
-    navigate(`/labs/teach/${(data as { id: string }).id}`);
+    if (e || !data || data.tenant_id!==tenant || data.kind!==kind || typeof data.id!=='string') { toast.error('Lab creation could not be confirmed. Refresh before retrying.'); return; }
+    navigate(`/labs/teach/${data.id}`);
   };
   const liveRows = sessions?.filter(s => s.status === 'live') || [];
   const past = sessions?.filter(s => s.status === 'ended').slice(0, 10) || [];
@@ -80,7 +91,9 @@ function SessionList() {
   );
 }
 
-function SessionMonitor({ sessionId }: { sessionId: string }) {
+function SessionMonitor({ sessionId,tenant }: { sessionId: string;tenant:string }) {
+  const [lesson,setLesson]=useState<string|null>(null);
+  const active=useRef(false),loading=useRef(false),epoch=useRef(0);
   const [session, setSession] = useState<LiveSession | null>(null);
   const [people, setPeople] = useState<Participant[]>([]);
   const [attempts, setAttempts] = useState<(Attempt & { tenant_id?: string })[]>([]);
@@ -93,25 +106,38 @@ function SessionMonitor({ sessionId }: { sessionId: string }) {
   const [rate, setRate] = useState(0.95);
 
   const load = useCallback(async () => {
-    const [s, p, a] = await Promise.all([
-      supabase.from('interactive_lab_sessions').select(SESSION_COLUMNS).eq('id', sessionId).maybeSingle(),
-      supabase.from('interactive_lab_participants').select('*').eq('session_id', sessionId).order('display_name'),
-      supabase.from('interactive_lab_attempts').select('id,user_id,session_id,lab_kind,activity_id,content,score,passed,result,audio_path,teacher_feedback,feedback_at,created_at').eq('session_id', sessionId).order('created_at', { ascending: false }).limit(200),
-    ]);
-    if (s.error || !s.data) { setError(s.error ? 'Session could not be loaded.' : 'Session not found or not at your centre.'); return; }
-    setError(''); setSession(s.data as unknown as LiveSession);
-    if (!p.error) setPeople((p.data || []) as Participant[]);
-    if (!a.error) setAttempts((a.data || []) as unknown as Attempt[]);
-  }, [sessionId]);
-  useEffect(() => { void load(); const t = setInterval(load, 4000); return () => clearInterval(t); }, [load]);
+    if(!active.current||loading.current)return;
+    loading.current=true;const token=epoch.current;
+    const current=()=>active.current&&epoch.current===token;
+    try{
+      const [s,p,a]=await Promise.all([
+        supabase.from('interactive_lab_sessions').select(SESSION_COLUMNS).eq('id',sessionId).eq('tenant_id',tenant).maybeSingle(),
+        supabase.from('interactive_lab_participants').select('*').eq('session_id',sessionId).eq('tenant_id',tenant).order('display_name'),
+        supabase.from('interactive_lab_attempts').select('id,tenant_id,user_id,session_id,lab_kind,activity_id,content,score,passed,result,audio_path,teacher_feedback,feedback_at,created_at').eq('session_id',sessionId).eq('tenant_id',tenant).order('created_at',{ascending:false}).limit(200),
+      ]);
+      if(s.error||p.error||a.error||!s.data||s.data.id!==sessionId||s.data.tenant_id!==tenant||!Array.isArray(p.data)||!Array.isArray(a.data)||p.data.some(row=>row.session_id!==sessionId||row.tenant_id!==tenant)||a.data.some(row=>row.session_id!==sessionId||row.tenant_id!==tenant||row.lab_kind!==s.data!.kind))throw Error();
+      if(!current())return;
+      setError('');setSession(s.data as unknown as LiveSession);setPeople(p.data as Participant[]);setAttempts(a.data as unknown as Attempt[]);
+    }catch{if(current()){setSession(null);setPeople([]);setAttempts([]);setProjector(false);setError('Session, learner access or submitted work could not be verified.');}}
+    finally{if(current())loading.current=false;}
+  }, [sessionId,tenant]);
+  useEffect(()=>{
+    active.current=true;epoch.current++;loading.current=false;void load();
+    const t=setInterval(load,4000);return()=>{active.current=false;epoch.current++;clearInterval(t);};
+  },[load]);
+  useEffect(()=>{
+    let current=true;
+    void (async()=>{try{const r=await db.rpc('get_uni_lab_lesson',{p_lab:sessionId});if(current&&!r.error&&typeof r.data==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(r.data))setLesson(r.data);}catch{/* Standalone lab remains available. */}})();
+    return()=>{current=false;};
+  },[sessionId]);
 
   const update = async (patch: Record<string, unknown>, ok?: string) => {
     if (!session || busy) return;
     setBusy(true);
-    const { error: e } = await supabase.from('interactive_lab_sessions').update(patch).eq('id', session.id);
+    const {data,error:e}=await supabase.from('interactive_lab_sessions').update(patch).eq('id',session.id).eq('tenant_id',tenant).eq('status','live').eq('activity_revision',session.activity_revision).select('id,tenant_id').single();
     setBusy(false);
-    if (e) { toast.error('That change was not saved. Try again.'); return; }
-    if (ok) toast.success(ok);
+    if (e||data?.id!==session.id||data.tenant_id!==tenant) { toast.error('That change could not be confirmed. Refresh before retrying.');void load();return; }
+    if (ok) toast.success('Lab controls saved. '+ok.replace('Sent to every student’s screen','Activity queued for connected learners').replace('Sent to every student','Activity queued for connected learners').replace('Playing on every device with class audio on','Playback signal saved for connected devices'));
     void load();
   };
   const b: Broadcast = session?.broadcast || {};
@@ -119,7 +145,7 @@ function SessionMonitor({ sessionId }: { sessionId: string }) {
   const sendLanguage = () => update({ broadcast: { mode, item_id: item, revision: (b.revision || 0) + 1, play_revision: b.play_revision || 0, rate } as unknown as Json, activity_id: `${mode}:${item}`, activity_revision: (session?.activity_revision || 0) + 1 }, 'Sent to every student');
   const playAll = () => update({ broadcast: { ...b, rate, play_revision: (b.play_revision || 0) + 1 } as unknown as Json }, 'Playing on every device with class audio on');
   const closeScreen = useCallback(() => setProjector(false), []);
-  const lowerHand = async (p: Participant) => { const { error: e } = await supabase.from('interactive_lab_participants').update({ hand_raised: false, status: 'working' }).eq('id', p.id); if (e) toast.error('Could not lower the hand.'); else void load(); };
+  const lowerHand = async (p: Participant) => { const {data,error:e}=await supabase.from('interactive_lab_participants').update({hand_raised:false,status:'working'}).eq('id',p.id).eq('session_id',sessionId).eq('tenant_id',tenant).select('id').single();if(e||data?.id!==p.id)toast.error('Hand status could not be confirmed.');void load(); };
 
   const names = useMemo(() => new Map(people.map(p => [p.user_id, p.display_name])), [people]);
   const currentId = session?.activity_id || null;
@@ -140,6 +166,7 @@ function SessionMonitor({ sessionId }: { sessionId: string }) {
   return (
     <DashboardLayout title={session.title} subtitle={`${session.kind === 'tech' ? 'Tech lab' : 'Language lab'} · ${ended ? 'ended' : 'live'} · ${people.length} joined`}
       actions={<Button asChild variant="ghost" className="min-h-11"><Link to="/labs/teach"><ArrowLeft className="mr-2 size-4" />All sessions</Link></Button>}>
+      {lesson&&<Link className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline" to={'/classroom/teaching/'+lesson}><ArrowLeft className="size-4" aria-hidden="true"/>Return to linked lesson</Link>}
       {projector && <ClassroomScreenView session={session} people={people} attempts={attempts} joinUrl={joinUrl} joinPath={studentPath(session.kind)}
         activityName={currentId ? activityName(currentId) : null} canPlay={session.kind === 'language' && !ended && !!b.item_id} busy={busy} onPlay={() => void playAll()} onClose={closeScreen} />}
 
@@ -218,22 +245,23 @@ function SessionMonitor({ sessionId }: { sessionId: string }) {
       <section className="rounded-xl border bg-card" aria-label="Student work">
         <h2 className="border-b p-4 font-semibold">Submitted work ({attempts.length})</h2>
         {!attempts.length ? <p className="p-4 text-sm text-muted-foreground">Checked code, prompts, dictations and recordings appear here as students submit them.</p>
-          : <ul className="divide-y">{attempts.map(a => <WorkRow key={a.id} attempt={a} name={names.get(a.user_id) || 'Student'} onSaved={load} />)}</ul>}
+          : <ul className="divide-y">{attempts.map(a => <WorkRow key={a.id} attempt={a} name={names.get(a.user_id) || 'Student'} tenant={tenant} onSaved={load} />)}</ul>}
       </section>
     </DashboardLayout>
   );
 }
 
-function WorkRow({ attempt: a, name, onSaved }: { attempt: Attempt; name: string; onSaved: () => void }) {
+function WorkRow({ attempt: a, name, tenant, onSaved }: { attempt: Attempt; name: string;tenant:string; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(a.teacher_feedback || '');
   const [audio, setAudio] = useState('');
   const [saving, setSaving] = useState(false);
   const save = async () => {
     setSaving(true);
-    const { error } = await supabase.from('interactive_lab_attempts').update({ teacher_feedback: note.trim() || null }).eq('id', a.id);
+    if(!a.session_id){setSaving(false);return;}
+    const {data,error}=await supabase.from('interactive_lab_attempts').update({teacher_feedback:note.trim()||null}).eq('id',a.id).eq('tenant_id',tenant).eq('session_id',a.session_id).select('id').single();
     setSaving(false);
-    if (error) toast.error('Feedback not saved.'); else { toast.success(`Feedback sent to ${name}`); onSaved(); }
+    if(error||data?.id!==a.id)toast.error('Feedback save could not be confirmed.');else{toast.success(`Feedback saved for ${name}`);onSaved();}
   };
   return <li className="p-4 text-sm">
     <button type="button" className="flex w-full flex-wrap items-center gap-2 text-left" aria-expanded={open} onClick={() => setOpen(o => !o)}>

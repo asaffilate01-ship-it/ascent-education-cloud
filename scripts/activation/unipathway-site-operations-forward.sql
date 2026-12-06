@@ -3,7 +3,7 @@
 CREATE SCHEMA unipathway_site_ops;
 REVOKE ALL ON SCHEMA unipathway_site_ops FROM PUBLIC,anon;
 GRANT USAGE ON SCHEMA unipathway_site_ops TO authenticated;
-CREATE TABLE unipathway_site_ops.gate(singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),writes_enabled boolean NOT NULL DEFAULT false);
+CREATE TABLE unipathway_site_ops.gate(singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),writes_enabled boolean NOT NULL DEFAULT false,owner_reads_enabled boolean NOT NULL DEFAULT false);
 INSERT INTO unipathway_site_ops.gate DEFAULT VALUES;
 CREATE TABLE unipathway_site_ops.receipts(tenant_id uuid NOT NULL,request_id uuid NOT NULL,actor_id uuid NOT NULL,action text NOT NULL,digest text NOT NULL,result jsonb NOT NULL,created_at timestamptz NOT NULL DEFAULT clock_timestamp(),PRIMARY KEY(tenant_id,request_id));
 CREATE TABLE unipathway_site_ops.visitor_signatures(tenant_id uuid NOT NULL,visitor_id uuid PRIMARY KEY REFERENCES public.centre_visitors(id),kind text NOT NULL CHECK(kind IN ('visitor','guest')),host_reference text NOT NULL,typed_name text NOT NULL,notice_version text NOT NULL,attested_by uuid NOT NULL,signed_at timestamptz NOT NULL DEFAULT clock_timestamp());
@@ -35,7 +35,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $fn$
  SELECT auth.uid() IS NOT NULL AND EXISTS(SELECT 1 FROM unipathway_security.activation_gate a WHERE a.singleton AND a.physical_reads_enabled)
  AND EXISTS(SELECT 1 FROM public.tenants t WHERE t.id=p_tenant AND t.status::text='active')
  AND EXISTS(SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid())
- AND EXISTS(SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND ((r.tenant_id=p_tenant AND r.role::text IN ('security_officer','centre_director') AND EXISTS(SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid() AND p.tenant_id=p_tenant)) OR (r.tenant_id IS NULL AND r.role::text='superadmin')))
+ AND EXISTS(SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND ((r.tenant_id=p_tenant AND r.role::text IN ('security_officer','centre_director') AND EXISTS(SELECT 1 FROM public.profiles p WHERE p.user_id=auth.uid() AND p.tenant_id=p_tenant)) OR (r.tenant_id IS NULL AND r.role::text='superadmin' AND EXISTS(SELECT 1 FROM unipathway_site_ops.gate g WHERE g.singleton AND g.owner_reads_enabled))))
 $fn$;
 CREATE FUNCTION unipathway_site_ops.actor(t uuid,kind text,p_write boolean DEFAULT false) RETURNS uuid
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $fn$
@@ -222,7 +222,7 @@ END $fn$;
 CREATE FUNCTION unipathway_site_ops.camera_inventory(t uuid,p_role text) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $fn$
 DECLARE rows jsonb;a uuid:=auth.uid();manager boolean;
 BEGIN
- IF a IS NULL OR p_role IS NULL OR p_role NOT IN ('security_officer','centre_director','superadmin') OR NOT EXISTS(SELECT 1 FROM public.tenants n WHERE n.id=t AND n.status::text='active')
+ IF a IS NULL OR p_role IS NULL OR p_role NOT IN ('security_officer','centre_director','superadmin') OR (p_role='superadmin' AND NOT EXISTS(SELECT 1 FROM unipathway_site_ops.gate g WHERE g.singleton AND g.owner_reads_enabled)) OR NOT EXISTS(SELECT 1 FROM public.tenants n WHERE n.id=t AND n.status::text='active')
  OR NOT EXISTS(SELECT 1 FROM public.profiles p WHERE p.user_id=a AND (p_role='superadmin' OR p.tenant_id=t))
  OR NOT EXISTS(SELECT 1 FROM public.user_roles r WHERE r.user_id=a AND r.role::text=p_role AND ((p_role='superadmin' AND r.tenant_id IS NULL) OR (p_role<>'superadmin' AND r.tenant_id=t))) THEN RAISE EXCEPTION 'Verified viewing scope required' USING ERRCODE='42501'; END IF;
  manager:=p_role IN ('superadmin','centre_director');

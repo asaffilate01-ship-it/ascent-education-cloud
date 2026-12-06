@@ -21,6 +21,7 @@ export default function UKPathway() {
       <Seo title="Study in the UK from Pakistan — Degrees & Top-Ups | UniPathway" description="UK university pathways for Pakistani students: accredited diplomas, top-up degrees, IELTS preparation and student visa guidance." canonical="/uk" />
       <TenantNav brandName="UniPathway" activePage="home" />
 
+      <main id="main-content" tabIndex={-1}>
       <DestinationHero
         flag="🇬🇧"
         eyebrow="Study in the United Kingdom"
@@ -149,6 +150,7 @@ export default function UKPathway() {
         <LanguageAcademy track="english" />
 
       </div>
+      </main>
 
       <footer className="border-t border-border/40 mt-14 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs text-muted-foreground space-y-2">

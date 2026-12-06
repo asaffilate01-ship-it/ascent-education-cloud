@@ -39,3 +39,10 @@ describe('IELTS evidence coverage is never a band or admission predictor',()=>{
    expect(Object.keys(result)).not.toContain('officialReadiness');
  });
 });
+
+it('prioritises unfinished learner practice rather than a submission awaiting tutor feedback',()=>{
+ const result=buildIeltsEvidenceCoverage([1,2,3,4,5].map(week=>({unit_week:week,skill:'practice'})),[]);
+ expect(result.awaitingTutor.map(item=>item.week)).toEqual([4,5]);
+ expect(result.learnerActions.map(item=>item.week)).toEqual([6,7,8]);
+ expect(result.nextAction?.week).toBe(6);
+});

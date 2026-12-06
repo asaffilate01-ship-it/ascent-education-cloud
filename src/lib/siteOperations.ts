@@ -1,4 +1,4 @@
-export const SITE_OPERATIONS_ENABLED=import.meta.env.VITE_UNIPATHWAY_SITE_OPERATIONS_ENABLED==='true';
+export const SITE_OPERATIONS_ENABLED=import.meta.env.VITE_UNIPATHWAY_PHYSICAL_SECURITY_ENABLED==='true'&&import.meta.env.VITE_UNIPATHWAY_SITE_OPERATIONS_ENABLED==='true';
 export const ASSET_TYPES=['entrance','fire_exit','fire_extinguisher','alarm_call_point','fire_panel','assembly_point','emergency_light','fire_door','first_aid'] as const;
 export type AssetType=typeof ASSET_TYPES[number];
 export const CONDITIONS=['not_checked','observed_ok','attention_required','out_of_service'] as const;

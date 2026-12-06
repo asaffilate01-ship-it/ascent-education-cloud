@@ -42,7 +42,7 @@ export default function LandlordDashboard() {
 
   const loading = tLoading || iLoading || aLoading;
   if(!verified)return <DashboardLayout title="Platform overview"><p role="alert">An active, globally verified Platform Owner role is required. No centre data was requested.</p></DashboardLayout>;
-  if (loading) return <DashboardSkeleton />;
+  if (loading) return <main tabIndex={-1}><DashboardSkeleton /></main>;
   if (tError || iError || aError) return <DashboardLayout title="Platform overview"><p role="alert">Platform records could not be loaded completely.</p><Button onClick={() => {void refetch(); void refreshInvoices(); void refreshApplications();}}>Retry platform records</Button></DashboardLayout>;
 
   const totalMRR = tenants.reduce((s, t) => s + Number(t.monthly_revenue || 0), 0);
@@ -87,7 +87,7 @@ export default function LandlordDashboard() {
         </div>
       }
     >
-      <section className="my-5 rounded-xl border bg-card p-4 sm:p-5 space-y-3"><h2 className="font-semibold">Centre security and facilities</h2><p className="text-sm text-muted-foreground">Select an authorised centre context before opening private security records. Hardware connections must be verified on site.</p><div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/security">CCTV viewing</Link></Button><Button asChild variant="outline"><Link to="/security/operations">Security command</Link></Button><Button asChild variant="outline"><Link to="/security/facilities">Facilities and access cards</Link></Button></div></section>
+      <section className="my-5 space-y-3 rounded-xl border bg-card p-4 sm:p-5"><h2 className="font-semibold">Centre security and facilities</h2><p className="text-sm text-muted-foreground">Select an authorised centre context. Hardware and hosted security activation must be verified independently.</p><div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/security">CCTV viewing</Link></Button><Button asChild variant="outline"><Link to="/security/operations">Security command</Link></Button><Button asChild variant="outline"><Link to="/security/facilities">Facilities and access cards</Link></Button></div></section>
       <ApplicationReviewQueue kind="student" />
       <ApplicationReviewQueue kind="lecturer" />
       <section aria-label="Next actions" className="mb-6 grid gap-3 sm:grid-cols-3">

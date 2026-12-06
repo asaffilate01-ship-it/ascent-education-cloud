@@ -1,0 +1,160 @@
+name: Dependency audit (reporting)
+on:
+  pull_request:
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-audit.yml"
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-audit.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  npm-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Audit locked dependencies without installing packages
+        shell: bash
+        run: |
+          mkdir -p audit-reports
+          set +e
+          npm audit --package-lock-only --omit=dev --audit-level=high --json > audit-reports/production.json
+          production_status=$?
+          npm audit --package-lock-only --audit-level=high --json > audit-reports/all.json
+          all_status=$?
+          set -e
+          printf '%s\n' "$production_status" > audit-reports/production-exit.txt
+          printf '%s\n' "$all_status" > audit-reports/all-exit.txt
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const levels = ['info', 'low', 'moderate', 'high', 'critical'];
+          let invalid = false;
+          let highProduction = false;
+          const lines = ['## Dependency audit', '', '| Scope | Low | Moderate | High | Critical |', '| --- | ---: | ---: | ---: | ---: |'];
+          for (const scope of ['production', 'all']) {
+            try {
+              const report = JSON.parse(fs.readFileSync('audit-reports/' + scope + '.json', 'utf8'));
+              const counts = report.metadata?.vulnerabilities;
+              const exit = Number(fs.readFileSync('audit-reports/' + scope + '-exit.txt', 'utf8').trim());
+              if (report.error || !counts || !levels.every(k => Number.isInteger(counts[k]) && counts[k] >= 0) || ![0, 1].includes(exit)) {
+                throw new Error('Incomplete audit response');
+              }
+              const high = counts.high + counts.critical > 0;
+              if (high !== (exit === 1)) throw new Error('Audit status disagrees with report');
+              lines.push('| ' + scope + ' | ' + [counts.low, counts.moderate, counts.high, counts.critical].join(' | ') + ' |');
+              // Print safe package names and recommended targets, not registry-controlled markdown or URLs.
+              for (const [name, finding] of Object.entries(report.vulnerabilities || {})) {
+                if (!/^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+$/i.test(name) || !['high','critical'].includes(finding.severity)) continue;
+                const fix = finding.fixAvailable;
+                const target = fix && typeof fix === 'object' && /^(?:@[a-z0-9_.-]+\/)?[a-z0-9_.-]+$/i.test(fix.name || '') && /^\d+\.\d+\.\d+$/.test(fix.version || '')
+                  ? fix.name + '@' + fix.version + (fix.isSemVerMajor ? ' (major migration)' : '')
+                  : fix === true ? 'registry fix available' : 'manual review required';
+                console.log(scope + ': ' + finding.severity + ' ' + name + ' — ' + target);
+              }
+              if (scope === 'production' && high) highProduction = true;
+            } catch {
+              invalid = true;
+              lines.push('| ' + scope + ' | unavailable | unavailable | unavailable | unavailable |');
+            }
+          }
+          lines.push('', 'Full reports are attached. Counts are registry advisories, not proof of exploitability. High or critical production findings require review.');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          console.log(lines.join('\n'));
+          if (invalid || highProduction) process.exitCode = 1;
+          NODE
+      - name: Retain audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-dependency-audit
+          path: audit-reports/
+          retention-days: 14
+
+      - name: Generate non-forced dependency remediation candidate
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p remediation-candidate
+          # Resolve a candidate only; never execute lifecycle scripts or push from CI.
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --json > remediation-candidate/fix.json
+          fix_status=$?
+          npm audit --package-lock-only --omit=dev --audit-level=high --json > remediation-candidate/production-after.json
+          after_status=$?
+          set -e
+          printf '%s\n' "$fix_status" > remediation-candidate/fix-exit.txt
+          printf '%s\n' "$after_status" > remediation-candidate/production-after-exit.txt
+          git diff -- package.json package-lock.json > remediation-candidate/dependency.patch
+          cp package.json package-lock.json remediation-candidate/
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report=JSON.parse(fs.readFileSync('remediation-candidate/production-after.json','utf8'));
+          const counts=report.metadata?.vulnerabilities;
+          if(report.error||!counts||!['low','moderate','high','critical'].every(key=>Number.isInteger(counts[key])&&counts[key]>=0))throw new Error('Candidate audit unavailable');
+          console.log('Candidate production advisory counts:',JSON.stringify(counts));
+          console.log('Candidate package changes are NOT applied to the repository.');
+          NODE
+      - name: Retain remediation candidate for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-remediation-candidate
+          path: remediation-candidate/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Resolve targeted production migration candidate
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p targeted-candidate
+          # Isolate candidate resolution from the original lock and non-forced trial.
+          git restore -- package.json package-lock.json
+          npm pkg set 'dependencies.react-router-dom=7.18.7' 'dependencies.zod=4.6.7'
+          npm pkg set 'devDependencies.vite=7.3.8' 'devDependencies.vitest=5.1.2' 'dependencies.vite-plugin-pwa=2.0.0'
+          set +e
+          npm install --package-lock-only --ignore-scripts --strict-peer-deps --no-audit --no-fund > targeted-candidate/resolution.log 2>&1
+          resolve_status=$?
+          set -e
+          printf '%s\n' "$resolve_status" > targeted-candidate/resolution-exit.txt
+          cp package.json targeted-candidate/
+          if [ "$resolve_status" -ne 0 ]; then
+            echo 'Targeted candidate has unresolved peer or registry errors. No forced installation.'
+            tail -n 60 targeted-candidate/resolution.log
+          else
+            cp package-lock.json targeted-candidate/
+            git diff -- package.json package-lock.json > targeted-candidate/dependency.patch
+            set +e
+            npm audit --package-lock-only --omit=dev --audit-level=high --json > targeted-candidate/production.json
+            npm audit --package-lock-only --audit-level=high --json > targeted-candidate/all.json
+            set -e
+            node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          for (const scope of ['production','all']) {
+            const report=JSON.parse(fs.readFileSync('targeted-candidate/'+scope+'.json','utf8'));
+            if(report.error||!report.metadata?.vulnerabilities)throw Error('Candidate audit unavailable');
+            console.log('Targeted candidate '+scope+':',JSON.stringify(report.metadata.vulnerabilities));
+          }
+          NODE
+          fi
+          echo 'Candidate artifacts only; no changes pushed or installed for execution.'
+      - name: Retain targeted candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-targeted-migration-candidate
+          path: targeted-candidate/
+          if-no-files-found: ignore
+          retention-days: 14

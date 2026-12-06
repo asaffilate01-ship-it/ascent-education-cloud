@@ -11,7 +11,7 @@ const mock = vi.hoisted(() => ({
   user: { id: 'learner', tenantId: 'centre', name: 'Learner', role: 'student', roles: ['student'] },
   from: vi.fn(), filters: vi.fn(), query: vi.fn(),
 }));
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: mock.user }) }));
+vi.mock('@/contexts/AuthContext', () => ({ ROLE_HOME: {student:'/student'}, useAuth: () => ({ user: mock.user }) }));
 vi.mock('@/lib/db', () => ({ db: { from: (...args: unknown[]) => mock.from(...args) } }));
 vi.mock('@/hooks/useSupabaseQuery', () => ({ useSupabaseQuery: (...args: unknown[]) => mock.query(...args) }));
 vi.mock('@/components/layout/DashboardLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));

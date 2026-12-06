@@ -71,10 +71,10 @@ function LegacyTenantLandingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-background">
+      <main id="main-content" tabIndex={-1} className="min-h-dvh flex items-center justify-center bg-background">
         <Seo title="UniPathway — UK & Germany Study Pathways from Pakistan" description="UK-regulated Level 3–5 diplomas studied primarily online, with progression to universities in the UK, Germany, USA, Australia and Canada." canonical="/" />
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
+      </main>
     );
   }
 
@@ -84,6 +84,7 @@ function LegacyTenantLandingPage() {
     <div className="min-h-dvh bg-background" style={{ fontFamily: theme.fontFamily }}>
       <TenantNav brandName={theme.brandName} primaryColor={pc} activePage="home" />
 
+      <main id="main-content" tabIndex={-1}>
       {/* ─── PROMO BANNER ─── */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
@@ -996,6 +997,7 @@ function LegacyTenantLandingPage() {
           </div>
         </div>
       </section>
+      </main>
 
       {/* ─── FOOTER ─── */}
       <footer className="bg-foreground text-background/50 py-14">

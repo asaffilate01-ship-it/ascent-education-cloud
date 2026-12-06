@@ -41,7 +41,7 @@ export default function BlogPostPage() {
       />
       <PublicNav />
 
-
+      <main id="main-content" tabIndex={-1}>
       <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <Link to="/blog" className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-6">
           <ArrowLeft className="w-3.5 h-3.5" /> All articles
@@ -109,6 +109,7 @@ export default function BlogPostPage() {
           </div>
         </aside>
       </article>
+      </main>
       <PublicFooter />
     </div>
   );

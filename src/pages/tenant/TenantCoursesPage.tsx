@@ -85,6 +85,7 @@ export default function TenantCoursesPage() {
       <Seo title="Programmes & Diplomas — OTHM, QUALIFI & IAB | UniPathway" description="Explore recorded qualifications in business, computing and accounting. OTHM and Qualifi plans include two 14-day centre visits annually, with remaining learning online." canonical="/courses" jsonLd={jsonLd} />
       <TenantNav brandName={brandName} primaryColor={primaryColor} activePage="courses" />
 
+      <main id="main-content" tabIndex={-1}>
       {/* Hero */}
       <section className="border-b border-border bg-secondary/40 py-12 sm:py-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
@@ -200,6 +201,7 @@ export default function TenantCoursesPage() {
         <p className="text-muted-foreground mb-6 text-sm">Discuss your programme and progression options with admissions</p>
         <Link to={`/tenant/${slug}/contact`}><Button size="lg" className="px-8">Enquire about study <ArrowRight className="w-4 h-4 ml-1" /></Button></Link>
       </section>
+      </main>
       <PublicFooter />
     </div>
   );

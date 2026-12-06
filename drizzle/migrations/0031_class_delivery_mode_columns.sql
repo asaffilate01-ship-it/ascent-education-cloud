@@ -1,0 +1,3 @@
+ALTER TABLE public.live_class_sessions ADD COLUMN IF NOT EXISTS delivery_mode text NOT NULL DEFAULT 'online' CHECK (delivery_mode IN ('online','hybrid','in_class'));
+ALTER TABLE public.live_class_sessions ADD COLUMN IF NOT EXISTS room_name text;
+ALTER TABLE public.live_class_invitations ADD COLUMN IF NOT EXISTS attendance_mode text NOT NULL DEFAULT 'remote' CHECK (attendance_mode IN ('remote','in_class'));
