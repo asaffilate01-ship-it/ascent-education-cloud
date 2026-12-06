@@ -30,7 +30,6 @@ async function contactDigest(email:string):Promise<string|null>{
 Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response(null,{headers:corsHeaders});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
- if(Deno.env.get('UNIPATHWAY_REQUIRE_BRANDED_MESSAGES')==='true')return json({error:'Please refresh and use the current UniPathway enquiry form.'},403);
  if(Number(req.headers.get('content-length')||0)>16000)return json({error:'Request too large'},413);
  if(!rateLimit(getClientIp(req),4,60000))return rateLimitResponse();
  let input:unknown;
@@ -41,6 +40,8 @@ Deno.serve(async(req:Request)=>{
  }catch{return json({error:'Invalid request'},400);}
  const data=validateSecureContact(input);
  if(!data)return json({error:'Check your contact details, message, privacy acknowledgement and security challenge.'},400);
+ // Preserve existing secure recruitment and its private HR record.
+ if(data.subject!=='Recruitment Enquiry'&&Deno.env.get('UNIPATHWAY_REQUIRE_BRANDED_MESSAGES')==='true')return json({error:'Please refresh and use the current UniPathway admissions enquiry form.'},403);
  const challenge=await validateChallenge(data.captchaToken);
  if(challenge===null)return json({error:'Secure enquiry service is not configured.'},503);
  if(!challenge)return json({error:'Security verification failed or expired. Please retry.'},403);
@@ -54,6 +55,12 @@ Deno.serve(async(req:Request)=>{
   if(quota.data!==true)return json({error:'Too many enquiries. Please try again later.'},429);
   const tenant=await admin.from('tenants').select('id').eq('slug','unipathway').eq('status','active').maybeSingle();
   if(tenant.error||!tenant.data?.id)return json({error:'Admissions are temporarily unavailable.'},503);
+  if(data.subject==='Recruitment Enquiry'){
+   if(Deno.env.get('UNIPATHWAY_RECRUITMENT_INTAKE_ENABLED')!=='true')return json({error:'Secure recruitment intake is not activated. Please contact UniPathway directly.'},503);
+   const saved=await admin.from('uni_staff_recruitment_enquiries').insert({tenant_id:tenant.data.id,candidate_name:data.name,email:data.email,phone:data.phone||null,message:data.message,...(data.candidateProfile?{candidate_profile:data.candidateProfile}:{})}).select('id').single();
+   if(saved.error||!saved.data?.id)return json({error:'Recruitment enquiry could not be confirmed.'},503);
+   return json({ok:true,kind:'recruitment',profile_version:data.candidateProfile?1:null,message:'Your recruitment enquiry has been recorded for HR review.'});
+  }
   const notes=[
     'Subject: '+data.subject,
     'Applicant message: '+data.message,

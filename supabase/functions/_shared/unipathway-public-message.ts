@@ -22,8 +22,9 @@ export function parsePublicMessage(input:unknown):PublicMessage|null{
  if(Object.keys(v).some(key=>!allowed.has(key)))return null;
  if(channel==='admissions'){
   const parsed=validateSecureContact(input);
-  if(!parsed||!singleMailbox(parsed.email))return null;
-  const {captchaToken,...payload}=parsed;
+  if(!parsed||parsed.subject==='Recruitment Enquiry'||!singleMailbox(parsed.email))return null;
+  const {name,email,phone,subject,message,captchaToken}=parsed;
+  const payload={name,email,phone,subject,message};
   return {requestId:v.request_id.toLowerCase(),channel,captchaToken,payload};
  }
  const parsed=validateSecureContact({...v,subject:'General Enquiry'});

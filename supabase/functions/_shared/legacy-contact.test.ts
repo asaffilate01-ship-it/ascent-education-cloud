@@ -36,3 +36,5 @@ Deno.test('bounded body reader rejects oversized streamed input and malformed JS
  const parsed=await readBoundedContactBody(request(JSON.stringify(valid)));
  check(parsed.ok&&validateLegacyContact(parsed.value)!==null,'Valid request rejected');
 });
+
+Deno.test('legacy contact cannot route explicit recruitment to admissions',async()=>{const result=await processLegacyContact({...valid,subject:'Recruitment Enquiry'},{resolveActiveTenant:async()=>{throw Error('unexpected lookup')},insertLead:async()=>{throw Error('unexpected insert')}});check(result.status===403,'Recruitment bypassed secure intake');});

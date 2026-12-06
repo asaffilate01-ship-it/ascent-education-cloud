@@ -3,7 +3,7 @@ import {MemoryRouter} from 'react-router-dom';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import StudentCourses from '@/pages/student/StudentCourses';
 const state=vi.hoisted(()=>({user:{id:'learner',tenantId:'centre',role:'student'},tables:{} as Record<string,any[]>,error:'',loading:false,query:vi.fn(),refetch:vi.fn()}));
-vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:state.user})}));vi.mock('@/components/layout/DashboardLayout',()=>({default:({children}:any)=><main>{children}</main>}));
+vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:state.user})}));vi.mock('@/components/layout/DashboardLayout',()=>({default:({children,title}:any)=><main><h1>{title}</h1>{children}</main>}));
 vi.mock('@/hooks/useSupabaseQuery',()=>({useSupabaseQuery:(table:string,options:any)=>{state.query(table,options);return {data:state.user.id==='learner'?state.tables[table]||[]:[],loading:state.loading,error:state.error,refetch:state.refetch};}}));
 beforeEach(()=>{state.user={id:'learner',tenantId:'centre',role:'student'};state.error='';state.loading=false;state.query.mockClear();state.refetch.mockReset().mockResolvedValue(undefined);state.tables={student_enrolments:[{programme_id:'p1'},{programme_id:'p2'}],programmes:[{id:'p1',title:'Computing diploma',awarding_body:'OTHM',level:'5'},{id:'p2',title:'Business diploma',awarding_body:'Qualifi',level:'4'},{id:'other',title:'Private unrelated course'}],modules:[{id:'m1',programme_id:'p1',title:'Network design',code:'NET101',status:'active'},{id:'m2',programme_id:'p1',title:'Archived security module',code:'SEC102',status:'archived'},{id:'m3',programme_id:'p2',title:'Business planning',code:'BUS101',status:'active'},{id:'secret',programme_id:'other',title:'Private unrelated module'}]};});afterEach(cleanup);
 const mount=()=>render(<MemoryRouter><StudentCourses/></MemoryRouter>);
@@ -16,6 +16,32 @@ it('scopes programme and module queries to active enrolments and the current cen
 it('searches course/body and module title/code without showing unrelated enrolled modules',()=>{
  mount();const input=screen.getByLabelText('Find my course or module');fireEvent.change(input,{target:{value:' net101 '}});expect(screen.getByText('Network design')).toBeInTheDocument();expect(screen.queryByText('Archived security module')).toBeNull();expect(screen.queryByText('Business diploma')).toBeNull();expect(screen.getByRole('link',{name:'Network design'})).toHaveAttribute('href','/student/module?module=m1');
  fireEvent.change(input,{target:{value:'OTHM'}});expect(screen.getByText('Archived security module')).toBeInTheDocument();expect(screen.queryByText('Business diploma')).toBeNull();fireEvent.change(input,{target:{value:'zz-not-enrolled'}});expect(screen.getByText(/No enrolled courses or modules match/)).toBeInTheDocument();fireEvent.click(screen.getByText('Clear my course search'));expect(input).toHaveFocus();expect(screen.getByText('Business diploma')).toBeInTheDocument();
+});
+it('matches every word across programme and module context regardless of order or full-width input',()=>{
+ mount();const input=screen.getByLabelText('Find my course or module');
+ for(const query of ['101 network','NET101 OTHM','  ＮＥＴ１０１  computing ']){
+  fireEvent.change(input,{target:{value:query}});
+  expect(screen.getByRole('link',{name:'Network design'})).toHaveAttribute('href','/student/module?module=m1');
+  expect(screen.queryByText('Archived security module')).toBeNull();expect(screen.queryByText('Business diploma')).toBeNull();
+ }
+});
+it('puts enrolled learning before tools and keeps concise module actions tied to the exact module',()=>{
+ state.tables.modules[0].id='module/with & context';mount();
+ const search=screen.getByRole('region',{name:'Find enrolled learning'}),programme=screen.getByRole('region',{name:'Enrolled programme Computing diploma'}),tools=screen.getByRole('region',{name:'Learning tools'});
+ expect(search.compareDocumentPosition(programme)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(programme.compareDocumentPosition(tools)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(screen.queryByRole('navigation',{name:'Module learning journey'})).toBeNull();
+ const destinations=[['Open module','/student/module'],['Lessons','/student/lessons'],['Coursework','/student/assignments'],['Feedback','/student/grades']];
+ for(const [label,path] of destinations){
+  const url=new URL(screen.getByRole('link',{name:`${label} for Network design`}).getAttribute('href')!,'https://learning.example');
+  expect(url.pathname).toBe(path);expect(url.searchParams.get('module')).toBe('module/with & context');
+ }
+ expect(screen.getByRole('link',{name:'Course practical labs'})).toHaveAttribute('href','/student/labs');
+});
+it('preserves the course page shell while records are loading',()=>{
+ state.loading=true;mount();expect(screen.getByRole('heading',{name:'My courses',level:1})).toBeInTheDocument();
+ expect(screen.getByRole('status',{name:'Loading dashboard'})).toBeInTheDocument();
+ expect(screen.queryByText(/No active enrolments yet/)).toBeNull();expect(screen.queryByText('Network design')).toBeNull();
 });
 it('paginates course and module cards and resets module paging on a new search',()=>{
  state.tables.programmes=Array.from({length:7},(_,i)=>({id:`p${i}`,title:`Programme ${i}`}));state.tables.student_enrolments=state.tables.programmes.map(p=>({programme_id:p.id}));state.tables.modules=Array.from({length:8},(_,i)=>({id:`m${i}`,programme_id:'p0',title:`Module ${i}`,code:`C${i}`,status:'active'}));mount();

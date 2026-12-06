@@ -50,9 +50,12 @@ describe('UniPathway complete centre and independent marking contracts',()=>{
   expect(ai).toContain("status:'advisory_only'");
   expect(marker).toContain("record_unipathway_human_mark");
   expect(qa).toContain("review_uni_mark_revision");
-  expect(qa).toContain("p_action:approve?'approve':'return'");
-  expect(qa).toContain("p_action:'release'");
-  expect(qa).toContain("p_revision:mark.revision");
+  expect(qa).toContain("perform(approve?'approve':'return')");
+  expect(qa).toContain("perform('release')");
+  expect(qa).toContain("revision:mark.revision");
+  expect(qa).toContain("p_revision:target.revision");
+  expect(qa).toContain("p_action:action");
+  expect(qa).toContain("confirmedIqaAction(snapshot,target)");
   expect(sql).toContain('REVOKE INSERT,UPDATE,DELETE ON public.unipathway_assessment_ai_drafts');
  });
 });

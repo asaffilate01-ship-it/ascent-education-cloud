@@ -22,3 +22,9 @@ Deno.test('rejects arbitrary destinations, malformed recipients, missing challen
   assert(parsePublicMessage(candidate)===null,'Unexpected request accepted');
  }
 });
+
+Deno.test('admissions cannot be used for recruitment or candidate records',()=>{
+ assert(parsePublicMessage({...base,subject:'Recruitment Enquiry'})===null,'Recruitment subject entered admissions');
+ const parsed=parsePublicMessage(base);
+ assert(parsed&&!Object.hasOwn(parsed.payload,'candidateProfile'),'Private candidate field included in admissions');
+});

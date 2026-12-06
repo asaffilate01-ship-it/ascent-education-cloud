@@ -18,7 +18,7 @@
     "native:android": "cap open android",
     "rehearse:schema": "node scripts/rehearse-unipathway-schema.mjs",
     "test:learning-access": "node scripts/test-core-learning-access-db.mjs",
-    "test:db": "node scripts/test-core-learning-access-db.mjs && node scripts/test-unipathway-stage1-access-db.mjs && node scripts/test-partnership-db.mjs && node scripts/test-ielts-db.mjs && node scripts/test-ielts-speaking-db.mjs && node scripts/test-academic-progression-db.mjs && node scripts/test-international-service-db.mjs && node scripts/test-ielts-mock-db.mjs && node scripts/test-university-commissions-db.mjs && node scripts/test-partner-readiness-db.mjs && node scripts/test-unipathway-enquiry-abuse-db.mjs && node scripts/test-beauty-curriculum-db.mjs && node scripts/test-unipathway-employers-db.mjs && node scripts/test-unipathway-opportunity-fund-db.mjs && node scripts/test-unipathway-lms-labs-db.mjs && node scripts/test-unipathway-managed-labs-db.mjs && node scripts/test-unipathway-independent-assessment-db.mjs && node scripts/test-unipathway-legacy-grade-rls-db.mjs && node scripts/test-unipathway-academic-foundation-db.mjs && node scripts/test-marking-drafts-db.mjs && node scripts/test-centre-feedback-db.mjs && node scripts/test-quiz-sessions-db.mjs && node scripts/test-unipathway-tuition-reports-db.mjs && node scripts/test-unipathway-public-message-db.mjs",
+    "test:db": "node scripts/test-core-learning-access-db.mjs && node scripts/test-unipathway-stage1-access-db.mjs && node scripts/test-partnership-db.mjs && node scripts/test-ielts-db.mjs && node scripts/test-ielts-speaking-db.mjs && node scripts/test-academic-progression-db.mjs && node scripts/test-international-service-db.mjs && node scripts/test-ielts-mock-db.mjs && node scripts/test-university-commissions-db.mjs && node scripts/test-partner-readiness-db.mjs && node scripts/test-unipathway-enquiry-abuse-db.mjs && node scripts/test-beauty-curriculum-db.mjs && node scripts/test-unipathway-employers-db.mjs && node scripts/test-unipathway-opportunity-fund-db.mjs && node scripts/test-unipathway-lms-labs-db.mjs && node scripts/test-unipathway-managed-labs-db.mjs && node scripts/test-unipathway-independent-assessment-db.mjs && node scripts/test-unipathway-legacy-grade-rls-db.mjs && node scripts/test-unipathway-academic-foundation-db.mjs && node scripts/test-marking-drafts-db.mjs && node scripts/test-centre-feedback-db.mjs && node scripts/test-quiz-sessions-db.mjs && node scripts/test-unipathway-tuition-reports-db.mjs && node scripts/test-teams-calendar-db.mjs && node scripts/test-unipathway-public-message-db.mjs",
     "audit:wiring": "node scripts/audit-function-wiring.mjs",
     "check:intelligence": "deno check --config deno.intelligence.json supabase/functions/omniqora-student-intelligence/index.ts supabase/functions/omniqora-cohort-intelligence/index.ts supabase/functions/omniqora-executive-snapshot/index.ts",
     "check:enquiry": "deno check --config deno.intelligence.json supabase/functions/unipathway-public-enquiry/index.ts supabase/functions/unipathway-secure-contact/index.ts supabase/functions/contact-form/index.ts supabase/functions/unipathway-public-message/index.ts",
@@ -100,15 +100,15 @@
     "react-is": "^19.2.4",
     "react-markdown": "^10.1.0",
     "react-resizable-panels": "^2.1.9",
-    "react-router-dom": "^6.30.1",
+    "react-router-dom": "7.18.7",
     "recharts": "^3.8.0",
     "serialize-javascript": "7.0.3",
     "sonner": "^1.7.4",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^0.9.9",
-    "vite-plugin-pwa": "0.19.8",
-    "zod": "^3.25.76"
+    "vite-plugin-pwa": "2.0.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
@@ -141,7 +141,7 @@
     "tus-js-client": "4.3.1",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",
-    "vite": "5.4.19",
-    "vitest": "^3.2.4"
+    "vite": "7.3.8",
+    "vitest": "5.1.2"
   }
 }

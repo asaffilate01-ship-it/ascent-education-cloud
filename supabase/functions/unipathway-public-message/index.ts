@@ -33,6 +33,7 @@ Deno.serve(async(req:Request)=>{
  if(!input.ok)return json({error:input.status===413?'Request too large':'Invalid request'},input.status);
  const message=parsePublicMessage(input.value);
  if(!message)return json({error:'Check your contact details, enquiry fields and security verification.'},400);
+ if(message.channel==='recruitment'&&Deno.env.get('UNIPATHWAY_PUBLIC_RECRUITMENT_MESSAGES_ENABLED')!=='true')return json({error:'Use the existing secure recruitment enquiry.'},503);
  const secret=Deno.env.get('TURNSTILE_SECRET_KEY'),pepper=Deno.env.get('ENQUIRY_QUOTA_PEPPER'),apiKey=Deno.env.get('RESEND_API_KEY');
  const hosts=(Deno.env.get('TURNSTILE_ALLOWED_HOSTNAMES')||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
  const url=Deno.env.get('SUPABASE_URL'),key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');

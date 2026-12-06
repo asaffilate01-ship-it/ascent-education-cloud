@@ -31,3 +31,7 @@ verify_jwt = false
 # Public messages require server activation, Turnstile and durable quota.
 [functions.unipathway-public-message]
 verify_jwt = false
+
+# Authenticated institutional learner; dedicated server-only catalogue proxy.
+[functions.unipathway-zakstrader-education]
+verify_jwt = true

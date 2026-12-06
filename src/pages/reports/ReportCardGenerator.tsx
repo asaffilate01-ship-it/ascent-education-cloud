@@ -172,7 +172,7 @@ export default function ReportCardGenerator() {
     toast.success('Report card downloaded');
   };
 
-  if (loading) return <DashboardSkeleton />;
+  if (loading) return <main tabIndex={-1}><DashboardSkeleton /></main>;
 
   return (
     <DashboardLayout

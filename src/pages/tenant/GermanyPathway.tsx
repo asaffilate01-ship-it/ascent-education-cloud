@@ -14,6 +14,7 @@ export default function GermanyPathway() {
       <Seo title="Study in Germany from Pakistan — Pathways & Costs | UniPathway" description="Low-tuition public universities, English-taught master’s, Studienkolleg routes and German A1–C1 language preparation for Pakistani students." canonical="/germany" />
       <TenantNav brandName="UniPathway" activePage="home" />
 
+      <main id="main-content" tabIndex={-1}>
       <DestinationHero
         flag="🇩🇪"
         eyebrow="Study in Germany"
@@ -131,6 +132,7 @@ export default function GermanyPathway() {
         <LanguageAcademy track="german" />
 
       </div>
+      </main>
 
       <footer className="border-t border-border/40 mt-14 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs text-muted-foreground space-y-2">

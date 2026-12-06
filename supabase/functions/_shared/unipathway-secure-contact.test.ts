@@ -31,3 +31,7 @@ Deno.test('invalid, cross-tenant, consentless, malformed and forged requests fai
  ];
  for(const value of bad)if(validateSecureContact(value)!==null)throw new Error('Invalid contact request was accepted');
 });
+
+Deno.test('secure recruitment subject is allowlisted',()=>{if(validateSecureContact({...valid,subject:'Recruitment Enquiry'})?.subject!=='Recruitment Enquiry')throw Error('Recruitment topic rejected');});
+
+Deno.test('structured profiles are confined to recruitment and invalid data cannot silently fall back',()=>{const profile={"role":"tutor","subject":"technology","location":"Jhelum","mode":"both","qualifications":"BSc Computing","experience_years":3,"availability":"Monday to Friday, evenings","maximum_level":"level5"};if(validateSecureContact({...valid,subject:'Recruitment Enquiry',candidate_profile:profile})?.candidateProfile?.role!=='tutor')throw Error('Profile lost');for(const input of [{...valid,candidate_profile:profile},{...valid,subject:'Recruitment Enquiry',candidate_profile:{...profile,role:'superadmin'}},{...valid,subject:'Recruitment Enquiry',candidate_profile:null}])if(validateSecureContact(input)!==null)throw Error('Invalid profile accepted');});

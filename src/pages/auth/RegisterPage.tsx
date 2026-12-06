@@ -8,13 +8,20 @@ import { Button } from '@/components/ui/button';
 import { Eye, EyeOff, ArrowRight, CheckCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import BrandLogo from '@/components/BrandLogo';
+import {INSTITUTIONAL_AUTH_ENABLED} from '@/lib/institutionalAuth';
+import {demoAccountActionsBlocked} from '@/lib/demoAccess';
 
 const ACCOUNT_TYPES = [
   { key: 'student', label: 'Student', desc: 'I want to study', role: 'student' },
   { key: 'agent', label: 'Agent', desc: 'Apply for verified recruitment-agent access', role: 'agent' },
 ] as const;
 
-export default function RegisterPage() {
+export default function RegisterPage(){
+ if(demoAccountActionsBlocked(null,window.location.hostname))return <main className="min-h-dvh grid place-items-center p-5"><section className="w-full max-w-md space-y-4 rounded-xl border bg-card p-5"><BrandLogo className="h-10"/><h1 className="text-xl font-bold">Demo registration is unavailable</h1><p>The fictional demonstration account is managed by the authorised demo administrator.</p><Button asChild><Link to="/login">Return to demo sign-in</Link></Button></section></main>;
+ if(INSTITUTIONAL_AUTH_ENABLED)return <main className="min-h-dvh bg-background flex items-center justify-center px-4 py-10"><section className="w-full max-w-md space-y-5"><BrandLogo className="h-10"/><h1 className="text-2xl font-bold">Request information from UniPathway</h1><p className="text-sm text-muted-foreground">Public registration is closed. Admissions and authorised administrators issue institutional accounts after approval. You can enquire with your personal email without creating an account.</p><Button asChild className="w-full min-h-11"><Link to="/contact">Contact admissions</Link></Button><Button asChild variant="outline" className="w-full min-h-11"><Link to="/login">Sign in with assigned account</Link></Button></section></main>;
+ return <LegacyRegistration/>;
+}
+function LegacyRegistration() {
   const [step, setStep] = useState<'type' | 'form'>('type');
   const [accountType, setAccountType] = useState<'student' | 'agent'>('student');
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', password: '' });
@@ -30,6 +37,7 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(demoAccountActionsBlocked(formData.email,window.location.hostname)){toast.error('The demonstration identity cannot be registered here.');return;}
     if (!formData.name || !formData.email || !formData.password) {
       toast.error('Please fill in all required fields');
       return;
@@ -90,7 +98,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-dvh bg-background flex">
+    <main tabIndex={-1} className="min-h-dvh bg-background flex">
       {/* Left: Branding */}
       <div className="hidden lg:flex lg:w-1/2 gradient-primary relative flex-col justify-between p-12">
         <div>
@@ -282,6 +290,6 @@ export default function RegisterPage() {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
