@@ -9,6 +9,7 @@ import Seo from '@/components/Seo';
 import InternationalEnquiryForm from '@/components/enquiry/InternationalEnquiryForm';
 import { Button } from '@/components/ui/button';
 import { IELTS_UNITS, IELTS_SKILLS } from '@/lib/ieltsCurriculum';
+import { IELTS_TEACHING_FORMATS } from '@/lib/ieltsLessonExperience';
 
 export default function IELTSPreparationPage() {
   return <div className="public-site min-h-dvh bg-background text-foreground">
@@ -30,12 +31,13 @@ export default function IELTSPreparationPage() {
           </div></div>
         </div>
       </section>
-      <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8"><CourseAtAGlance course="IELTS preparation" duration="Proposed eight-week guided programme; confirm your timetable at enrolment." entry="A starting-level assessment helps identify the right preparation pathway."/><PageContents/></div>
+      <div className="mx-auto max-w-7xl px-5 py-6 sm:px-8"><CourseAtAGlance course="IELTS preparation" duration="Planned eight-week guided programme, three 90-minute lessons per week (36 guided hours); confirm your timetable at enrolment." entry="A starting-level assessment helps identify the right preparation pathway."/><PageContents/></div>
       <section className="max-w-7xl mx-auto px-5 sm:px-8 py-16">
         <p className="text-label text-primary">THE FOUR CORE SKILLS</p>
         <h2 className="text-3xl font-bold mt-3">Structured preparation, practical feedback</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-7">{IELTS_SKILLS.map((s,i)=>{const icons=[Headphones,BookOpen,PencilLine,Mic];const Icon=icons[i];return <article key={s.key} className="surface-card p-5 space-y-2"><Icon className="w-6 h-6 text-primary"/><h3 className="font-semibold text-lg">{s.label}</h3><p className="text-sm">{s.time}</p><p className="text-xs text-muted-foreground">{s.format}</p></article>;})}</div>
       </section>
+      <section className="mx-auto max-w-7xl px-5 sm:px-8 pb-14" aria-labelledby="ielts-formats"><h2 id="ielts-formats" className="text-2xl font-bold">A learning routine that fits your goal</h2><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Prepare before class, practise with your teacher and consolidate afterwards. Your centre confirms delivery mode, timetable and tutorial availability.</p><div className="mt-5 grid gap-3 sm:grid-cols-3">{IELTS_TEACHING_FORMATS.map(format=><article key={format.name} className="rounded-xl border bg-card p-4 sm:p-5"><p className="text-xs font-semibold text-muted-foreground">{format.duration}</p><h3 className="mt-2 font-semibold">{format.name}</h3><p className="mt-2 text-sm text-muted-foreground">{format.description}</p></article>)}</div><Button asChild variant="outline" className="mt-5"><a href="#ielts-enquiry">Ask about your timetable</a></Button></section>
       <section className="bg-secondary/40 py-14">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <p className="text-label text-primary">PROPOSED EIGHT-WEEK PLAN</p><h2 className="text-3xl font-bold mt-3">Learn the skills, then practise under pressure</h2>
