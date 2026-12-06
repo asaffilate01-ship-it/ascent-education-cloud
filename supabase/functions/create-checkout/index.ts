@@ -62,13 +62,14 @@ Deno.serve(async(req)=>{
   const service=createClient(env('SUPABASE_URL')||'',serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const readiness=await service.from('unipathway_stripe_receipts').select('event_id').limit(0);
   if(readiness.error)return json({error:'Payment receipt ledger is not available. Contact finance.'},503);
+  const payerEmail=verified.user.email;
   const expected={invoiceId:invoice.id,tenantId:tenant,studentId:auth.userId,amountMinor:minor,mode:deployment.mode};
   const result=await openReservedStripeCheckout(
    async(name,args)=>await service.rpc(name,args),expected,{
     create:async(attempt,idempotencyKey)=>{
      const metadata={invoice_id:invoice.id,tenant_id:tenant,paid_by:auth.userId,payment_attempt_id:attempt.id};
      return stripe.checkout.sessions.create({
-      customer_email:verified.user.email,mode:'payment',payment_method_types:['card'],
+      customer_email:payerEmail,mode:'payment',payment_method_types:['card'],
       client_reference_id:attempt.id,
       line_items:[{price_data:{currency:'pkr',unit_amount:minor,product_data:{name:'UniPathway '+(invoice.type||'tuition')+' invoice'}},quantity:1}],
       payment_intent_data:{metadata},metadata,
