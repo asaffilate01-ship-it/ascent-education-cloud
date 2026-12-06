@@ -28,17 +28,18 @@ test('Pakistan course selection retains study interest through mobile enquiry fl
  }
 });
 
-test('qualification cards preserve the chosen title during an enquiry',async({context,page})=>{
+test('future-intake qualification cards preserve the chosen title and level during an enquiry',async({context,page})=>{
  await context.route('https://unipathway-browser-ci.invalid/**',route=>route.fulfill({
   status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:'[]',
  }));
  await page.setViewportSize({width:390,height:844});
  await page.goto('/qualifications?body=OTHM&level=4&q=business');
  await dismissConsent(page);
- const link=page.getByRole('link',{name:'Review study options & enquire'}).first();
+ const link=page.getByRole('link',{name:'Register interest for later 2027'}).first();
  await expect(link).toBeVisible();
  await link.click();
  await expect(page).toHaveURL(/\/apply\?/);
+ expect(new URL(page.url()).searchParams.get('level')).toBe('level-4');
  await expect(page.getByText('Selected qualification',{exact:true})).toBeVisible();
  await page.getByLabel('Preferred study format').selectOption('online');
  await page.getByRole('button',{name:'Continue to course enquiry'}).click();
