@@ -1,56 +1,139 @@
+import {useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
-import {useRef,useState} from 'react';
+import {ArrowRight, BookOpen, Code2, FlaskConical, Languages, Search} from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
+import StudentRegistrationSummary from '@/components/student/StudentRegistrationSummary';
+import {moduleJourneyUrl} from '@/components/assessment/ModuleJourney';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {DashboardSkeleton} from '@/components/ui/Skeletons';
 import {useAuth} from '@/contexts/AuthContext';
 import {useSupabaseQuery} from '@/hooks/useSupabaseQuery';
-import {DashboardSkeleton} from '@/components/ui/Skeletons';
-import {Input} from '@/components/ui/input';
-import {Button} from '@/components/ui/button';
-import ModuleJourney from '@/components/assessment/ModuleJourney';
+import {matchesLocalSearch} from '@/lib/localSearch';
 import type {Tables} from '@/integrations/supabase/types';
-export default function StudentCourses(){
- const {user}=useAuth();return <Courses key={`${user?.id}:${user?.tenantId}:${user?.role}`}/>;
+
+const learningTools = [
+  {label: 'Open the Tech Lab', to: '/labs/tech', Icon: Code2, detail: 'Coding and technology practice'},
+  {label: 'Open the Language Lab', to: '/labs/language', Icon: Languages, detail: 'Listening and speaking practice'},
+  {label: 'Course practical labs', to: '/student/labs', Icon: FlaskConical, detail: 'Your course lab workspace'},
+];
+
+export default function StudentCourses() {
+  const {user} = useAuth();
+  return <Courses key={`${user?.id}:${user?.tenantId}:${user?.role}`}/>;
 }
-function Courses(){
- const {user}=useAuth();const ready=!!user?.id&&!!user?.tenantId;
- const [query,setQuery]=useState(''),[page,setPage]=useState(0);const search=useRef<HTMLInputElement>(null);
- const enrolments=useSupabaseQuery('student_enrolments',{filters:[{column:'student_id',operator:'eq',value:user?.id||''},{column:'tenant_id',operator:'eq',value:user?.tenantId||''},{column:'status',operator:'eq',value:'active'}],enabled:ready});
- const ids=[...new Set(enrolments.data.map(e=>e.programme_id))];
- const enabled=ready&&!enrolments.loading&&!enrolments.error&&ids.length>0;
- const programmes=useSupabaseQuery('programmes',{filters:[{column:'id',operator:'in',value:ids},{column:'tenant_id',operator:'eq',value:user?.tenantId||''}],orderBy:{column:'title',ascending:true},enabled});
- const modules=useSupabaseQuery('modules',{filters:[{column:'programme_id',operator:'in',value:ids},{column:'tenant_id',operator:'eq',value:user?.tenantId||''}],orderBy:{column:'title',ascending:true},enabled});
- if(enrolments.loading||programmes.loading||modules.loading)return <DashboardSkeleton/>;
- const error=enrolments.error||programmes.error||modules.error;
- const enrolled=new Set(ids);
- const courses=programmes.data.filter(p=>enrolled.has(p.id));
- const term=query.trim().toLowerCase();
- const matches=courses.map(programme=>{
-  const all=modules.data.filter(m=>m.programme_id===programme.id);
-  const courseMatch=[programme.title,programme.awarding_body,programme.level].join(' ').toLowerCase().includes(term);
-  return {programme,total:all.length,modules:!term||courseMatch?all:all.filter(m=>[m.title,m.code].join(' ').toLowerCase().includes(term)),courseMatch};
- }).filter(row=>!term||row.courseMatch||row.modules.length>0);
- const pages=Math.max(1,Math.ceil(matches.length/5)),current=Math.min(page,pages-1);
- const clear=()=>{setQuery('');setPage(0);search.current?.focus();};
- return <DashboardLayout title="My courses" subtitle="Your classes, resources, assignments and results in one place">
-  <div className="min-w-0 [&_button]:max-w-full [&_button]:whitespace-normal">
-  <p className="mb-5"><Link className="font-semibold underline" to="/student/labs">Open practical and coding labs</Link></p>
-  {error?<div role="alert" className="space-y-3 rounded-lg border border-destructive p-4"><p>Your courses could not be verified. Retry or contact your centre.</p><Button variant="outline" onClick={()=>{void enrolments.refetch();void programmes.refetch();void modules.refetch();}}>Retry my courses</Button></div>:<>
-   {!courses.length?<p>No active enrolments yet. Contact your centre to complete enrolment.</p>:<>
-    <section aria-label="Find enrolled learning" className="mb-5 space-y-3 rounded-xl border bg-card p-4"><label className="block text-sm font-semibold" htmlFor="my-courses-search">Find my course or module</label><Input id="my-courses-search" ref={search} type="search" maxLength={120} value={query} aria-describedby="my-courses-count" placeholder="Course, awarding body, module title or code" onChange={e=>{setQuery(e.target.value);setPage(0);}}/><p id="my-courses-count" role="status" aria-atomic="true" className="text-sm text-muted-foreground">{matches.length} of {courses.length} enrolled programmes · {matches.reduce((sum,row)=>sum+row.modules.length,0)} matching modules</p>{query&&<Button variant="outline" onClick={clear}>Clear my course search</Button>}</section>
-    {!matches.length&&<p className="mb-4 rounded-lg border p-4">No enrolled courses or modules match. Try another title or code, or clear the search.</p>}
-    {matches.slice(current*5,current*5+5).map(row=><CourseModules key={`${row.programme.id}:${term}`} programme={row.programme} modules={row.modules} total={row.total}/>)}
-    {matches.length>5&&<nav aria-label="My course pages" className="my-4 flex flex-wrap items-center gap-3"><Button variant="outline" disabled={current===0} onClick={()=>setPage(current-1)}>Previous courses</Button><span>Page {current+1} of {pages}</span><Button variant="outline" disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next courses</Button></nav>}
-   </>}
-  </>}
-  </div>
- </DashboardLayout>;
+
+function Courses() {
+  const {user} = useAuth();
+  const ready = !!user?.id && !!user?.tenantId;
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  const search = useRef<HTMLInputElement>(null);
+  const enrolments = useSupabaseQuery('student_enrolments', {filters: [{column: 'student_id', operator: 'eq', value: user?.id || ''}, {column: 'tenant_id', operator: 'eq', value: user?.tenantId || ''}, {column: 'status', operator: 'eq', value: 'active'}], enabled: ready});
+  const ids = [...new Set(enrolments.data.map(e => e.programme_id))];
+  const enabled = ready && !enrolments.loading && !enrolments.error && ids.length > 0;
+  const programmes = useSupabaseQuery('programmes', {filters: [{column: 'id', operator: 'in', value: ids}, {column: 'tenant_id', operator: 'eq', value: user?.tenantId || ''}], orderBy: {column: 'title', ascending: true}, enabled});
+  const modules = useSupabaseQuery('modules', {filters: [{column: 'programme_id', operator: 'in', value: ids}, {column: 'tenant_id', operator: 'eq', value: user?.tenantId || ''}], orderBy: {column: 'title', ascending: true}, enabled});
+  const loading = enrolments.loading || programmes.loading || modules.loading;
+  const error = enrolments.error || programmes.error || modules.error;
+  const enrolled = new Set(ids);
+  const courses = programmes.data.filter(p => enrolled.has(p.id));
+  const term = query.trim();
+  const matches = courses.map(programme => {
+    const all = modules.data.filter(m => m.programme_id === programme.id);
+    const programmeText = [programme.title, programme.awarding_body, programme.level].filter(Boolean).join(' ');
+    const courseMatch = matchesLocalSearch(programmeText, term);
+    return {
+      programme,
+      total: all.length,
+      modules: !term || courseMatch ? all : all.filter(m => matchesLocalSearch([programmeText, m.title, m.code].filter(Boolean).join(' '), term)),
+      courseMatch,
+    };
+  }).filter(row => !term || row.courseMatch || row.modules.length > 0);
+  const pages = Math.max(1, Math.ceil(matches.length / 5));
+  const current = Math.min(page, pages - 1);
+  const clear = () => { setQuery(''); setPage(0); search.current?.focus(); };
+
+  return <DashboardLayout title="My courses" subtitle="Find your module, then open lessons, coursework and feedback">
+    <div className="min-w-0 space-y-6 [&_button]:max-w-full [&_button]:whitespace-normal">
+      {loading ? <DashboardSkeleton/> : error ? <div role="alert" className="space-y-3 rounded-xl border border-destructive bg-card p-4 sm:p-5">
+        <p>Your courses could not be verified. Retry or contact your centre.</p>
+        <Button variant="outline" onClick={() => { void enrolments.refetch(); void programmes.refetch(); void modules.refetch(); }}>Retry my courses</Button>
+      </div> : <>
+        {!courses.length ? <section className="surface-card p-5 sm:p-6" aria-labelledby="empty-courses-heading">
+          <BookOpen className="mb-3 size-6 text-primary" aria-hidden="true"/>
+          <h2 id="empty-courses-heading" className="text-lg font-semibold">Your courses will appear here</h2>
+          <p className="mt-2 text-sm text-muted-foreground">No active enrolments yet. Contact your centre to complete enrolment.</p>
+        </section> : <>
+          <section aria-label="Find enrolled learning" className="surface-card space-y-3 p-4 sm:p-5">
+            <label className="block font-semibold" htmlFor="my-courses-search">Find my course or module</label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-3.5 size-5 text-muted-foreground" aria-hidden="true"/>
+              <Input id="my-courses-search" ref={search} type="search" maxLength={120} value={query} className="min-h-12 pl-10" aria-describedby="my-courses-count" placeholder="Course, awarding body, module title or code" onChange={e => { setQuery(e.target.value); setPage(0); }}/>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p id="my-courses-count" role="status" aria-atomic="true" className="text-sm text-muted-foreground">{matches.length} of {courses.length} enrolled programmes · {matches.reduce((sum, row) => sum + row.modules.length, 0)} matching modules</p>
+              {query && <Button variant="ghost" onClick={clear}>Clear my course search</Button>}
+            </div>
+          </section>
+          {!matches.length && <p className="rounded-xl border bg-card p-4">No enrolled courses or modules match. Try another title or code, or clear the search.</p>}
+          <div className="space-y-6">
+            {matches.slice(current * 5, current * 5 + 5).map(row => <CourseModules key={`${row.programme.id}:${term}`} programme={row.programme} modules={row.modules} total={row.total}/>)}
+          </div>
+          {matches.length > 5 && <nav aria-label="My course pages" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3">
+            <Button variant="outline" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous courses</Button>
+            <span className="text-sm text-muted-foreground">Page {current + 1} of {pages}</span>
+            <Button variant="outline" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>Next courses</Button>
+          </nav>}
+        </>}
+        {user?.tenantId && user.role === 'student' && user.roles?.includes('student') && <StudentRegistrationSummary tenantId={user.tenantId} enrolmentIds={enrolments.data.map(e => e.id)} modules={modules.data}/>}
+      </>}
+      {!loading && !error && user?.role === 'student' && <section aria-labelledby="finance-academy-heading" className="surface-card min-w-0 space-y-3 p-4 sm:p-5">
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Specialist academic practicals</p>
+        <h2 id="finance-academy-heading" className="text-lg font-semibold">ZaksTrader Finance &amp; Trading Academy</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">Practise investment banking, corporate finance, M&amp;A, valuation, risk and fictional multi-asset trading. Founder pilot only; separate approved sign-in is required. Independent practice is not programme credit or an accredited qualification.</p>
+        {import.meta.env.VITE_ZAKSTRADER_ACADEMY_ENABLED === 'true' ? <a href="https://zakstrader.com/academy?source=unipathway" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-primary underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">Open approved Academy pilot</a> : <p role="status" className="rounded-md border bg-card p-3 text-sm">Awaiting Academy release and centre activation.</p>}
+        <p className="text-xs text-muted-foreground">No learner data, enrolment or marks are transferred automatically. Submit practice evidence only through your tutor’s approved assessment process.</p>
+      </section>}
+      {!loading && <section aria-label="Learning tools" className="border-t pt-5">
+        <h2 className="font-semibold">Practice tools</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Additional spaces for independent study and course practicals.</p>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">{learningTools.map(({label, to, Icon, detail}) => <Link key={to} to={to} aria-label={label} className="flex min-h-14 min-w-0 items-start gap-3 rounded-xl p-3 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+          <Icon className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true"/>
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><span className="block text-sm font-semibold">{label}</span><span className="mt-1 block text-xs text-muted-foreground">{detail}</span></span>
+          <ArrowRight className="mt-1 size-4 shrink-0" aria-hidden="true"/>
+        </Link>)}</div>
+      </section>}
+    </div>
+  </DashboardLayout>;
 }
-function CourseModules({programme:p,modules,total}:{programme:Tables<'programmes'>;modules:Tables<'modules'>[];total:number}){
- const [page,setPage]=useState(0);const pages=Math.max(1,Math.ceil(modules.length/6)),current=Math.min(page,pages-1);
- return <section className="mb-6 min-w-0 rounded-xl border bg-card p-5 [overflow-wrap:anywhere]" aria-label={`Enrolled programme ${p.title}`}><h2 className="text-xl font-bold">{p.title}</h2><p className="mt-1 text-sm text-muted-foreground">{p.awarding_body} · Level {p.level}</p>
-  {total>0&&<p className="mt-3 text-sm text-muted-foreground">Showing {modules.length?current*6+1:0}–{Math.min((current+1)*6,modules.length)} of {modules.length} matching modules · {total} in this programme</p>}
-  {modules.slice(current*6,current*6+6).map(m=><article key={m.id} className="mt-5"><h3 className="font-semibold"><Link className="underline" to={`/student/module?module=${encodeURIComponent(m.id)}`}>{m.title}</Link></h3><p className="text-sm text-muted-foreground">{m.code} · Module status: {m.status}</p><ModuleJourney moduleId={m.id}/></article>)}
-  {!total&&<p className="mt-4 text-sm">Your centre has not added modules yet.</p>}
-  {modules.length>6&&<nav aria-label={`Module pages for ${p.title}`} className="mt-4 flex flex-wrap items-center gap-3"><Button aria-label={`Previous modules for ${p.title}`} variant="outline" disabled={current===0} onClick={()=>setPage(current-1)}>Previous modules</Button><span>Page {current+1} of {pages}</span><Button aria-label={`Next modules for ${p.title}`} variant="outline" disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next modules</Button></nav>}
- </section>;
+
+function CourseModules({programme: p, modules, total}: {programme: Tables<'programmes'>; modules: Tables<'modules'>[]; total: number}) {
+  const [page, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(modules.length / 6));
+  const current = Math.min(page, pages - 1);
+  const metadata = [p.awarding_body, p.level ? `Level ${p.level}` : ''].filter(Boolean).join(' · ');
+  return <section className="surface-card min-w-0 p-3 sm:p-5 [overflow-wrap:anywhere]" aria-label={`Enrolled programme ${p.title}`}>
+    <div className="border-b pb-4">
+      {metadata && <p className="mb-1 text-sm font-medium text-muted-foreground">{metadata}</p>}
+      <h2 className="text-xl font-bold tracking-tight">{p.title}</h2>
+      {total > 0 && <p className="mt-2 text-sm text-muted-foreground">Showing {modules.length ? current * 6 + 1 : 0}–{Math.min((current + 1) * 6, modules.length)} of {modules.length} matching modules · {total} in this programme</p>}
+    </div>
+    <div className="mt-4 grid gap-3 2xl:grid-cols-2">{modules.slice(current * 6, current * 6 + 6).map(m => <article key={m.id} className="min-w-0 rounded-xl border bg-background/50 p-3 sm:p-4">
+      <p className="text-xs font-medium text-muted-foreground">{m.code ? `${m.code} · ` : ''}Module status: {m.status}</p>
+      <h3 className="mt-1 text-lg font-semibold"><Link className="inline-flex min-h-11 items-center underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" to={moduleJourneyUrl('/student/module', m.id)}>{m.title}</Link></h3>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3">
+        <Button asChild className="w-full sm:w-auto"><Link to={moduleJourneyUrl('/student/module', m.id)}>Open module<span className="sr-only"> for {m.title}</span><ArrowRight aria-hidden="true"/></Link></Button>
+        <nav aria-label={`Learning actions for ${m.title}`} className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
+          {([['Lessons', '/student/lessons'], ['Coursework', '/student/assignments'], ['Feedback', '/student/grades']] as const).map(([label, path]) => <Link key={path} className="inline-flex min-h-11 min-w-0 items-center text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" to={moduleJourneyUrl(path, m.id)}>{label}<span className="sr-only"> for {m.title}</span></Link>)}
+        </nav>
+      </div>
+    </article>)}</div>
+    {!total && <p className="mt-4 text-sm text-muted-foreground">Your centre has not added modules yet.</p>}
+    {modules.length > 6 && <nav aria-label={`Module pages for ${p.title}`} className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+      <Button aria-label={`Previous modules for ${p.title}`} variant="outline" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous modules</Button>
+      <span className="text-sm text-muted-foreground">Page {current + 1} of {pages}</span>
+      <Button aria-label={`Next modules for ${p.title}`} variant="outline" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>Next modules</Button>
+    </nav>}
+  </section>;
 }

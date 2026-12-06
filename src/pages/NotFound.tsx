@@ -12,7 +12,7 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background px-4">
+    <main tabIndex={-1} className="flex min-h-dvh items-center justify-center bg-background px-4">
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -56,7 +56,7 @@ const NotFound = () => {
           </Link>
         </div>
       </motion.div>
-    </div>
+    </main>
   );
 };
 

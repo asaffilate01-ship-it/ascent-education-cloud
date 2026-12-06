@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { stemcoachCentreJoinUrl } from "@/lib/stemcoachCentreLink";
+import { stemcoachCentreJoinUrl, stemcoachStudentEntryUrl } from "@/lib/stemcoachCentreLink";
 
 const sql = readFileSync("supabase/migrations/20261017095500_stemcoach_centre_links.sql", "utf8");
 const widget = readFileSync("src/components/student/STEMCoachLearningAccess.tsx", "utf8");
@@ -35,5 +35,18 @@ describe("UniPathway verified STEMCoach centre link", () => {
     expect(widget).not.toContain("service_role");
     expect(widget).not.toContain("fetch(");
     expect(widget).toContain("separate STEMCoach account");
+  });
+});
+
+describe("UniPathway public student discovery", () => {
+  it("uses the approved origin without forwarding the centre slug", () => {
+    expect(stemcoachStudentEntryUrl("jhelum-tuition", "https://stemcoach.app")).toBe("https://stemcoach.app/education-partners?source=unipathway");
+    expect(stemcoachStudentEntryUrl("jhelum-tuition", "https://stemcoach.lovable.app")).toBe("https://stemcoach.lovable.app/education-partners?source=unipathway");
+  });
+  it("requires the existing centre-link validation and refuses unknown hosts or token-bearing URLs", () => {
+    expect(stemcoachStudentEntryUrl("jhelum-tuition")).toBeNull();
+    expect(stemcoachStudentEntryUrl("../bad", "https://stemcoach.app")).toBeNull();
+    expect(stemcoachStudentEntryUrl("jhelum-tuition", "https://fake-stemcoach.app")).toBeNull();
+    expect(stemcoachStudentEntryUrl("jhelum-tuition", "https://stemcoach.app/?token=secret")).toBeNull();
   });
 });

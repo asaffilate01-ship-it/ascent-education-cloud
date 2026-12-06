@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
+import {act,cleanup,fireEvent,render,screen,waitFor,within} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {MemoryRouter} from 'react-router-dom';
 
@@ -76,4 +76,39 @@ it('clears stale navigation search when the assigned centre changes without a ro
  state.user.tenantId='centre-two';
  view.rerender(<MemoryRouter initialEntries={['/student']}><DashboardSidebar/></MemoryRouter>);
  await waitFor(()=>expect(screen.getByRole('searchbox',{name:'Find a page'})).toHaveValue(''));
+});
+
+it('closes the drawer when choosing the same destination and releases scrolling',async()=>{
+ mount();
+ const toggle=screen.getByRole('button',{name:'Open navigation'});
+ fireEvent.click(toggle);
+ const dialog=screen.getByRole('dialog',{name:'Dashboard navigation'});
+ expect(document.body.style.overflow).toBe('hidden');
+ fireEvent.click(within(dialog).getByRole('link',{name:'Today'}));
+ await waitFor(()=>expect(toggle).toHaveAttribute('aria-expanded','false'));
+ expect(document.body.style.overflow).not.toBe('hidden');
+});
+
+it('closes the modal drawer when the persistent desktop sidebar becomes visible',async()=>{
+ const handlers=new Set<()=>void>();
+ const media={matches:false,media:'(min-width: 1024px)',onchange:null,addListener:vi.fn(),removeListener:vi.fn(),dispatchEvent:vi.fn(),addEventListener:(_type:string,handler:()=>void)=>handlers.add(handler),removeEventListener:(_type:string,handler:()=>void)=>handlers.delete(handler)};
+ const match=vi.spyOn(window,'matchMedia').mockReturnValue(media as unknown as MediaQueryList);
+ const view=mount();
+ fireEvent.click(screen.getByRole('button',{name:'Open navigation'}));
+ expect(document.body.style.overflow).toBe('hidden');
+ act(()=>{media.matches=true;handlers.forEach(handler=>handler());});
+ await waitFor(()=>expect(screen.queryByRole('dialog',{name:'Dashboard navigation'})).toBeNull());
+ expect(document.body.style.overflow).not.toBe('hidden');
+ view.unmount();match.mockRestore();
+});
+
+it('clears a failed page search and returns keyboard focus to the search field',()=>{
+ mount();
+ const search=screen.getByRole('searchbox',{name:'Find a page'});
+ fireEvent.change(search,{target:{value:'unavailable page name'}});
+ expect(screen.getByText('No matching pages. Try another name.')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Clear page search'}));
+ expect(search).toHaveValue('');
+ expect(search).toHaveFocus();
+ expect(screen.getByRole('link',{name:'Today'})).toBeInTheDocument();
 });

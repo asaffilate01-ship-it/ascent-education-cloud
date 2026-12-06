@@ -41,7 +41,7 @@ export default function BlogPostPage() {
       />
       <PublicNav />
 
-
+      <main id="main-content" tabIndex={-1}>
       <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <Link to="/blog" className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-6">
           <ArrowLeft className="w-3.5 h-3.5" /> All articles
@@ -75,6 +75,19 @@ export default function BlogPostPage() {
           ))}
         </div>
 
+        {post.guidanceLinks && (
+          <section aria-labelledby="article-next-checks" className="mt-8 rounded-xl border border-border bg-card p-5">
+            <h2 id="article-next-checks" className="font-bold">Check current guidance</h2>
+            <ul className="mt-2 space-y-1">
+              {post.guidanceLinks.map(({ label, to }) => (
+                <li key={to} className="text-sm text-primary underline underline-offset-4">
+                  {to.startsWith('/') ? <Link className="inline-block py-2" to={to}>{label}</Link> : <a className="inline-block py-2" href={to}>{label}</a>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         <div className="mt-10 pt-6 border-t border-border">
           <SocialShare title={post.title} url={canonicalUrl} />
         </div>
@@ -96,6 +109,7 @@ export default function BlogPostPage() {
           </div>
         </aside>
       </article>
+      </main>
       <PublicFooter />
     </div>
   );

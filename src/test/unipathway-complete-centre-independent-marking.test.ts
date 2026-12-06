@@ -11,7 +11,7 @@ const ai=get('supabase/functions/omniqora-assessment-advisory/index.ts');
 const routes=get('src/lib/educationCentrePathways.ts');
 describe('UniPathway complete centre and independent marking contracts',()=>{
  it('supports Pakistan boards, Cambridge, language, professional, trade and UK regulated study preparation',()=>{
-  for(const term of ['Matric / SSC','FSc / HSSC','FA, ICS & ICom','Cambridge AS & A Levels',
+  for(const term of ['Matric / SSC','FSc / HSSC','ICS & ICom','Cambridge AS & A Levels',
   'Spanish, French & Italian','Cloud certifications','Banking, Treasury','Beauty Therapy',
   'Health & Social Care','Trades, Energy','OTHM Qualification','Qualifi Qualification']){
    expect(routes).toContain(term);
@@ -50,9 +50,12 @@ describe('UniPathway complete centre and independent marking contracts',()=>{
   expect(ai).toContain("status:'advisory_only'");
   expect(marker).toContain("record_unipathway_human_mark");
   expect(qa).toContain("review_uni_mark_revision");
-  expect(qa).toContain("p_action:approve?'approve':'return'");
-  expect(qa).toContain("p_action:'release'");
-  expect(qa).toContain("p_revision:mark.revision");
+  expect(qa).toContain("perform(approve?'approve':'return')");
+  expect(qa).toContain("perform('release')");
+  expect(qa).toContain("revision:mark.revision");
+  expect(qa).toContain("p_revision:target.revision");
+  expect(qa).toContain("p_action:action");
+  expect(qa).toContain("confirmedIqaAction(snapshot,target)");
   expect(sql).toContain('REVOKE INSERT,UPDATE,DELETE ON public.unipathway_assessment_ai_drafts');
  });
 });

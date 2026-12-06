@@ -15,7 +15,8 @@ describe('UniPathway LMS cloud/coding labs',()=>{
   expect(routes).toContain('<LecturerR><LabInstructorPlanner /></LecturerR>');
   expect(courses).toContain("useSupabaseQuery('student_enrolments'");
   expect(courses).toContain('enrolled.has(p.id)');
-  expect(courses).toContain('<ModuleJourney moduleId={m.id}/>');
+  expect(courses).toContain("moduleJourneyUrl('/student/module', m.id)");
+  expect(courses).toContain("to: '/student/labs'");
   expect(nav).toContain("path: '/student/labs'");
   expect(nav).toContain("path: '/lecturer/labs'");
   expect(student).toContain("to=\"/student/materials\"");

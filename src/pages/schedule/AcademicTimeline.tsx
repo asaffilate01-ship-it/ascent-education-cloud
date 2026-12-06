@@ -136,7 +136,7 @@ export default function AcademicTimeline() {
   const title = isLecturer ? 'Teaching Timeline' : 'Academic Timeline';
   const subtitle = isLecturer ? 'Your teaching schedule, deadlines, and key dates' : 'Modules, lectures, assignments, and milestones';
 
-  if (loading) return <DashboardSkeleton />;
+  if (loading) return <main tabIndex={-1}><DashboardSkeleton /></main>;
   if(evError||asError||slError)return <DashboardLayout title="Academic timeline"><p role="alert">Your timeline could not be verified. Refresh to retry.</p><Button onClick={()=>void Promise.all([refreshEvents(),refreshAssignments(),refreshLectures()])}>Refresh timeline</Button></DashboardLayout>;
 
   return (

@@ -1,4 +1,8 @@
+import GrossPreparation from '@/components/finance/GrossPreparation';
+import TeachingRateRegister from '@/components/finance/TeachingRateRegister';
+import TeachingTimesheets from '@/components/lecturer/TeachingTimesheets';
 import {useMemo,useState} from 'react';
+import {matchesLocalSearch} from '@/lib/localSearch';
 import {Link} from 'react-router-dom';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import DataTable from '@/components/ui/DataTable';
@@ -19,26 +23,28 @@ const staffRoles=new Set<UserRole>([
 ]);
 export default function StaffManagement(){
  const {user}=useAuth();
- return <ScopedStaffDirectory key={[user?.id,user?.tenantId,user?.role].join(':')}/>;
+ return <ScopedStaffDirectory key={[user?.id,user?.tenantId,user?.role,user?.roles?.join(',')].join(':')}/>;
 }
 function ScopedStaffDirectory(){
- const {user}=useAuth();
- const platform=user?.role==='superadmin';
- const scoped=!!user?.tenantId&&['centre_director','programme_leader'].includes(user.role);
+ const {user,loading:authLoading}=useAuth();
+ const verified=!authLoading&&!!user&&user.roles?.includes(user.role)===true;
+ const platform=verified&&user?.role==='superadmin';
+ const scoped=verified&&!!user?.tenantId&&['centre_director','programme_leader'].includes(user.role);
  const allowed=!!user&&(platform||scoped);
  const canInvite=!!user&&['superadmin','centre_director'].includes(user.role)&&user.roles?.includes(user.role);
  const [search,setSearch]=useState(''),[page,setPage]=useState(0),[addOpen,setAddOpen]=useState(false);
+ const [roleFilter,setRoleFilter]=useState<UserRole|'all'>('all');
  const scope=user?.tenantId?[{column:'tenant_id',operator:'eq' as const,value:user.tenantId}]:[];
  // Platform-wide enumeration is only used for an active, verified superadmin.
  const profileQuery=useSupabaseQuery('profiles',{
-  enabled:allowed,filters:platform?[]:scope,orderBy:{column:'full_name',ascending:true},
+  enabled:allowed,select:'id,user_id,tenant_id,full_name,email',filters:platform?[]:scope,orderBy:{column:'full_name',ascending:true},
  });
  const ids=[...new Set(profileQuery.data.map(p=>p.user_id))];
  const roleQuery=useSupabaseQuery('user_roles',{
   enabled:allowed&&!profileQuery.loading&&!profileQuery.error&&ids.length>0,
-  filters:[{column:'user_id',operator:'in',value:ids}],
+  select:'id,user_id,tenant_id,role',filters:[{column:'user_id',operator:'in',value:ids}],
  });
- const moduleQuery=useSupabaseQuery('modules',{enabled:allowed,filters:platform?[]:scope});
+ const moduleQuery=useSupabaseQuery('modules',{enabled:allowed,select:'id,tenant_id,lecturer_id',filters:platform?[]:scope});
  const loading=profileQuery.loading||roleQuery.loading||moduleQuery.loading;
  const error=profileQuery.error||roleQuery.error||moduleQuery.error;
  const staff=useMemo(()=>{
@@ -48,14 +54,14 @@ function ScopedStaffDirectory(){
   for(const row of roleQuery.data){
    const profile=byId.get(row.user_id);
    if(!profile||!staffRoles.has(row.role))continue;
-   // Legacy null-tenant memberships must still belong to an authorised profile.
-   if(row.tenant_id&&row.tenant_id!==profile.tenant_id)continue;
+   // Only centre-verified membership or the explicit global owner role is counted.
+   if(row.role==='superadmin' ? row.tenant_id!==null : !profile.tenant_id||row.tenant_id!==profile.tenant_id)continue;
    if(!roles.has(row.user_id))roles.set(row.user_id,new Set());
    roles.get(row.user_id)!.add(row.role);
   }
   const assigned=new Map<string,number>();
   for(const mod of moduleQuery.data){
-   if(!mod.lecturer_id)continue;
+   if(!mod.lecturer_id||!byId.has(mod.lecturer_id)||mod.tenant_id!==byId.get(mod.lecturer_id)?.tenant_id)continue;
    assigned.set(mod.lecturer_id,(assigned.get(mod.lecturer_id)||0)+1);
   }
   return profiles.filter(p=>roles.has(p.user_id)).map(p=>{
@@ -65,8 +71,8 @@ function ScopedStaffDirectory(){
     tenantId:p.tenant_id,moduleCount:assigned.get(p.user_id)||0} satisfies StaffMember;
   }).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
  },[profileQuery.data,roleQuery.data,moduleQuery.data,platform,user?.tenantId]);
- const term=search.trim().toLocaleLowerCase();
- const filtered=staff.filter(s=>[s.name,s.email,s.roleLabels,s.tenantId||''].some(value=>value.toLocaleLowerCase().includes(term)));
+ const availableRoles=[...new Set(staff.flatMap(s=>s.roles))].sort((a,b)=>ROLE_LABELS[a].localeCompare(ROLE_LABELS[b]));
+ const filtered=staff.filter(s=>(roleFilter==='all'||s.roles.includes(roleFilter))&&matchesLocalSearch([s.name,s.email,s.roleLabels,s.tenantId||''].join(' '),search));
  const pages=Math.max(1,Math.ceil(filtered.length/20)),current=Math.min(page,pages-1);
  const columns=[
   {key:'name',label:'Staff member',render:(s:StaffMember)=><div><p className="font-semibold">{s.name}</p><p className="text-xs text-muted-foreground">{s.email}</p></div>},
@@ -84,14 +90,19 @@ function ScopedStaffDirectory(){
   <section className="mb-5 rounded-lg border bg-card p-4">
    <h2 className="flex items-center gap-2 font-semibold"><Shield className="size-4"/>Role records, not employment status</h2>
    <p className="mt-2 text-sm text-muted-foreground">This list shows authorised account memberships, not verified employment, DBS clearance, active payroll or awarding-body accreditation. Roles are issued only through server-authorised workflows.</p>
+   {user?.role==='centre_director'&&scoped&&<div className="mt-4 rounded-lg border bg-secondary/20 p-3 space-y-2"><h3 className="text-sm font-semibold">Recruitment and appointment preparation</h3><p className="text-sm text-muted-foreground">Review candidate enquiries and independent evidence before using the separate authorised staff invitation process. Evidence confirmation does not create an employment contract or grant access.</p><div className="flex flex-wrap gap-2"><Button variant="outline" asChild><Link to="/office/recruitment">Recruitment enquiries</Link></Button><Button variant="outline" asChild><Link to="/office/recruitment-evidence">Evidence review</Link></Button></div></div>}
    {platform&&!user?.tenantId&&<p className="mt-2 text-xs text-muted-foreground">This platform view covers every centre. Open a centre to review its staff.</p>}
   </section>
-  <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
+  <div className="mb-5 grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 lg:grid-cols-3">
    <StatCard label="Staff accounts" value={staff.length} icon={Users}/>
    <StatCard label="Lecturer accounts" value={staff.filter(s=>s.roles.includes('lecturer')).length} icon={BookOpen}/>
    <StatCard label="Role types recorded" value={new Set(staff.flatMap(s=>s.roles)).size} icon={Shield}/>
   </div>
-  <label className="mb-4 block max-w-xl text-sm font-semibold">Find staff or role
+  <TeachingTimesheets/>
+      <TeachingRateRegister/>
+      <GrossPreparation/>
+  <section aria-label="Staff directory filters" className="mb-4 min-w-0 space-y-3 rounded-xl border bg-card p-3 sm:p-4">
+  <label className="block max-w-xl text-sm font-semibold">Find staff or role
    <span className="relative mt-2 block"><Search className="absolute left-3 top-3 size-4 text-muted-foreground"/>
     <input aria-label="Find staff or role" type="search" maxLength={120} value={search}
      onChange={e=>{setSearch(e.target.value);setPage(0);}}
@@ -99,6 +110,8 @@ function ScopedStaffDirectory(){
      placeholder="Name, role or assigned centre"/>
    </span>
   </label>
+  <div className="flex flex-wrap items-end gap-2"><label className="min-w-0 flex-[1_1_12rem] max-w-xl text-sm font-medium">Verified staff role<select value={roleFilter} onChange={e=>{setRoleFilter(e.target.value as UserRole|'all');setPage(0);}} className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3 py-2"><option value="all">All roles</option>{availableRoles.map(role=><option key={role} value={role}>{ROLE_LABELS[role]}</option>)}{roleFilter!=='all'&&!availableRoles.includes(roleFilter)&&<option value={roleFilter}>{ROLE_LABELS[roleFilter]} (no current records)</option>}</select></label><Button variant="outline" onClick={()=>{void profileQuery.refetch();void roleQuery.refetch();void moduleQuery.refetch();}}>Refresh staff</Button>{(search||roleFilter!=='all')&&<Button variant="ghost" onClick={()=>{setSearch('');setRoleFilter('all');setPage(0);}}>Clear filters</Button>}</div>
+  </section>
   <p role="status" className="mb-3 text-sm text-muted-foreground">{filtered.length} of {staff.length} authorised staff accounts match.</p>
   <DataTable data={filtered.slice(current*20,current*20+20)} columns={columns}
    emptyTitle="No staff memberships found" emptyDescription="No authorised staff records match the current centre and filters."/>

@@ -76,3 +76,24 @@ Existing lint/build/test jobs remain required; detector results are non-blocking
 - A mark submitted to IQA is private and provisional. Never imply that it has been approved or released to the learner. Private draft receipts remain separate from marking receipts, and AI analysis remains optional advice.
 - Retain full references and accessible names in narrow layouts. Named review dialogs must scroll within the viewport and keep their final actions reachable at 360/390/768/1440 widths and 200% text size. Capture and inspect the rendered states before acceptance.
 - Size assessment workspace text and portaled reviews in rem units so headings and record values enlarge along with their labels. Wrap the marking queue and evidence controls according to available reading space, and cap nested horizontal padding before reducing text size. Use concise review headings with separate full record context. Keep assessment save and mark outcomes inline; remove obsolete uncertainty when recovery succeeds. Confirmed management updates stay available after closing the review, so a floating message cannot cover the next review's actions.
+
+
+## Responsive onboarding and course workspaces — 24 November 2026
+- Divide long applications into named, directly accessible sections; retain answers when moving between sections. Provide a save-draft action throughout, a visible unsaved state, and a distinct review-and-submit step. Do not prevent saving incomplete drafts. Return invalid submission attempts to the relevant section and retain the draft. Preserve the existing database answer keys.
+- In staff application queues, keep the filter and pagination visible, expand one applicant at a time, and mount review/status queries only for that applicant. Verify centre, application kind and source record shape before displaying returned records. Keep error states distinct from empty lists. Extra saved information remains available to reviewers.
+- Use single-column module cards on mobile/tablet and two columns only on wide desktop, with primary learning destinations first and quieter resource disclosure. Preserve all existing protected routes and module query parameters. Use semantic labels, responsive wrapping, 44px controls and existing design tokens.
+- Source regression tests do not prove live deployment. Verify the new forms and review queue at 360/390/768/1440px, enlarged text, keyboard navigation, light/dark mode and authenticated two-centre access before production release.
+
+
+## Consistent public and authenticated navigation — 24 November 2026
+- Use the same desktop breakpoint for the dashboard sidebar and authenticated bottom tabs, with accessible touch labels on phones and tablets. Never display authenticated tabs on public pages or for an unverified selected role. Related learning destinations highlight the relevant task tab rather than the home tab. Preserve module context only for routes that already consume it.
+- Course discovery uses the existing local multiword search in both desktop and mobile menus; keep clear filters, result counts, keyboard focus and scroll recovery. Keep all original public destinations and launch phase notices. Reset transient menu state when crossing desktop/mobile breakpoints.
+- Merge overlapping workspace service groups without duplicating routes; retain the curated task labels and descriptions. Use semantic tokens and compact responsive cards. Validate real browser widths and enlarged text before release; no source-only layout claim is a live device certification.
+
+## Specialist queues and guardian context — 29 November 2026
+
+- Put the role's verified work queue, search and direct record actions before secondary preparation tools, aggregate totals and policy explanations. Keep required decision guidance beside the actual decision.
+- Keep an explicitly requested guardian learner link through weekly, activity, feedback and learning navigation, including browser history. Unknown, empty or revoked requests must show recovery; never silently select another learner. An unfiltered all-plans view is valid only when no learner is requested.
+- Preserve open assessment identity and unsent rationale when filtering the IQA queue. A filter or dashboard count never constitutes verification or release.
+- Mount optional discovery tools when first requested. Keep their loading and recovery local, preserve entered values when a guide closes, and verify retries in a real browser.
+- Use the existing Pakistan-time policy for academic timestamps; preserve date-only attendance semantics. Invalid or reversed submission windows need verification guidance rather than a reassuring default.
