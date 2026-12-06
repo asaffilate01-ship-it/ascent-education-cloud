@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import {useAuth} from '@/contexts/AuthContext';
+import SecurityCentrePicker,{useSecurityPrincipal,securityLink} from '@/components/security/SecurityCentrePicker';
 import {useScopedSecurityRows} from '@/hooks/useScopedSecurityRows';
 import PhysicalSecurityReadiness from '@/components/security/PhysicalSecurityReadiness';
 import {PHYSICAL_SECURITY_ENABLED,physicalSecurityScope,deviceHealth,occupancyStats,type CentreOccupant,type CentreCamera,type CentreDevice,type MusterEvent} from '@/lib/physicalSecurity';
@@ -10,10 +10,10 @@ import FacilitiesRegister from '@/components/security/FacilitiesRegister';
 import FacilitiesInspectionPlanner from '@/components/security/FacilitiesInspectionPlanner';
 import {Button} from '@/components/ui/button';
 
-export default function SecurityCommandCentre(){const {user}=useAuth();return <Desk key={`${user?.id}:${user?.tenantId}:${user?.role}:${user?.roles?.join(',')}`}/>;}
+export default function SecurityCommandCentre(){const {user}=useSecurityPrincipal();return <Desk key={`${user?.id}:${user?.tenantId}:${user?.role}:${user?.roles?.join(',')}`}/>;}
 function Desk(){
  const [deviceFilter,setDeviceFilter]=useState('all');
- const {user}=useAuth();const permitted=!!physicalSecurityScope(user)&&PHYSICAL_SECURITY_ENABLED;
+ const {user}=useSecurityPrincipal();const permitted=!!physicalSecurityScope(user)&&PHYSICAL_SECURITY_ENABLED;
  const occ=useScopedSecurityRows<CentreOccupant>(user,'centre_occupancy','tenant_id,person_type,in_building,last_event_at,last_gate_id','person_key');
  const cams=useScopedSecurityRows<CentreCamera>(user,'cctv_cameras','id,tenant_id,camera_code,display_name,status,last_health_at','id');
  const devices=useScopedSecurityRows<CentreDevice>(user,'security_devices','id,tenant_id,device_code,device_type,status,last_health_at','id');
@@ -23,6 +23,7 @@ function Desk(){
  const deviceTypes=[...new Set(devices.data.map(d=>d.device_type))].sort();
  const filteredDevices=devices.data.filter(d=>deviceFilter==='all'||d.device_type===deviceFilter);
  return <DashboardLayout title="Centre security operations" subtitle="Centre-scoped reception, occupancy and emergency readiness">
+  <SecurityCentrePicker/>
   <PhysicalSecurityReadiness/>
   {permitted&&<div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Recorded snapshots only. Refresh to retrieve the latest available reports.</p><Button variant="outline" disabled={loading} onClick={()=>sources.forEach(s=>s.refresh())}>Refresh centre status</Button></div>}
   {permitted&&loading&&<p role="status" className="mt-4">Verifying all centre operations sources…</p>}
@@ -41,7 +42,8 @@ function Desk(){
     ['/security/visitors','Visitor reception','Review passes and authorised check-in/out'],
     ['/security/muster','Emergency muster','Review recorded accountability and exceptions'],
     ['/security','CCTV workspace','Provider-gated live/playback requests'],
-   ].map(([path,label,description])=><Link key={path} to={path} className="rounded-xl border bg-card p-5 hover:bg-accent"><h2 className="font-semibold">{label}</h2><p className="mt-2 text-sm text-muted-foreground">{description}</p></Link>)}
+    ['/security/facilities','Facilities and access cards','Surveyed asset records, access card registry and audit'],
+   ].map(([path,label,description])=><Link key={path} to={securityLink(path,user?.tenantId,user?.role)} className="rounded-xl border bg-card p-5 hover:bg-accent"><h2 className="font-semibold">{label}</h2><p className="mt-2 text-sm text-muted-foreground">{description}</p></Link>)}
   </section><section className="mt-5 rounded-xl border bg-card p-5"><h2 className="font-semibold">Device inventory and freshness</h2>
    <p className="mt-2 text-sm text-muted-foreground">Only registered devices are listed. Absence of a fire alarm, access controller or power device from this inventory does not establish whether it is installed or working.</p>
    <label className="mt-3 block text-sm font-medium">Device type<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background p-2 sm:max-w-xs" value={deviceFilter} onChange={e=>setDeviceFilter(e.target.value)}><option value="all">All registered types</option>{deviceTypes.map(type=><option key={type} value={type}>{type}</option>)}</select></label>
@@ -65,6 +67,6 @@ function Desk(){
   </section><section className="mt-5 rounded-xl border bg-card p-5"><h2 className="font-semibold">Camera reporting</h2><p className="mt-2 text-sm text-muted-foreground">This overview never loads stream references, footage, passwords or provider tokens.</p>
    <p className="mt-3 text-sm">{cams.data.length} camera registry entries · {cams.data.filter(c=>deviceHealth(c.status,c.last_health_at)==='reported-online').length} recently reported online</p>
   </section></>}
-  {permitted&&<section aria-label="Independent facilities workspaces"><FacilitiesRegister/><FacilitiesInspectionPlanner/></section>}
+  {permitted&&user?.role!=='superadmin'&&<section aria-label="Independent facilities workspaces"><FacilitiesRegister/><FacilitiesInspectionPlanner/></section>}
  </DashboardLayout>;
 }

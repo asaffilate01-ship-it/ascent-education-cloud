@@ -116,6 +116,8 @@ jobs:
         run: node scripts/test-module-allocation-db.mjs
       - name: Demo hosted capability report regression (offline database only)
         run: node scripts/test-demo-hosted-preflight-db.mjs
+      - name: Centre security, signed visitors, card access and safety rehearsal
+        run: node scripts/test-site-operations-db.mjs
       - name: Fresh schema and access checks (hosted extensions deferred)
         run: npm run test:fresh-schema
   edge-tests:
@@ -137,6 +139,7 @@ jobs:
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/teaching-scheduler-agent/index.ts
       - run: npm run check:enquiry
       - run: npm run test:enquiry
+      - run: deno check --config deno.intelligence.json supabase/functions/cctv-access/index.ts
   build:
     needs: manifest-preflight
     runs-on: ubuntu-24.04
