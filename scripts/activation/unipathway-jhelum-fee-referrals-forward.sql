@@ -246,7 +246,7 @@ begin
  end if;
  insert into public.centre_fee_accrual_receipts(tenant_id,settlement_id) values(e.tenant_id,e.id);
  return rows_created;
-end $;
+end $$;
 revoke all on function public.accrue_centre_fee_commission(uuid) from public,anon,authenticated;
 grant execute on function public.accrue_centre_fee_commission(uuid) to service_role;
 
