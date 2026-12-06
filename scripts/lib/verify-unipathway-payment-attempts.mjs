@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 /** Actual SQL against the fresh historical schema, no hosted payment calls. */
 export async function verifyPaymentAttempts(db){
  const id=n=>'d4200000-0000-4000-8000-'+String(n).padStart(12,'0');
- const [tenant,other,student,peer,invoice,drift,funded,pending,expiry,close]=Array.from({length:10},(_,i)=>id(i+1));
+ const [tenant,other,student,peer,invoice,drift,funded,pending,expiry,close,finance]=Array.from({length:11},(_,i)=>id(i+1));
  await db.exec(readFileSync('scripts/activation/unipathway-payment-attempts-forward.sql','utf8'));
  let checks=0,phase='seed';
  const ok=(value,message)=>{assert.ok(value,message);checks++;};
@@ -22,15 +22,19 @@ export async function verifyPaymentAttempts(db){
  await db.exec('BEGIN');
  try{
   await db.query("insert into public.tenants(id,name,slug) values($1,'Attempt QA','unipathway'),($2,'Other QA','attempt-qa-other')",[tenant,other]);
-  for(const actor of [student,peer]){
+  for(const actor of [student,peer,finance]){
    await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[actor,actor+'@example.invalid']);
    await db.query('update public.profiles set tenant_id=$1 where user_id=$2',[tenant,actor]);
    await db.query('delete from public.user_roles where user_id=$1',[actor]);
-   await db.query("insert into public.user_roles(user_id,tenant_id,role) values($1,$2,'student')",[actor,tenant]);
+   await db.query('insert into public.user_roles(user_id,tenant_id,role) values($1,$2,$3)',[actor,tenant,actor===finance?'finance_officer':'student']);
   }
   for(const inv of [invoice,drift,funded,pending,expiry,close])await db.query("insert into public.invoices(id,tenant_id,student_id,student_name,amount,paid,status) values($1,$2,$3,'Fictional learner',100,0,'pending')",[inv,tenant,student]);
   await db.query('update public.invoices set paid=10,status=\'partial\' where id=$1',[drift]);
-  await db.query('update public.invoices set sponsor_amount=25 where id=$1',[funded]);
+  // Preserve the real funding trigger: the fictional finance actor must be
+  // approved and record evidence instead of bypassing the funding guard.
+  await db.query("select set_config('request.jwt.claim.sub',$1,true)",[finance]);
+  await db.query("update public.invoices set sponsor_amount=25,sponsor_name='Fictional sponsor',sponsor_reference='DEMO-FUND-01',funding_note='Offline reviewed fictional funding evidence' where id=$1",[funded]);
+  await db.query("select set_config('request.jwt.claim.sub','',true)");
   await db.query("insert into public.payments(invoice_id,tenant_id,amount,method,reference_number,status) values($1,$2,10,'raast','SYNTHETIC-PENDING','pending')",[pending,tenant]);
   phase='permissions';
   for(const role of ['anon','authenticated']){
