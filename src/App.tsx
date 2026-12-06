@@ -233,6 +233,7 @@ const LanguageLabStudio = lazy(() => import("./pages/labs/LanguageLabStudio"));
 const LabTeachingConsole = lazy(() => import("./pages/labs/LabTeachingConsole"));
 const ClassroomScreenSetup = lazy(() => import("./pages/labs/ClassroomScreenSetup"));
 const CertificateVerification = lazy(() => import("./pages/verify/CertificateVerification"));
+const IELTSStudyVerification = lazy(() => import("./pages/verify/IELTSStudyVerification"));
 const PredictiveAnalytics = lazy(() => import("./pages/analytics/PredictiveAnalytics"));
 const DocumentManagement = lazy(() => import("./pages/documents/DocumentManagement"));
 const EmailCampaigns = lazy(() => import("./pages/marketing/EmailCampaigns"));
@@ -420,6 +421,7 @@ function AppRoutes() {
         <Route path="/blog" element={<BlogListPage />} />
         <Route path="/blog/:slug" element={<BlogPostPage />} />
         <Route path="/verify" element={<CertificateVerification />} />
+        <Route path="/verify/ielts-study-time" element={<IELTSStudyVerification />} />
         <Route path="/security" element={<RoleGuard allowed={['security_officer','centre_director','superadmin']}><SecurityWorkspace /></RoleGuard>} />
         <Route path="/security/operations" element={<RoleGuard allowed={['security_officer','centre_director','superadmin']}><SecurityCommandCentre /></RoleGuard>} />
         <Route path="/security/centre" element={<RoleGuard allowed={['security_officer','centre_director','superadmin']}><CentreSecurity /></RoleGuard>} />

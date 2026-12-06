@@ -34,6 +34,7 @@ export default function CertificateVerification(){
   </div></header>
   <main className="mx-auto w-full min-w-0 max-w-2xl px-4 py-8 sm:py-14">
    <section className="mb-6 space-y-3"><div className="inline-flex rounded-2xl bg-primary/10 p-3 text-primary"><ShieldCheck className="size-7" aria-hidden="true"/></div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Verify a certificate</h1><p className="text-sm leading-relaxed text-muted-foreground">Check the current status of a certificate reference in the UniPathway register. No holder names, grades or private academic records are displayed publicly.</p></section>
+   <p className="mb-4 text-sm"><Link to="/verify/ielts-study-time" className="underline font-medium">Check a shared IELTS study-time statement instead</Link></p>
    <section className="min-w-0 rounded-2xl border bg-card p-4 sm:p-6">
     <form onSubmit={verify} aria-busy={busy} className="space-y-4">
      <label htmlFor="certificate-reference" className="block text-sm font-semibold">Certificate reference</label>

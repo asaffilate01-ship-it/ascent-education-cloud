@@ -24,6 +24,7 @@ import IELTSFeedbackHistory from '@/components/ielts/IELTSFeedbackHistory';
 import IELTSTutorialWorkspace from '@/components/ielts/IELTSTutorialWorkspace';
 import IELTSTutorialWaitlist from '@/components/ielts/IELTSTutorialWaitlist';
 import IELTSStudyEvidence from '@/components/ielts/IELTSStudyEvidence';
+import IELTSStudyCredential from '@/components/ielts/IELTSStudyCredential';
 import IELTSTutorialNotices from '@/components/ielts/IELTSTutorialNotices';
 import IELTSTranscriptCoach from '@/components/ielts/IELTSTranscriptCoach';
 import {diagnosticGoalsFromRecord} from '@/lib/ieltsPersonalLearning';
@@ -218,6 +219,7 @@ function IELTSWorkspace() {
        {(teacher||activePlan)&&<IELTSTutorialNotices/>}
        {(teacher||activePlan)&&<IELTSTranscriptCoach/>}
        {(teacher||activePlan)&&<IELTSStudyEvidence/>}
+       {(teacher||activePlan)&&<IELTSStudyCredential/>}
        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
          {IELTS_SKILLS.map(skill=>{const Icon=skillIcons[skill.key];return <div key={skill.key} className="surface-card p-4 space-y-2"><Icon className="w-5 h-5 text-primary" /><h3 className="font-semibold">{skill.label}</h3><p className="text-sm">{skill.time}</p><p className="text-xs text-muted-foreground">{skill.format}</p></div>;})}
        </div>
