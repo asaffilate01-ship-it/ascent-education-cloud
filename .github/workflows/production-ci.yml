@@ -130,6 +130,8 @@ jobs:
         run: node scripts/test-ielts-notices-db.mjs
       - name: IELTS transactional mail worker offline contract
         run: node --test scripts/tests/ielts-notice-worker.test.mjs
+      - name: IELTS independent coaching approval and request budget rehearsal
+        run: node scripts/test-ielts-coach-budget-db.mjs
       - name: Fresh schema and access checks (hosted extensions deferred)
         run: npm run test:fresh-schema
   edge-tests:
@@ -152,6 +154,8 @@ jobs:
       - run: npm run check:enquiry
       - run: npm run test:enquiry
       - run: deno check --config deno.intelligence.json supabase/functions/cctv-access/index.ts
+      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-ielts-transcript-coach/index.ts
+      - run: deno test supabase/functions/_shared/ielts-transcript-coach.test.ts
   build:
     needs: manifest-preflight
     runs-on: ubuntu-24.04
