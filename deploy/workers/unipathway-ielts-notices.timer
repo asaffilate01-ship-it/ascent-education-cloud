@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule UniPathway IELTS ielts-notices queue processing
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+RandomizedDelaySec=10s
+Unit=unipathway-ielts-notices.service
+
+[Install]
+WantedBy=timers.target
