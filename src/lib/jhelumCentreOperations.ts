@@ -25,6 +25,11 @@ function timeMinutes(value:string):number {
  const [hours,mins]=value.split(':').map(Number);
  return hours*60+mins;
 }
+function isCalendarDate(value:string):boolean {
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const date=new Date(`${value}T00:00:00Z`);
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;
+}
 const opening = timeMinutes(JHELUM_CENTRE.open);
 const closing = timeMinutes(JHELUM_CENTRE.close);
 
@@ -37,6 +42,7 @@ export function representativeCan(action:ExternalAction):boolean {
  * not a claim that a named person is available for each day or 13-hour shift. */
 export function adminDutyCoverage(shifts:DutyShift[]):{day:number;gaps:{start:string;end:string}[]}[] {
  const minutes=(n:number)=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ if(shifts.some(s=>!Number.isInteger(s.dayOfWeek)||s.dayOfWeek<0||s.dayOfWeek>6))throw new Error('Duty day must be a whole number from 0 to 6');
  const staffIds=new Set(shifts.map(s=>s.staffId));
  if(staffIds.size>JHELUM_CENTRE.adminAdmissionsStaff)throw new Error('More than three active Admissions/Admin staff in the planned roster');
  const gaps:{day:number;gaps:{start:string;end:string}[]}[]=[];
@@ -63,7 +69,7 @@ export function validateRoomRequest(candidate:RoomBooking,existing:RoomBooking[]
  const errors:string[]=[];
  const room=JHELUM_CENTRE.rooms.find(r=>r.code===candidate.room);
  if(!room)errors.push('Unknown Jhelum classroom');
- if(!/^\d{4}-\d{2}-\d{2}$/.test(candidate.date))errors.push('Date must be YYYY-MM-DD');
+ if(!isCalendarDate(candidate.date))errors.push('Date must be a valid YYYY-MM-DD calendar date');
  if(!Number.isInteger(candidate.attendees)||candidate.attendees<1||candidate.attendees>(room?.capacity||0))errors.push('Capacity exceeded');
  let start=0,end=0;
  try {start=timeMinutes(candidate.start);end=timeMinutes(candidate.end);}
@@ -82,9 +88,13 @@ export function roomCapacityHoursPerWeek():number {
 }
 export function roomOccupancyPercent(approved:RoomBooking[],weekDates:string[]):number {
  const days = new Set(weekDates);
- if(days.size!==7)throw new Error('Seven distinct dates are required for a weekly forecast');
- const bookedMinutes=approved.filter(s=>s.status==='approved'&&days.has(s.date)).reduce((sum,s)=>{
-  if(validateRoomRequest(s,[]).length)throw new Error('Invalid booking in occupancy report');
+ if(weekDates.length!==7||days.size!==7||weekDates.some(d=>!isCalendarDate(d)))throw new Error('Seven distinct valid dates are required for a weekly forecast');
+ const sorted=[...days].sort();
+ if(sorted.some((d,i)=>i>0&&Date.parse(d)-Date.parse(sorted[i-1])!==86400000))throw new Error('Forecast dates must form a consecutive week');
+ const booked=approved.filter(s=>s.status==='approved'&&days.has(s.date));
+ if(new Set(booked.map(s=>s.id)).size!==booked.length)throw new Error('Duplicate booking in occupancy report');
+ const bookedMinutes=booked.reduce((sum,s)=>{
+  if(validateRoomRequest(s,booked).length)throw new Error('Invalid or overlapping booking in occupancy report');
   return sum+timeMinutes(s.end)-timeMinutes(s.start);
  },0);
  return Math.round(bookedMinutes/(roomCapacityHoursPerWeek()*60)*10000)/100;
