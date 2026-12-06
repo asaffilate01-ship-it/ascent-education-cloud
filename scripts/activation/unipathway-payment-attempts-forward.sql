@@ -95,7 +95,11 @@ BEGIN
  OR p_expires_at>now()+interval '72 hours' THEN RAISE EXCEPTION 'Invalid provider checkout receipt';END IF;
  IF inv.tenant_id IS DISTINCT FROM a.tenant_id OR inv.student_id IS DISTINCT FROM a.student_id
  OR inv.status::text NOT IN ('pending','partial','overdue') OR coalesce(inv.sponsor_amount,0)<>0
- OR (inv.amount-inv.paid)*100 IS DISTINCT FROM a.amount_minor::numeric THEN RAISE EXCEPTION 'Invoice changed during checkout';END IF;
+ OR (inv.amount-inv.paid)*100 IS DISTINCT FROM a.amount_minor::numeric
+ OR EXISTS(SELECT 1 FROM public.payments WHERE invoice_id=a.invoice_id AND
+   (status='pending' OR tenant_id IS DISTINCT FROM a.tenant_id OR (status='verified' AND amount<=0)))
+ OR (SELECT coalesce(sum(amount),0) FROM public.payments WHERE invoice_id=a.invoice_id AND status='verified') IS DISTINCT FROM inv.paid
+ THEN RAISE EXCEPTION 'Invoice changed during checkout';END IF;
  IF a.status='checkout_created' AND a.provider_reference=p_reference AND a.provider_expires_at=p_expires_at THEN RETURN to_jsonb(a);END IF;
  IF a.status<>'reserved' OR a.created_at<=now()-interval '10 minutes' THEN RAISE EXCEPTION 'Payment attempt requires review';END IF;
  UPDATE public.unipathway_payment_attempts SET status='checkout_created',provider_reference=p_reference,provider_expires_at=p_expires_at,updated_at=now()
@@ -146,6 +150,9 @@ BEGIN
  OR a.invoice_id IS DISTINCT FROM p_invoice_id OR a.tenant_id IS DISTINCT FROM p_tenant_id
  OR a.student_id IS DISTINCT FROM p_student_id OR a.amount_minor IS DISTINCT FROM p_amount_minor
  OR p_currency IS DISTINCT FROM 'pkr' THEN RAISE EXCEPTION 'Signed payment does not match reserved attempt';END IF;
+ IF EXISTS(SELECT 1 FROM public.unipathway_stripe_receipts WHERE event_id=p_event_id AND intent_id IS DISTINCT FROM p_intent_id) THEN
+  RAISE EXCEPTION 'Event belongs to another payment intent';
+ END IF;
  IF a.status='settled' THEN
   IF a.settlement_reference IS DISTINCT FROM p_intent_id THEN RAISE EXCEPTION 'Settlement identity mismatch';END IF;
   RETURN public.record_unipathway_stripe_payment(p_event_id,p_intent_id,p_invoice_id,p_tenant_id,p_student_id,p_amount_minor,p_currency,p_live);
