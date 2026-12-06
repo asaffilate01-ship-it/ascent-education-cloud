@@ -227,3 +227,37 @@ test('task inbox finds an exact cross-workflow handoff on mobile, tablet and des
  await expect(inbox.getByRole('listitem')).toHaveCount(1);
  expect(remote).toEqual([]);
 });
+
+test('finance academy practice replays trades and financial models without remote requests',async({context,page})=>{
+ const remote:string[]=[];
+ await context.route('**/*',route=>{const url=new URL(route.request().url());if(['127.0.0.1','localhost'].includes(url.hostname))return route.continue();remote.push(url.hostname);return route.abort();});
+ await page.setViewportSize({width:390,height:850});
+ await page.goto('/demo/training?role=student');
+ await page.getByLabel('Practice access code').fill('UNIPATHWAY');
+ await page.getByRole('button',{name:'Start practice'}).click();
+ await page.getByRole('button',{name:'Finance learning lab',exact:true}).click();
+ const lab=page.getByRole('region',{name:'Synthetic trading practice'});
+ await lab.getByLabel('Market exercise').selectOption('future');
+ await lab.getByRole('button',{name:'Open practice position'}).click();
+ await lab.getByRole('button',{name:'Advance fictional price'}).click();
+ await lab.getByRole('button',{name:'Close practice position'}).click();
+ await expect(lab.getByRole('region',{name:'Fictional trade journal'})).toContainText('Net 1.70 credits');
+ await page.getByRole('button',{name:'Investment banking models',exact:true}).click();
+ const models=page.getByRole('region',{name:'Financial modelling exercises'});
+ await expect(models).toContainText('-2.50');
+ await models.getByLabel('Discount rate / WACC (%)',{exact:true}).fill('2');
+ await expect(models.getByRole('alert')).toContainText('WACC must');
+ await models.getByRole('button',{name:'Restore valuation example'}).click();
+ await expect(models.getByRole('alert')).toHaveCount(0);
+ await page.getByRole('button',{name:'Islamic finance concepts',exact:true}).click();
+ await page.getByRole('radio',{name:'Murabaha',exact:true}).check();
+ await expect(page.getByRole('region',{name:'Islamic finance conceptual exercises'})).toContainText('Concept identified.');
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:850});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect(page.getByRole('navigation',{name:'Finance learning areas'})).toBeVisible();
+ }
+ await page.getByRole('button',{name:'Paper trading exercises',exact:true}).click();
+ await expect(lab.getByRole('region',{name:'Fictional trade journal'})).toContainText('Net 1.70 credits');
+ expect(remote).toEqual([]);
+});
