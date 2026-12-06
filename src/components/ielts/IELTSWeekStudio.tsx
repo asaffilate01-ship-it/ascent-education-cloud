@@ -4,6 +4,7 @@ import {Button} from '@/components/ui/button';
 import {lessonTemplates,IELTS_LIVE_RUN_OF_SHOW} from '@/lib/ieltsLessonExperience';
 import type {IeltsTrack} from '@/lib/ieltsCurriculum';
 import IELTSPracticeSprint from '@/components/ielts/IELTSPracticeSprint';
+import IELTSLanguageClinics from '@/components/ielts/IELTSLanguageClinics';
 export default function IELTSWeekStudio({week,track,teacher}:{week:number;track:IeltsTrack;teacher:boolean}){
  return <Week key={week+':'+track} week={week} track={track} teacher={teacher}/>;
 }
@@ -18,6 +19,7 @@ function Week({week,track,teacher}:{week:number;track:IeltsTrack;teacher:boolean
   </div>
   {teacher?<details className="rounded-lg border p-3"><summary className="cursor-pointer font-medium">Suggested 90-minute teaching plan</summary><dl className="mt-3 divide-y">{IELTS_LIVE_RUN_OF_SHOW.map(step=><div key={step.label} className="flex justify-between gap-3 py-2 text-sm"><dt>{step.label}</dt><dd className="shrink-0 font-medium">{step.minutes} min</dd></div>)}</dl><Button className="mt-3" asChild variant="outline"><Link to="/lecturer/class-scheduler">Open class scheduling</Link></Button></details>:<div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/labs/language">Language lab practice</Link></Button><Button asChild variant="outline"><a href="#ielts-class-agenda">Check my next class</a></Button></div>}
   {!teacher&&<IELTSPracticeSprint key={selected} task={lesson.after}/>}
+  <IELTSLanguageClinics week={week}/>
   <p className="text-xs text-muted-foreground">Use the existing weekly assignment and tutor feedback below. Independent exercises are not official test scores; no AI or paid provider call is made by this lesson guide.</p>
  </section>;
 }
