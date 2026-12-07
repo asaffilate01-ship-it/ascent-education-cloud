@@ -33,10 +33,11 @@ const aliases:Record<string,Record<string,readonly string[]>>={
   '/lecturer/students':['/lecturer/attendance','/lecturer/attendance-corrections','/lecturer/report-cards','/lecturer/guardian-support'],
   '/messaging':['/lecturer/messages'],
  },
+ agent:{'/agent/referrals':['/agent/leads','/agent/applications'],'/agent/network':['/agent/onboarding'],'/agent/financials':['/agent/commissions']},
  parent_guardian:{'/parent/progress':['/parent/learning','/parent/attendance','/parent/schedule']},
  centre_director:{
   '/director/staff':['/director/staff-access'],
-  '/director/admissions':['/director/allocations','/director/guardian-support','/director/application-support'],
+  '/director/admissions':['/director/agent-referrals','/director/agents','/director/allocations','/director/guardian-support','/director/application-support'],
   '/director/programmes':['/director/ielts','/director/course-content','/director/specifications','/director/syllabuses','/director/tuition-academy','/director/tuition-progress','/director/assessment-management','/director/assessment-appeals','/director/schedule','/lecturer/class-scheduler','/classroom/studio','/classroom/host'],
  },
  programme_leader:{
@@ -45,7 +46,7 @@ const aliases:Record<string,Record<string,readonly string[]>>={
  },
  exams_officer:{'/exams/session-plans':['/exams/ielts','/exams/schedule']},
  finance_officer:{'/finance/invoices':['/finance/payments','/finance/instalments','/finance/funding']},
- admissions_admin:{'/admissions/applications':['/admissions/documents','/admissions/eligibility','/admissions/guardian-support','/admissions/application-support'],'/admissions/offers':['/admissions/allocations']},
+ admissions_admin:{'/admissions/applications':['/admissions/agent-referrals','/admissions/documents','/admissions/eligibility','/admissions/guardian-support','/admissions/application-support'],'/admissions/offers':['/admissions/allocations']},
  iqa_officer:{'/qa/assessment-approval':['/qa/sampling','/qa/moderation','/qa/appeals']},
  assessor:{'/assessor':['/assessor/queue']},
 };

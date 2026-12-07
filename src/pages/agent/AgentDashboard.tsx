@@ -51,6 +51,7 @@ function AgentWorkspace(){
     <p>The server could not confirm your assigned applications. No partial pipeline or financial totals are shown.</p>
     <Button variant="outline" onClick={()=>void refetch()}>Retry secure pipeline</Button>
    </section>:<div className="space-y-5">
+    <nav aria-label="Agent business tools" className="grid grid-cols-1 gap-2 sm:grid-cols-3">{[['Recruitment network','/agent/network'],['Send student referral','/agent/referrals'],['Agent financials','/agent/financials']].map(([label,to])=><Button key={to} asChild variant="outline" className="min-h-11 h-auto whitespace-normal"><Link to={to}>{label}</Link></Button>)}</nav>
     <section className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label="Assigned application summary">
      <StatCard label="Assigned enquiries" value={mine.length} icon={Users}/>
      <StatCard label="Open cases" value={pending} icon={ClipboardList}/>
@@ -61,7 +62,7 @@ function AgentWorkspace(){
      <div className="relative max-w-lg"><Search className="absolute left-3 top-3 size-4 text-muted-foreground"/>
       <Input aria-label="Search your assigned applications" className="pl-9" type="search" value={query} onChange={e=>{setQuery(e.target.value);setSelected('');}} placeholder="Name, programme, email or telephone"/>
      </div>
-     <p className="text-sm text-muted-foreground">{filtered.length} assigned applications match. New referrals must be entered through an independently authorised admissions workflow; the agent account cannot issue an offer, change enrolment or invent a payment.</p>
+     <p className="text-sm text-muted-foreground">{filtered.length} assigned applications match. Introduce prospective students through the student referral workspace for independently authorised admissions review; the agent account cannot issue an offer, change enrolment or invent a payment.</p>
     </section>
     <section aria-label="Agent application pipeline">
      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{stages.map(stage=>{
@@ -91,7 +92,7 @@ function AgentWorkspace(){
     </section>}
     <section className="rounded-xl border bg-card p-5 space-y-2">
      <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-4"/>Commission reconciliation not activated</h2>
-     <p className="text-sm text-muted-foreground">Agent-specific approved agreements, earned commissions, outstanding claims and paid settlements require a separate verified agent-to-payment ledger. They cannot be calculated from centre-wide invoice records. No commission amounts are displayed until that server-authorised service is available.</p>
+     <p className="text-sm text-muted-foreground">Agent-specific approved agreements, earned commissions, outstanding claims and paid settlements require a separate verified agent-to-payment ledger. They cannot be calculated from centre-wide invoice records. No commission amounts are displayed here until that server-authorised service is available.</p><Button asChild variant="outline"><Link to="/agent/financials">Open agent financials</Link></Button>
     </section>
    </div>}
  </DashboardLayout>;

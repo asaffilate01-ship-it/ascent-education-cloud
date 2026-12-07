@@ -79,9 +79,9 @@ export const BOTTOM_NAV: Record<UserRole, BottomNavItem[]> = {
   ],
   agent: [
     { label: 'Pipeline', icon: Home, path: '/agent' },
-    { label: 'Leads', icon: UserPlus, path: '/agent/leads' },
-    { label: 'Resources', icon: BookOpen, path: '/agent/resources' },
-    { label: 'Commission status', shortLabel: 'Commission', icon: CreditCard, path: '/agent/commissions' },
+    { label: 'Referrals', icon: UserPlus, path: '/agent/referrals' },
+    { label: 'Network', icon: Users, path: '/agent/network' },
+    { label: 'Financials', icon: CreditCard, path: '/agent/financials' },
     { label: 'Chat', icon: MessageSquare, path: '/messaging' },
   ],
   parent_guardian: [

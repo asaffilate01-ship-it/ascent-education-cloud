@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite(),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const t=id(1),t2=id(2),a=id(3),b=id(4),director=id(5),outsider=id(6);
+try{
+ await db.exec(`create role anon;create role authenticated;create role service_role;
+ create schema auth;grant usage on schema auth to authenticated;
+ create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
+ create table public.user_roles(user_id uuid,tenant_id uuid,role text);
+ create table public.profiles(user_id uuid,tenant_id uuid);
+ create table public.applications(id uuid primary key default gen_random_uuid(),tenant_id uuid,agent_id uuid,student_name text,email text,phone text,programme_name text,source text,notes text,stage text);
+ insert into public.profiles values ('${a}','${t}'),('${b}','${t}'),('${director}','${t}'),('${outsider}','${t2}');
+ insert into public.user_roles values ('${a}','${t}','agent'),('${b}','${t}','agent'),('${director}','${t}','centre_director'),('${outsider}','${t2}','agent');`);
+ await db.exec(readFileSync('scripts/activation/unipathway-agent-network-forward.sql','utf8'));
+ async function as(u,fn){await db.query("select set_config('test.uid',$1,false)",[u]);await db.exec('set role authenticated');try{return await fn();}finally{await db.exec('reset role');}}
+ const read=(u,role,tenant=t)=>as(u,async()=>(await db.query('select public.get_uni_agent_network($1,$2) as value',[tenant,role])).rows[0].value);
+ const write=(u,role,n,action,payload,tenant=t)=>as(u,async()=>(await db.query('select public.manage_uni_agent_network($1,$2,$3,$4,$5::jsonb) as value',[tenant,role,id(n),action,JSON.stringify(payload)])).rows[0].value);
+ assert.equal((await read(a,'agent')).enabled,false);
+ await assert.rejects(()=>write(a,'agent',10,'partner',{name:'Example school',kind:'school'}),/not enabled/);
+ await db.query('insert into uni_agent_network.gates values($1,true)',[t]);
+ const partner=await write(a,'agent',11,'partner',{name:'Example school',kind:'school',city:'Jhelum'});
+ assert.equal((await read(b,'agent')).entries.length,0);
+ const payload={name:'Synthetic Learner',email:'parent@example.invalid',phone:'',programme:'IELTS',contact_kind:'parent_guardian',consent_reference:'synthetic permission',consent:true,partner_id:partner.id};
+ await assert.rejects(()=>write(b,'agent',12,'refer',payload),/source unavailable/);
+ await assert.rejects(()=>write(a,'agent',13,'refer',{...payload,consent:false}),/consent/);
+ const referral=await write(a,'agent',14,'refer',payload);
+ assert.deepEqual(await write(a,'agent',14,'refer',payload),referral);
+ await assert.rejects(()=>write(a,'agent',15,'refer',payload),/duplicate review/);
+ await assert.rejects(()=>write(a,'agent',14,'refer',{...payload,programme:'ACCA'}),/different details/);
+ assert.equal((await read(b,'agent')).referrals.length,0);
+ assert.equal((await read(a,'agent')).commissions,null);
+ await assert.rejects(()=>read(outsider,'agent',t),/membership/);
+ await assert.rejects(()=>write(a,'centre_director',16,'accept',{id:referral.id,note:'reviewed permission',reviewed_consent:true}),/membership/);
+ await assert.rejects(()=>write(director,'centre_director',17,'accept',{id:referral.id,note:'reviewed permission'}),/Confirm reviewed/);
+ await write(director,'centre_director',18,'accept',{id:referral.id,note:'reviewed permission',reviewed_consent:true});
+ assert.equal((await read(a,'agent')).referrals[0].state,'accepted');
+ const apps=await db.query('select agent_id,stage from applications');
+ assert.deepEqual(apps.rows,[{agent_id:a,stage:'lead'}]);
+ await assert.rejects(()=>write(director,'centre_director',19,'accept',{id:referral.id,note:'reviewed permission',reviewed_consent:true}),/unavailable for review/);
+ await write(a,'agent',20,'expense',{label:'Travel',amount:'100.50',date:'2026-01-01'});
+ assert.equal((await read(a,'agent')).expense_total,'100.50');
+ assert.equal((await read(b,'agent')).expense_total,'0');
+ await write(a,'agent',21,'recommend',{subject:'Course idea',detail:'Consider another tuition cohort'});
+ assert.equal((await read(director,'centre_director')).recommendations.length,1);
+ await assert.rejects(()=>as(a,()=>db.query('select * from uni_agent_network.referrals')),/permission denied/);
+ console.log('Agent recruitment network synthetic access and referral workflow passed');
+}finally{await db.close();}
