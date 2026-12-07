@@ -9,6 +9,7 @@ import MarkHistory from '@/components/assessment/MarkHistory';
 import FeedbackLibrary from '@/components/assessment/FeedbackLibrary';
 import EvidenceReview from '@/components/assessment/EvidenceReview';
 import {criterionComplete,feedbackPrompts,appendFeedback} from '@/lib/assessment/marking';
+import {checkDraft,ADVISORY_PROMPT_VERSION} from '../../../supabase/functions/_shared/assessment-draft-validation';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import {useSearchParams} from 'react-router-dom';
 import CourseworkFiles from '@/components/assessment/CourseworkFiles';
@@ -26,10 +27,10 @@ import {ClipboardCheck,ShieldCheck,Sparkles,RotateCcw} from 'lucide-react';
 
 type Allocation={attempt_id:string;marker_id:string};
 type Attempt={id:string;brief_id:string;student_id:string;attempt_no:number;evidence_text:string;status:string;submitted_at:string;resubmission_guidance:string|null};
-type Brief={id:string;title:string;lecturer_id:string;learning_outcomes:string;teaching_summary:string;student_expectations:string;required_evidence:string;policy_reference:string;max_attempts:number;submission_cutoff:string};
+type Brief={id:string;title:string;rubric_version?:string;lecturer_id:string;learning_outcomes:string;teaching_summary:string;student_expectations:string;required_evidence:string;policy_reference:string;max_attempts:number;submission_cutoff:string};
 type Criterion={id:string;brief_id:string;criterion_code:string;criterion_description:string;learning_outcome:string;scoring_guidance:string;max_points:number;display_order:number};
 type DraftCriterion={criterion_code:string;suggested_points:number;evidence_quote:string;missing_evidence:string;rationale:string;feedback:string};
-type AIDraft={id:string;attempt_id:string;criteria_results:DraftCriterion[];suggested_raw_score:number;strengths:string;missing_work:string;feedback:string;created_at:string};
+type AIDraft={id:string;attempt_id:string;rubric_version?:string;prompt_version?:string;model_name?:string;criteria_results:DraftCriterion[];suggested_raw_score:number;strengths:string;missing_work:string;feedback:string;created_at:string};
 type MarkCriterion={code:string;points:number;reason:string;evidence:string;missing:string};
 type Context={scope:string;attempt:string;generation:number};
 type Action=Context&{kind:'draft'|'mark'|'resubmit'|'ai'|'status'};
@@ -79,6 +80,11 @@ function MarkerWorkspace({scope,latestScope,permitted}:{scope:string;latestScope
  const current=attempts.find(a=>a.id===selected),brief=briefs.find(b=>b.id===current?.brief_id);
  const rubric=useMemo(()=>criteria.filter(c=>c.brief_id===current?.brief_id),[criteria,current?.brief_id]);
  const ai=drafts.find(d=>d.attempt_id===selected);
+ const checkedAI=useMemo(()=>{
+  if(!ai||!current||!brief?.rubric_version||ai.rubric_version!==brief.rubric_version||
+   ai.prompt_version!==ADVISORY_PROMPT_VERSION||!ai.model_name)return null;
+  try{return checkDraft(ai,rubric,current.evidence_text);}catch{return null;}
+ },[ai,current,brief?.rubric_version,rubric]);
  const eligible=!!current&&markingOpen(current.status);
  const currentContext=useCallback((target:Context)=>permitted&&mounted.current&&latestScope.current===target.scope&&target.scope===scope
   &&selection.current.id===target.attempt&&selection.current.generation===target.generation,[latestScope,scope,permitted]);
@@ -129,14 +135,14 @@ function MarkerWorkspace({scope,latestScope,permitted}:{scope:string;latestScope
    if(!ids.length){setAttempts([]);setBriefs([]);setCriteria([]);setDrafts([]);verified=true;return;}
    const [at,advisory]=await Promise.all([
     assessmentRowsByIds('unipathway_assessment_attempts','id,brief_id,student_id,attempt_no,evidence_text,status,submitted_at,resubmission_guidance',tenant,'id',ids,currentRequest),
-    assessmentRowsByIds('unipathway_assessment_ai_drafts','id,attempt_id,criteria_results,suggested_raw_score,strengths,missing_work,feedback,created_at',tenant,'attempt_id',ids,currentRequest)
+    assessmentRowsByIds('unipathway_assessment_ai_drafts','id,attempt_id,criteria_results,suggested_raw_score,strengths,missing_work,feedback,created_at,rubric_version,prompt_version,model_name',tenant,'attempt_id',ids,currentRequest)
    ]);
    if(!currentRequest())return;if(at.error||advisory.error)throw Error(at.error?.message||advisory.error?.message);
    const list=((at.data||[]) as Attempt[]).sort((a,b)=>b.submitted_at.localeCompare(a.submitted_at)||a.id.localeCompare(b.id));
    const briefIds=[...new Set(list.map(row=>row.brief_id))];
    if(!briefIds.length){setAttempts(list);setBriefs([]);setCriteria([]);setDrafts([]);verified=true;return;}
    const [b,c]=await Promise.all([
-    assessmentRowsByIds('unipathway_assessment_briefs','id,title,lecturer_id,learning_outcomes,teaching_summary,student_expectations,required_evidence,policy_reference,max_attempts,submission_cutoff',tenant,'id',briefIds,currentRequest),
+    assessmentRowsByIds('unipathway_assessment_briefs','id,title,lecturer_id,learning_outcomes,teaching_summary,student_expectations,required_evidence,policy_reference,max_attempts,submission_cutoff,rubric_version',tenant,'id',briefIds,currentRequest),
     assessmentRowsByIds('unipathway_assessment_criteria','id,brief_id,criterion_code,criterion_description,learning_outcome,scoring_guidance,max_points,display_order',tenant,'brief_id',briefIds,currentRequest)
    ]);
    if(!currentRequest())return;if(b.error||c.error)throw Error(b.error?.message||c.error?.message);
@@ -231,16 +237,14 @@ function MarkerWorkspace({scope,latestScope,permitted}:{scope:string;latestScope
   const next=appendFeedback(feedback,text);if(next===null){toast.error('Feedback is limited to 6,000 characters.');return false;}
   setFeedback(next);setDirty(true);return true;
  };
- const populate=()=>{
+ const adoptSuggestion=(code:string)=>{
+  if(!canEdit()||!checkedAI)return;
+  const draft=checkedAI.criteria_results.find(row=>row.criterion_code===code);
+  if(!draft)return;
+  if(!window.confirm('Use the advisory suggestion for '+code+'? Verify the original evidence and the published standard first. You remain responsible for this mark.'))return;
   if(!canEdit())return;
-  if(!ai){toast.error('No AI report available. Use manual scoring.');return;}
-  if(!window.confirm('Populate editable fields from Omniqora suggestions? You must verify all cited evidence and personally justify each decision.'))return;
-  if(!canEdit())return;
-  const next:Record<string,MarkCriterion>={};
-  rubric.forEach(criterion=>{const draft=(ai.criteria_results||[]).find(row=>row.criterion_code===criterion.criterion_code);
-   next[criterion.criterion_code]={code:criterion.criterion_code,points:Number(draft?.suggested_points)||0,reason:draft?.rationale||'',
-    evidence:draft?.evidence_quote||'No supporting excerpt',missing:draft?.missing_evidence||'None identified'};});
-  setDirty(true);setScores(next);setFeedback(ai.feedback||'');
+  setScores(previous=>({...previous,[code]:{code,points:draft.suggested_points,reason:'',evidence:draft.evidence_quote,missing:draft.missing_evidence}}));
+  setDirty(true);
  };
  const runAI=async()=>{
   if(!current||current.status!=='submitted'||reviewRef.current||uncertainMarks.current.has(selected)||!tenant)return;
@@ -249,11 +253,13 @@ function MarkerWorkspace({scope,latestScope,permitted}:{scope:string;latestScope
    const result=await supabase.functions.invoke('omniqora-assessment-advisory',{body:{attemptId:token.attempt}});
    if(!active(token))return;
    if(result.error||result.data?.error)throw Error(result.data?.error||result.error?.message||'AI is unavailable, human marking remains possible');
-   const refreshed=await assessmentRowsByIds('unipathway_assessment_ai_drafts','id,attempt_id,criteria_results,suggested_raw_score,strengths,missing_work,feedback,created_at',tenant,'attempt_id',[token.attempt],()=>active(token));
+   const refreshed=await assessmentRowsByIds('unipathway_assessment_ai_drafts','id,attempt_id,criteria_results,suggested_raw_score,strengths,missing_work,feedback,created_at,rubric_version,prompt_version,model_name',tenant,'attempt_id',[token.attempt],()=>active(token));
    if(!active(token))return;if(refreshed.error)throw refreshed.error;
    const verified=((refreshed.data||[]) as AIDraft[]).filter(row=>row.attempt_id===token.attempt);
-   if(!verified.length)throw Error('No private AI draft could be verified. Human marking remains available.');
-   setDrafts(previous=>[...previous.filter(row=>row.attempt_id!==token.attempt),...verified].sort((a,b)=>b.created_at.localeCompare(a.created_at)));
+   const exact=typeof result.data?.draftId==='string'?verified.filter(row=>row.id===result.data.draftId):[];
+   if(exact.length!==1||!brief?.rubric_version||exact[0].rubric_version!==brief.rubric_version||exact[0].prompt_version!==ADVISORY_PROMPT_VERSION||!exact[0].model_name)throw Error('The requested private AI draft could not be verified. Human marking remains available.');
+   checkDraft(exact[0],rubric,current.evidence_text);
+   setDrafts(previous=>[...previous.filter(row=>row.attempt_id!==token.attempt),exact[0]]);
    toast.success('Private AI criterion draft ready; human verification is required.');
   }catch(cause){
    if(active(token)){const message=errorMessage(cause,'AI is unavailable, human marking remains possible');setActionError({attempt:token.attempt,message});toast.error(message);}
@@ -416,11 +422,17 @@ function MarkerWorkspace({scope,latestScope,permitted}:{scope:string;latestScope
      </div>
      <div className="min-w-0 rounded-xl border bg-card px-[min(1rem,12px)] py-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="font-semibold"><Sparkles className="mr-1 inline size-4"/>Omniqora Intelligence — optional draft</h2>
-      {!ai&&current.status==='submitted'&&<Button size="sm" variant="outline" disabled={editingBlocked} onClick={()=>void runAI()}>Analyse criteria</Button>}
+      {!checkedAI&&current.status==='submitted'&&<Button size="sm" variant="outline" disabled={editingBlocked} onClick={()=>void runAI()}>Analyse criteria</Button>}
      </div>
-     {ai?<><p className="mt-2 text-sm text-muted-foreground">Model suggestion: {ai.suggested_raw_score}/100 internal rubric points — NOT approved.</p>
-      <p className="mt-2 whitespace-pre-wrap text-sm"><strong>Gaps:</strong> {ai.missing_work}</p>
-      {eligible&&draftReady===current.id&&<Button className="mt-3" size="sm" variant="outline" disabled={editingBlocked} onClick={populate}>Copy draft into editable fields for human verification</Button>}</>:<p className="mt-2 text-sm text-muted-foreground">No authorised AI draft. You may mark entirely without AI or return to this later.</p>}
+     {checkedAI?<><p className="mt-2 text-sm text-muted-foreground">Advisory total: {checkedAI.suggested_raw_score}/100 internal rubric points — not approved.</p>
+      <p className="mt-1 text-xs break-words text-muted-foreground">Rubric {ai?.rubric_version} · Model {ai?.model_name}</p>
+      <p className="mt-2 whitespace-pre-wrap text-sm"><strong>Gaps:</strong> {checkedAI.missing_work}</p>
+      <p className="mt-2 text-sm">Review each suggestion beside its published criterion. You must write your own reasoning before submission; the AI cannot complete the human mark.</p>
+      <div className="mt-3 space-y-3">{checkedAI.criteria_results.map(d=>{const c=rubric.find(x=>x.criterion_code===d.criterion_code);const human=scores[d.criterion_code];return <details key={d.criterion_code} className="min-w-0 rounded-lg border p-3">
+       <summary className="min-h-11 cursor-pointer text-sm font-semibold break-words">{d.criterion_code} · advisory {d.suggested_points}/{c?.max_points} {human?' · your mark '+human.points:''}</summary>
+       <div className="mt-2 space-y-2 text-sm break-words"><p><strong>Evidence:</strong> {d.evidence_quote||'No supporting text identified'}</p><p><strong>Rationale:</strong> {d.rationale}</p><p><strong>Missing evidence:</strong> {d.missing_evidence}</p><p><strong>Suggested feedback:</strong> {d.feedback}</p>
+       {eligible&&draftReady===current.id&&<Button className="min-h-11 h-auto whitespace-normal" variant="outline" disabled={editingBlocked} onClick={()=>adoptSuggestion(d.criterion_code)}>Use suggestion for {d.criterion_code}</Button>}</div></details>;})}</div>
+      </>:<p className="mt-2 text-sm text-muted-foreground">{ai?'The stored suggestion does not match the current rubric or complete-text review contract. It cannot be copied.':'No verified AI draft. You may mark entirely without AI.'} File-based or over-limit evidence must be reviewed by a human.</p>}
      </div>
      {eligible&&<div className="rounded-xl border bg-card px-[min(1rem,12px)] py-4"><p role="status" className="text-sm">{draftReady!==current.id?'Checking your saved draft…':savedAt?`Draft revision ${draftRevision} saved ${new Date(savedAt).toLocaleString()}`:'No saved draft yet.'}</p>
       {draftError&&<p role="alert" className="my-2 text-sm text-destructive">{draftError}</p>}
