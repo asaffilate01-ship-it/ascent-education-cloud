@@ -34,3 +34,14 @@ it('never presents a scanned page as fully searchable text',async()=>{
  expect(screen.getByText(/Search covers the extracted text on this page only/)).toBeInTheDocument();
  await waitFor(()=>expect(screen.queryByText('Rendering document page…')).toBeNull());
 });
+
+it('searches the private document and navigates to a returned page only on request',async()=>{
+ const navigate=vi.fn();render(<PdfEvidencePreview url="blob:private" page={1} onPages={vi.fn()} onNavigate={navigate}/>);
+ await screen.findByLabelText('Find in this page text');
+ fireEvent.change(screen.getByLabelText('Search document text'),{target:{value:'Page 2 method'}});
+ fireEvent.click(screen.getByRole('button',{name:'Find matching pages'}));
+ const result=await screen.findByRole('button',{name:/Open page 2/});
+ expect(navigate).not.toHaveBeenCalled();
+ fireEvent.click(result);expect(navigate).toHaveBeenCalledWith(2);
+ expect(screen.queryByRole('button',{name:/Open page 1/})).toBeNull();
+});

@@ -58,7 +58,10 @@ test('reviewers can search original evidence and private PDF and DOCX text at mo
  await expect(attachment.locator('mark')).toHaveText(['page one']);
  await attachment.getByLabel('Document zoom').selectOption('200');
  await expect(attachment.getByLabel('Find in this page text')).toHaveValue('page one');
- await attachment.getByRole('button',{name:'Next page',exact:true}).click();
+ await attachment.getByText('Search across document pages',{exact:true}).click();
+ await attachment.getByLabel('Search document text').fill('page two');
+ await attachment.getByRole('button',{name:'Find matching pages',exact:true}).click();
+ await attachment.getByRole('button',{name:/Open page 2/}).click();
  await expect(attachment.getByText('Synthetic assessment page two',{exact:true})).toBeVisible();
  await expect(attachment.getByLabel('Find in this page text')).toHaveValue('');
  await attachment.getByLabel('Find in this page text').fill('zz-no-evidence');
