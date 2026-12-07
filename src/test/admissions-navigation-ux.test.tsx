@@ -92,6 +92,15 @@ describe('Admissions record navigation', () => {
     expect(mocks.query).toHaveBeenCalledWith('applications', expect.objectContaining({enabled: true, filters: [{column: 'tenant_id', operator: 'eq', value: 'centre-a'}]}));
   });
 
+  it('filters centre applications to the exact agent referral source, including deferred referrals',()=>{
+    mocks.rows=[{...application('app-r','Referred applicant','deferred'),source:'agent_referral'},application('app-other','Other applicant','applied')];
+    mount('/admissions?source=agent&stage=deferred');
+    expect(screen.getByRole('combobox',{name:'Filter by lead source'})).toHaveTextContent('Agent referrals');
+    expect(screen.getByRole('combobox',{name:'Filter by application stage'})).toHaveTextContent('Deferred');
+    const mobile=within(screen.getByRole('region',{name:'Application task cards'}));
+    expect(mobile.getByRole('link',{name:'Review application for Referred applicant'})).toBeInTheDocument();
+    expect(mobile.queryByText('Other applicant')).toBeNull();
+  });
   it('keeps the selected applicant across all four sections and restores pipeline filters', async () => {
     mount('/admissions?q=Aisha&stage=conditional_offer&source=ielts&destination=pakistan');
     const cards = within(screen.getByRole('region', {name: 'Application task cards'}));

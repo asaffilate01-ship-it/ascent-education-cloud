@@ -31,6 +31,7 @@ const PIPELINE_STAGES = [
   { key: 'unconditional_offer', label: 'Unconditional' },
   { key: 'deposit_paid', label: 'Deposit Paid' },
   { key: 'enrolled', label: 'Enrolled' },
+  { key: 'deferred', label: 'Deferred' },
   { key: 'lost', label: 'Lost' },
 ];
 
@@ -59,7 +60,7 @@ function AdmissionsWorkspace() {
   const search = (params.get('q') || '').slice(0, 120);
   const stageFilter = PIPELINE_STAGES.some(stage => stage.key === params.get('stage')) ? params.get('stage')! : 'all';
   const destFilter = ['pakistan', 'germany', 'uk', 'usa', 'canada', 'australia'].includes(params.get('destination') || '') ? params.get('destination')! : 'all';
-  const sourceFilter = ['ielts', 'university', 'consultation','introductory','centre-visit'].includes(params.get('source') || '') ? params.get('source')! : 'all';
+  const sourceFilter = ['ielts', 'university', 'consultation','introductory','centre-visit','agent'].includes(params.get('source') || '') ? params.get('source')! : 'all';
   const setFilter = (key: 'q' | 'stage' | 'source' | 'destination' | 'view', value: string) => {
     setParams(current => {
       const next = new URLSearchParams(current);
@@ -91,6 +92,7 @@ function AdmissionsWorkspace() {
   const filtered = scoped.filter((app) => {
     if (stageFilter !== 'all' && app.stage !== stageFilter) return false;
     const source = (app.source || '').toLowerCase();
+    if (sourceFilter === 'agent' && source !== 'agent_referral') return false;
     if (sourceFilter === 'consultation' && !parseConsultationLead(app)) return false;
     if (sourceFilter === 'introductory' && parseIntroLead(app)?.kind!=='trial') return false;
     if (sourceFilter === 'centre-visit' && parseIntroLead(app)?.kind!=='visit') return false;
@@ -140,6 +142,7 @@ function AdmissionsWorkspace() {
               <List className="w-3.5 h-3.5" />
             </button>
           </div>
+          <Button asChild variant="outline"><Link to={user?.role==='centre_director'?'/director/agent-referrals':'/admissions/agent-referrals'}>Review agent referrals</Link></Button>
           <Button variant="outline" onClick={() => void refetch()}>Refresh applications</Button>
           <Button onClick={() => setAddLeadOpen(true)}>
             <UserPlus className="w-3.5 h-3.5 mr-1.5" /> New Lead
@@ -173,6 +176,7 @@ function AdmissionsWorkspace() {
             <SelectItem value="ielts">IELTS enquiries</SelectItem>
             <SelectItem value="university">University progression</SelectItem>
             <SelectItem value="consultation">Consultation requests</SelectItem>
+            <SelectItem value="agent">Agent referrals</SelectItem>
             <SelectItem value="introductory">Introductory lesson requests</SelectItem>
             <SelectItem value="centre-visit">Jhelum centre visit requests</SelectItem>
           </SelectContent>

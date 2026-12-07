@@ -14,6 +14,7 @@ const PIPELINE_STAGES = [
   { key: 'unconditional_offer', label: 'Unconditional', color: 'info' },
   { key: 'deposit_paid', label: 'Deposit Paid', color: 'success' },
   { key: 'enrolled', label: 'Enrolled', color: 'success' },
+  { key: 'deferred', label: 'Deferred', color: 'neutral' },
   { key: 'lost', label: 'Lost', color: 'danger' },
 ] as const;
 
@@ -32,7 +33,7 @@ export default function KanbanBoard({ applications, onRefetch }: KanbanBoardProp
     const newStage = result.destination.droppableId;
     const appId = result.draggableId;
     const app = applications.find((a) => a.id === appId);
-    if (!app || app.stage === newStage) return;
+    if (!app || !app.tenant_id || app.stage === newStage || !PIPELINE_STAGES.some(stage=>stage.key===newStage)) return;
 
     const approvalStages=new Set(['conditional_offer','unconditional_offer','deposit_paid','enrolled']);
     if(approvalStages.has(newStage)||approvalStages.has(app.stage)){
@@ -42,7 +43,7 @@ export default function KanbanBoard({ applications, onRefetch }: KanbanBoardProp
     const { data, error } = await supabase
       .from('applications')
       .update({ stage: newStage as Application['stage'] })
-      .eq('id', appId).eq('stage',app.stage).select('id').maybeSingle();
+      .eq('id', appId).eq('tenant_id',app.tenant_id!).eq('stage',app.stage).select('id').maybeSingle();
 
     if (error || !data) {
       toast({ title: 'Error', description: error?.message || 'The application changed or access was denied. Refresh before retrying.', variant: 'destructive' });

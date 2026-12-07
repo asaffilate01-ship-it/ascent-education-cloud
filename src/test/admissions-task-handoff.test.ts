@@ -10,6 +10,15 @@ describe('admissions task handoff',()=>{
   expect(draft?.detail).toContain('does not book an appointment');
   for(const value of [application.student_name,application.email,application.notes])expect(JSON.stringify(draft)).not.toContain(value);
  });
+ it('prepares a private contact and interview task for a referred learner',()=>{
+  const referral=admissionsTaskDraft({...application,source:'agent_referral'},'centre-a');
+  expect(referral?.title).toBe('Review agent referral and arrange follow-up');
+  expect(referral?.detail).toContain('guardian contact permission');
+  expect(referral?.detail).toContain('interview if agreed');
+  expect(referral?.detail).toContain(id);
+  expect(referral?.detail).not.toContain(application.email);
+  expect(referral?.detail).not.toContain(application.notes);
+ });
  it('rejects a foreign centre, unknown application reference and closed or later stages',()=>{
   expect(admissionsTaskDraft(application,'centre-b')).toBeNull();
   expect(admissionsTaskDraft(application,'')).toBeNull();
