@@ -91,7 +91,7 @@ function AgentWorkspace(){
      <p className="text-xs text-muted-foreground">Read-only assigned contact. Academic offer, KYC, fees and enrolment are handled through approved centre workflows.</p>
     </section>}
     <section className="rounded-xl border bg-card p-5 space-y-2">
-     <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-4"/>Referral commission and business financials</h2>
+     <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-4"/>Commission reconciliation not activated</h2>
      <p className="text-sm text-muted-foreground">Agent-specific approved agreements, earned commissions, outstanding claims and paid settlements require a separate verified agent-to-payment ledger. They cannot be calculated from centre-wide invoice records. No commission amounts are displayed here until that server-authorised service is available.</p><Button asChild variant="outline"><Link to="/agent/financials">Open agent financials</Link></Button>
     </section>
    </div>}
