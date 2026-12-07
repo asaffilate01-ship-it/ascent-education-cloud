@@ -33,12 +33,12 @@ const aliases:Record<string,Record<string,readonly string[]>>={
   '/lecturer/students':['/lecturer/attendance','/lecturer/attendance-corrections','/lecturer/report-cards','/lecturer/guardian-support'],
   '/messaging':['/lecturer/messages'],
  },
- agent:{'/agent/referrals':['/agent/leads','/agent/applications'],'/agent/network':['/agent/onboarding'],'/agent/financials':['/agent/commissions']},
+ agent:{'/agent/referrals':['/agent/leads','/agent/applications'],'/agent/network':['/agent/onboarding','/agent/subagents'],'/agent/financials':['/agent/commissions']},
  admissions_admin:{'/admissions/applications':['/admissions/agent-referrals']},
  parent_guardian:{'/parent/progress':['/parent/learning','/parent/attendance','/parent/schedule']},
  centre_director:{
   '/director/staff':['/director/staff-access'],
-  '/director/admissions':['/director/agent-referrals','/director/agents'],
+  '/director/admissions':['/director/agent-referrals','/director/agents','/director/agent-governance'],
   '/director/programmes':['/director/ielts','/director/course-content','/director/specifications','/director/syllabuses','/director/tuition-academy','/director/tuition-progress','/director/schedule','/lecturer/class-scheduler','/classroom/studio','/classroom/host'],
  },
  programme_leader:{
@@ -46,7 +46,7 @@ const aliases:Record<string,Record<string,readonly string[]>>={
   '/programme/schedule':['/lecturer/class-scheduler','/classroom/studio','/classroom/host','/lecturer/classroom'],
  },
  exams_officer:{'/exams/session-plans':['/exams/ielts','/exams/schedule']},
- finance_officer:{'/finance/invoices':['/finance/payments']},
+ finance_officer:{'/finance/invoices':['/finance/payments','/finance/commissions','/finance/agent-referrals']},
  assessor:{'/assessor':['/assessor/queue']},
 };
 export function activeDashboardTab(role:string,paths:readonly string[],current:string):string|undefined{
