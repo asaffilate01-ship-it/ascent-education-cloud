@@ -12,7 +12,17 @@ try{
  create table public.applications(id uuid primary key default gen_random_uuid(),tenant_id uuid,agent_id uuid,student_name text,email text,phone text,programme_name text,source text,notes text,stage text);
  insert into public.profiles values ('${a}','${t}'),('${b}','${t}'),('${director}','${t}'),('${outsider}','${t2}');
  insert into public.user_roles values ('${a}','${t}','agent'),('${b}','${t}','agent'),('${director}','${t}','centre_director'),('${outsider}','${t2}','agent');`);
+ const preflight=readFileSync('scripts/activation/unipathway-agent-release-preflight.sql','utf8');
+ const inventory=async()=> (await db.query(preflight)).rows;
+ assert.equal((await inventory()).find(row=>row.name==='uni_agent_network.entries').status,'MISSING');
  await db.exec(readFileSync('scripts/activation/unipathway-agent-network-forward.sql','utf8'));
+ const after=await inventory();
+ assert.ok(after.filter(row=>row.phase==='recruitment').every(row=>row.status==='PRESENT_CHECKED'));
+ assert.equal(after.find(row=>row.name==='public.reconcile_uni_agent_tuition_receipt(uuid,uuid,text,text)').status,'MISSING');
+ await db.exec('grant select on uni_agent_network.entries to authenticated');
+ assert.equal((await inventory()).find(row=>row.name==='uni_agent_network.entries').status,'UNEXPECTED_AUTH_GRANT');
+ await db.exec('revoke select on uni_agent_network.entries from authenticated');
+
  async function as(u,fn){await db.query("select set_config('test.uid',$1,false)",[u]);await db.exec('set role authenticated');try{return await fn();}finally{await db.exec('reset role');}}
  const read=(u,role,tenant=t)=>as(u,async()=>(await db.query('select public.get_uni_agent_network($1,$2) as value',[tenant,role])).rows[0].value);
  const write=(u,role,n,action,payload,tenant=t)=>as(u,async()=>(await db.query('select public.manage_uni_agent_network($1,$2,$3,$4,$5::jsonb) as value',[tenant,role,id(n),action,JSON.stringify(payload)])).rows[0].value);
