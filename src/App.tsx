@@ -639,8 +639,8 @@ function AppRoutes() {
         <Route path="/finance/agent-referrals" element={<Finance><AgentGovernanceWorkspace /></Finance>} />
         <Route path="/agent/subagents" element={<AgentR><AgentGovernanceWorkspace /></AgentR>} />
         <Route path="/agent/applications" element={<AgentR><AgentDashboard /></AgentR>} />
-        <Route path="/agent/commissions" element={<AgentR><AgentDashboard /></AgentR>} />
-        <Route path="/agent/onboarding" element={<AgentR><AgentDashboard /></AgentR>} />
+        <Route path="/agent/commissions" element={<AgentR><AgentNetworkWorkspace /></AgentR>} />
+        <Route path="/agent/onboarding" element={<AgentR><AgentNetworkWorkspace /></AgentR>} />
         <Route path="/agent/resources" element={<AgentR><AgentResources /></AgentR>} />
         <Route path="/agent/messages" element={<AgentR><MessagingInbox /></AgentR>} />
 

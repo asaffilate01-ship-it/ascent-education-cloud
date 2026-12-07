@@ -33,7 +33,7 @@ const aliases:Record<string,Record<string,readonly string[]>>={
   '/lecturer/students':['/lecturer/attendance','/lecturer/attendance-corrections','/lecturer/report-cards','/lecturer/guardian-support'],
   '/messaging':['/lecturer/messages'],
  },
- agent:{'/agent/referrals':['/agent/leads','/agent/applications'],'/agent/network':['/agent/onboarding','/agent/subagents'],'/agent/financials':['/agent/commissions']},
+ agent:{'/agent':['/agent/leads','/agent/applications'],'/agent/network':['/agent/onboarding','/agent/subagents'],'/agent/financials':['/agent/commissions']},
  admissions_admin:{'/admissions/applications':['/admissions/agent-referrals']},
  parent_guardian:{'/parent/progress':['/parent/learning','/parent/attendance','/parent/schedule']},
  centre_director:{

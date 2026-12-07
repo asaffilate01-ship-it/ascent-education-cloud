@@ -57,6 +57,11 @@ try{
  assert.equal(await rpc('','reconcile_uni_agent_tuition_receipt',[t,payment,'PKR','verified bank receipt'],'service_role'),event);
  const lines=await db.query("select signed_pkr,bps,status from public.centre_fee_commission_lines where payee_referrer_id=$1",[contract]);
  assert.equal(lines.rows.length,1);assert.equal(Number(lines.rows[0].signed_pkr),900);assert.equal(lines.rows[0].bps,500);assert.equal(lines.rows[0].status,'pending_owner_approval');
- assert.equal((await rpc(a,'get_uni_agent_network',[t,'agent'])).commissions.approved,'0');
+ assert.equal(Number((await rpc(a,'get_uni_agent_network',[t,'agent'])).commissions.approved),0);
+ await db.query("update uni_agent_network.referrals set review_note='private centre decision' where id=$1",[ref]);
+ const agentView=await rpc(a,'get_uni_agent_network',[t,'agent']);
+ assert.equal(agentView.referrals[0].review_note,null);
+ assert.equal((await rpc(director,'get_uni_agent_network',[t,'centre_director'])).referrals[0].review_note,'private centre decision');
+ assert.equal((await rpc(b,'get_uni_agent_network',[t,'agent'])).referrals.length,0);
  console.log('Agent governance, 5% settlement, linked network and role isolation passed');
 }finally{await db.close();}
