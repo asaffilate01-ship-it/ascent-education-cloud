@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {useLocation} from 'react-router-dom';
 import {Link} from 'react-router-dom';
 import {Search,Users,UserCheck,ShieldCheck,ClipboardList} from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -16,21 +17,28 @@ const stages=[
  {key:'qualified',label:'Qualified'},
  {key:'applied',label:'Applied'},
  {key:'under_review',label:'Under review'},
+ {key:'conditional_offer',label:'Conditional offer'},
+ {key:'unconditional_offer',label:'Unconditional offer'},
+ {key:'deposit_paid',label:'Deposit recorded'},
  {key:'enrolled',label:'Enrolled'},
+ {key:'deferred',label:'Deferred'},
+ {key:'lost',label:'Closed / lost'},
 ] as const;
 
 export default function AgentDashboard(){
  const {user}=useAuth();
- return <AgentWorkspace key={[user?.id,user?.tenantId,user?.role].join(':')}/>;
+ const {pathname}=useLocation();
+ return <AgentWorkspace key={[user?.id,user?.tenantId,user?.role,pathname].join(':')} initialStage={pathname==='/agent/leads'?'lead':'all'}/>;
 }
-function AgentWorkspace(){
+function AgentWorkspace({initialStage}:{initialStage:string}){
  const {user}=useAuth();
  const verified=!!user?.id&&!!user.tenantId&&user.role==='agent'&&user.roles?.includes('agent');
- const [query,setQuery]=useState(''),[selected,setSelected]=useState('');
+ const [query,setQuery]=useState(''),[selected,setSelected]=useState(''),[stageFilter,setStageFilter]=useState(initialStage),[page,setPage]=useState(0);
  // An agent must never read an entire centre's applications or invoices.
  // Both identity/centre and agent ownership require independent database RLS.
  const {data:applications,loading,error,refetch}=useSupabaseQuery('applications',{
   enabled:verified,
+  select:'id,tenant_id,agent_id,student_name,email,phone,programme_name,stage,updated_at',
   filters:[
    {column:'tenant_id',operator:'eq',value:user?.tenantId||''},
    {column:'agent_id',operator:'eq',value:user?.id||''},
@@ -39,10 +47,12 @@ function AgentWorkspace(){
  });
  const mine=verified?applications.filter(a=>a.tenant_id===user!.tenantId&&a.agent_id===user!.id):[];
  const normalise=(value:string|null|undefined)=>(value||'').toLowerCase();
- const filtered=mine.filter(a=>[a.student_name,a.email,a.programme_name,a.phone].some(value=>normalise(value).includes(query.toLowerCase().trim())));
+ const filtered=mine.filter(a=>(stageFilter==='all'||a.stage===stageFilter)&&[a.student_name,a.email,a.programme_name,a.phone].some(value=>normalise(value).includes(query.toLowerCase().trim())));
+ const pages=Math.max(1,Math.ceil(filtered.length/25)),safePage=Math.min(page,pages-1);
+ const visible=filtered.slice(safePage*25,(safePage+1)*25);
  const current=filtered.find(a=>a.id===selected);
  const enrolled=mine.filter(a=>a.stage==='enrolled').length;
- const pending=mine.filter(a=>a.stage!=='enrolled'&&a.stage!=='lost').length;
+ const pending=mine.filter(a=>a.stage!=='enrolled'&&a.stage!=='lost'&&a.stage!=='deferred').length;
  return <DashboardLayout title="Agent recruitment" subtitle="Only applications explicitly assigned to you within your verified centre"
   actions={verified?<Button asChild variant="outline"><Link to="/agent/resources">Agent guidance</Link></Button>:undefined}>
   {!verified?<p role="alert" className="rounded-xl border bg-card p-5">Select an active, verified Agent role with a centre assignment. Director or platform access alone cannot impersonate an agent.</p>:
@@ -60,27 +70,28 @@ function AgentWorkspace(){
     <section className="rounded-xl border bg-card p-4 space-y-3">
      <h2 className="font-semibold">Find an assigned learner</h2>
      <div className="relative max-w-lg"><Search className="absolute left-3 top-3 size-4 text-muted-foreground"/>
-      <Input aria-label="Search your assigned applications" className="pl-9" type="search" value={query} onChange={e=>{setQuery(e.target.value);setSelected('');}} placeholder="Name, programme, email or telephone"/>
+      <Input aria-label="Search your assigned applications" className="pl-9 min-h-11" type="search" value={query} maxLength={120} onChange={e=>{setQuery(e.target.value);setSelected('');setPage(0);}} placeholder="Name, programme, email or telephone"/>
      </div>
-     <p className="text-sm text-muted-foreground">{filtered.length} assigned applications match. Introduce prospective students through the student referral workspace for independently authorised admissions review; the agent account cannot issue an offer, change enrolment or invent a payment.</p>
+     <label className="block max-w-sm text-sm font-medium">Application stage<select className="mt-1 min-h-11 w-full rounded-md border bg-background px-3 text-sm" value={stageFilter} onChange={e=>{setStageFilter(e.target.value);setSelected('');setPage(0);}}><option value="all">All stages</option>{stages.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select></label>
+     <p role="status" className="text-sm text-muted-foreground">{filtered.length} assigned applications match. Introduce prospective students through the student referral workspace for independently authorised admissions review; the agent account cannot issue an offer, change enrolment or invent a payment.</p>
     </section>
     <section aria-label="Agent application pipeline">
-     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{stages.map(stage=>{
-      const rows=filtered.filter(a=>a.stage===stage.key);
+     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{stages.filter(stage=>stageFilter==='all'||stage.key===stageFilter).map(stage=>{
+      const rows=visible.filter(a=>a.stage===stage.key);
       return <article key={stage.key} className="rounded-xl border bg-card p-4">
-       <h3 className="flex justify-between gap-2 font-semibold text-sm"><span>{stage.label}</span><span>{rows.length}</span></h3>
-       <div className="mt-3 space-y-2">{rows.slice(0,25).map(a=><button key={a.id} type="button" aria-pressed={selected===a.id}
+       <h3 className="flex justify-between gap-2 font-semibold text-sm"><span>{stage.label}</span><span>{filtered.filter(a=>a.stage===stage.key).length}</span></h3>
+       <div className="mt-3 space-y-2">{rows.map(a=><button key={a.id} type="button" aria-pressed={selected===a.id}
         className="w-full rounded-lg border p-3 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         onClick={()=>setSelected(prev=>prev===a.id?'':a.id)}>
         <span className="block font-medium text-sm">{a.student_name}</span>
         <span className="block text-xs text-muted-foreground">{a.programme_name||'Programme to be confirmed'}</span>
        </button>)}
-       {!rows.length&&<p className="text-xs text-muted-foreground">No assigned enquiries at this stage.</p>}
-       {rows.length>25&&<p className="text-xs text-muted-foreground">Showing first 25 of {rows.length} matching cases. Narrow your search to find another learner.</p>}
+       {!rows.length&&<p className="text-xs text-muted-foreground">No matching enquiries on this page.</p>}
        </div>
       </article>;
      })}</div>
-     {filtered.some(a=>!stages.some(stage=>stage.key===a.stage))&&<p className="mt-3 rounded-lg border p-3 text-sm">Some applications are deferred, lost or in a specialist review state. Search by the learner name to locate them in the full centre admissions process.</p>}
+     {visible.some(a=>!stages.some(stage=>stage.key===a.stage))&&<section className="mt-3 rounded-lg border p-3"><h3 className="font-semibold">Other recorded stages</h3>{visible.filter(a=>!stages.some(stage=>stage.key===a.stage)).map(a=><button key={a.id} type="button" className="mt-2 block min-h-11 w-full rounded border p-2 text-left" onClick={()=>setSelected(a.id)}>{a.student_name} · {a.stage}</button>)}</section>}
+     {pages>1&&<nav aria-label="Agent pipeline pages" className="mt-4 flex flex-wrap items-center gap-3"><Button variant="outline" disabled={safePage===0} onClick={()=>{setPage(safePage-1);setSelected('');}}>Previous</Button><p className="text-sm">Page {safePage+1} of {pages}</p><Button variant="outline" disabled={safePage+1>=pages} onClick={()=>{setPage(safePage+1);setSelected('');}}>Next</Button></nav>}
     </section>
     {current&&<section aria-label="Selected assigned application" className="rounded-xl border bg-card p-5 space-y-2">
      <h2 className="font-semibold">{current.student_name}</h2>

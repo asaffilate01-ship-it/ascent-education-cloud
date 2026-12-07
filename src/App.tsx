@@ -170,7 +170,8 @@ const MessagingInbox = lazy(() => import("./pages/messaging/MessagingInbox"));
 const NotificationCentre = lazy(() => import("./pages/notifications/NotificationCentre"));
 const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
 const AgentDashboard = lazy(() => import("./pages/agent/AgentDashboard"));
-import AgentNetworkWorkspace from '@/pages/agent/AgentNetworkWorkspace';
+const AgentNetworkWorkspace = lazy(() => import("./pages/agent/AgentNetworkWorkspace"));
+const AgentGovernanceWorkspace = lazy(() => import("./pages/agent/AgentGovernanceWorkspace"));
 const AgentResources = lazy(() => import("./pages/agent/AgentResources"));
 const UniversityPartnerPortal = lazy(() => import("./pages/partner/UniversityPartnerPortal"));
 const EmployerPortal = lazy(() => import("./pages/employer/EmployerPortal"));
@@ -634,9 +635,12 @@ function AppRoutes() {
         <Route path="/agent/financials" element={<AgentR><AgentNetworkWorkspace /></AgentR>} />
         <Route path="/admissions/agent-referrals" element={<Admissions><AgentNetworkWorkspace /></Admissions>} />
         <Route path="/director/agent-referrals" element={<Director><AgentNetworkWorkspace /></Director>} />
+        <Route path="/director/agent-governance" element={<Director><AgentGovernanceWorkspace /></Director>} />
+        <Route path="/finance/agent-referrals" element={<Finance><AgentGovernanceWorkspace /></Finance>} />
+        <Route path="/agent/subagents" element={<AgentR><AgentGovernanceWorkspace /></AgentR>} />
         <Route path="/agent/applications" element={<AgentR><AgentDashboard /></AgentR>} />
-        <Route path="/agent/commissions" element={<AgentR><AgentDashboard /></AgentR>} />
-        <Route path="/agent/onboarding" element={<AgentR><AgentDashboard /></AgentR>} />
+        <Route path="/agent/commissions" element={<AgentR><AgentNetworkWorkspace /></AgentR>} />
+        <Route path="/agent/onboarding" element={<AgentR><AgentNetworkWorkspace /></AgentR>} />
         <Route path="/agent/resources" element={<AgentR><AgentResources /></AgentR>} />
         <Route path="/agent/messages" element={<AgentR><MessagingInbox /></AgentR>} />
 
