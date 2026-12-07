@@ -68,7 +68,7 @@ export const BOTTOM_NAV: Record<UserRole, BottomNavItem[]> = {
     { label: 'Admissions', icon: UserPlus, path: '/director/admissions' },
     { label: 'Finance', icon: CreditCard, path: '/director/finance' },
     { label: 'Staff', icon: Users, path: '/director/staff' },
-    { label: 'Chat', icon: MessageSquare, path: '/messaging' },
+    { label: 'Programmes', shortLabel: 'Courses', icon: GraduationCap, path: '/director/programmes' },
   ],
   superadmin: [
     { label: 'Home', icon: Home, path: '/landlord' },

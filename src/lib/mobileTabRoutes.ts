@@ -28,13 +28,21 @@ const aliases:Record<string,Record<string,readonly string[]>>={
   '/student/wellbeing':['/student/support','/student/family-sharing'],
  },
  lecturer:{
-  '/lecturer/teaching':['/lecturer/module','/lecturer/lessons','/lecturer/materials','/lecturer/course-content','/lecturer/learning-plans','/lecturer/assessments','/lecturer/marking','/lecturer/gradebook','/lecturer/quizzes','/lecturer/lesson-archive','/lecturer/labs','/lecturer/managed-labs','/labs/teach','/labs/tech','/labs/language'],
+  '/lecturer/teaching':['/lecturer/module','/lecturer/lessons','/lecturer/materials','/lecturer/course-content','/lecturer/learning-plans','/lecturer/assessments','/lecturer/marking','/lecturer/gradebook','/lecturer/quizzes','/lecturer/lesson-archive','/lecturer/labs','/lecturer/managed-labs','/lecturer/ielts','/labs/teach','/labs/tech','/labs/language'],
   '/lecturer/classroom':['/classroom/studio','/lecturer/class-scheduler','/lecturer/class-release','/lecturer/whiteboards','/classroom/teaching','/classroom/whiteboard','/classroom/discussion'],
   '/lecturer/students':['/lecturer/attendance','/lecturer/attendance-corrections','/lecturer/report-cards','/lecturer/guardian-support'],
   '/messaging':['/lecturer/messages'],
  },
  parent_guardian:{'/parent/progress':['/parent/learning','/parent/attendance','/parent/schedule']},
- centre_director:{'/director/staff':['/director/staff-access']},
+ centre_director:{
+  '/director/staff':['/director/staff-access'],
+  '/director/programmes':['/director/ielts','/director/course-content','/director/specifications','/director/syllabuses','/director/tuition-academy','/director/tuition-progress','/director/schedule','/lecturer/class-scheduler','/classroom/studio','/classroom/host'],
+ },
+ programme_leader:{
+  '/programme/modules':['/programme/ielts','/lecturer/ielts','/programme/course-content','/programme/syllabuses','/programme/tuition-academy'],
+  '/programme/schedule':['/lecturer/class-scheduler','/classroom/studio','/classroom/host','/lecturer/classroom'],
+ },
+ exams_officer:{'/exams/session-plans':['/exams/ielts','/exams/schedule']},
  finance_officer:{'/finance/invoices':['/finance/payments']},
  assessor:{'/assessor':['/assessor/queue']},
 };
