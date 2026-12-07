@@ -22,7 +22,7 @@ export const isMobileTabActive=(target:string,current:string):boolean=>{
 // Never highlight a role home merely because every page shares its URL prefix.
 const aliases:Record<string,Record<string,readonly string[]>>={
  student:{
-  '/student/courses':['/student/module','/student/lessons','/student/library','/student/study-tools','/student/stemcoach','/student/materials','/student/lesson-archive','/student/learning-plan','/student/labs','/student/managed-labs','/student/ielts','/student/classroom','/classroom/studio','/classroom/teaching','/classroom/whiteboard','/classroom/discussion','/student/timeline','/student/downloads','/student/microsoft','/labs/tech','/labs/language'],
+  '/student/courses':['/student/module','/student/lessons','/student/library','/student/study-tools','/student/stemcoach','/student/materials','/student/lesson-archive','/student/learning-plan','/student/labs','/student/managed-labs','/student/ielts','/student/classroom','/classroom/studio','/classroom/teaching','/classroom/whiteboard','/classroom/discussion','/student/timeline','/student/attendance','/student/downloads','/student/microsoft','/labs/tech','/labs/language'],
   '/student/assignments':['/student/quizzes'],
   '/student/grades':['/student/gradebook','/student/appeals'],
   '/student/wellbeing':['/student/support','/student/family-sharing'],
@@ -36,14 +36,17 @@ const aliases:Record<string,Record<string,readonly string[]>>={
  parent_guardian:{'/parent/progress':['/parent/learning','/parent/attendance','/parent/schedule']},
  centre_director:{
   '/director/staff':['/director/staff-access'],
-  '/director/programmes':['/director/ielts','/director/course-content','/director/specifications','/director/syllabuses','/director/tuition-academy','/director/tuition-progress','/director/schedule','/lecturer/class-scheduler','/classroom/studio','/classroom/host'],
+  '/director/admissions':['/director/allocations','/director/guardian-support','/director/application-support'],
+  '/director/programmes':['/director/ielts','/director/course-content','/director/specifications','/director/syllabuses','/director/tuition-academy','/director/tuition-progress','/director/assessment-management','/director/assessment-appeals','/director/schedule','/lecturer/class-scheduler','/classroom/studio','/classroom/host'],
  },
  programme_leader:{
-  '/programme/modules':['/programme/ielts','/lecturer/ielts','/programme/course-content','/programme/syllabuses','/programme/tuition-academy'],
+  '/programme/modules':['/programme/ielts','/lecturer/ielts','/programme/course-content','/programme/syllabuses','/programme/tuition-academy','/programme/assessments','/programme/appeals','/programme/moderation'],
   '/programme/schedule':['/lecturer/class-scheduler','/classroom/studio','/classroom/host','/lecturer/classroom'],
  },
  exams_officer:{'/exams/session-plans':['/exams/ielts','/exams/schedule']},
- finance_officer:{'/finance/invoices':['/finance/payments']},
+ finance_officer:{'/finance/invoices':['/finance/payments','/finance/instalments','/finance/funding']},
+ admissions_admin:{'/admissions/applications':['/admissions/documents','/admissions/eligibility','/admissions/guardian-support','/admissions/application-support'],'/admissions/offers':['/admissions/allocations']},
+ iqa_officer:{'/qa/assessment-approval':['/qa/sampling','/qa/moderation','/qa/appeals']},
  assessor:{'/assessor':['/assessor/queue']},
 };
 export function activeDashboardTab(role:string,paths:readonly string[],current:string):string|undefined{
