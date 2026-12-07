@@ -1,6 +1,7 @@
 import CentreFeedbackLibrary from '@/components/assessment/CentreFeedbackLibrary';
 import {allocatedAssessmentRows,assessmentRowsByIds} from '@/lib/assessment/queueRows';
 import MarkHistory from '@/components/assessment/MarkHistory';
+import AdvisoryMarkComparison from '@/components/assessment/AdvisoryMarkComparison';
 import EvidenceReview from '@/components/assessment/EvidenceReview';
 import {Input} from '@/components/ui/input';
 import {useSearchParams} from 'react-router-dom';
@@ -17,8 +18,8 @@ import {matchesLocalSearch} from '@/lib/localSearch';
 import {ClipboardCheck,ShieldCheck,FileCheck} from 'lucide-react';
 type Allocation={tenant_id:string;attempt_id:string;qa_reviewer_id:string;marker_id:string};
 type Attempt={tenant_id:string;evidence_text:string;id:string;brief_id:string;student_id:string;status:string;attempt_no:number;submitted_at:string};
-type Brief={tenant_id:string;id:string;title:string;lecturer_id:string;policy_reference:string;penalty_points_per_resubmission:number};
-type Mark={tenant_id:string;attempt_id:string;marker_id:string;revision:number;criteria_scores:Array<{code:string;points:number;reason:string;evidence:string;missing:string}>;raw_score:number;penalty_points:number;adjusted_score:number;feedback:string};
+type Brief={tenant_id:string;id:string;title:string;rubric_version?:string;lecturer_id:string;policy_reference:string;penalty_points_per_resubmission:number};
+type Mark={tenant_id:string;attempt_id:string;marker_id:string;revision:number;marked_at?:string;criteria_scores:Array<{code:string;points:number;reason:string;evidence:string;missing:string}>;raw_score:number;penalty_points:number;adjusted_score:number;feedback:string};
 type Decision={tenant_id:string;attempt_id:string;reviewer_id:string;mark_revision:number;decision:string;rationale:string};
 type Criterion={tenant_id:string;id:string;brief_id:string;criterion_code:string;learning_outcome:string;criterion_description:string;scoring_guidance:string;max_points:number};
 type Result={tenant_id:string;attempt_id:string;released_at:string;student_id:string;brief_id:string;approved_mark_revision:number;released_by:string};
@@ -61,7 +62,7 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
    if(!ids.length){setAllocations([]);setQueue([]);setMarks([]);setBriefs([]);setCriteria([]);setDecisions([]);setResults([]);verified=true;return {attempts:[],quality:[],results:[]};}
    const [at,m,d,r]=await Promise.all([
     assessmentRowsByIds('unipathway_assessment_attempts','tenant_id,id,brief_id,student_id,status,attempt_no,submitted_at,evidence_text',tenant,'id',ids,currentRequest),
-    assessmentRowsByIds('unipathway_assessment_human_marks','tenant_id,attempt_id,marker_id,revision,criteria_scores,raw_score,penalty_points,adjusted_score,feedback',tenant,'attempt_id',ids,currentRequest,'attempt_id'),
+    assessmentRowsByIds('unipathway_assessment_human_marks','tenant_id,attempt_id,marker_id,revision,criteria_scores,raw_score,penalty_points,adjusted_score,feedback,marked_at',tenant,'attempt_id',ids,currentRequest,'attempt_id'),
     assessmentRowsByIds('unipathway_assessment_quality_decisions','tenant_id,attempt_id,reviewer_id,mark_revision,decision,rationale',tenant,'attempt_id',ids,currentRequest),
     assessmentRowsByIds('unipathway_assessment_released_results','tenant_id,attempt_id,released_at,student_id,brief_id,approved_mark_revision,released_by',tenant,'attempt_id',ids,currentRequest,'attempt_id')
    ]);
@@ -72,7 +73,7 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
    if(new Set(attempts.map(row=>row.id)).size!==attempts.length||attempts.some(row=>row.tenant_id!==tenant||!ids.includes(row.id)||!row.student_id||!row.brief_id)||new Set(human.map(row=>row.attempt_id)).size!==human.length||human.some(row=>row.tenant_id!==tenant||!ids.includes(row.attempt_id)||!Array.isArray(row.criteria_scores)||row.criteria_scores.some(item=>!item||typeof item.code!=='string'))||quality.some(row=>row.tenant_id!==tenant||!ids.includes(row.attempt_id))||new Set(quality.map(row=>JSON.stringify([row.attempt_id,row.mark_revision]))).size!==quality.length||releasedRows.some(row=>row.tenant_id!==tenant||!ids.includes(row.attempt_id))||new Set(releasedRows.map(row=>row.attempt_id)).size!==releasedRows.length)throw Error('Unverified assessment records');
    if(!attempts.length){setAllocations(a);setQueue([]);setMarks([]);setBriefs([]);setCriteria([]);setDecisions([]);setResults([]);verified=true;return {attempts:[],quality:[],results:[]};}
    const idsBriefs=[...new Set(attempts.map(x=>x.brief_id))];
-   const b=await assessmentRowsByIds('unipathway_assessment_briefs','tenant_id,id,title,lecturer_id,policy_reference,penalty_points_per_resubmission',tenant,'id',idsBriefs,currentRequest);
+   const b=await assessmentRowsByIds('unipathway_assessment_briefs','tenant_id,id,title,lecturer_id,policy_reference,penalty_points_per_resubmission,rubric_version',tenant,'id',idsBriefs,currentRequest);
    const c=await assessmentRowsByIds('unipathway_assessment_criteria','tenant_id,id,brief_id,criterion_code,learning_outcome,criterion_description,scoring_guidance,max_points',tenant,'brief_id',idsBriefs,currentRequest);
    if(!currentRequest())return false;if(b.error||c.error)throw Error('Assessment brief or rubric unavailable');
    const briefRows=(b.data||[]) as Brief[],rubricRows=(c.data||[]) as Criterion[];
@@ -174,6 +175,7 @@ function QualityWorkspace({scope,latestScope,permitted}:{scope:string;latestScop
       </>}
      </div>
       {attempt&&<div className="min-w-0 rounded-xl border bg-card p-3 sm:p-5 [overflow-wrap:anywhere]"><EvidenceReview key={attempt.id} text={attempt.evidence_text} criteria={rubric}/><CourseworkFiles attemptId={attempt.id}/><MarkHistory attemptId={attempt.id}/></div>}
+     {independent&&mark&&tenant&&uid&&<AdvisoryMarkComparison key={JSON.stringify([scope,attempt.id,mark.revision,mark.marked_at,brief.rubric_version,readRevision])} tenant={tenant} attempt={attempt.id} marker={mark.marker_id} reviewer={uid} revision={mark.revision} markedAt={mark.marked_at} rubricVersion={brief.rubric_version} evidence={attempt.evidence_text} rubric={rubric} human={mark.criteria_scores} humanTotal={mark.raw_score}/>}
      {attempt.status==='human_marked'&&mark&&!reviewed&&<section className="min-w-0 rounded-xl border bg-card p-3 sm:p-5 [overflow-wrap:anywhere]">
       <h2 className="flex gap-2 font-semibold"><ClipboardCheck className="size-5"/>Record the independent verification decision</h2>
       <p role="status" className="mt-2 text-sm text-muted-foreground">{checked.length} of {rubric.length} published criteria checked. Approval requires every criterion; returning a mark requires your explanation.</p><label className="mt-3 block text-sm font-semibold">QA rationale and evidence<Textarea className="mt-1" disabled={blocked} rows={4} maxLength={4000} value={rationale} onChange={e=>setRationale(e.target.value)}
