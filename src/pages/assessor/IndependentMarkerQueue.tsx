@@ -256,8 +256,10 @@ function MarkerWorkspace({scope,latestScope,permitted}:{scope:string;latestScope
    const refreshed=await assessmentRowsByIds('unipathway_assessment_ai_drafts','id,attempt_id,criteria_results,suggested_raw_score,strengths,missing_work,feedback,created_at,rubric_version,prompt_version,model_name',tenant,'attempt_id',[token.attempt],()=>active(token));
    if(!active(token))return;if(refreshed.error)throw refreshed.error;
    const verified=((refreshed.data||[]) as AIDraft[]).filter(row=>row.attempt_id===token.attempt);
-   if(typeof result.data?.draftId!=='string'||!verified.some(row=>row.id===result.data.draftId))throw Error('The requested private AI draft could not be verified. Human marking remains available.');
-   setDrafts(previous=>[...previous.filter(row=>row.attempt_id!==token.attempt),...verified].sort((a,b)=>b.created_at.localeCompare(a.created_at)));
+   const exact=typeof result.data?.draftId==='string'?verified.filter(row=>row.id===result.data.draftId):[];
+   if(exact.length!==1||!brief?.rubric_version||exact[0].rubric_version!==brief.rubric_version||exact[0].prompt_version!==ADVISORY_PROMPT_VERSION||!exact[0].model_name)throw Error('The requested private AI draft could not be verified. Human marking remains available.');
+   checkDraft(exact[0],rubric,current.evidence_text);
+   setDrafts(previous=>[...previous.filter(row=>row.attempt_id!==token.attempt),exact[0]]);
    toast.success('Private AI criterion draft ready; human verification is required.');
   }catch(cause){
    if(active(token)){const message=errorMessage(cause,'AI is unavailable, human marking remains possible');setActionError({attempt:token.attempt,message});toast.error(message);}
