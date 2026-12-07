@@ -1,0 +1,36 @@
+import {afterEach,expect,it} from 'vitest';
+import {cleanup,fireEvent,render,screen} from '@testing-library/react';
+import IELTSPracticePreview from '@/components/ielts/IELTSPracticePreview';
+afterEach(cleanup);
+it('requires all three answers, then provides original explanations without claiming a band',()=>{
+ render(<IELTSPracticePreview/>);
+ const review=screen.getByRole('button',{name:'Review my answers'});
+ expect(review).toBeDisabled();
+ fireEvent.click(screen.getByRole('radio',{name:'Three evenings a week'}));
+ fireEvent.click(screen.getByRole('radio',{name:/^90$/}));
+ expect(review).toBeDisabled();
+ fireEvent.click(screen.getByRole('radio',{name:'Not established by the passage'}));
+ expect(review).toBeEnabled();
+ fireEvent.click(review);
+ expect(screen.getByText('2 of 3 correct')).toBeInTheDocument();
+ expect(screen.getByText(/not a diagnostic band estimate/)).toBeInTheDocument();
+ expect(screen.getByRole('radio',{name:/^90$/})).toBeDisabled();
+ expect(screen.getByRole('link',{name:'Discuss a study plan with a tutor'})).toHaveAttribute('href','#ielts-enquiry');
+});
+it('clears answers and review when switching pathways or restarting',()=>{
+ render(<IELTSPracticePreview/>);
+ fireEvent.click(screen.getByRole('radio',{name:'Three evenings a week'}));
+ expect(screen.getByText('1 of 3 answered')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'General Training'}));
+ expect(screen.getByText('0 of 3 answered')).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'General Training'})).toHaveAttribute('aria-pressed','true');
+ fireEvent.click(screen.getByRole('radio',{name:'Friday evening'}));
+ fireEvent.click(screen.getByRole('radio',{name:'A pen and a notebook'}));
+ fireEvent.click(screen.getByRole('radio',{name:/^No$/}));
+ fireEvent.click(screen.getByRole('button',{name:'Review my answers'}));
+ expect(screen.getByText('3 of 3 correct')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Start again'}));
+ expect(screen.queryByText('3 of 3 correct')).not.toBeInTheDocument();
+ expect(screen.getByText('0 of 3 answered')).toBeInTheDocument();
+ expect(screen.getByRole('radio',{name:'Friday evening'})).not.toBeChecked();
+});
