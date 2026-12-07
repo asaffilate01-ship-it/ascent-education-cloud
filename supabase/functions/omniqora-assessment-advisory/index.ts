@@ -17,6 +17,7 @@ Deno.serve(async(req:Request)=>{
  const auth=await authenticateRequest(req);
  if(auth instanceof Response)return auth;
  if(auth.claims.is_anonymous===true)return response({error:'Sign in required'},401);
+ const actorId=auth.userId;
  try{
   if(Deno.env.get('UNIPATHWAY_OMNIQORA_ASSESSMENT_ENABLED')!=='true')
    return response({error:'Omniqora review is not enabled for this institution or learner consent configuration'},409);
@@ -34,7 +35,7 @@ Deno.serve(async(req:Request)=>{
   async function source(){
    const {data:allocation,error:permissionError}=await learner.from('unipathway_assessment_allocations')
     .select('attempt_id,marker_id,tenant_id').eq('attempt_id',attemptId).maybeSingle();
-   if(permissionError||!allocation||allocation.marker_id!==auth.userId)throw new OmniqoraError('Only the allocated independent assessor may analyse this submission',403);
+   if(permissionError||!allocation||allocation.marker_id!==actorId)throw new OmniqoraError('Only the allocated independent assessor may analyse this submission',403);
    const tenant=allocation.tenant_id;
    const {data:attempt,error:attemptError}=await learner.from('unipathway_assessment_attempts')
     .select('id,tenant_id,brief_id,attempt_no,evidence_text,status,submitted_at').eq('id',attemptId).eq('tenant_id',tenant).maybeSingle();
@@ -85,7 +86,7 @@ Deno.serve(async(req:Request)=>{
    return response({error:'Assessment source or allocation changed during analysis; no draft saved'},409);
   // Tenant/attempt IDs are looked up from RLS-gated tables; never from the body.
   const {data:draft,error:insertError}=await admin.from('unipathway_assessment_ai_drafts')
-   .insert({attempt_id:attemptId,tenant_id:attempt.tenant_id,requested_by:auth.userId,
+   .insert({attempt_id:attemptId,tenant_id:attempt.tenant_id,requested_by:actorId,
     model_name:modelName,rubric_version:brief.rubric_version,prompt_version:ADVISORY_PROMPT_VERSION,
     criteria_results:checked.criteria_results,suggested_raw_score:checked.suggested_raw_score,
     strengths:checked.strengths,missing_work:checked.missing_work,feedback:checked.feedback})

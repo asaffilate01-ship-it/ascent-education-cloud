@@ -237,7 +237,7 @@ function MarkerWorkspace({scope,latestScope,permitted}:{scope:string;latestScope
   const next=appendFeedback(feedback,text);if(next===null){toast.error('Feedback is limited to 6,000 characters.');return false;}
   setFeedback(next);setDirty(true);return true;
  };
- const useSuggestion=(code:string)=>{
+ const adoptSuggestion=(code:string)=>{
   if(!canEdit()||!checkedAI)return;
   const draft=checkedAI.criteria_results.find(row=>row.criterion_code===code);
   if(!draft)return;
@@ -429,7 +429,7 @@ function MarkerWorkspace({scope,latestScope,permitted}:{scope:string;latestScope
       <div className="mt-3 space-y-3">{checkedAI.criteria_results.map(d=>{const c=rubric.find(x=>x.criterion_code===d.criterion_code);const human=scores[d.criterion_code];return <details key={d.criterion_code} className="min-w-0 rounded-lg border p-3">
        <summary className="min-h-11 cursor-pointer text-sm font-semibold break-words">{d.criterion_code} · advisory {d.suggested_points}/{c?.max_points} {human?' · your mark '+human.points:''}</summary>
        <div className="mt-2 space-y-2 text-sm break-words"><p><strong>Evidence:</strong> {d.evidence_quote||'No supporting text identified'}</p><p><strong>Rationale:</strong> {d.rationale}</p><p><strong>Missing evidence:</strong> {d.missing_evidence}</p><p><strong>Suggested feedback:</strong> {d.feedback}</p>
-       {eligible&&draftReady===current.id&&<Button className="min-h-11 h-auto whitespace-normal" variant="outline" disabled={editingBlocked} onClick={()=>useSuggestion(d.criterion_code)}>Use suggestion for {d.criterion_code}</Button>}</div></details>;})}</div>
+       {eligible&&draftReady===current.id&&<Button className="min-h-11 h-auto whitespace-normal" variant="outline" disabled={editingBlocked} onClick={()=>adoptSuggestion(d.criterion_code)}>Use suggestion for {d.criterion_code}</Button>}</div></details>;})}</div>
       </>:<p className="mt-2 text-sm text-muted-foreground">{ai?'The stored suggestion does not match the current rubric or complete-text review contract. It cannot be copied.':'No verified AI draft. You may mark entirely without AI.'} File-based or over-limit evidence must be reviewed by a human.</p>}
      </div>
      {eligible&&<div className="rounded-xl border bg-card px-[min(1rem,12px)] py-4"><p role="status" className="text-sm">{draftReady!==current.id?'Checking your saved draft…':savedAt?`Draft revision ${draftRevision} saved ${new Date(savedAt).toLocaleString()}`:'No saved draft yet.'}</p>
