@@ -4,6 +4,7 @@ import {MemoryRouter} from 'react-router-dom';
 import MobileBottomNav,{BOTTOM_NAV} from '@/components/MobileBottomNav';
 import {activeDashboardTab,isPublicMobilePath,isMobileTabActive} from '@/lib/mobileTabRoutes';
 import {combineWorkspaceGroups} from '@/lib/workspaceDirectory';
+import {workspaceCatalog} from '@/lib/workspaceCatalog';
 const state=vi.hoisted(()=>({user:{role:'student',roles:['student']} as {role:string;roles:string[]},loading:false}));
 vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>state,ROLE_HOME:{student:'/student',lecturer:'/lecturer'}}));
 afterEach(()=>{cleanup();state.user={role:'student',roles:['student']};state.loading=false;});
@@ -37,6 +38,32 @@ describe('responsive route and service navigation',()=>{
    expect(activeDashboardTab(role,BOTTOM_NAV[role].map(i=>i.path),route)).toBe(target);
   }
   expect(activeDashboardTab('student',BOTTOM_NAV.student.map(i=>i.path),'/programme/ielts')).toBeUndefined();
+ });
+ it('keeps verified academic, finance and admissions sub-workflows attached to the relevant mobile task',()=>{
+  const cases=[
+   ['student','/student/attendance','/student/courses'],
+   ['centre_director','/director/assessment-management','/director/programmes'],
+   ['centre_director','/director/allocations','/director/admissions'],
+   ['programme_leader','/programme/assessments','/programme/modules'],
+   ['iqa_officer','/qa/sampling','/qa/assessment-approval'],
+   ['admissions_admin','/admissions/documents','/admissions/applications'],
+   ['admissions_admin','/admissions/allocations','/admissions/offers'],
+   ['finance_officer','/finance/funding','/finance/invoices'],
+  ] as const;
+  for(const [role,route,target] of cases)expect(activeDashboardTab(role,BOTTOM_NAV[role].map(i=>i.path),route)).toBe(target);
+  expect(activeDashboardTab('student',BOTTOM_NAV.student.map(i=>i.path),'/qa/appeals')).toBeUndefined();
+ });
+ it('discovers protected workspaces for the corresponding role without adding a new entitlement',()=>{
+  const cases=[
+   ['assessor','/assessor/queue'],
+   ['programme_leader','/programme/assessments'],
+   ['centre_director','/director/assessment-appeals'],
+   ['iqa_officer','/qa/sampling'],
+   ['admissions_admin','/admissions/documents'],
+   ['finance_officer','/finance/payments'],
+  ];
+  for(const [role,to] of cases)expect(workspaceCatalog[role].flatMap(g=>g.items).some(i=>i.to===to)).toBe(true);
+  expect(workspaceCatalog.student.flatMap(g=>g.items).some(i=>i.to==='/assessor/queue')).toBe(false);
  });
  it('renders a selected director Courses tab on the IELTS workspace',()=>{
   state.user={role:'centre_director',roles:['centre_director']};
