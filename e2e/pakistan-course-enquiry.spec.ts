@@ -142,3 +142,19 @@ test('introductory lesson preferences survive review, back and reload across dev
  await page.getByRole('button',{name:'Clear preferred date'}).click();
  await expect(date).toHaveValue('');
 });
+
+test('later-phase qualification interest preserves the selected level without promising enrolment',async({context,page})=>{
+ await context.route('https://unipathway-browser-ci.invalid/**',route=>route.fulfill({
+  status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:'[]',
+ }));
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/qualifications?phase=2&level=4');
+ await dismissConsent(page);
+ const link=page.getByRole('link',{name:'Register interest for Phase 2'}).first();
+ await expect(link).toBeVisible();
+ await link.click();
+ await expect(page).toHaveURL(/\/apply\?/);
+ expect(new URL(page.url()).searchParams.get('level')).toBe('level-4');
+ await expect(page.getByLabel('Preferred level')).toHaveValue('level-4');
+ await expect(page.getByLabel('Preferred level')).toBeDisabled();
+});

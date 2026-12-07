@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input';
 import { qualificationSelection } from '@/lib/qualificationSelection';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import LaunchPhaseBadge from '@/components/launch/LaunchPhaseBadge';
-import {byLaunchPhase,qualificationPhase,registerInterestUrl} from '@/lib/launchPhases';
+import {byLaunchPhase,qualificationPhase} from '@/lib/launchPhases';
 
 
 const levels = ['All', '3', '4', '5', '6'] as const;
@@ -85,7 +85,7 @@ export default function QualificationsCatalogue() {
           <h2 className="mt-2 text-lg font-bold">{q.name}</h2><p className="mt-2 text-sm text-muted-foreground">{q.category}</p>
           <QualificationCurriculum qualification={q}/><div className="mt-4"><CourseAtAGlance compact course={`${q.body} ${q.name}`} entry={offer?.entry_requirements} fees={offer?.fees} intake={offer?.intake_date} delivery={q.curriculum?'Planned blended study with supervised studio and craft workshops. Practical attendance and facilities must be confirmed before enrolment.':'Planned online study with in-centre academic visits, subject to programme approval.'}/></div>
           {offer&&<p className="mt-3 text-xs text-muted-foreground">{offer.availability==='open'?'Open for applications':offer.availability==='upcoming'?'Upcoming intake':'Applications closed'} · Reviewed {offer.verified_at.slice(0,10)} · Valid until {offer.valid_until.slice(0,10)}</p>}
-          <Link className="mt-auto flex min-h-11 w-full min-w-0 max-w-full items-center justify-center rounded-lg border border-primary px-3 py-2 text-center text-sm font-semibold leading-relaxed text-primary [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to={qPhase===1?`/apply?${new URLSearchParams({area:'qualifications',course:`${q.body} ${q.name}`,level:`level-${q.level}`})}`:registerInterestUrl('qualifications',`${q.body} ${q.name}`)}>{qPhase===1?<>Review study options &amp; enquire</>:'Register interest for Phase 2'}</Link>
+          <Link className="mt-auto flex min-h-11 w-full min-w-0 max-w-full items-center justify-center rounded-lg border border-primary px-3 py-2 text-center text-sm font-semibold leading-relaxed text-primary [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" to={`/apply?${new URLSearchParams({area:'qualifications',course:`${q.body} ${q.name}`,level:`level-${q.level}`})}`}>{qPhase===1?<>Review study options &amp; enquire</>:'Register interest for Phase 2'}</Link>
         </article>})}
         {filtered.length===0&&<div className="col-span-full space-y-3 rounded-xl border bg-card p-5"><p>No matching qualifications. Try a different subject or search, or reset the filters.</p><Button className="max-w-full whitespace-normal" variant="outline" onClick={clearFilters}>Reset qualification search</Button></div>}
       </section>
