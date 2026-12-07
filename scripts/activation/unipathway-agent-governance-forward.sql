@@ -170,7 +170,8 @@ begin
  join public.centre_fee_referrers c on c.tenant_id=a.tenant_id and c.id=a.referrer_id
  join uni_agent_network.referrals r on a.evidence_ref='agent-referral:'||r.id::text and r.tenant_id=a.tenant_id and r.agent_id=c.user_id and r.state='accepted'
  where p.id=p_payment and p.tenant_id=p_tenant and p.status='verified' and p.verified_at is not null and p.verified_by is not null
- and p.amount>0 and p.amount=round(p.amount,2) and p.amount<=i.paid and i.paid<=i.amount and i.type::text='tuition'
+ and p.verified_at<=now() and p.amount>0 and p.amount=round(p.amount,2) and p.amount<=i.paid and i.paid<=i.amount and i.type::text='tuition'
+ and (select coalesce(sum(v.amount),0) from public.payments v where v.invoice_id=i.id and v.tenant_id=i.tenant_id and v.status='verified')<=i.paid
  and i.status::text in ('paid','partial') and coalesce(i.sponsor_amount,0)=0 and coalesce(i.sponsor_paid,0)=0
  and c.active and c.designation='referrer' and c.direct_bps=500 and p.verified_at>=a.locked_at
  and uni_agent_network.enrolled_referral_student(p_tenant,r.id)=i.student_id;

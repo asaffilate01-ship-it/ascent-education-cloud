@@ -47,8 +47,12 @@ try{
  assert.equal(await rpc(finance,'lock_uni_agent_fee_attribution',[t,ref]),attribution);
  await db.query("insert into public.centre_fee_referrers(tenant_id,user_id,display_name,designation,direct_bps,centre_bps,contract_ref) values($1,$2,'Synthetic manager','centre_representative',0,0,'synthetic')",[t,mgr]);
  await db.query("insert into public.invoices values($1,$2,$3,'tuition',18000,18000,'paid',0,0)",[invoice,t,learner]);
- await db.query("insert into public.payments values($1,$2,$3,18000,'verified',now()+interval '1 second',$4)",[payment,t,invoice,finance]);
+ await db.query("insert into public.payments values($1,$2,$3,18000,'verified',now(),$4)",[payment,t,invoice,finance]);
  await assert.rejects(()=>rpc(a,'reconcile_uni_agent_tuition_receipt',[t,payment,'PKR','verified bank receipt']),/permission denied/);
+ const extra=id(23);
+ await db.query("insert into public.payments values($1,$2,$3,1,'verified',now(),$4)",[extra,t,invoice,finance]);
+ await assert.rejects(()=>rpc('','reconcile_uni_agent_tuition_receipt',[t,payment,'PKR','verified bank receipt'],'service_role'),/No eligible verified tuition receipt/);
+ await db.query('delete from public.payments where id=$1',[extra]);
  const event=await rpc('','reconcile_uni_agent_tuition_receipt',[t,payment,'PKR','verified bank receipt'],'service_role');
  assert.equal(await rpc('','reconcile_uni_agent_tuition_receipt',[t,payment,'PKR','verified bank receipt'],'service_role'),event);
  const lines=await db.query("select signed_pkr,bps,status from public.centre_fee_commission_lines where payee_referrer_id=$1",[contract]);
