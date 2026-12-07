@@ -3,6 +3,7 @@ import {MemoryRouter, useLocation, useNavigate} from 'react-router-dom';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import IndependentMarkerQueue from '@/pages/assessor/IndependentMarkerQueue';
 import {confirmedMarkReceipt} from '@/lib/assessment/markReceipt';
+import {ADVISORY_PROMPT_VERSION} from '../../supabase/functions/_shared/assessment-draft-validation';
 
 type Row = Record<string, unknown>;
 type Reply = {data?: unknown; error: null | {message: string}};
@@ -55,7 +56,10 @@ const attempt = (id: string, index = 1): Row => ({id, tenant_id: 'centre', brief
   evidence_text: `Original evidence for submission ${index}`, status: 'submitted', submitted_at: '2026-11-08T08:00:00Z', resubmission_guidance: null});
 const savedDraft = (id = ONE, content = feedback): Row => ({attempt_id: id, tenant_id: 'centre', marker_id: 'marker', revision: 3, updated_at: '2026-11-08T09:00:00Z',
   criteria: {A: criterion('A'), B: criterion('B')}, feedback: content, guidance});
-const aiDraft = (): Row => ({id: 'advisory', attempt_id: ONE, tenant_id: 'centre', criteria_results: [], suggested_raw_score: 0, strengths: 'Example', missing_work: 'Boundary tests', feedback: 'Advisory feedback', created_at: '2026-11-08T10:00:00Z'});
+const aiDraft = (): Row => ({id: 'advisory', attempt_id: ONE, tenant_id: 'centre',
+  rubric_version: 'v1', prompt_version: ADVISORY_PROMPT_VERSION, model_name: 'synthetic-test-model',
+  criteria_results: ['A','B'].map(criterion_code=>({criterion_code,suggested_points:10,evidence_quote:'Original evidence',missing_evidence:'Boundary tests',rationale:'The submitted text gives limited evidence for this criterion.',feedback:'Explain the method and add boundary tests.'})),
+  suggested_raw_score: 20, strengths: 'Example', missing_work: 'Boundary tests', feedback, created_at: '2026-11-08T10:00:00Z'});
 function deferred<T>() {let resolve!: (value: T) => void; let reject!: (error: unknown) => void; const promise = new Promise<T>((yes, no) => {resolve = yes; reject = no;}); return {promise, resolve, reject};}
 function Navigation() {
   const location = useLocation(), navigate = useNavigate();
@@ -76,7 +80,7 @@ beforeEach(() => {
   mock.override.mockReset(); mock.rpc.mockReset().mockResolvedValue({data: 0, error: null}); mock.invoke.mockReset().mockResolvedValue({data: {}, error: null}); mock.success.mockReset(); mock.error.mockReset();
   mock.tables = {
     [ATTEMPTS]: [attempt(ONE), attempt(TWO, 2)], [ALLOCATIONS]: [ONE, TWO].map(id => ({attempt_id: id, marker_id: 'marker', tenant_id: 'centre'})), [AI]: [],
-    unipathway_assessment_briefs: [{id: 'brief', tenant_id: 'centre', title: 'Boundary testing assessment', lecturer_id: 'lecturer', learning_outcomes: 'Test and explain', teaching_summary: 'Test methods', student_expectations: 'Provide explanation', required_evidence: 'Test results', policy_reference: 'Policy 4', max_attempts: 3, submission_cutoff: '2099-12-01T00:00:00Z'}],
+    unipathway_assessment_briefs: [{id: 'brief', tenant_id: 'centre', title: 'Boundary testing assessment', rubric_version: 'v1', lecturer_id: 'lecturer', learning_outcomes: 'Test and explain', teaching_summary: 'Test methods', student_expectations: 'Provide explanation', required_evidence: 'Test results', policy_reference: 'Policy 4', max_attempts: 3, submission_cutoff: '2099-12-01T00:00:00Z'}],
     unipathway_assessment_criteria: ['A', 'B'].map((code, index) => ({id: code, tenant_id: 'centre', brief_id: 'brief', criterion_code: code, criterion_description: `Criterion ${code}`, learning_outcome: 'Explain the evidence', scoring_guidance: 'Award for evidence', max_points: 50, display_order: index})),
     uni_marking_drafts: [savedDraft(), savedDraft(TWO, 'Saved feedback for the second learner')],
   };
@@ -235,9 +239,16 @@ it('ignores late resubmission completion after the selected attempt changes', as
   await act(async () => pending.resolve({data: null, error: null})); expect(mock.success).not.toHaveBeenCalled(); expect(screen.getByTestId('location')).toHaveTextContent(`attempt=${TWO}`);
 });
 it('keeps manual edits while refreshing only the authorized AI draft', async () => {
-  mock.invoke.mockImplementation(async () => {mock.tables[AI] = [aiDraft()]; return {data: {}, error: null};}); await open(); fireEvent.change(screen.getByLabelText('Individual written feedback'), {target: {value: feedback + ' Manual addition.'}});
-  const before = mock.queries.length; fireEvent.click(screen.getByRole('button', {name: 'Analyse criteria'})); await screen.findByText(/Model suggestion/);
+  mock.invoke.mockImplementation(async () => {mock.tables[AI] = [aiDraft(), {...aiDraft(), id:'different-draft', model_name:'different-model', created_at:'2026-11-08T11:00:00Z'}]; return {data: {draftId:'advisory'}, error: null};}); await open(); fireEvent.change(screen.getByLabelText('Individual written feedback'), {target: {value: feedback + ' Manual addition.'}});
+  const before = mock.queries.length; fireEvent.click(screen.getByRole('button', {name: 'Analyse criteria'})); await screen.findByText(/Model synthetic-test-model/);
+  expect(screen.queryByText(/Model different-model/)).toBeNull();
   expect(screen.getByLabelText('Individual written feedback')).toHaveValue(feedback + ' Manual addition.'); expect(mock.queries.slice(before).map(query => query.table)).toEqual([AI]); expect(mock.rpc).not.toHaveBeenCalled();
+});
+it('rejects an AI receipt that does not identify the exact returned draft', async () => {
+  mock.invoke.mockImplementation(async () => {mock.tables[AI] = [aiDraft()]; return {data:{draftId:'missing'},error:null};});
+  await open(); fireEvent.click(screen.getByRole('button',{name:'Analyse criteria'}));
+  await screen.findByText(/requested private AI draft could not be verified/);
+  expect(screen.queryByText(/Advisory total:/)).toBeNull(); expect(send()).toBeEnabled(); expect(mock.rpc).not.toHaveBeenCalled();
 });
 it('releases the shared lock after an AI invocation throws and keeps human marking available', async () => {
   mock.invoke.mockRejectedValue(Error('Advisory service unavailable')); await open(); fireEvent.click(screen.getByRole('button', {name: 'Analyse criteria'})); await screen.findByText('Advisory service unavailable'); expect(send()).toBeEnabled(); expect(screen.getByRole('button', {name: 'Analyse criteria'})).toBeEnabled(); expect(screen.getByLabelText('Individual written feedback')).toHaveValue(feedback);
@@ -250,7 +261,7 @@ it('suppresses a late AI draft read after selection changes', async () => {
   await open(); const pending = deferred<Reply>(); mock.override.mockImplementation((query: Query) => query.table === AI ? pending.promise : undefined);
   fireEvent.click(screen.getByRole('button', {name: 'Analyse criteria'})); await waitFor(() => expect(mock.queries.filter(query => query.table === AI).length).toBe(2));
   fireEvent.click(screen.getByText('Force other selection')); await screen.findByText('Original evidence for submission 2'); await act(async () => pending.resolve({data: [aiDraft()], error: null}));
-  expect(screen.queryByText(/Model suggestion/)).toBeNull(); expect(mock.success).not.toHaveBeenCalled(); expect(mock.error).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Advisory total:/)).toBeNull(); expect(mock.success).not.toHaveBeenCalled(); expect(mock.error).not.toHaveBeenCalled();
 });
 it('does not clear the next submission draft after a late exact private-draft receipt', async () => {
   const pending = deferred<Reply>(); mock.rpc.mockReturnValue(pending.promise); await open(); fireEvent.change(screen.getByLabelText('Individual written feedback'), {target: {value: 'Changed first learner wording'}}); fireEvent.click(screen.getByRole('button', {name: 'Save private draft'}));
