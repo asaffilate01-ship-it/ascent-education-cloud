@@ -20,7 +20,7 @@ try{
  insert into public.tenants values ('${t}'),('${t2}');
  insert into public.profiles values ('${a}','${t}','Agent A'),('${b}','${t}','Agent B'),('${director}','${t}','Director'),('${finance}','${t}','Finance'),('${learner}','${t}','Learner'),('${outsider}','${t2}','Outside'),('${mgr}','${t}','Manager');
  insert into public.user_roles values ('${a}','${t}','agent'),('${b}','${t}','agent'),('${director}','${t}','centre_director'),('${finance}','${t}','finance_officer'),('${learner}','${t}','student'),('${outsider}','${t2}','agent');`);
- for(const p of ['unipathway-jhelum-fee-referrals-forward.sql','unipathway-agent-network-forward.sql','unipathway-agent-governance-forward.sql'])await db.exec(readFileSync('scripts/activation/'+p,'utf8'));
+ for(const p of ['unipathway-jhelum-fee-referrals-forward.sql','unipathway-agent-network-forward.sql','unipathway-agent-governance-forward.sql','unipathway-agent-statements-forward.sql'])await db.exec(readFileSync('scripts/activation/'+p,'utf8'));
  async function as(u,fn,role='authenticated'){await db.query("select set_config('test.uid',$1,false)",[u]);await db.exec('set role '+role);try{return await fn();}finally{await db.exec('reset role');}}
  const rpc=(u,fn,args,role)=>as(u,async()=>(await db.query('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as result',args)).rows[0].result,role);
  const nom=id(20),ref=id(21);
@@ -63,5 +63,33 @@ try{
  assert.equal(agentView.referrals[0].review_note,null);
  assert.equal((await rpc(director,'get_uni_agent_network',[t,'centre_director'])).referrals[0].review_note,'private centre decision');
  assert.equal((await rpc(b,'get_uni_agent_network',[t,'agent'])).referrals.length,0);
- console.log('Agent governance, 5% settlement, linked network and role isolation passed');
+ const month=(await db.query("select date_trunc('month',now() at time zone 'Asia/Karachi')::date::text as month")).rows[0].month;
+ assert.equal((await rpc(a,'get_uni_agent_commission_statement',[t,'agent',month])).enabled,false);
+ await db.query('insert into uni_agent_network.statement_gates values($1,true)',[t]);
+ const statement=await rpc(finance,'get_uni_agent_commission_statement',[t,'finance_officer',month]);
+ assert.equal(Number(statement.totals.pending),900);assert.equal(statement.count,1);
+ const line=statement.items[0].id;
+ assert.equal((await rpc(a,'get_uni_agent_commission_statement',[t,'agent',month])).count,0);
+ await assert.rejects(()=>rpc(a,'review_uni_agent_commission_line',[t,line,900,'approved','verified receipt review']),/membership/);
+ await assert.rejects(()=>rpc(finance,'review_uni_agent_commission_line',[t,line,900,'approved','verified receipt review']),/membership/);
+ await assert.rejects(()=>rpc(director,'review_uni_agent_commission_line',[t,line,901,'approved','verified receipt review']),/expected amount/);
+ const refund=id(24);
+ await db.query("insert into public.centre_fee_settlements(id,tenant_id,student_user_id,payment_system,source_payment_id,kind,original_event_id,eligible_gross_pkr,verified_at,verification_ref) values($1,$2,$3,'synthetic-refund','refund-24','refund',$4,1000,now(),'verified refund evidence')",[refund,t,learner,event]);
+ await assert.rejects(()=>rpc(director,'review_uni_agent_commission_line',[t,line,900,'approved','verified receipt review']),/Unaccrued refund/);
+ await rpc('','accrue_centre_fee_commission',[refund],'service_role');
+ assert.equal(await rpc(director,'review_uni_agent_commission_line',[t,line,900,'approved','verified receipt review']),line);
+ assert.equal(await rpc(director,'review_uni_agent_commission_line',[t,line,900,'approved','verified receipt review']),line);
+ await assert.rejects(()=>rpc(director,'review_uni_agent_commission_line',[t,line,900,'disputed','different review reference']),/Already reviewed/);
+ const centreStatement=await rpc(finance,'get_uni_agent_commission_statement',[t,'finance_officer',month]);
+ const refundLine=centreStatement.items.find(r=>r.event_kind==='refund');
+ assert.equal(Number(refundLine.signed_pkr),-50);
+ await rpc(director,'review_uni_agent_commission_line',[t,refundLine.id,-50,'approved','verified refund review']);
+ const own=await rpc(a,'get_uni_agent_commission_statement',[t,'agent',month]);
+ assert.equal(Number(own.totals.approved),850);assert.equal(own.count,2);assert.equal(own.totals.pending,null);
+ assert.ok(own.items.every(r=>r.agent_name===null&&!('student_user_id' in r)&&!('source_payment_id' in r)));
+ assert.equal((await rpc(b,'get_uni_agent_commission_statement',[t,'agent',month])).count,0);
+ await assert.rejects(()=>rpc(outsider,'get_uni_agent_commission_statement',[t,'agent',month]),/membership/);
+ await assert.rejects(()=>rpc(learner,'get_uni_agent_commission_statement',[t,'student',month]),/Not authorised|membership/);
+ assert.equal((await db.query('select count(*)::int as n from uni_agent_network.commission_reviews')).rows[0].n,2);
+ console.log('Agent governance, 5% settlement, linked network, commission statements and role isolation passed');
 }finally{await db.close();}

@@ -14,7 +14,9 @@ WITH relations(phase,name,private) AS (VALUES
  ('fee_ledger','public.centre_fee_commission_lines',false),
  ('fee_ledger','public.centre_fee_accrual_receipts',true),
  ('governance','uni_agent_network.subagent_links',true),
- ('governance','uni_agent_network.finance_gates',true)
+ ('governance','uni_agent_network.finance_gates',true),
+ ('statements','uni_agent_network.statement_gates',true),
+ ('statements','uni_agent_network.commission_reviews',true)
 ), routines(phase,name,access) AS (VALUES
  ('recruitment','uni_agent_network.actor(uuid,text)','private'),
  ('recruitment','public.get_uni_agent_network(uuid,text)','authenticated'),
@@ -26,7 +28,11 @@ WITH relations(phase,name,private) AS (VALUES
  ('governance','public.get_uni_agent_commission_candidates(uuid,text)','authenticated'),
  ('governance','public.approve_uni_agent_fee_contract(uuid,uuid,text)','authenticated'),
  ('governance','public.lock_uni_agent_fee_attribution(uuid,uuid)','authenticated'),
- ('governance','public.reconcile_uni_agent_tuition_receipt(uuid,uuid,text,text)','service')
+ ('governance','public.reconcile_uni_agent_tuition_receipt(uuid,uuid,text,text)','service'),
+ ('statements','public.get_uni_agent_commission_statement(uuid,text,date)','authenticated'),
+ ('statements','public.review_uni_agent_commission_line(uuid,uuid,numeric,text,text)','authenticated'),
+ ('statements','uni_agent_network.statement_lines(uuid)','private'),
+ ('statements','uni_agent_network.statement_enabled(uuid)','private')
 ), required_columns(phase,relation_name,cols) AS (VALUES
  ('foundation','public.profiles',ARRAY['user_id','tenant_id','full_name']),
  ('foundation','public.user_roles',ARRAY['user_id','tenant_id','role']),
