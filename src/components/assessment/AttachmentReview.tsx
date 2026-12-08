@@ -48,13 +48,13 @@ export default function AttachmentReview({file, criteria = [], onCite}: Attachme
   })();
   return () => { active = false; controller.abort(); window.clearTimeout(timeout); if(objectUrl) URL.revokeObjectURL(objectUrl); };
  }, [file, previewable, docx, retry]);
- const citation = (pdf && pages>0 && Number(page)>pages) ? null : attachmentCitation(file.file_name, pdf ? `page ${page}` : location, note, pdf ? Number(page) : undefined);
+ const citation = (pdf && (!Number.isSafeInteger(pages)||pages<1||Number(page)>pages)) ? null : attachmentCitation(file.file_name, pdf ? `page ${page}` : location, note, pdf ? Number(page) : undefined);
  return <section aria-label={`Review ${file.file_name}`} className="min-w-0 space-y-4 border-t pt-4">
   <h4 className="break-words font-semibold">Review: {file.file_name}</h4>
   {previewable && !url && !docxText && !error && <p role="status">Loading private preview…</p>}
   {error && <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{error}</p><Button variant="outline" onClick={()=>setRetry(x=>x+1)}>Retry preview</Button></div>}
   {pdf && <div className="flex flex-wrap items-end gap-2"><label className="text-sm">Document page<Input className="w-28" inputMode="numeric" type="number" min={1} max={pages||100000} value={page} onChange={e=>{setPage(e.target.value);setNotice('');}}/></label><Button variant="outline" disabled={!pages||Number(page)<=1} onClick={()=>setPage(String(Math.max(1,Number(page)-1)))}>Previous page</Button><Button variant="outline" disabled={!pages||Number(page)>=pages} onClick={()=>setPage(String(Math.min(pages,Number(page)+1)))}>Next page</Button>{pages>0&&<span className="py-2 text-sm">of {pages} pages</span>}</div>}
-  {url && pdf && <Suspense fallback={<p role="status">Opening PDF reader…</p>}><PdfEvidencePreview url={url} page={Number.isSafeInteger(Number(page))?Number(page):0} onPages={setPages}/></Suspense>}
+  {url && pdf && <Suspense fallback={<p role="status">Opening PDF reader…</p>}><PdfEvidencePreview url={url} page={Number.isSafeInteger(Number(page))?Number(page):0} onPages={setPages} onNavigate={target=>{setPage(String(target));setNotice('');}}/></Suspense>}
   {url && image && <img src={url} alt={`Submitted evidence: ${file.file_name}`} className="max-h-[60vh] max-w-full rounded-lg border object-contain"/>}
   {docx&&<p className="rounded-lg border bg-secondary/30 p-3 text-sm text-muted-foreground">DOCX text view shows the main document text with paragraph and table references. It does not reproduce page layout, images, headers, footnotes or comments. Check Download for the original formatting. Files with tracked revisions or unsupported content require the original reader.</p>}
   {docxText&&<EvidenceTextReader text={docxText} searchLabel="Find in DOCX text" listLabel="Extracted DOCX text"/>}
@@ -68,7 +68,7 @@ export default function AttachmentReview({file, criteria = [], onCite}: Attachme
    <label className="block text-sm">Evidence quotation or observation<Textarea maxLength={700} value={note} onChange={e=>{setNote(e.target.value);setNotice('');}} placeholder="Quote the relevant evidence or describe what this part demonstrates."/></label>
    {citation && <p className="whitespace-pre-wrap break-words rounded-lg bg-secondary/30 p-3 text-sm [overflow-wrap:anywhere]">{citation}</p>}
    <Button variant="outline" disabled={!citation||!criteria.some(c=>c.criterion_code===code)} onClick={()=>{if(citation)setNotice(onCite(code,citation)?`Reference added to ${code}. Save your marking draft to keep it.`:'Reference was not replaced. Your existing criterion evidence is unchanged.');}}>Use attachment reference</Button>
-   {!citation && <p className="text-sm text-muted-foreground">Enter a valid location and at least three characters of evidence. The complete reference must fit within 900 characters.</p>}
+   {!citation && <p className="text-sm text-muted-foreground">Enter a valid location and at least three characters of evidence. A PDF page must be within the verified document page count. The complete reference must fit within 900 characters.</p>}
    <p role="status" className="text-sm">{notice}</p>
   </div>}
  </section>;
