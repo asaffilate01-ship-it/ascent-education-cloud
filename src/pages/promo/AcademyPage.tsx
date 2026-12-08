@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { academyTracks,type AcademyKind } from '@/lib/academyCatalog';
 import FinanceLearningLab from '@/components/finance/FinanceLearningLab';
+import PakistanTradingAcademy from '@/components/finance/PakistanTradingAcademy';
 import LaunchPhaseBadge from '@/components/launch/LaunchPhaseBadge';
 import { academyTrackPhase,byLaunchPhase,registerInterestUrl,techCertifications } from '@/lib/launchPhases';
 
@@ -24,7 +25,7 @@ export default function AcademyPage({kind}:{kind:AcademyKind}){
  ),t=>academyTrackPhase(kind,t.id)),[kind,level,query]);
  const title=tech?'Technology Academy':'Accounting & Finance Academy';
  return <div className="public-site min-h-dvh bg-background">
-   <Seo canonical={tech?'/tech-academy':'/finance-academy'} title={title+' | UniPathway'} description={tech?'AI, coding, cyber security, Cyber Essentials awareness, cloud, DevOps and technology training online and in centre.':'Financial accounting, bookkeeping, finance modelling, software and tutor-led IFA/ACCA exam preparation.'}/>
+   <Seo canonical={tech?'/tech-academy':'/finance-academy'} title={title+' | UniPathway'} description={tech?'AI, coding, cyber security, Cyber Essentials awareness, cloud, DevOps and technology training online and in centre.':'Accounting, finance and ACCA preparation in Pakistan, plus proposed ZaksTrader trading, investment banking and quantitative finance programmes.'}/>
    <PublicNav/>
    <main className="mx-auto max-w-7xl space-y-12 px-5 py-12 sm:px-8">
      <PublicHero topic={tech ? 'technology' : 'finance'}>
@@ -38,6 +39,7 @@ export default function AcademyPage({kind}:{kind:AcademyKind}){
 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[{icon:BookOpen,title:'Structured syllabuses',desc:'Clear modules and objectives'},{icon:Laptop,title:'Practical projects',desc:'Exercises and portfolios'},{icon:ClipboardCheck,title:'Tutor feedback',desc:'Assignments and revision'},{icon:GraduationCap,title:'Progression advice',desc:'Next course and career step'}].map(({icon:Icon,title,desc})=><div key={title} className="rounded-xl border bg-white p-4 dark:bg-card"><Icon className="size-6 text-success"/><h2 className="mt-2 text-sm font-bold">{title}</h2><p className="mt-1 text-xs text-muted-foreground">{desc}</p></div>)}</div>
 
      {!tech&&<section id="financial-trading-preview" className="scroll-mt-28 rounded-2xl border bg-card p-4 sm:p-6" aria-label="Financial trading lab preview"><LaunchPhaseBadge phase={2}/><h2 className="mt-2 text-2xl font-bold">Investment banking and financial trading lab</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">Preview original fictional market exercises for the planned finance academy. This local educational simulator is not a live Zakstrader connection, brokerage or accredited course. No personal details, money or account are required.</p><Button className="mt-4 min-h-11" variant="outline" aria-expanded={showTradingPreview} onClick={()=>setShowTradingPreview(v=>!v)}>{showTradingPreview?'Close trading lab preview':'Open synthetic trading lab preview'}</Button>{showTradingPreview&&<div className="mt-5"><FinanceLearningLab/></div>}</section>}
+     {!tech&&<PakistanTradingAcademy/>}
      <section aria-labelledby="academy-programmes-heading" className="space-y-5">
        <div><p className="text-label text-success">Course catalogue</p><h2 id="academy-programmes-heading" className="mt-2 text-2xl font-bold sm:text-3xl">{tech?'Technology and digital learning pathways':'Accounting and finance learning pathways'}</h2><p className="mt-2 max-w-3xl text-sm text-muted-foreground">These are course descriptions and teaching plans, not a guarantee that every track is currently running or externally certified. Admissions will confirm timetables, eligibility, teaching staff and fees.</p></div>
        <div className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-[1fr_220px]">

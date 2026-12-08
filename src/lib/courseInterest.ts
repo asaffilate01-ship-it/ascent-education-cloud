@@ -1,4 +1,5 @@
 import {qualificationSelection} from './qualificationSelection';
+import {knownPakistanAcademyCourse,academyCourseTitle} from './pakistanTradingAcademy';
 /** Public course-interest routing. This is an enquiry, not confirmed admission. */
 export const STUDY_AREAS = [
   {id:'tuition',label:'School tuition (Classes 9–12)',detail:'Matric, Intermediate, IGCSE, O Level and A Level'},
@@ -40,10 +41,11 @@ const knownQualification = (title?: string | null) => qualificationSelection.fin
 /** Preselect a real catalogue option and reject unrecognised URL values. */
 export function courseInterestFromParams(params: URLSearchParams): CourseInterest {
   const qualification = knownQualification(params.get('course'));
-  const area = qualification ? 'qualifications' : find(STUDY_AREAS, params.get('area'))?.id || '';
-  const level = qualification ? `level-${qualification.level}` : find(STUDY_LEVELS, params.get('level'))?.id || 'unsure';
+  const academy = knownPakistanAcademyCourse(params.get('course'));
+  const area = qualification ? 'qualifications' : academy ? 'accounting' : find(STUDY_AREAS, params.get('area'))?.id || '';
+  const level = qualification ? `level-${qualification.level}` : academy ? 'short' : find(STUDY_LEVELS, params.get('level'))?.id || 'unsure';
   const mode = find(STUDY_MODES, params.get('mode'))?.id || 'undecided';
-  return {area, level, mode, course: qualification ? `${qualification.body} ${qualification.name}` : undefined};
+  return {area, level, mode, course: qualification ? `${qualification.body} ${qualification.name}` : academy ? academyCourseTitle(academy) : undefined};
 }
 
 /** Only allow fixed public course choices in URLs, never personal data. */
@@ -53,6 +55,8 @@ export function courseInterestEnquiryUrl(interest:CourseInterest):string {
   const params=new URLSearchParams({subject:'Course Enquiry',area:area.id});
   const course=area.id==='qualifications'?knownQualification(interest.course):undefined;
   if(course)params.set('course',`${course.body} ${course.name}`);
+  const academy=area.id==='accounting'?knownPakistanAcademyCourse(interest.course):undefined;
+  if(academy)params.set('course',academyCourseTitle(academy));
   const mode=find(STUDY_MODES,interest.mode);
   const level=find(STUDY_LEVELS,interest.level);
   if(mode&&mode.id!=='undecided')params.set('mode',mode.id);
