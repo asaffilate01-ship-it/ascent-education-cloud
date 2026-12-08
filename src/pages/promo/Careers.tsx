@@ -33,7 +33,7 @@ export default function Careers(){
    <PublicHero topic="careers">
     <p className="text-label text-success">Pakistan Careers & Internships</p><h1 className="mt-4 max-w-4xl text-3xl font-extrabold text-[#0B2D5B] dark:text-white sm:text-5xl">Skills, verified experience and real career planning</h1>
     <p className="mt-4 max-w-4xl text-slate-700 dark:text-slate-300">We are developing an employer network across Pakistan to provide supervised training, internships, career counselling and verified job introductions. The sectors and example roles below are proposed career pathways, not current vacancies or promises of placement.</p>
-    <div className="mt-6 flex flex-wrap gap-3"><Button asChild><Link to="/contact">Ask for career guidance <ArrowRight className="ml-1 size-4"/></Link></Button><Button asChild variant="outline"><Link to="/student/career">Student career dashboard</Link></Button></div>
+    <div className="mt-6 flex flex-wrap gap-3"><Button asChild><Link to="/contact">Ask for career guidance <ArrowRight className="ml-1 size-4"/></Link></Button><Button asChild variant="outline"><Link to="/jobs">Find jobs & internships</Link></Button></div>
    </PublicHero>
 <PageContents/>
    <EmployerLogoBanner />
