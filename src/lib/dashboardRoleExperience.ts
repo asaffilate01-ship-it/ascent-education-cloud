@@ -4,11 +4,11 @@ type Guide={heading:string;summary:string;scope:string;icons:readonly ActionIcon
 export type ActionIcon='video'|'book'|'calendar'|'clipboard'|'shield'|'people'|'finance'|'message'|'document'|'building'|'chart'|'briefcase'|'grid';
 /** Descriptive workflow guidance, not a permission grant or live activation claim. */
 export const roleDashboardGuide:Record<UserRole,Guide>={
- student:{heading:'Learn and stay on track',summary:'Open your invited lessons, course resources and submitted coursework.',scope:'Your enrolled learning and released records.',icons:['video','book','clipboard','document']},
+ student:{heading:'Learn and stay on track',summary:'Open your invited lessons, resources, practical labs and career opportunities.',scope:'Your enrolled learning and released records.',icons:['video','book','clipboard','document']},
  lecturer:{heading:'Prepare, teach and follow up',summary:'Organise your assigned teaching, resources and attendance.',scope:'Assigned modules and authorised learners; independent marking remains separate.',icons:['video','calendar','book','clipboard']},
  centre_director:{heading:'Run centre operations',summary:'Oversee admissions, learner support, staff and teaching delivery.',scope:'Your assigned centre; provider and approval gates still apply.',icons:['document','people','people','calendar']},
  superadmin:{heading:'Oversee the platform',summary:'Review centre configuration, accounts and operational readiness.',scope:'Platform controls and explicitly authorised centre services.',icons:['building','people','shield','finance']},
- agent:{heading:'Manage your recruitment pipeline',summary:'Follow up your assigned leads and applications.',scope:'Your allocated recruitment records.',icons:['people','document','message']},
+ agent:{heading:'Manage your recruitment pipeline',summary:'Manage recruitment sources, assigned applications, referrals and verified financial statements.',scope:'Your allocated recruitment records and separately verified financial statements.',icons:['people','document','message']},
  admissions_admin:{heading:'Review and progress applications',summary:'Check application records, supporting evidence and communications.',scope:'Authorised admissions operations in your centre.',icons:['clipboard','document','message']},
  office_admin:{heading:'Coordinate office services',summary:'Review approved capabilities and open assigned administrative tools.',scope:'Only individually authorised office functions.',icons:['shield','message','grid']},
  hr_officer:{heading:'Support staff operations',summary:'Open assigned people services and communications.',scope:'Approved HR capabilities; confidential records remain restricted.',icons:['grid','message','message']},
@@ -30,3 +30,12 @@ export function otherWorkspaceRoles(user:{role:UserRole;roles:readonly UserRole[
  if(!user||!activeRoleVerified(user)||!KNOWN_UNIPATHWAY_ROLES.includes(user.role))return [];
  return [...new Set(user.roles)].filter(role=>role!==user.role&&KNOWN_UNIPATHWAY_ROLES.includes(role));
 }
+
+/** Specialist action icons are separate from the everyday dashboard contract. */
+export const moreDashboardIcons:Partial<Record<UserRole,readonly ActionIcon[]>>={
+ student:['grid','message','chart','briefcase'],
+ lecturer:['grid','video','book','clipboard'],
+ centre_director:['grid','briefcase','video','shield'],
+ agent:['building','clipboard','finance'],
+ finance_officer:['finance'],
+};

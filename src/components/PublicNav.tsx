@@ -138,6 +138,7 @@ export default function PublicNav() {
             {destinationLinks.map(({ label, detail, to }) => <Link key={to} to={to} className="min-w-0 rounded-xl p-3 transition-colors hover:bg-secondary [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span></Link>)}
           </div></div>}
         </div>
+        <Link to="/jobs" aria-current={pathname === '/jobs' || pathname === '/careers' ? 'page' : undefined} className={linkCls(pathname === '/jobs' || pathname === '/careers')}>Careers</Link>
         <Link to="/about" aria-current={pathname === '/about' || pathname === '/tenant/unipathway/about' ? 'page' : undefined} className={linkCls(pathname === '/about' || pathname === '/tenant/unipathway/about')}>About</Link>
         <Link to="/contact" aria-current={pathname === '/contact' || pathname === '/tenant/unipathway/contact' ? 'page' : undefined} className={linkCls(pathname === '/contact' || pathname === '/tenant/unipathway/contact')}>Contact</Link>
       </nav>

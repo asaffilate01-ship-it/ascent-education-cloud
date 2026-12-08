@@ -11,7 +11,7 @@ export default function Jobs() {
   return <div className="public-site min-h-dvh bg-background">
     <Seo canonical="/jobs" title="Jobs, Internships & Career Opportunities | UniPathway" description="Find your route to career opportunities in Pakistan: verified student placements, employer recruitment and independent job search." />
     <PublicNav />
-    <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-8 sm:py-12">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-8 sm:py-12">
       <PublicHero topic="careers">
         <p className="text-label text-success">UniPathway Careers</p>
         <h1 className="mt-3 text-3xl font-extrabold text-[#0B2D5B] dark:text-white sm:text-5xl">Find your next opportunity.</h1>

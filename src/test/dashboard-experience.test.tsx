@@ -1,9 +1,9 @@
 import {describe,it,expect,vi} from 'vitest';
 import {render,screen,cleanup} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
-import {roleDashboardGuide,otherWorkspaceRoles} from '@/lib/dashboardRoleExperience';
+import {roleDashboardGuide,otherWorkspaceRoles,moreDashboardIcons} from '@/lib/dashboardRoleExperience';
 import {KNOWN_UNIPATHWAY_ROLES} from '@/lib/roleMembership';
-import {DASHBOARD_SHORTCUTS} from '@/lib/dashboardNavigation';
+import {DASHBOARD_SHORTCUTS,DASHBOARD_MORE_SHORTCUTS} from '@/lib/dashboardNavigation';
 import {classJoinState,pakistanClassTime} from '@/lib/classroomExperience';
 const account=vi.hoisted(()=>({role:'student',roles:['student'] as string[]}));
 vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:account}),ROLE_HOME:{student:'/student',lecturer:'/lecturer',agent:'/agent',superadmin:'/landlord',centre_director:'/director'}}));
@@ -39,6 +39,7 @@ it('defines a role-specific workflow guide for all 21 roles without adding privi
  expect(Object.keys(roleDashboardGuide).sort()).toEqual([...KNOWN_UNIPATHWAY_ROLES].sort());
  for(const role of KNOWN_UNIPATHWAY_ROLES){
   expect(roleDashboardGuide[role].icons.length).toEqual(DASHBOARD_SHORTCUTS[role].length);
+  expect(moreDashboardIcons[role]?.length||0).toEqual(DASHBOARD_MORE_SHORTCUTS[role]?.length||0);
   expect(roleDashboardGuide[role].summary.length).toBeGreaterThan(10);
  }
  expect(otherWorkspaceRoles({role:'student',roles:['student','lecturer','lecturer']})).toEqual(['lecturer']);

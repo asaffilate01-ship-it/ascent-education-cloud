@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {KNOWN_UNIPATHWAY_ROLES} from '@/lib/roleMembership';
-import {DASHBOARD_SHORTCUTS,dashboardShortcutsFor} from '@/lib/dashboardNavigation';
+import {DASHBOARD_SHORTCUTS,DASHBOARD_MORE_SHORTCUTS,dashboardShortcutsFor,dashboardMoreShortcutsFor} from '@/lib/dashboardNavigation';
 import type {UserRole} from '@/types/platform';
 
 const srcApp=readFileSync('src/App.tsx','utf8');
@@ -33,6 +33,18 @@ describe('Phase 21: all-role dashboard route and next-step contracts',()=>{
     expect(url.startsWith('/')).toBe(true);
     expect(routeMap.has(url),`${role} shortcut missing route: ${url}`).toBe(true);
    }
+  }
+ });
+ it('keeps specialist quick actions separate, unique, real and role scoped',()=>{
+  for(const role of KNOWN_UNIPATHWAY_ROLES){
+   const extra=DASHBOARD_MORE_SHORTCUTS[role]||[];
+   const urls=[...DASHBOARD_SHORTCUTS[role],...extra].map(([,url])=>url);
+   expect(new Set(urls).size).toBe(urls.length);
+   expect(extra.length).toBeLessThanOrEqual(4);
+   for(const [,url] of extra)expect(routeMap.has(url)).toBe(true);
+   expect(dashboardMoreShortcutsFor({role,roles:[role]},roleHomes[role],roleHomes)).toEqual(extra);
+   expect(dashboardMoreShortcutsFor({role,roles:[]},roleHomes[role],roleHomes)).toEqual([]);
+   expect(dashboardMoreShortcutsFor({role,roles:[role]},'/workspace',roleHomes)).toEqual([]);
   }
  });
  it('keeps one verified active role and correct dashboard route required for shortcuts',()=>{
