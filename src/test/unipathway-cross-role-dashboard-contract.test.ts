@@ -31,7 +31,9 @@ describe('UniPathway cross-role dashboards protect centre and subject boundaries
   expect(s).toContain("{column:'tenant_id',operator:'eq'");
   expect(s).toContain("{column:'agent_id',operator:'eq'");
   expect(s).not.toMatch(/useSupabaseQuery\('invoices'|\.from\('invoices'|AddLeadModal|\.insert\(/);
-  expect(s).toContain('Commission reconciliation not activated');
+  expect(s).toContain('This dashboard never estimates commission from invoice totals.');
+  expect(s).toContain('The separately gated statement service displays verified entries when authorised.');
+  expect(s).toContain('to="/agent/statement"');
  });
  it('scopes marketing lead counts to the verified centre and active role',()=>{
   const s=source('src/pages/marketing/MarketingDashboard.tsx');
