@@ -10,6 +10,7 @@ import { CONVERSATIONS, DRILL_SENTENCES, LAB_LANGUAGES, SPEAKING_PROMPTS, prompt
 import { myAttempts, recordingUrl, useLiveLab, type Attempt } from '@/lib/labs/labApi';
 import { speak, speechSupported } from '@/lib/labs/speech';
 import LiveLabBar from '@/components/labs/interactive/LiveLabBar';
+import AudioReadinessCheck from '@/components/labs/AudioReadinessCheck';
 import { ConversationPartner, Dictation, ListenRepeat, SpeakingTask } from '@/components/labs/interactive/LanguageActivities';
 
 const MODES = [
@@ -29,7 +30,7 @@ export default function LanguageLabStudio(){
 }
 function LanguageLabWorkspace({scope}:{scope:LabScope}){
   const [params, setParams] = useSearchParams();
-  const mode = (params.get('mode') as Mode) || 'repeat';
+  const mode: Mode = MODES.find(m=>m.id===params.get('mode'))?.id || 'repeat';
   const lang: LabLanguage = LAB_LANGUAGES.find(l => l.id === params.get('lang'))?.id || 'en';
   const set = (k: string, v: string) => setParams(prev => { const p = new URLSearchParams(prev); p.set(k, v); return p; });
   const live = useLiveLab('language', scope);
@@ -47,6 +48,7 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
 
   return (
     <DashboardLayout title="Language Lab" subtitle="Listen, repeat, write and speak with instant feedback — on your own or in a live class led by your teacher.">
+      <details className="mb-4 rounded-xl border bg-card p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Check headphones and microphone before practice</summary><AudioReadinessCheck/></details>
       <LiveLabBar live={live} label="language lab" />
       {live.session?.status === 'live' && <TeacherBroadcast key={live.session.id} live={live} />}
 
@@ -90,7 +92,7 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
         </>}
         {mode === 'history' && <History userId={scope.id} tenantId={scope.tenantId} />}
       </section>
-      <p className="mt-4 text-xs text-muted-foreground">Sentences are read by your device’s voice. Speech checking, speaking feedback and the conversation partner use Lovable AI and are limited each day. Speaking-test recordings are private to you and your teachers.</p>
+      <p className="mt-4 text-xs text-muted-foreground">Sentences are read by your device’s voice. Speech checking, speaking feedback and the conversation partner use the configured AI service when authorised and available; usage is limited each day. Speaking-test recordings are private to you and your teachers.</p>
     </DashboardLayout>
   );
 }
