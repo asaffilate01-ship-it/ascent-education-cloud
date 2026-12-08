@@ -2,13 +2,14 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, Briefcase, Building2, CalendarDays, ChartNoAxesCombined, ClipboardCheck, CreditCard, FileText, Grid2X2, MessageSquare, ShieldCheck, Users, Video } from 'lucide-react';
 import { useAuth, ROLE_HOME } from '@/contexts/AuthContext';
 import { workspacePath } from '@/lib/workspaceContext';
-import { dashboardShortcutsFor } from '@/lib/dashboardNavigation';
+import { dashboardShortcutsFor, dashboardMoreShortcutsFor } from '@/lib/dashboardNavigation';
 import { roleDashboardGuide } from '@/lib/dashboardRoleExperience';
 const icons={video:Video,book:BookOpen,calendar:CalendarDays,clipboard:ClipboardCheck,shield:ShieldCheck,people:Users,finance:CreditCard,message:MessageSquare,document:FileText,building:Building2,chart:ChartNoAxesCombined,briefcase:Briefcase,grid:Grid2X2};
 export default function WorkspaceShortcuts(){
  const {user}=useAuth();
  const {pathname,search}=useLocation();
  const shortcuts=dashboardShortcutsFor(user,pathname,ROLE_HOME);
+ const additional=dashboardMoreShortcutsFor(user,pathname,ROLE_HOME);
  if(!shortcuts.length||!user)return null;
  const guide=roleDashboardGuide[user.role];
  if(!guide)return null;
@@ -22,6 +23,7 @@ export default function WorkspaceShortcuts(){
     <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="size-5" aria-hidden="true"/></span><span className="min-w-0 flex-1 break-words">{label}</span><ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true"/>
    </Link>;})}
   </nav>
+  {additional.length>0&&<details className="mt-3 rounded-xl border bg-secondary/20 p-3"><summary className="cursor-pointer py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">More quick actions ({additional.length})</summary><nav aria-label="Additional dashboard quick actions" className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{additional.map(([label,to],i)=>{const Icon=icons[guide.icons[shortcuts.length+i]||'grid'];return <Link key={to} to={workspacePath(to,search)} className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"><Icon aria-hidden="true" className="size-4 shrink-0 text-primary"/><span className="min-w-0 flex-1 break-words">{label}</span><ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground"/></Link>;})}</nav></details>}
   <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true"/><span>{guide.scope}</span></p>
  </section>;
 }
