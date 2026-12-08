@@ -120,3 +120,67 @@ test('owner centre switching discards the previous employer draft and register',
  await expect(page.getByLabel('Organisation name',{exact:true})).toBeEmpty();
  expect(fixture.requests.some(r=>r.name==='unipathway_employer_organisations'&&r.params.get('tenant_id')==='eq.'+secondCentre)).toBe(true);
 });
+
+
+function recruitmentRecords(){
+ const tables=records();
+ tables.unipathway_employer_memberships.push({id:id(401),tenant_id:tenant,user_id:user.id,organisation_id:id(101),status:'verified',unipathway_employer_organisations:{name:'Demo Software Studio',sector:'Technology',status:'verified'}});
+ tables.unipathway_employer_opportunities.push({id:id(402),tenant_id:tenant,organisation_id:id(101),title:'Demo QA internship',employer_display_name:'Demo Software Studio',opportunity_type:'internship',city:'Jhelum',country:'Pakistan',remote:false,role_description:'Synthetic supervised training',safety_requirements:null,stipend_details:null,application_deadline:null,status:'published',created_at:'2026-12-05T12:00:00Z'});
+ tables.unipathway_employer_applications.push(
+  {id:id(403),tenant_id:tenant,student_id:user.id,opportunity_id:id(402),status:'submitted',statement:'Synthetic consented statement',applicant_consent_at:'2026-12-05T12:00:00Z',created_at:'2026-12-05T12:00:00Z'},
+  {id:id(404),tenant_id:tenant,student_id:id(990),opportunity_id:id(402),status:'withdrawn',statement:'Synthetic withdrawn statement',applicant_consent_at:'2026-12-05T12:00:00Z',created_at:'2026-12-05T12:00:00Z'}
+ );
+ return tables;
+}
+test('student withdrawal requires confirmation and a scoped returned receipt',async({context,page})=>{
+ const tables=recruitmentRecords(),fixture=await isolated(context,'student',tables);
+ fixture.overrides.set('unipathway_employer_applications',request=>{
+  if(request.method!=='PATCH')return;
+  expect(request.params.get('tenant_id')).toBe('eq.'+tenant);
+  expect(request.params.get('student_id')).toBe('eq.'+user.id);
+  expect(request.params.get('id')).toBe('eq.'+id(403));
+  expect(request.params.get('status')).toBe('eq.submitted');
+  expect(request.body).toEqual({status:'withdrawn'});
+  const row=tables.unipathway_employer_applications[0];row.status='withdrawn';return {body:row};
+ });
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('/student/opportunities');await dismissConsent(page);
+ await page.getByRole('button',{name:/My applications/}).click();
+ await page.getByRole('button',{name:'Withdraw application',exact:true}).click();
+ expect(fixture.requests.filter(r=>r.name==='unipathway_employer_applications'&&r.method==='PATCH')).toHaveLength(0);
+ await page.getByRole('button',{name:'Confirm withdrawal'}).click();
+ await expect(page.getByText('Withdrawal recorded. Your application history is retained.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Withdraw application',exact:true})).toHaveCount(0);
+});
+test('employer reads one consenting statement on demand without returning withdrawn applicants',async({context,page})=>{
+ const tables=recruitmentRecords(),fixture=await isolated(context,'employer_partner',tables);
+ await page.goto('/employer/jobs');await dismissConsent(page);
+ await page.getByRole('button',{name:'Review applicants',exact:true}).click();
+ const region=page.getByRole('region',{name:'Consented applicants'});
+ await expect(region.getByRole('button',{name:/Read application/})).toHaveCount(1);
+ expect(fixture.requests.filter(r=>r.name==='unipathway_employer_applications'&&r.params.get('select')?.includes('statement'))).toHaveLength(0);
+ await region.getByRole('button',{name:/Read application/}).click();
+ await expect(region.getByText('Synthetic consented statement')).toBeVisible();
+ await expect(region.getByText('Synthetic withdrawn statement')).toHaveCount(0);
+ expect(fixture.requests.some(r=>r.name==='unipathway_employer_applications'&&r.params.get('id')==='eq.'+id(403)&&r.params.get('tenant_id')==='eq.'+tenant)).toBe(true);
+ await region.getByRole('button',{name:'Close statement'}).click();
+ await expect(region.getByText('Synthetic consented statement')).toHaveCount(0);
+});
+test('centre review records a permitted stage with exact previous status',async({context,page})=>{
+ const tables=recruitmentRecords(),fixture=await isolated(context,'centre_director',tables);
+ fixture.overrides.set('unipathway_employer_applications',request=>{
+  if(request.method!=='PATCH')return;
+  expect(request.params.get('tenant_id')).toBe('eq.'+tenant);
+  expect(request.params.get('opportunity_id')).toBe('eq.'+id(402));
+  expect(request.params.get('status')).toBe('eq.submitted');
+  expect(request.body).toEqual({status:'screening'});
+  const row=tables.unipathway_employer_applications[0];row.status='screening';return {body:row};
+ });
+ await page.goto('/director/employers');await dismissConsent(page);
+ const panel=page.getByRole('region',{name:'Recruitment application review'});
+ await panel.getByRole('button',{name:'Start screening',exact:true}).click();
+ expect(fixture.requests.filter(r=>r.name==='unipathway_employer_applications'&&r.method==='PATCH')).toHaveLength(0);
+ await panel.getByRole('button',{name:'Confirm decision'}).click();
+ await expect(page.getByText('Saved with a confirmed centre-scoped receipt.')).toBeVisible();
+ await expect(panel.getByRole('button',{name:'Shortlist',exact:true})).toBeVisible();
+});
