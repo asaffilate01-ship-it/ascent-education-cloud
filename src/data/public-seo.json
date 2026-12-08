@@ -322,7 +322,11 @@
   "/teach-with-us": {
     "title": "Teach with UniPathway | Tutors and Lecturers",
     "description": "Express interest in part-time online, hybrid and in-class teaching at UniPathway in Pakistan.",
-    "keywords": ["part-time tutor Pakistan", "lecturer Jhelum", "online teaching Pakistan"]
+    "keywords": [
+      "part-time tutor Pakistan",
+      "lecturer Jhelum",
+      "online teaching Pakistan"
+    ]
   },
   "/careers": {
     "title": "Pakistan Careers, Internships & Training | UniPathway",
@@ -330,6 +334,16 @@
     "keywords": [
       "internships Pakistan",
       "career training Pakistan"
+    ]
+  },
+  "/jobs": {
+    "title": "Jobs, Internships & Career Opportunities | UniPathway",
+    "description": "Find career opportunities in Pakistan through verified student placements, employer recruitment and independent job search.",
+    "keywords": [
+      "jobs in Pakistan",
+      "internships",
+      "career opportunities",
+      "UniPathway jobs"
     ]
   },
   "/student-support": {
