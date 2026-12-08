@@ -111,6 +111,7 @@ const MicrosoftEducationAdmin = lazy(() => import("./pages/settings/MicrosoftEdu
 const TeamsTeachingDesk = lazy(() => import("./pages/classroom/TeamsTeachingDesk"));
 const LiveClassroom = lazy(() => import("./pages/classroom/TeamsClassroom"));
 const ClassroomStudio = lazy(() => import("./pages/classroom/ClassroomStudio"));
+const MediaProductionHub = lazy(() => import("./pages/classroom/MediaProductionHub"));
 const ClassroomHost = lazy(() => import("./pages/classroom/ClassroomHost"));
 const ClassroomDevices = lazy(() => import("./pages/classroom/ClassroomDevices"));
 const LiveClassScheduler = lazy(() => import("./pages/classroom/LiveClassScheduler"));
@@ -546,6 +547,7 @@ function AppRoutes() {
         <Route path="/director/classroom-devices" element={<RoleGuard allowed={['centre_director']}><ClassroomDevices /></RoleGuard>} />
         <Route path="/classroom/host" element={<RoleGuard allowed={['lecturer','office_admin','secretary','programme_leader','centre_director']}><ClassroomHost /></RoleGuard>} />
         <Route path="/classroom/studio" element={<ClassroomBoardR><ClassroomStudio /></ClassroomBoardR>} />
+        <Route path="/classroom/media" element={<RoleGuard allowed={['lecturer','programme_leader','centre_director','superadmin']}><MediaProductionHub /></RoleGuard>} />
         <Route path="/classroom/whiteboard/:boardId" element={<ClassroomBoardR><LiveWhiteboard /></ClassroomBoardR>} />
         <Route path="/classroom/teaching/:sessionId" element={<ClassroomBoardR><TeamsTeachingDesk /></ClassroomBoardR>} />
         <Route path="/classroom/discussion/:sessionId" element={<ClassroomBoardR><LectureDiscussion /></ClassroomBoardR>} />
