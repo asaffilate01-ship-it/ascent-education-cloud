@@ -5,11 +5,11 @@ import type {UserRole} from '@/types/platform';
  * retains its own guarded route and backend permission checks.
  */
 export const DASHBOARD_SHORTCUTS: Record<UserRole, ReadonlyArray<readonly [string,string]>> = {
- student: [['Live classes','/student/classroom'],['Study materials','/student/materials'],['Assignments','/student/assignments'],['Identity documents','/onboarding']],
- lecturer: [['Live classes','/lecturer/classroom'],['Schedule a class','/lecturer/class-scheduler'],['Study materials','/lecturer/materials'],['Attendance','/lecturer/attendance']],
- centre_director: [['Admissions','/director/admissions'],['Students','/director/students'],['Staff','/director/staff'],['Schedule','/director/schedule']],
+ student: [['Live classes','/student/classroom'],['Study materials','/student/materials'],['Assignments','/student/assignments'],['Identity documents','/onboarding'],['Technology lab','/labs/tech'],['Language lab','/labs/language'],['Financial trading lab','/student/trading-lab'],['Jobs & applications','/student/opportunities']],
+ lecturer: [['Live classes','/lecturer/classroom'],['Schedule a class','/lecturer/class-scheduler'],['Study materials','/lecturer/materials'],['Attendance','/lecturer/attendance'],['Run a live lab','/labs/teach'],['Classroom screen','/classroom-screen'],['Lesson archive','/lecturer/lesson-archive'],['Class release','/lecturer/class-release']],
+ centre_director: [['Admissions','/director/admissions'],['Students','/director/students'],['Staff','/director/staff'],['Schedule','/director/schedule'],['Cloud lab operations','/director/cloud-lab-operations'],['Employer partnerships','/director/employers'],['Classroom equipment','/director/classroom-devices'],['Centre readiness','/director/readiness']],
  superadmin: [['Centres','/landlord/centres'],['Accounts','/landlord/users'],['Readiness','/landlord/readiness'],['Finance','/landlord/finance']],
- agent: [['My leads','/agent/leads'],['Applications','/agent/applications'],['Messages','/messaging']],
+ agent: [['My leads','/agent/leads'],['Applications','/agent/applications'],['Messages','/messaging'],['Recruitment network','/agent/network'],['Send referral','/agent/referrals'],['Commission statement','/agent/statement']],
  admissions_admin: [['Applications','/admissions/applications'],['Documents','/admissions/documents'],['Messages','/messaging']],
  office_admin: [['My permissions','/office/compliance-preparation'],['Communications','/communications'],['Workspace','/workspace']],
  hr_officer: [['My workspace','/workspace'],['Communications','/communications'],['Messages','/messaging']],
@@ -21,7 +21,7 @@ export const DASHBOARD_SHORTCUTS: Record<UserRole, ReadonlyArray<readonly [strin
  awarding_body_eqa: [['EQA access status','/eqa'],['Activity log','/my-activity'],['My workspace','/workspace']],
  welfare_officer: [['Learner support','/welfare/support'],['Health records','/health'],['Communications','/communications'],['Messages','/messaging']],
  exams_officer: [['Exam plans','/exams/session-plans'],['Candidates','/exams/candidate-seating'],['Schedule','/exams/schedule'],['Incidents','/exams/incidents']],
- finance_officer: [['Invoices','/finance/invoices'],['Payments','/finance/payments'],['Sponsor funding','/finance/funding'],['Reports','/finance/reports']],
+ finance_officer: [['Invoices','/finance/invoices'],['Payments','/finance/payments'],['Sponsor funding','/finance/funding'],['Reports','/finance/reports'],['Agent statements','/finance/agent-statements']],
  marketing_officer: [['Lead insights','/marketing/leads'],['Communications','/communications'],['Messages','/messaging']],
  parent_guardian: [['Shared learning','/parent/learning'],['Attendance','/parent/attendance'],['Progress','/parent/progress'],['Messages','/parent/messages']],
  university_partner: [['Referrals','/partner/referrals'],['Applications','/partner/applications'],['Offers','/partner/offers'],['Commissions','/partner/commissions']],
