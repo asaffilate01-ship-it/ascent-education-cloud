@@ -9,7 +9,7 @@ const labs=['Learn','Trading lab','Global floor','Contracts','Modelling','Analys
 type Row=Record<string,unknown>;
 const record=(x:unknown):x is Row=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x:unknown,keys:readonly string[]):x is Row=>record(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(x,k));
-const string=(x:unknown,max:number):x is string=>typeof x==='string'&&x.length>=1&&x.length<=max&&!/[\u0000-\u001f\u007f]/.test(x);
+const string=(x:unknown,max:number):x is string=>typeof x==='string'&&x.length>=1&&x.length<=max&&!Array.from(x).some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127);
 export const reviewProgrammeId=(x:unknown):x is string=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(durations,x);
 export type ReviewSession={id:string;session:number;moduleId:string;tutorRole:string;lab:string;durationMinutes:90;activity:Activity};
 export type ReviewWeek={week:number;theme:string;sessions:ReviewSession[]};
