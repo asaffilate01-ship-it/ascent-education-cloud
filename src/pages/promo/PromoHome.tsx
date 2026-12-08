@@ -14,7 +14,7 @@ import PhaseOneLaunch from '@/components/launch/PhaseOneLaunch';
 import { byLaunchPhase, routePhase } from '@/lib/launchPhases';
 const allPathways = [
   { title: 'Complete Education Centre', caption: 'Matric, FSc, ICS/ICom, IGCSE, O/A Levels, IELTS and technology certifications', to: '/education-centre', icon: GraduationCap, number: '00' },
-  { title: 'UK & international qualifications', caption: 'Business and accounting diplomas, Levels 3–5, open first; more subjects follow in Phase 2', to: '/qualifications', icon: GraduationCap, number: '01' },
+  { title: 'UK & international qualifications', caption: 'Business and accounting diploma pathways, Levels 3–5, subject to verified approval and intake; further subjects planned', to: '/qualifications', icon: GraduationCap, number: '01' },
   { title: 'Technology Academy', caption: 'AI courses plus Microsoft, AWS and Cisco cloud and networking certification prep; Python and coding follow', to: '/tech-academy', icon: School, number: '02' },
   { title: 'Accounting & Finance Academy', caption: 'ACCA exam preparation with timed mocks and tutor feedback', to: '/finance-academy', icon: GraduationCap, number: '09' },
   { title: 'Women’s Beauty & Aesthetics', caption: 'Planned beauty training; CIBTAC centre and CPD UK approvals under preparation', to: '/beauty-aesthetics', icon: GraduationCap, number: '10' },
