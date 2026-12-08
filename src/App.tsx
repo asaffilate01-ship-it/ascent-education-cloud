@@ -172,6 +172,7 @@ const SettingsPage = lazy(() => import("./pages/settings/SettingsPage"));
 const AgentDashboard = lazy(() => import("./pages/agent/AgentDashboard"));
 const AgentNetworkWorkspace = lazy(() => import("./pages/agent/AgentNetworkWorkspace"));
 const AgentGovernanceWorkspace = lazy(() => import("./pages/agent/AgentGovernanceWorkspace"));
+const AgentCommissionStatement = lazy(() => import("./pages/agent/AgentCommissionStatement"));
 const AgentResources = lazy(() => import("./pages/agent/AgentResources"));
 const UniversityPartnerPortal = lazy(() => import("./pages/partner/UniversityPartnerPortal"));
 const EmployerPortal = lazy(() => import("./pages/employer/EmployerPortal"));
@@ -640,6 +641,9 @@ function AppRoutes() {
         <Route path="/director/agent-governance" element={<Director><AgentGovernanceWorkspace /></Director>} />
         <Route path="/finance/agent-referrals" element={<Finance><AgentGovernanceWorkspace /></Finance>} />
         <Route path="/agent/subagents" element={<AgentR><AgentGovernanceWorkspace /></AgentR>} />
+        <Route path="/agent/statement" element={<AgentR><AgentCommissionStatement /></AgentR>} />
+        <Route path="/director/agent-commission-review" element={<Director><AgentCommissionStatement /></Director>} />
+        <Route path="/finance/agent-statements" element={<Finance><AgentCommissionStatement /></Finance>} />
         <Route path="/agent/applications" element={<AgentR><AgentDashboard /></AgentR>} />
         <Route path="/agent/commissions" element={<AgentR><AgentNetworkWorkspace /></AgentR>} />
         <Route path="/agent/onboarding" element={<AgentR><AgentNetworkWorkspace /></AgentR>} />
