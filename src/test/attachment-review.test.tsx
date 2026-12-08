@@ -7,7 +7,7 @@ import {attachmentCitation} from '@/lib/assessment/marking';
 const state=vi.hoisted(()=>({user:{id:'marker',tenantId:'centre'},download:vi.fn(),query:vi.fn(),create:vi.fn(),revoke:vi.fn()}));
 vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:state.user})}));
 vi.mock('@/components/native/NativeCapture',()=>({default:()=>null}));
-vi.mock('@/components/assessment/PdfEvidencePreview',async()=>{const {useEffect}=await import('react');return {default:({page,onPages}:any)=>{useEffect(()=>{onPages(3);},[onPages]);return <div>Rendered PDF page {page}</div>;}};});
+vi.mock('@/components/assessment/PdfEvidencePreview',async()=>{const {useEffect}=await import('react');return {default:function MockPdfEvidencePreview({page,onPages}:{page:number;onPages:(count:number)=>void}){useEffect(()=>{onPages(3);},[onPages]);return <div>Rendered PDF page {page}</div>;}};});
 vi.mock('@/integrations/supabase/client',()=>({supabase:{storage:{from:()=>({download:state.download})}}}));
 vi.mock('@/lib/db',()=>({db:{from:()=>{const q:any={then:(resolve:any)=>state.query().then(resolve)};for(const method of ['select','eq','is','order'])q[method]=()=>q;return q;}}}));
 const file={id:'upload',file_name:'work.pdf',mime_type:'application/pdf',byte_size:4,storage_path:'centre/student/upload',attempt_id:'attempt'};
