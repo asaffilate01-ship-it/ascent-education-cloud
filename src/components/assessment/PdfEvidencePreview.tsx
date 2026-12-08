@@ -20,7 +20,8 @@ export default function PdfEvidencePreview({url,page,onPages,onNavigate}:Props){
   void import('pdfjs-dist').then(async pdf=>{
    if(!active)return;
    pdf.GlobalWorkerOptions.workerSrc=workerUrl;
-   task=pdf.getDocument({url,useWasm:false,useSystemFonts:true,isEvalSupported:false});
+   // PDF.js 6 removed isEvalSupported after removing its last eval-based code path.
+   task=pdf.getDocument({url,useWasm:false,useSystemFonts:true});
    // Password-protected files require an external reader; never leave a pending password prompt.
    task.onPassword=()=>{if(active)setError('This PDF requires a password. Download it to review with your approved reader.');void task?.destroy();};
    const doc=await task.promise;
