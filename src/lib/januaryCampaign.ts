@@ -5,9 +5,9 @@ export const campaignContact={website:'unipathway.pk',email:'info@unipathway.pk'
 export const campaignCourses=[
  {title:'IELTS preparation',detail:'Academic & General Training',area:'languages'},
  {title:'Years 9–12 STEM tuition',detail:'Maths, physics, chemistry, biology & computing',area:'tuition'},
- {title:'Technology certification preparation',detail:'Industry certification and practical skills',area:'technology'},
+ {title:'Technology certification preparation',detail:'Industry certification, AI, coding, cloud and database skills; confirm availability',area:'technology'},
  {title:'ACCA preparation',detail:'Professional accountancy exam support',area:'accounting'},
- {title:'UK qualification pathways · Levels 3–6',detail:'Progression towards UK degree-level study',area:'qualifications'},
+ {title:'UK qualification pathways · Levels 3–6',detail:'Separate future intake interest; qualification, centre and progression approvals required',area:'qualifications'},
 ] as const;
 export const campaignTutorSubjects=['STEM tuition','IELTS','Accountancy','Business','Technology'] as const;
 export const acquisitionMarkets=['pakistan','jhelum'] as const;
@@ -31,7 +31,7 @@ export const acquisitionProgrammes=[
  {id:'tuition',area:'tuition',title:'Classes 9–12 tuition',benefits:['Matric, Intermediate, IGCSE and O/A Level preparation','Maths, sciences, English, computing and commerce','Ask about subject combinations, board and class timetable']},
  {id:'ielts',area:'languages',title:'IELTS preparation',benefits:['Academic and General Training preparation','Speaking practice, writing feedback and mock tests','Ask about a suitable class and your target band']},
  {id:'acca',area:'accounting',title:'ACCA preparation',benefits:['Professional accountancy exam preparation','Ask about the paper, tuition schedule and entry requirements','ACCA registration and examination fees are separate']},
- {id:'technology',area:'technology',title:'Technology and AI',benefits:['Microsoft, AWS and Cisco certification preparation','Explore AI and practical skills with tutor support','Confirm the launch phase, lab access and certification exam costs']},
+ {id:'technology',area:'technology',title:'Technology and AI',benefits:['Microsoft, AWS and Cisco certification preparation','Explore AI, coding, cloud and database skills with tutor support','Confirm the launch phase, lab access and certification exam costs']},
 ] as const;
 export type AcquisitionProgramme=typeof acquisitionProgrammes[number]['id'];
 export function acquisitionLandingUrl(market:AcquisitionMarket,channel?:AcquisitionChannel,programme?:AcquisitionProgramme,mode?:'online'|'centre'){
@@ -51,6 +51,7 @@ export function campaignPrefill(params:URLSearchParams){
   const context=acquisitionContext(params);
   const format=context?.delivery==='online'?'Online across Pakistan':context?.delivery==='centre'?'In class in Jhelum':' ';
   const campaignNote=context?'\nCampaign interest: '+(context.market==='jhelum'?'Jhelum':'Pakistan-wide online')+(context.channel?' (advertised via '+context.channel+'; unverified source)':''):'';
+  if(course?.area==='qualifications')return {kind:'study' as const,subject:'Course Enquiry',title:'Future qualification pathway interest',message:'I would like to register interest in a future UK qualification pathway. Please confirm the exact qualification level, awarding-body and centre approvals, published course offer, fees and university progression requirements. I understand this enquiry is not confirmation of a January start.\nPreferred format (Jhelum centre / online): '+format+campaignNote};
   return {kind:'study' as const,subject:'Course Enquiry',title:'Starting from January 2027',message:'I would like to enquire about courses starting from January 2027'+(course?' for '+course.title:'')+'.\nPreferred course: '+(course?.title||'')+'\nPreferred format (Jhelum centre / online): '+format+campaignNote+'\nPlease confirm course availability, approval where applicable, entry requirements, fees and timetable.'};
  }
  if(params.get('interest')==='recruitment')return {kind:'recruitment' as const,subject:'Recruitment Enquiry',title:'Join the UniPathway team',message:'I am interested in joining UniPathway for January 2027.\nRole of interest (part-time tutor / full-time course coordinator / IQA): \nSubject or specialism: \nPreferred teaching format (online / Jhelum centre, where applicable): \nRelevant qualifications and experience (brief summary): \nPlease advise on the recruitment process.'};
