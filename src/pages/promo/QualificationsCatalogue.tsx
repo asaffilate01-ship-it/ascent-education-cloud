@@ -59,7 +59,7 @@ export default function QualificationsCatalogue() {
       <PublicHero topic="guidance">
         <p className="text-label text-success">UK & international qualifications</p>
         <h1 className="mt-3 text-3xl font-extrabold sm:text-5xl">Choose a pathway that moves you forward</h1>
-        <p className="mt-4 text-muted-foreground"><strong className="text-foreground">Phase 1:</strong> OTHM and Qualifi Business and Accounting diplomas at Levels 3–5 open first. Other OTHM and Qualifi subjects, ATHE and Pearson qualifications follow in Phase 2.</p>
+        <p className="mt-4 text-muted-foreground"><strong className="text-foreground">Phase 1 planning:</strong> OTHM and Qualifi Business and Accounting diplomas at Levels 3–5 are initial catalogue priorities, not confirmed January enrolments. Other subjects, ATHE and Pearson qualifications are further planned options.</p>
         <p className="mt-3 text-muted-foreground">Explore selected OTHM, Qualifi, ATHE and Pearson BTEC Fine Art qualification titles alongside VTCT Skills pathway guidance for learners in Pakistan. Options without current confirmed details are for planning only. Admissions must verify centre authorisation, entry eligibility and a place on the chosen intake before enrolment.</p>
       </PublicHero>
 <PageContents/>
