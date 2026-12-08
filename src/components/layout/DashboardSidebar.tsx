@@ -408,7 +408,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Knowledge Library', icon: BookOpen, path: '/student/knowledge' },
       { label: 'University Applications', icon: Globe, path: '/student/international-applications' },
       { label: 'Careers & Internships', icon: Briefcase, path: '/student/career' },
-      { label: 'Verified Opportunities', icon: Briefcase, path: '/student/opportunities' },
+      { label: 'Jobs & Applications', icon: Briefcase, path: '/student/opportunities' },
       { label: 'Universities Abroad', icon: GraduationCap, path: '/student/global-progression' },
       { label: 'Health', icon: Heart, path: '/health' },
       { label: 'Mental health & counselling help', icon: Heart, path: '/student/wellbeing' },
