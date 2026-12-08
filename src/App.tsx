@@ -202,6 +202,7 @@ const QualificationsCatalogue = lazy(() => import("./pages/promo/QualificationsC
 const GermanPreparation = lazy(() => import("./pages/promo/GermanPreparation"));
 const FundedCourses = lazy(() => import("./pages/promo/FundedCourses"));
 const Careers = lazy(() => import("./pages/promo/Careers"));
+const Jobs = lazy(() => import("./pages/promo/Jobs"));
 const TeachWithUs = lazy(() => import("./pages/promo/TeachWithUs"));
 const StudentSupport = lazy(() => import("./pages/promo/StudentSupport"));
 const ResidentialPlanner = lazy(() => import("./pages/residential/ResidentialPlanner"));
@@ -384,6 +385,7 @@ function AppRoutes() {
         <Route path="/german-preparation" element={<GermanPreparation />} />
         <Route path="/funded-courses" element={<FundedCourses />} />
         <Route path="/careers" element={<Careers />} />
+        <Route path="/jobs" element={<Jobs />} />
         <Route path="/teach-with-us" element={<TeachWithUs />} />
         <Route path="/student-support" element={<StudentSupport />} />
         <Route path="/wellbeing/anonymous" element={<StudentWellbeing anonymousOnly />} />
