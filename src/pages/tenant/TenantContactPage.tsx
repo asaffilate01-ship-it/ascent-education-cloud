@@ -1,3 +1,4 @@
+import BilingualAdmissionsGuide from '@/components/enquiry/BilingualAdmissionsGuide';
 import {PUBLIC_MESSAGE_ROUTING_ENABLED,verifyPublicMessageReceipt,publicMessageStatus} from '@/lib/publicMessageDelivery';
 import PublicFooter from '@/components/PublicFooter';
 import SocialIcons, { SOCIAL_LINKS, WhatsappGlyph } from '@/components/SocialIcons';
@@ -108,6 +109,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
             <div className="mt-6 flex flex-wrap gap-3"><a href="#contact-form" className="inline-flex min-h-11 items-center rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground">Send an enquiry</a>{(slug||'unipathway')==='unipathway'&&!recruitment&&<Button asChild variant="outline" className="min-h-11"><Link to="/teach-with-us">Teach with UniPathway</Link></Button>}</div>
             <p className="mt-4 text-sm text-muted-foreground">Use the form below for general questions. Please do not include identity documents or bank details.</p>
           </PublicHero></div>
+          {(slug||'unipathway')==='unipathway'&&!campaign&&!interest.summary&&!advice&&<BilingualAdmissionsGuide/>}
 
           <div className="grid min-w-0 grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
             {/* Contact Info */}
