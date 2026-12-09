@@ -1,6 +1,6 @@
 // @vitest-environment node
 import {describe,it,expect} from 'vitest';
-import {managedRelease,managedPreflightSql,managedReleaseSummary,managedHandoffText,readManagedReport} from '@/lib/managedReleaseHandoff';
+import {managedRelease,managedPreflightSql,managedReleaseSummary,managedDependencyReview,compareManagedReports,managedHandoffText,readManagedReport} from '@/lib/managedReleaseHandoff';
 import {prepareManagedRelease} from '../../scripts/activation/prepare-unipathway-managed-release.mjs';
 const fixture=()=>({version:managedRelease.version,checked_at:'2026-12-09T16:32:16.301044+00:00',tenant_slug_count:1,checks:managedRelease.steps.flatMap(s=>s.probes.map(([,name])=>({step:s.id,object_name:name,status:'missing'})))});
 describe('managed UniPathway release handoff',()=>{
@@ -21,6 +21,32 @@ describe('managed UniPathway release handoff',()=>{
  expect(managedReleaseSummary(readManagedReport(JSON.stringify(present))).every(s=>s.state==='Present · acceptance required')).toBe(true);
  expect(managedHandoffText(report)).toContain('Never replay historical migrations');
  expect(managedHandoffText(null)).toContain('No metadata snapshot imported');
+ });
+ it('traces every outstanding upstream dependency without treating present metadata as acceptance',()=>{
+ const raw=fixture();
+ const report=readManagedReport(JSON.stringify(raw))!;
+ const rows=managedDependencyReview(report);
+ const recovery=rows.find(r=>r.id==='payment-recovery')!;
+ expect(recovery.blockers.map(b=>b.id)).toEqual(['readiness-seed-grant','identity','identity-overlay','stripe-ledger','payment-attempts']);
+ expect(recovery.next).toBe('Upstream metadata outstanding');
+ expect(rows.find(r=>r.id==='identity')?.next).toBe('Review managed source candidate');
+ const partial=readManagedReport(JSON.stringify({...raw,checks:raw.checks.map(c=>({...c,status:c.step==='identity'?'present_metadata_only':'missing'}))}))!;
+ expect(managedDependencyReview(partial).find(r=>r.id==='stripe-ledger')?.next).toBe('Prepare reviewed managed equivalent');
+ expect(managedDependencyReview(null).every(r=>r.next==='Inspect metadata first')).toBe(true);
+ const allPresent=readManagedReport(JSON.stringify({...raw,checks:raw.checks.map(c=>({...c,status:'present_metadata_only'}))}))!;
+ expect(managedDependencyReview(allPresent).every(r=>r.blockers.length===0&&r.next==='Independent acceptance required')).toBe(true);
+ expect(managedHandoffText(report)).toContain('Upstream metadata outstanding or uninspected');
+ });
+ it('compares only later compatible snapshots and reports regressions as well as changes',()=>{
+ const raw=fixture();
+ const earlier=readManagedReport(JSON.stringify({...raw,checks:raw.checks.map((c,i)=>({...c,status:i===1?'present_metadata_only':'missing'}))}))!;
+ const later=readManagedReport(JSON.stringify({...raw,checked_at:'2026-12-09T21:00:00Z',checks:raw.checks.map((c,i)=>({...c,status:i===0?'review_required':'missing'}))}))!;
+ const diff=compareManagedReports(earlier,later)!;
+ expect(diff.unchanged).toBe(40);expect(diff.changes).toHaveLength(2);
+ expect(diff.changes[0].previous).toBe('missing');expect(diff.changes[0].status).toBe('review_required');
+ expect(diff.changes[1].previous).toBe('present_metadata_only');expect(diff.changes[1].status).toBe('missing');
+ expect(compareManagedReports(later,earlier)).toBeNull();expect(compareManagedReports(earlier,earlier)).toBeNull();
+ expect(compareManagedReports(earlier,{...later,checks:later.checks.slice(1)})).toBeNull();
  });
  it('rejects missing, duplicate, wrong-scope, unknown and sensitive report content',()=>{
  const r=fixture();for(const v of [{...r,tenant_slug_count:2},{...r,checked_at:'bad'},{...r,checks:r.checks.slice(1)},{...r,checks:[...r.checks.slice(1),r.checks[1]]},{...r,checks:[{...r.checks[0],status:['missing']},...r.checks.slice(1)]},{...r,checks:[{...r.checks[0],private:'secret'},...r.checks.slice(1)]},{...r,checks:[{...r.checks[0],object_name:'foreign'},...r.checks.slice(1)]},{...r,credentials:'private'}])expect(readManagedReport(JSON.stringify(v))).toBeNull();
