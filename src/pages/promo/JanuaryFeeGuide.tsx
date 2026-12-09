@@ -48,6 +48,7 @@ export default function JanuaryFeeGuide(){
        <Button type="button" variant={mode==='centre'?'default':'outline'} aria-pressed={mode==='centre'} onClick={()=>updateSelection({mode:'centre'})}><MapPin className="mr-2 size-4" aria-hidden="true"/> In class</Button>
       </div></fieldset>
      </div>
+     {programme==='technology'&&optionId==='cloud'&&<p className="mt-3 text-sm text-muted-foreground">AWS is priced separately. <Link className="inline-flex min-h-11 items-center font-semibold underline" to={{search:feeGuideSearchParams(params,{...selection,optionId:'aws'}).toString()}}>See AWS course fees</Link></p>}
      <p className="mt-3 text-xs text-muted-foreground">Your choices stay in the page link, so you can bookmark or share your selection.</p>
      {quote&&<div aria-live="polite" className="mt-6 rounded-xl border bg-secondary/30 p-4">
       <p className="text-sm text-muted-foreground">Indicative fee · {mode==='online'?'Online':'Jhelum classroom'}</p>

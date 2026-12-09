@@ -24,3 +24,11 @@ describe('January fee guide navigation', () => {
   expect(readFeeGuideSelection(next)).toEqual({programme:'acca',optionId:'knowledge',mode:'centre',paperCode:''});
  });
 });
+
+it('distinguishes AWS from Azure and Google Cloud without repurposing old fee URLs',()=>{
+ expect(feeQuote('technology','aws','online')).toMatchObject({amount:20000,option:{label:'AWS Cloud'}});
+ expect(feeQuote('technology','aws','centre')).toMatchObject({amount:22000});
+ expect(feeQuote('technology','cloud','online')).toMatchObject({amount:18000,option:{label:'Cloud (Azure / Google Cloud)'}});
+ expect(feeQuote('technology','cloud','centre')).toMatchObject({amount:20000});
+ expect(readFeeGuideSelection(new URLSearchParams('programme=technology&option=cloud&mode=online')).optionId).toBe('cloud');
+});
