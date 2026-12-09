@@ -38,6 +38,7 @@ export const studyLinks = [
   { label: 'Technology Academy', detail: 'AI courses; Microsoft, AWS and Cisco certification prep', to: '/tech-academy', icon: BookOpen },
   { label: 'Accounting & Finance Academy', detail: 'ACCA preparation, accountancy and professional finance', to: '/finance-academy', icon: GraduationCap },
   { label: 'UniPathway Trading Academy', detail: 'Financial markets, forex, investment banking, risk and quantitative finance', to: '/trading-academy', icon: GraduationCap },
+  { label: 'Workforce development', detail: 'Skills needs, employer cohorts, education partnerships and funding feasibility', to: '/workforce-development', icon: BriefcaseBusiness },
   { label: 'Employer learning', detail: 'Skills for teams and organisations', to: '/employer-learning', icon: BriefcaseBusiness },
   { label: 'Education consultancy', detail: 'Universities, admissions, counselling and career guidance', to: '/pathways', icon: Globe2 },
   { label: 'Pakistan funded skills', detail: 'PSDF, PITB e-Rozgaar, WDD SEHR and NAVTTC', to: '/funded-courses', icon: BriefcaseBusiness },
