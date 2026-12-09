@@ -396,14 +396,14 @@ test('workforce planner calculates indicative targets and links to existing enqu
  if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
  const main=page.locator('#main-content');
  await expect(main.getByRole('heading',{name:'Develop the skills your workforce needs.'})).toBeVisible();
- await main.getByLabel('Proposed learners').fill('50');
- await main.getByLabel('Teaching weeks').fill('10');
- await main.getByLabel('Hours per week').fill('4');
+ await main.getByRole('spinbutton',{name:'Proposed learners',exact:true}).fill('50');
+ await main.getByRole('spinbutton',{name:'Teaching weeks',exact:true}).fill('10');
+ await main.getByRole('spinbutton',{name:'Hours per week',exact:true}).fill('4');
  const draft=main.getByLabel('Review your draft brief');
  await expect(draft).toHaveValue(/Planned learner-hours: 2000/);
  await expect(draft).toHaveValue(/Completion target \(not actual outcomes\): 40 \/ 50/);
  await expect(main.getByRole('link',{name:'Contact institutional partnerships'})).toHaveAttribute('href','/contact#contact-form');
- await main.getByLabel('Proposed learners').fill('0');
+ await main.getByRole('spinbutton',{name:'Proposed learners',exact:true}).fill('0');
  await expect(main.getByRole('alert')).toContainText('Enter whole numbers');
  await main.getByRole('button',{name:'Reset assumptions'}).click();
  await expect(main.getByLabel('Review your draft brief')).toHaveValue(/Planned learner-hours: 600/);
