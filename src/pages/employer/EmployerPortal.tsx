@@ -3,6 +3,7 @@ import { BriefcaseBusiness, Building2, ClipboardCheck, FileCheck2, ShieldCheck, 
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/lib/db';
+import {employerPrivacyReady} from '@/lib/employerPrivacyRelease';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -20,6 +21,7 @@ function EmployerWorkspace(){
  const verifiedRole=!!user&&user.role==='employer_partner'&&user.roles?.includes('employer_partner');
  const generation=useRef(0),detailGeneration=useRef(0);
  const [selectedJob,setSelectedJob]=useState(''),[detail,setDetail]=useState<CandidateDetail|null>(null),[detailBusy,setDetailBusy]=useState(false),[detailError,setDetailError]=useState('');
+ const [privacyReady,setPrivacyReady]=useState(false);
  const [members,setMembers]=useState<Membership[]>([]),[opps,setOpps]=useState<Opportunity[]>([]),[applications,setApplications]=useState<Application[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
  const [organisation,setOrganisation]=useState(''),[title,setTitle]=useState(''),[city,setCity]=useState(''),[kind,setKind]=useState('internship'),[summary,setSummary]=useState(''),[safety,setSafety]=useState(''),[stipend,setStipend]=useState('');
@@ -27,7 +29,7 @@ function EmployerWorkspace(){
   const request=++generation.current;
   const current=()=>request===generation.current;
   detailGeneration.current++;setSelectedJob('');setDetail(null);setDetailBusy(false);setDetailError('');
-  setError('');setLoading(true);setMembers([]);setOpps([]);setApplications([]);
+  setError('');setLoading(true);setMembers([]);setOpps([]);setApplications([]);setPrivacyReady(false);
   if(!user || !tenant||!verifiedRole){setError('An active verified Employer Partner role and centre assignment are required. No applicant records are available.');setLoading(false);return;}
   try{
    const m=await db.from('unipathway_employer_memberships').select('organisation_id,unipathway_employer_organisations(name,sector,status)').eq('tenant_id',tenant).eq('user_id',user.id).eq('status','verified');
@@ -48,7 +50,9 @@ function EmployerWorkspace(){
    // Query only IDs obtained through this user's verified organisation memberships.
    const opportunityIds=ownJobs.map(job=>job.id);
    let ownApplications:Application[]=[];
-   if(opportunityIds.length){
+   const ready=await employerPrivacyReady(tenant,user.id,'employer_partner');
+   if(!current())return;
+   if(ready&&opportunityIds.length){
     const apps=await db.from('unipathway_employer_applications')
      .select('id,tenant_id,opportunity_id,status,applicant_consent_at')
      .eq('tenant_id',tenant).in('opportunity_id',opportunityIds);
@@ -58,7 +62,7 @@ function EmployerWorkspace(){
     ownApplications=(apps.data as Application[]).filter(a=>a.tenant_id===tenant&&opportunityIds.includes(a.opportunity_id)&&a.status!=='withdrawn'&&typeof a.applicant_consent_at==='string'&&Number.isFinite(Date.parse(a.applicant_consent_at)));
    }
    if(!current())return;
-   setOpps(ownJobs);setApplications(ownApplications);
+   setOpps(ownJobs);setApplications(ownApplications);setPrivacyReady(ready);
    setOrganisation(v=>orgs.includes(v)?v:orgs[0]);
   }catch(e){if(current())setError(e instanceof Error?e.message:'Employer account unavailable.');}
   finally{if(current())setLoading(false);}
@@ -69,7 +73,10 @@ function EmployerWorkspace(){
   const token=++detailGeneration.current;
   setDetail(null);setDetailError('');setDetailBusy(true);
   try{
-   if(!verifiedRole||!tenant||loading||error||app.opportunity_id!==selectedJob||!applications.some(a=>a.id===app.id&&a.opportunity_id===app.opportunity_id&&a.tenant_id===tenant)||!opps.some(o=>o.id===app.opportunity_id&&members.some(m=>m.organisation_id===o.organisation_id)))throw Error();
+   if(!privacyReady||!verifiedRole||!tenant||!user||loading||error||app.opportunity_id!==selectedJob||!applications.some(a=>a.id===app.id&&a.opportunity_id===app.opportunity_id&&a.tenant_id===tenant)||!opps.some(o=>o.id===app.opportunity_id&&members.some(m=>m.organisation_id===o.organisation_id)))throw Error();
+   const ready=await employerPrivacyReady(tenant,user.id,'employer_partner');
+   if(token!==detailGeneration.current)return;
+   if(!ready){setPrivacyReady(false);setApplications([]);throw Error();}
    const r=await db.from('unipathway_employer_applications').select('id,tenant_id,opportunity_id,status,applicant_consent_at,statement')
      .eq('tenant_id',tenant).eq('id',app.id).eq('opportunity_id',app.opportunity_id).maybeSingle();
    if(token!==detailGeneration.current)return;
@@ -113,8 +120,8 @@ function EmployerWorkspace(){
        <label className="block text-sm font-semibold">Safety and eligibility requirements<Textarea className="mt-1" value={safety} onChange={e=>setSafety(e.target.value)}/></label>
        <label className="block text-sm font-semibold">Salary/stipend arrangement (confirm in writing)<Textarea className="mt-1" value={stipend} onChange={e=>setStipend(e.target.value)}/></label>
      </div><Button className="mt-4" disabled={busy} onClick={()=>void submit()}>{busy?'Submitting…':'Save draft for approval'}</Button></section>
-     <section className="rounded-xl border bg-card p-5"><h2 className="text-xl font-bold">Your organisation's opportunities</h2>{!opps.length?<p className="mt-2 text-sm text-muted-foreground">No verified opportunities or drafts are recorded.</p>:<div className="mt-4 grid gap-3 lg:grid-cols-2">{opps.map(o=><article key={o.id} className="rounded-lg border p-4"><BriefcaseBusiness className="size-5 text-success"/><h3 className="mt-2 font-bold">{o.title}</h3><p className="mt-1 text-sm text-muted-foreground">{o.city||'Pakistan'} · {o.opportunity_type.replace(/_/g,' ')} · {o.status}</p><p className="mt-2 text-xs text-muted-foreground">Consenting applicant records: {counts.get(o.id)||0}. Applications are read-only here; employment decisions require the centre's controlled workflow.</p><Button className="mt-3 min-h-11" variant="outline" disabled={!counts.get(o.id)} onClick={()=>selectJob(selectedJob===o.id?'':o.id)} aria-expanded={selectedJob===o.id}>Review applicants</Button></article>)}</div>}</section>
-     {selectedJob&&<section className="rounded-xl border bg-card p-4 sm:p-5" aria-label="Consented applicants"><h2 className="text-xl font-bold">Applicants for {opps.find(o=>o.id===selectedJob)?.title}</h2><p className="mt-2 text-sm text-muted-foreground">Select one application to review its explicitly consented statement. No unrelated education, health or financial information is requested.</p><div className="mt-3 divide-y">{applications.filter(a=>a.opportunity_id===selectedJob).map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm font-medium">Application {a.id.slice(0,12)}</p><p className="text-xs capitalize text-muted-foreground">{a.status.replace(/_/g,' ')}</p></div><Button variant="outline" disabled={detailBusy} onClick={()=>void readCandidate(a)}>Read application {a.id.slice(0,12)}</Button></div>)}</div>{detailBusy&&<p role="status">Verifying selected application…</p>}{detailError&&<p role="alert" className="text-sm text-destructive">{detailError}</p>}{detail&&<article className="mt-3 rounded-lg border bg-secondary/30 p-4"><h3 className="font-semibold">Consented statement</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm">{detail.statement||'No statement provided.'}</p><Button variant="outline" className="mt-3" onClick={()=>{detailGeneration.current++;setDetail(null);}}>Close statement</Button></article>}</section>}
+     <section className="rounded-xl border bg-card p-5"><h2 className="text-xl font-bold">Your organisation's opportunities</h2>{!opps.length?<p className="mt-2 text-sm text-muted-foreground">No verified opportunities or drafts are recorded.</p>:<div className="mt-4 grid gap-3 lg:grid-cols-2">{opps.map(o=><article key={o.id} className="rounded-lg border p-4"><BriefcaseBusiness className="size-5 text-success"/><h3 className="mt-2 font-bold">{o.title}</h3><p className="mt-1 text-sm text-muted-foreground">{o.city||'Pakistan'} · {o.opportunity_type.replace(/_/g,' ')} · {o.status}</p><p className="mt-2 text-xs text-muted-foreground">{privacyReady?`Consenting applicant records: ${counts.get(o.id)||0}. Applications are read-only here; employment decisions require the centre's controlled workflow.`:'Applicant records withheld until the protected recruitment service is verified.'}</p><Button className="mt-3 min-h-11" variant="outline" disabled={!privacyReady||!counts.get(o.id)} onClick={()=>selectJob(selectedJob===o.id?'':o.id)} aria-expanded={selectedJob===o.id}>Review applicants</Button></article>)}</div>}</section>
+     {privacyReady&&selectedJob&&<section className="rounded-xl border bg-card p-4 sm:p-5" aria-label="Consented applicants"><h2 className="text-xl font-bold">Applicants for {opps.find(o=>o.id===selectedJob)?.title}</h2><p className="mt-2 text-sm text-muted-foreground">Select one application to review its explicitly consented statement. No unrelated education, health or financial information is requested.</p><div className="mt-3 divide-y">{applications.filter(a=>a.opportunity_id===selectedJob).map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm font-medium">Application {a.id.slice(0,12)}</p><p className="text-xs capitalize text-muted-foreground">{a.status.replace(/_/g,' ')}</p></div><Button variant="outline" disabled={detailBusy} onClick={()=>void readCandidate(a)}>Read application {a.id.slice(0,12)}</Button></div>)}</div>{detailBusy&&<p role="status">Verifying selected application…</p>}{detailError&&<p role="alert" className="text-sm text-destructive">{detailError}</p>}{detail&&<article className="mt-3 rounded-lg border bg-secondary/30 p-4"><h3 className="font-semibold">Consented statement</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm">{detail.statement||'No statement provided.'}</p><Button variant="outline" className="mt-3" onClick={()=>{detailGeneration.current++;setDetail(null);}}>Close statement</Button></article>}</section>}
    </>}
   </div>
  </DashboardLayout>;
