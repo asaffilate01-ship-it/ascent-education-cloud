@@ -95,6 +95,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['Residential planning','/director/residential-planner','Plan visits, rooms, teaching and support arrangements.'],
   ['Supervised placements','/director/placements','Allocate students, supervisors and placement requirements.'],
   ['Employers and opportunities','/director/employers','Review employer relationships and published opportunities.'],
+  ['Workforce projects','/director/workforce-projects','Review institutional project briefs and evidence.'],
   ['Guardian support','/director/guardian-support','Manage authorised guardian communication.'],
   ['Class resource release approvals','/director/class-release','Review actual delivery and documented urgent 12-hour exceptions.'],
   ['Cloud lab operations','/director/cloud-lab-operations','Review provider records, worker observations and closure status.'],
@@ -122,6 +123,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
  ])],
  admissions_admin:[group('Admissions workflow',[
   ['Applications','/admissions/applications','Review assigned applications and admissions records.'],
+  ['Workforce projects','/admissions/workforce-projects','Read scoped institutional project planning records.'],
   ['Documentation and eligibility','/admissions/documents','Review required evidence through authorised admissions tools.'],
   ['Offers and allocation','/admissions/offers','Review authorised offers and allocation workflow.'],
   ['Guardian support','/admissions/guardian-support','Contact only authorised guardian relationships.'],

@@ -57,6 +57,8 @@ jobs:
         run: node scripts/test-unipathway-payment-recovery-db.mjs
       - name: Institutional workforce project rehearsal
         run: node scripts/test-unipathway-workforce-projects-db.mjs
+      - name: Workforce evidence review rehearsal
+        run: node scripts/test-unipathway-workforce-evidence-db.mjs
       - name: Private WhatsApp inbox database rehearsal
         run: node scripts/test-unipathway-whatsapp-private-inbox-db.mjs
       - name: Independent public vacancy approval rehearsal
