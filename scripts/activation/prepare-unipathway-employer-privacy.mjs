@@ -76,6 +76,24 @@ $candidate_guard$;
 -- No client may invoke the trigger function directly.
 REVOKE ALL ON FUNCTION public.unipathway_guard_employer_application()
  FROM PUBLIC,anon,authenticated;
+-- This receipt is installed in the same transaction as the privacy policy.
+-- It returns no applicant data and never grants direct table access.
+CREATE OR REPLACE FUNCTION public.get_uni_employer_privacy_release(p_tenant uuid,p_role text)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $release$
+DECLARE actor uuid:=auth.uid(); approved boolean:=false;
+BEGIN
+ IF actor IS NULL OR p_tenant IS NULL OR p_role IS NULL OR p_role NOT IN ('student','employer_partner','centre_director','superadmin','admissions_admin')
+ OR to_regprocedure('public.unipathway_institutional_access()') IS NULL THEN RETURN NULL;END IF;
+ EXECUTE 'SELECT public.unipathway_institutional_access()' INTO approved;
+ IF approved IS DISTINCT FROM TRUE
+ OR NOT public.has_role(actor,p_role::public.app_role)
+ OR (p_role<>'superadmin' AND public.get_user_tenant_id(actor) IS DISTINCT FROM p_tenant)
+ OR NOT EXISTS(SELECT 1 FROM pg_catalog.pg_policies WHERE schemaname='public' AND tablename='unipathway_employer_applications' AND policyname LIKE 'Verified employers read%' AND position('withdrawn' IN qual)>0)
+ THEN RETURN NULL;END IF;
+ RETURN jsonb_build_object('version','unipathway-employer-privacy-v1','tenant',p_tenant,'actor',actor,'role',p_role,'ready',true);
+END $release$;
+REVOKE ALL ON FUNCTION public.get_uni_employer_privacy_release(uuid,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.get_uni_employer_privacy_release(uuid,text) TO authenticated;
 NOTIFY pgrst, 'reload schema';
 ${commit ? 'COMMIT' : 'ROLLBACK'};
 `;
