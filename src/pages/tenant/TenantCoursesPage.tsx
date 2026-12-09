@@ -1,4 +1,5 @@
 import PublicHero from '@/components/PublicHero';
+import PakistanTradingAcademy from '@/components/finance/PakistanTradingAcademy';
 import { Link, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,7 @@ interface Course {
 
 export default function TenantCoursesPage() {
   const { slug } = useParams();
+  const pakistanCatalogue=slug==='unipathway';
   const { brandName, primaryColor } = useTenantBranding();
   const [courses, setCourses] = useState<Course[]>([]);
 
@@ -94,7 +96,7 @@ export default function TenantCoursesPage() {
           <p className="text-muted-foreground mt-5 max-w-xl text-sm sm:text-base">
             Browse Level 3–5 diplomas in business, computing and accounting, with progression options to explore.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3 text-sm"><CourseLink to="/tuition" className="font-bold text-success hover:underline">Looking for school tuition? →</CourseLink><CourseLink to="/employer-learning" className="font-bold text-success hover:underline">Learning for your team? →</CourseLink></div></PublicHero>
+          <div className="mt-7 flex flex-wrap gap-3 text-sm"><CourseLink to="/tuition" className="font-bold text-success hover:underline">Looking for school tuition? →</CourseLink><CourseLink to="/employer-learning" className="font-bold text-success hover:underline">Learning for your team? →</CourseLink>{pakistanCatalogue&&<CourseLink to="/trading-academy" className="font-bold text-success hover:underline">UniPathway Trading Academy →</CourseLink>}</div></PublicHero>
         </div>
       </section>
 
@@ -174,6 +176,8 @@ export default function TenantCoursesPage() {
           </div>
         </div>
       </section>
+
+      {pakistanCatalogue&&<section className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12" aria-label="Specialist finance and trading courses"><PakistanTradingAcademy/></section>}
 
       {/* Delivery Model */}
       <section className="bg-secondary/40 py-8 sm:py-12">
