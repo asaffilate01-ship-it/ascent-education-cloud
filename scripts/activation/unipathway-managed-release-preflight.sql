@@ -2,6 +2,7 @@
 -- Run ONLY in confirmed Lovable UNIPATHWAY project 2c97a03a-f146-4ff5-a22b-3765cf2f538f.
 -- A tenant slug match cannot authenticate the project or prove release readiness.
 WITH expected(step,kind,object_name) AS (VALUES
+ ('readiness-seed-grant','service_function','public.seed_unipathway_launch_gates(uuid)'),
  ('identity','private_table','unipathway_identity.approved_accounts'),
  ('identity','auth_function','public.unipathway_institutional_access()'),
  ('identity','auth_hook','unipathway_identity.institutional_token_hook(jsonb)'),
@@ -68,4 +69,4 @@ WITH expected(step,kind,object_name) AS (VALUES
  ELSE 'missing' END
  FROM expected e WHERE e.kind='marker'
 )
-SELECT jsonb_build_object('version','unipathway-managed-release-v1','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
+SELECT jsonb_build_object('version','unipathway-managed-release-v2','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
