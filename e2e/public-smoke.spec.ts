@@ -417,3 +417,31 @@ test('workforce planner calculates indicative targets and links to existing enqu
  await expect(main.getByLabel('Review your draft brief')).toHaveValue(/Planned learner-hours: 600/);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
+
+
+test('quantity surveying academy preserves Pakistan course enquiry and practice controls',async({page})=>{
+ for(const width of [390,1024,1440]){
+  await page.setViewportSize({width,height:844});
+  await page.goto('/quantity-surveying');
+  const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+  if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+  const main=page.locator('#main-content');
+  await expect(main.getByRole('heading',{name:'UniPathway Quantity Surveying & Construction Academy',level:1})).toBeVisible();
+  await expect(main.getByText('20 of 20 quantity surveying course outlines')).toBeVisible();
+  await main.getByRole('searchbox',{name:'Search quantity surveying courses'}).fill('retrofit');
+  await main.getByLabel('Construction pathway',{exact:true}).selectOption('Digital & retrofit');
+  await expect(main.getByRole('heading',{name:'Retrofit Cost Management',exact:true})).toBeVisible();
+  await main.getByLabel('QS delivery preference',{exact:true}).selectOption('online');
+  const link=main.getByRole('link',{name:'Register interest in Retrofit Cost Management',exact:true});
+  const href=new URL((await link.getAttribute('href'))||'','https://unipathway.pk');
+  expect(href.searchParams.get('course')).toBe('UniPathway Quantity Surveying & Construction Academy — Retrofit Cost Management');
+  expect(href.searchParams.get('mode')).toBe('online');
+  const calc=main.getByRole('region',{name:'Practise a quantity and rate calculation'});
+  await expect(calc.getByText('PKR 22,312.50',{exact:true})).toBeVisible();
+  await calc.getByRole('spinbutton',{name:'Quantity (consistent unit)',exact:true}).fill('0');
+  await expect(calc.getByRole('alert')).toBeVisible();
+  await calc.getByRole('button',{name:'Reset practice example'}).click();
+  await expect(calc.getByText('PKR 22,312.50',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ }
+});
