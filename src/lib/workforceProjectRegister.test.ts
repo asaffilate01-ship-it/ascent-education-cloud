@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {validProjectBrief,readProjectSnapshot,readProjectTransition,projectTargets,nextProjectStages,type WorkforceProject} from '@/lib/workforceProjectRegister';
+import {validProjectBrief,readProjectSnapshot,readProjectTransition,projectTargets,nextProjectStages,summariseWorkforcePlanning,type WorkforceProject} from '@/lib/workforceProjectRegister';
 const uuid=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const scope={tenant:uuid(1),actor:uuid(2),role:'centre_director' as const};
 const brief={title:'Skills feasibility',organisation_label:'Synthetic employer',sector:'technology',funding_route:'unconfirmed',learner_target:25,teaching_weeks:8,weekly_hours:3,completion_target:80};
@@ -11,6 +11,12 @@ describe('institutional workforce projects',()=>{
  expect(nextProjectStages('prospect')).toEqual(['scoping','withdrawn']);expect(nextProjectStages('closed')).toEqual([]);
  expect(readProjectTransition({id:project.id,revision:2,stage:'scoping'},project,'scoping')).toBe(true);
  expect(readProjectTransition({id:project.id,revision:3,stage:'scoping'},project,'scoping')).toBe(false);
+ });
+ it('summarises only open planning records in the bounded visible sample',()=>{
+ const rows:WorkforceProject[]=[project,{...project,id:uuid(4),stage:'delivery_planning',learner_target:40},{...project,id:uuid(5),stage:'closed',learner_target:100},{...project,id:uuid(6),stage:'withdrawn',learner_target:200}];
+ expect(summariseWorkforcePlanning(rows)).toEqual({shown:4,open:2,closed:1,withdrawn:1,learnerPlaces:65,learnerHours:1560,completionTarget:52});
+ expect(summariseWorkforcePlanning([])).toEqual({shown:0,open:0,closed:0,withdrawn:0,learnerPlaces:0,learnerHours:0,completionTarget:0});
+ expect(summariseWorkforcePlanning(Array.from({length:51},(_,i)=>({...project,id:uuid(100+i)}))).shown).toBe(50);
  });
  it('rejects invalid planning inputs, foreign, duplicate or extra receipt fields',()=>{
  for(const b of [{...brief,learner_target:10001},{...brief,weekly_hours:1.5},{...brief,funding_route:'awarded'},{...brief,completion_target:101},{...brief,student_id:uuid(7)}])expect(validProjectBrief(b)).toBe(false);
