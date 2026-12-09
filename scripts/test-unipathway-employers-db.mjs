@@ -82,6 +82,19 @@ await as(EMP,T1,async()=>{
  assert.equal(r.rows.length,1);checks++;
 });
 await db.exec(employerPrivacySql(true));
+// Installation receipt stays false without the institutional-access foundation.
+await as(STUDENT,T1,async()=>assert.equal((await db.query("SELECT public.get_uni_employer_privacy_release($1,'student') AS r",[T1])).rows[0].r,null));
+await db.exec("CREATE FUNCTION public.unipathway_institutional_access() RETURNS boolean LANGUAGE sql STABLE AS $SELECT current_setting('test.institutional',true)='true'$;");
+await db.query("SELECT set_config('test.institutional','true',false)");
+await as(STUDENT,T1,async()=>{
+ const r=(await db.query("SELECT public.get_uni_employer_privacy_release($1,'student') AS r",[T1])).rows[0].r;
+ assert.deepEqual(r,{version:'unipathway-employer-privacy-v1',tenant:T1,actor:STUDENT,role:'student',ready:true});checks++;
+ assert.equal((await db.query("SELECT public.get_uni_employer_privacy_release($1,'student') AS r",[T2])).rows[0].r,null);checks++;
+ assert.equal((await db.query("SELECT public.get_uni_employer_privacy_release($1,'centre_director') AS r",[T1])).rows[0].r,null);checks++;
+});
+await db.query("SELECT set_config('test.institutional','false',false)");
+await as(STUDENT,T1,async()=>assert.equal((await db.query("SELECT public.get_uni_employer_privacy_release($1,'student') AS r",[T1])).rows[0].r,null));
+assert.equal((await db.query("SELECT has_function_privilege('anon','public.get_uni_employer_privacy_release(uuid,text)','EXECUTE') AS allowed")).rows[0].allowed,false);checks++;
 // Verify that direct API calls cannot manufacture successful offers without review.
 let reviewed;
 await as(SECOND_STUDENT,T1,async()=>{
