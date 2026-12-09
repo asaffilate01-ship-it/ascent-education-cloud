@@ -1,3 +1,4 @@
+import PrivateWhatsAppInbox from '@/components/admissions/PrivateWhatsAppInbox';
 import AdmissionsFollowUp from '@/components/admissions/AdmissionsFollowUp';
 import ApplicationReviewQueue from '@/components/admissions/ApplicationReviewQueue';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -150,6 +151,7 @@ function AdmissionsWorkspace() {
         </div>
       }
     >
+      <PrivateWhatsAppInbox/>
       <div className="text-sm"><section aria-label="Admissions work queue" className="mb-6 min-w-0 space-y-4">
       <div><h2 className="text-lg font-semibold">Find and review applications</h2><p className="mt-1 text-sm text-muted-foreground">Choose an application to review its documents, eligibility, offer or allocation. Stage labels describe recorded progress; each approval is checked separately.</p></div>
       {/* Search & Filters */}

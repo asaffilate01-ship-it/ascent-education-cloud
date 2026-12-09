@@ -43,3 +43,7 @@ verify_jwt = true
 # Explicitly gated learner-only direct-provider formative text coaching.
 [functions.unipathway-ielts-transcript-coach]
 verify_jwt = true
+
+# Meta HMAC-authenticated callback only. Private ingress gate defaults off.
+[functions.unipathway-whatsapp-private-ingress]
+verify_jwt = false

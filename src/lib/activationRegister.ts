@@ -1,6 +1,8 @@
 /** Browser switches only. These values do not prove backend installation or provider health. */
 export const activationDefinitions=[
  {key:'VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED',label:'Institutional accounts and MFA',area:'Security',requires:[],evidence:'Reconciled approved accounts, hosted Auth token hook, restrictive RLS, all privileged RPCs and edges, TOTP enrollment/recovery, Resend SMTP and live session acceptance. Login audit additionally requires explicit reviewer assignment and a separate server gate.'},
+ {key:'VITE_UNIPATHWAY_WHATSAPP_PRIVATE_INBOX_ENABLED',label:'Private WhatsApp admissions inbox',area:'Admissions',requires:['VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED'],evidence:'Managed private inbox schema, exact institutional staff access, Meta HMAC test-number receipts, duplicate denial and approved retention/opt-out workflow. No outbound automation.'},
+ {key:'VITE_UNIPATHWAY_PUBLIC_VACANCIES_ENABLED',label:'Separate public vacancy approval',area:'Careers',requires:['VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED'],evidence:'Managed employer withdrawal privacy and public projection schema; explicit director and employer approvals, expiry/withdrawal tests and current centre publication gate.'},
  {key:'VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED',label:'Secure public enquiries',area:'Admissions',requires:[],needsSiteKey:true,evidence:'Active tenant, deployed contact handlers, durable quota, Turnstile acceptance and coordinated server-side secure-only enforcement.'},
  {key:'VITE_UNIPATHWAY_FACILITIES_FOLLOWUPS_ENABLED',label:'Facilities follow-up records',area:'Security',requires:['VITE_UNIPATHWAY_PHYSICAL_SECURITY_ENABLED','VITE_UNIPATHWAY_FACILITIES_REGISTER_ENABLED'],evidence:'Reviewed fourth facilities patch, separate follow-up gate, hosted role and inspection-link acceptance; recording additionally requires the facilities write gates.'},
  {key:'VITE_UNIPATHWAY_STUDENT_PLANS_ENABLED',label:'Private student application planning',area:'Admissions',requires:[],evidence:'Reviewed student-planner forward patch, disabled-gate and two-centre hosted RLS acceptance; then authorised server gate.'},
@@ -34,6 +36,8 @@ export function describeActivationState(inputs:ActivationInputs){
 export function currentActivationInputs():ActivationInputs{
  return {
   VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED:import.meta.env.VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED,
+  VITE_UNIPATHWAY_WHATSAPP_PRIVATE_INBOX_ENABLED:import.meta.env.VITE_UNIPATHWAY_WHATSAPP_PRIVATE_INBOX_ENABLED,
+  VITE_UNIPATHWAY_PUBLIC_VACANCIES_ENABLED:import.meta.env.VITE_UNIPATHWAY_PUBLIC_VACANCIES_ENABLED,
   VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED:import.meta.env.VITE_UNIPATHWAY_SECURE_CONTACT_ENABLED,
   VITE_UNIPATHWAY_FACILITIES_FOLLOWUPS_ENABLED:import.meta.env.VITE_UNIPATHWAY_FACILITIES_FOLLOWUPS_ENABLED,
   VITE_UNIPATHWAY_STUDENT_PLANS_ENABLED:import.meta.env.VITE_UNIPATHWAY_STUDENT_PLANS_ENABLED,

@@ -128,6 +128,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Office & HR permissions', icon: Shield, path: '/director/staff-access' },
       { label: 'Students', icon: GraduationCap, path: '/director/students' },
       { label: 'Employer Partnerships', icon: Briefcase, path: '/director/employers' },
+      { label: 'Public vacancy approval', icon: Briefcase, path: '/director/public-vacancies' },
     ]},
     { title: 'Operations', items: [
       { label: 'Quality', icon: FileCheck, path: '/director/quality' },

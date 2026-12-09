@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite(),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const t=id(1),other=id(2),director=id(3),student=id(4),foreignDirector=id(5),org=id(6),job=id(7),foreignOrg=id(8),foreignJob=id(9),closed=id(10),privateRole=id(11);
+try{
+ await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;grant usage on schema public,auth to anon,authenticated,service_role;create table public.tenants(id uuid primary key,slug text,status text);create table public.profiles(user_id uuid,tenant_id uuid);create table public.user_roles(user_id uuid,tenant_id uuid,role text);create table public.unipathway_employer_organisations(id uuid primary key,tenant_id uuid,status text);create table public.unipathway_employer_opportunities(id uuid primary key,tenant_id uuid,organisation_id uuid,title text,status text,opportunity_type text,application_deadline date);create table public.unipathway_employer_applications(id uuid primary key,status text);alter table public.unipathway_employer_applications enable row level security;create policy \"Verified employers read consenting applicants\" on public.unipathway_employer_applications for select to authenticated using(status<>'withdrawn');create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;create function public.unipathway_institutional_access() returns boolean language sql stable as $$select current_setting('test.institutional',true)='true'$$;");
+ await db.query("insert into public.tenants values($1,'unipathway','active'),($2,'other','active')",[t,other]);
+ await db.query("insert into public.profiles values($1,$2),($3,$2),($4,$5)",[director,t,student,foreignDirector,other]);
+ await db.query("insert into public.user_roles values($1,$2,'centre_director'),($3,$2,'student'),($4,$5,'centre_director')",[director,t,student,foreignDirector,other]);
+ await db.query("insert into public.unipathway_employer_organisations values($1,$2,'verified'),($3,$4,'verified')",[org,t,foreignOrg,other]);
+ await db.query("insert into public.unipathway_employer_opportunities values($1,$2,$3,'Approved job','published','job',current_date+30),($4,$5,$6,'Other centre job','published','job',current_date+30),($7,$2,$3,'Closed job','published','job',current_date-1),($8,$2,$3,'Private learning','published','workplace_learning',current_date+30)",[job,t,org,foreignJob,other,foreignOrg,closed,privateRole]);
+ await db.exec("alter default privileges in schema public grant execute on functions to anon,authenticated,service_role");
+ await db.exec(readFileSync('scripts/activation/unipathway-public-vacancy-forward.sql','utf8'));
+ async function as(role,uid,approved,fn){await db.query("select set_config('test.uid',$1,false),set_config('test.institutional',$2,false)",[uid||'',approved?'true':'false']);await db.exec('set role '+role);try{return await fn()}finally{await db.exec('reset role')}}
+ const publicRead=()=>as('anon','',false,async()=>(await db.query('select public.get_uni_public_vacancies() as data')).rows[0].data);
+ const review=(uid=director,approved=true,tenant=t)=>as('authenticated',uid,approved,async()=>(await db.query('select public.get_uni_public_vacancy_review($1) as data',[tenant])).rows[0].data);
+ const publish=(opp=job,uid=director,approved=true,tenant=t)=>as('authenticated',uid,approved,async()=>(await db.query("select public.publish_uni_public_vacancy($1,$2,'Public software role','Synthetic employer','Jhelum','Synthetic public job description only.',current_date+7,'PRIVATE-EMPLOYER-APPROVAL') as receipt",[tenant,opp])).rows[0].receipt);
+ assert.deepEqual((await publicRead()).items,[]);
+ await db.query('insert into uni_public_jobs.gates(tenant_id) values($1)',[t]);
+ assert.equal((await review()).enabled,false);
+ await assert.rejects(()=>publish());
+ await db.query('update uni_public_jobs.gates set enabled=true where tenant_id=$1',[t]);
+ assert.deepEqual((await review()).eligible.map(x=>x.id),[job]);
+ await assert.rejects(()=>review(student));await assert.rejects(()=>review(director,false));await assert.rejects(()=>review(foreignDirector,true,t));
+ await assert.rejects(()=>publish(foreignJob));await assert.rejects(()=>publish(closed));await assert.rejects(()=>publish(privateRole));
+ await as('anon','',false,()=>assert.rejects(()=>db.query('select * from uni_public_jobs.posts')));
+ await as('authenticated',director,true,()=>assert.rejects(()=>db.query('select * from uni_public_jobs.posts')));
+ const receipt=await publish();
+ const published=(await publicRead()).items;
+ assert.equal(published.length,1);assert.equal(published[0].id,receipt);
+ assert.deepEqual(Object.keys(published[0]).sort(),['city','employer_label','expires_on','id','kind','published_at','summary','title'].sort());
+ assert.ok(!JSON.stringify(published).includes(job));assert.ok(!JSON.stringify(published).includes('PRIVATE-EMPLOYER-APPROVAL'));
+ await assert.rejects(()=>publish());
+ await db.query("update public.unipathway_employer_organisations set status='suspended' where id=$1",[org]);assert.deepEqual((await publicRead()).items,[]);
+ await db.query("update public.unipathway_employer_organisations set status='verified' where id=$1",[org]);
+ await db.query("update public.unipathway_employer_opportunities set application_deadline=current_date where id=$1",[job]);assert.deepEqual((await publicRead()).items,[]);
+ await db.query("update public.unipathway_employer_opportunities set application_deadline=current_date+30 where id=$1",[job]);assert.equal((await publicRead()).items.length,1);
+ await db.query('update uni_public_jobs.gates set enabled=false where tenant_id=$1',[t]);assert.deepEqual((await publicRead()).items,[]);
+ await as('authenticated',director,true,async()=>assert.equal((await db.query('select public.withdraw_uni_public_vacancy($1,$2) as receipt',[t,receipt])).rows[0].receipt,receipt));
+ await db.query('update uni_public_jobs.gates set enabled=true where tenant_id=$1',[t]);assert.deepEqual((await publicRead()).items,[]);
+ assert.ok((await review()).posts[0].withdrawn_at);
+ console.log('Public vacancies: independent publication, projection, deadline, cross-centre denial and withdrawal passed');
+}finally{await db.close();}

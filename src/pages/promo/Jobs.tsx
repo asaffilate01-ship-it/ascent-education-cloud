@@ -5,6 +5,7 @@ import PublicFooter from '@/components/PublicFooter';
 import PublicHero from '@/components/PublicHero';
 import Seo from '@/components/Seo';
 import { Button } from '@/components/ui/button';
+import PublicVacancies from '@/components/career/PublicVacancies';
 import PartnerCareerLinks from '@/components/career/PartnerCareerLinks';
 
 export default function Jobs() {
@@ -43,10 +44,11 @@ export default function Jobs() {
           <Button asChild variant="link" className="mt-1 min-h-11"><Link to="/contact">Become a partner</Link></Button>
         </article>
       </section>
+      {import.meta.env.VITE_UNIPATHWAY_PUBLIC_VACANCIES_ENABLED==='true'&&import.meta.env.VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED==='true'&&<PublicVacancies/>}
       <section className="rounded-xl border bg-secondary/40 p-5 sm:p-6">
         <ShieldCheck aria-hidden="true" className="size-7 text-success"/>
         <h2 className="mt-3 text-xl font-bold">Verified opportunities and privacy</h2>
-        <p className="mt-2 text-sm text-muted-foreground">This public page does not publish unapproved or student-only vacancies. Centre-approved opportunities are available in the student dashboard. XpertJobs is separate and does not automatically receive student profiles, CVs or applications.</p>
+        <p className="mt-2 text-sm text-muted-foreground">This public page does not publish unapproved or student-only vacancies. Public listings require separate publication approval. Centre-approved opportunities are available in the student dashboard. XpertJobs is separate and does not automatically receive student profiles, CVs or applications.</p>
         <Button asChild variant="outline" className="mt-4 min-h-11"><Link to="/careers">Explore career pathways</Link></Button>
       </section>
       <PartnerCareerLinks />

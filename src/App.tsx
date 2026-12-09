@@ -146,6 +146,7 @@ const StudentAssessmentAppeals = lazy(() => import("./pages/student/StudentAsses
 const StudentLibrary = lazy(() => import("./pages/student/StudentLibrary"));
 const StudentCareer = lazy(() => import("./pages/student/StudentCareer"));
 const CareerMarketplace = lazy(() => import("./pages/careers/CareerMarketplace"));
+const PublicVacancyReview = lazy(() => import("./pages/director/PublicVacancyReview"));
 const EmployerPartnershipsPage = lazy(() => import("./pages/director/EmployerPartnershipsPage"));
 const GlobalProgression = lazy(() => import("./pages/progression/GlobalProgression"));
 const StudentLife = lazy(() => import("./pages/student/StudentLife"));
@@ -485,6 +486,7 @@ function AppRoutes() {
         <Route path="/director/staff-access" element={<Director><StaffAccessManager /></Director>} />
         <Route path="/director/students" element={<Director><StudentManagement /></Director>} />
         <Route path="/director/employers" element={<Director><EmployerPartnershipsPage /></Director>} />
+        <Route path="/director/public-vacancies" element={<Director><PublicVacancyReview /></Director>} />
         <Route path="/director/quality" element={<Director><QADashboard /></Director>} />
         <Route path="/director/compliance" element={<Director><CentreComplianceReadiness /></Director>} />
         <Route path="/director/allocations" element={<Director><AdmissionsReviewDesk /></Director>} />

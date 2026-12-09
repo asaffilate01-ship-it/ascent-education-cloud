@@ -53,6 +53,10 @@ jobs:
         run: node --test scripts/ci/retry-native-downloads.test.mjs
       - name: Verified STEMCoach centre link database rehearsal
         run: node scripts/test-unipathway-stemcoach-centre-link-db.mjs
+      - name: Private WhatsApp inbox database rehearsal
+        run: node scripts/test-unipathway-whatsapp-private-inbox-db.mjs
+      - name: Independent public vacancy approval rehearsal
+        run: node scripts/test-unipathway-public-vacancy-db.mjs
   database-tests:
     needs: manifest-preflight
     runs-on: ubuntu-24.04
@@ -163,6 +167,7 @@ jobs:
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/ai-assessment-agent/index.ts supabase/functions/omniqora-assessment-advisory/index.ts supabase/functions/ai-study-assistant/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-student-read-tools/index.ts supabase/functions/ai-tutor/index.ts supabase/functions/unipathway-zakstrader-education/index.ts supabase/functions/unipathway-zakstrader-scheme-review/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/teaching-scheduler-agent/index.ts
+      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-whatsapp-private-ingress/index.ts
       - run: npm run check:enquiry
       - run: npm run test:enquiry
       - run: deno check --config deno.intelligence.json supabase/functions/cctv-access/index.ts
