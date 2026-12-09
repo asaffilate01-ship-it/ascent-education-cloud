@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite(),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const centre=id(1),other=id(2),director=id(3),admissions=id(4),student=id(5),outsider=id(6),request=id(7);
+const brief={title:'Synthetic cohort feasibility',organisation_label:'Synthetic employer',sector:'technology',funding_route:'unconfirmed',learner_target:25,teaching_weeks:8,weekly_hours:3,completion_target:80};
+const sql=readFileSync('scripts/activation/unipathway-workforce-projects-forward.sql','utf8');
+try{
+ await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;grant usage on schema public,auth to anon,authenticated,service_role;create function auth.uid() returns uuid language sql stable as $fixture$select nullif(current_setting('test.uid',true),'')::uuid$fixture$;create table public.tenants(id uuid primary key,slug text,status text);create table public.profiles(user_id uuid,tenant_id uuid);create table public.user_roles(user_id uuid,tenant_id uuid,role text);");
+ await assert.rejects(()=>db.exec(sql),/institutional identity foundation/);
+ await db.exec("create function public.unipathway_institutional_access() returns boolean language sql stable as $fixture$select current_setting('test.approved',true)='true'$fixture$;alter default privileges in schema public grant execute on functions to anon,authenticated,service_role;");
+ await db.exec(sql);
+ await db.query("insert into public.tenants values($1,'unipathway','active'),($2,'other','active')",[centre,other]);
+ await db.query("insert into public.profiles values($1,$2),($3,$2),($4,$2),($5,$6)",[director,centre,admissions,student,outsider,other]);
+ await db.query("insert into public.user_roles values($1,$2,'centre_director'),($3,$2,'admissions_admin'),($4,$2,'student'),($5,$6,'centre_director')",[director,centre,admissions,student,outsider,other]);
+ async function as(role,actor,approved,fn){await db.query("select set_config('test.uid',$1,false),set_config('test.approved',$2,false)",[actor||'',approved?'true':'false']);await db.exec('set role '+role);try{return await fn()}finally{await db.exec('reset role')}}
+ const rpc=(actor,fn,args,approved=true)=>as('authenticated',actor,approved,async()=>(await db.query('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as r',args)).rows[0].r);
+ const list=(actor=director,role='centre_director',tenant=centre,approved=true)=>rpc(actor,'get_uni_workforce_projects',[tenant,role],approved);
+ const create=(actor=director,key=request,payload=brief,tenant=centre,approved=true)=>rpc(actor,'create_uni_workforce_project',[tenant,key,JSON.stringify(payload)],approved);
+ const advance=(stage,revision=1,actor=director,proof='Reviewed project evidence')=>rpc(actor,'advance_uni_workforce_project',[centre,request,revision,stage,proof]);
+ assert.equal((await list()).enabled,false);await assert.rejects(()=>create(),/disabled/);
+ await db.query('insert into uni_workforce.gates(tenant_id) values($1)',[centre]);
+ assert.equal((await list()).enabled,false);
+ await db.query('update uni_workforce.gates set enabled=true where tenant_id=$1',[centre]);
+ await assert.rejects(()=>create(admissions));await assert.rejects(()=>create(student));await assert.rejects(()=>create(outsider));await assert.rejects(()=>create(director,request,brief,centre,false));
+ await assert.rejects(()=>list(outsider,'centre_director',centre));await assert.rejects(()=>list(student,'student'));await assert.rejects(()=>list(director,'centre_director',centre,false));
+ await assert.rejects(()=>create(director,id(8),{...brief,learner_target:10001}));
+ await assert.rejects(()=>create(director,id(8),{...brief,stage:'approved'}));await assert.rejects(()=>create(director,id(8),{...brief,completion_target:1.5}));
+ assert.equal(await create(),request);assert.equal(await create(),request);
+ await assert.rejects(()=>create(director,request,{...brief,title:'Conflicting retry'}),/request conflict/);
+ assert.equal((await list()).items.length,1);assert.equal((await list(admissions,'admissions_admin')).items.length,1);
+ const item=(await list()).items[0];assert.equal(item.stage,'prospect');assert.equal(item.revision,1);
+ assert.ok(!('created_by' in item)&&!('review_reference' in item));
+ await as('anon','',false,()=>assert.rejects(()=>db.query('select public.get_uni_workforce_projects($1,$2)',[centre,'centre_director'])));
+ await as('authenticated',director,true,()=>assert.rejects(()=>db.query('select * from uni_workforce.projects')));
+ await as('authenticated',director,true,()=>assert.rejects(()=>db.query('select * from uni_workforce.events')));
+ await assert.rejects(()=>advance('delivery_planning'),/Invalid workforce stage transition/);await assert.rejects(()=>advance('scoping',1,director,'short'),/reference required/);await assert.rejects(()=>advance('scoping',1,admissions));
+ assert.deepEqual(await advance('scoping'),{id:request,revision:2,stage:'scoping'});
+ await assert.rejects(()=>advance('due_diligence'),/Refresh project revision/);
+ assert.deepEqual(await advance('due_diligence',2),{id:request,revision:3,stage:'due_diligence'});
+ await advance('withdrawn',3);await assert.rejects(()=>advance('contract_review',4));
+ assert.equal(Number((await db.query('select count(*) as n from uni_workforce.events')).rows[0].n),4);
+ assert.ok(!JSON.stringify(await list()).includes('Reviewed project evidence'));
+ await db.query("update public.tenants set status='suspended' where id=$1",[centre]);await assert.rejects(()=>list());
+ await db.query("update public.tenants set status='active' where id=$1",[centre]);
+ await db.query('update uni_workforce.gates set enabled=false where tenant_id=$1',[centre]);assert.deepEqual((await list()).items,[]);await assert.rejects(()=>create(director,id(9)));
+ console.log('Institutional workforce projects: gate, scope, idempotency, revision, evidence and withdrawal tests passed');
+}finally{await db.close();}
