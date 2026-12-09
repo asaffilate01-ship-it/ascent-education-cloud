@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite(),id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const centre=id(1),other=id(2),director=id(3),admissions=id(4),student=id(5),outsider=id(6),project=id(7);
+const brief={title:'Synthetic workforce feasibility',organisation_label:'Synthetic employer',sector:'technology',funding_route:'unconfirmed',learner_target:25,teaching_weeks:8,weekly_hours:3,completion_target:80};
+const sql=readFileSync('scripts/activation/unipathway-workforce-evidence-forward.sql','utf8');
+try{
+ await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;grant usage on schema public,auth to anon,authenticated,service_role;create function auth.uid() returns uuid language sql stable as $fixture$select nullif(current_setting('test.uid',true),'')::uuid$fixture$;create function public.unipathway_institutional_access() returns boolean language sql stable as $fixture$select current_setting('test.approved',true)='true'$fixture$;create table public.tenants(id uuid primary key,slug text,status text);create table public.profiles(user_id uuid,tenant_id uuid);create table public.user_roles(user_id uuid,tenant_id uuid,role text);alter default privileges in schema public grant execute on functions to anon,authenticated,service_role;");
+ await assert.rejects(()=>db.exec(sql),/workforce project foundation/);
+ await db.exec(readFileSync('scripts/activation/unipathway-workforce-projects-forward.sql','utf8'));
+ await db.exec(sql);
+ await db.query("insert into public.tenants values($1,'unipathway','active'),($2,'other','active')",[centre,other]);
+ await db.query("insert into public.profiles values($1,$2),($3,$2),($4,$2),($5,$6)",[director,centre,admissions,student,outsider,other]);
+ await db.query("insert into public.user_roles values($1,$2,'centre_director'),($3,$2,'admissions_admin'),($4,$2,'student'),($5,$6,'centre_director')",[director,centre,admissions,student,outsider,other]);
+ async function as(role,actor,approved,fn){await db.query("select set_config('test.uid',$1,false),set_config('test.approved',$2,false)",[actor||'',approved?'true':'false']);await db.exec('set role '+role);try{return await fn()}finally{await db.exec('reset role')}}
+ const rpc=(actor,fn,args,approved=true)=>as('authenticated',actor,approved,async()=>(await db.query('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as r',args)).rows[0].r);
+ await db.query('insert into uni_workforce.gates values($1,true)',[centre]);
+ await rpc(director,'create_uni_workforce_project',[centre,project,JSON.stringify(brief)]);
+ const list=(actor=director,role='centre_director',tenant=centre,p=project,approved=true)=>rpc(actor,'get_uni_workforce_evidence',[tenant,role,p],approved);
+ const today=(await db.query("select (now() at time zone 'Asia/Karachi')::date::text as d")).rows[0].d;
+ const dateAfter=n=>new Date(Date.parse(today+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+ const review=(kind='demand',revision=0,stageRevision=1,state='reviewed',until=dateAfter(30),actor=director,ref='Private reviewed source reference')=>rpc(actor,'review_uni_workforce_evidence',[centre,project,stageRevision,kind,revision,state,ref,until]);
+ assert.equal((await list()).enabled,false);await assert.rejects(()=>review(),/disabled/);
+ await db.query('insert into uni_workforce.evidence_gates(tenant_id) values($1)',[centre]);assert.equal((await list()).enabled,false);
+ await db.query('update uni_workforce.evidence_gates set enabled=true where tenant_id=$1',[centre]);
+ assert.deepEqual((await list()).items,[]);
+ await assert.rejects(()=>list(outsider,'centre_director'));await assert.rejects(()=>list(student,'student'));await assert.rejects(()=>list(director,'centre_director',centre,project,false));await assert.rejects(()=>list(director,'centre_director',centre,id(9)));
+ await assert.rejects(()=>review('demand',0,1,'reviewed',dateAfter(-1)));await assert.rejects(()=>review('demand',0,1,'reviewed',dateAfter(366)));await assert.rejects(()=>review('demand',0,1,'reviewed',null));await assert.rejects(()=>review('demand',0,1,'needs_action',today));
+ await assert.rejects(()=>review('unknown'));await assert.rejects(()=>review('demand',0,1,'reviewed',today,admissions));await assert.rejects(()=>review('demand',0,1,'reviewed',today,director,'short'));
+ const receipt=await review();assert.deepEqual(receipt,{project,project_revision:1,evidence_kind:'demand',revision:1,state:'reviewed',valid_until:dateAfter(30)});
+ const snapshot=await list(admissions,'admissions_admin');assert.equal(snapshot.items.length,1);assert.equal(snapshot.items[0].evidence_kind,'demand');assert.ok(!JSON.stringify(snapshot).includes('Private reviewed source reference'));assert.ok(!('reviewed_by' in snapshot.items[0]));
+ await assert.rejects(()=>review(),/Refresh evidence revision/);
+ await rpc(director,'advance_uni_workforce_project',[centre,project,1,'scoping','Reviewed scoping evidence']);
+ assert.equal((await list()).project_revision,2);assert.equal((await list()).items[0].project_revision,1);
+ await assert.rejects(()=>review('demand',1,1),/Refresh current open project/);
+ assert.equal((await review('demand',1,2)).revision,2);
+ await review('demand',2,2,'withdrawn',null);
+ assert.equal((await list()).items[0].state,'withdrawn');assert.equal((await list()).items[0].revision,3);
+ await as('anon','',false,()=>assert.rejects(()=>db.query('select public.get_uni_workforce_evidence($1,$2,$3)',[centre,'centre_director',project])));
+ await as('authenticated',director,true,()=>assert.rejects(()=>db.query('select * from uni_workforce.evidence_reviews')));
+ await as('authenticated',director,true,()=>assert.rejects(()=>db.query("delete from uni_workforce.evidence_reviews")));
+ assert.equal(Number((await db.query('select count(*) as n from uni_workforce.evidence_reviews')).rows[0].n),3);
+ await rpc(director,'advance_uni_workforce_project',[centre,project,2,'withdrawn','Reviewed withdrawal reference']);
+ await assert.rejects(()=>review('demand',3,3),/Refresh current open project/);
+ await db.query('update uni_workforce.gates set enabled=false where tenant_id=$1',[centre]);assert.deepEqual((await list()).items,[]);await assert.rejects(()=>review());
+ console.log('Workforce evidence: disabled prerequisites, role and tenant denial, expiry, stale revisions, withdrawal and private history passed');
+}finally{await db.close();}
