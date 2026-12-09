@@ -16,7 +16,7 @@ export function readManagedReport(text:string):ManagedReport|null{
   if(!exact(raw,['version','checked_at','tenant_slug_count','checks'])||raw.version!==manifest.version||raw.tenant_slug_count!==1||typeof raw.checked_at!=='string'||raw.checked_at.length>64||!Number.isFinite(Date.parse(raw.checked_at))||!/(Z|[+-]\d\d:\d\d)$/.test(raw.checked_at)||!Array.isArray(raw.checks)||raw.checks.length!==expected.size)return null;
   const seen=new Set<string>();
   for(const row of raw.checks){
-   if(!exact(row,['step','object_name','status'])||typeof row.step!=='string'||typeof row.object_name!=='string'||!['missing','present_metadata_only','review_required'].includes(String(row.status)))return null;
+   if(!exact(row,['step','object_name','status'])||typeof row.step!=='string'||typeof row.object_name!=='string'||typeof row.status!=='string'||!['missing','present_metadata_only','review_required'].includes(row.status))return null;
    const key=row.step+'\n'+row.object_name;if(!expected.has(key)||seen.has(key))return null;seen.add(key);
   }
   return raw as unknown as ManagedReport;
