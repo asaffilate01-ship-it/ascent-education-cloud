@@ -44,3 +44,16 @@ export function projectTargets(project:ProjectBrief){
  return {contactHours,learnerHours:contactHours*project.learner_target,completions:Math.ceil(project.learner_target*project.completion_target/100)};
 }
 export const stageLabel=(stage:ProjectStage)=>({prospect:'Prospect',scoping:'Scoping',due_diligence:'Due diligence',contract_review:'Contract review',delivery_planning:'Delivery planning',closed:'Closed',withdrawn:'Withdrawn'})[stage];
+
+/** Only summarise the already-validated, bounded visible sample.
+ * These are prospective places and targets, not distinct participants or results.
+ */
+export function summariseWorkforcePlanning(items:readonly WorkforceProject[]){
+ const sample=items.slice(0,50);
+ const open=sample.filter(p=>p.stage!=='closed'&&p.stage!=='withdrawn');
+ const totals=open.reduce((sum,p)=>{
+  const target=projectTargets(p);
+  return {learnerPlaces:sum.learnerPlaces+p.learner_target,learnerHours:sum.learnerHours+target.learnerHours,completionTarget:sum.completionTarget+target.completions};
+ },{learnerPlaces:0,learnerHours:0,completionTarget:0});
+ return {shown:sample.length,open:open.length,closed:sample.filter(p=>p.stage==='closed').length,withdrawn:sample.filter(p=>p.stage==='withdrawn').length,...totals};
+}
