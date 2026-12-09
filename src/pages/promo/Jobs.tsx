@@ -44,7 +44,7 @@ export default function Jobs() {
           <Button asChild variant="link" className="mt-1 min-h-11"><Link to="/contact">Become a partner</Link></Button>
         </article>
       </section>
-      {import.meta.env.VITE_UNIPATHWAY_PUBLIC_VACANCIES_ENABLED==='true'&&<PublicVacancies/>}
+      {import.meta.env.VITE_UNIPATHWAY_PUBLIC_VACANCIES_ENABLED==='true'&&import.meta.env.VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED==='true'&&<PublicVacancies/>}
       <section className="rounded-xl border bg-secondary/40 p-5 sm:p-6">
         <ShieldCheck aria-hidden="true" className="size-7 text-success"/>
         <h2 className="mt-3 text-xl font-bold">Verified opportunities and privacy</h2>
