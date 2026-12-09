@@ -37,7 +37,7 @@ export default function StudyPriorities() {
   const search = (params.get('q') || '').slice(0, 120);
   const categories = ['All', 'Phase 1 courses', 'Qualifications', 'Professional skills', 'School tuition', 'Languages', 'Funding', 'Careers & support'];
   const category = categories.includes(params.get('category') || '') ? params.get('category')! : 'All';
-  const categoryFor = (id: string) => ['othm','qualifi'].includes(id) ? 'Qualifications' : ['beauty','accountancy','it'].includes(id) ? 'Professional skills' : id === 'tuition' ? 'School tuition' : ['ielts','german'].includes(id) ? 'Languages' : ['funded','international'].includes(id) ? 'Funding' : 'Careers & support';
+  const categoryFor = (id: string) => ['othm','qualifi'].includes(id) ? 'Qualifications' : ['beauty','accountancy','it','trading'].includes(id) ? 'Professional skills' : id === 'tuition' ? 'School tuition' : ['ielts','german'].includes(id) ? 'Languages' : ['funded','international'].includes(id) ? 'Funding' : 'Careers & support';
   const commitFilters = (next: URLSearchParams, replace=false) => navigate({search:next.toString()?`?${next}`:'',hash},{replace,preventScrollReset:true});
   const updateFilter = (key: 'q'|'category', value: string) => {
     const next = new URLSearchParams(params), bounded = value.slice(0,120);
