@@ -1,3 +1,4 @@
+import QSApprovalReadiness from '@/components/progression/QSApprovalReadiness';
 import ManagedReleaseHandoff from '@/components/progression/ManagedReleaseHandoff';
 import LaunchOperations from '@/components/progression/LaunchOperations';
 import CourseOfferEditor from '@/components/assessment/CourseOfferEditor';
@@ -18,7 +19,7 @@ import {localDateTime,supportDueValue} from '@/lib/supportDesk';
 const db:SupabaseClient=supabase;
 export default function ProductionReadiness(){
  const {user}=useAuth();const allowed=!!user?.id&&['superadmin','centre_director'].includes(user.role)&&user.roles?.includes(user.role)===true;
- return <DashboardLayout title="Production Readiness" subtitle="Launch decisions require recorded operational evidence">{allowed&&user?.tenantId?<>{user.role==='superadmin'&&<CourseOfferEditor/>}<Workspace key={JSON.stringify([user.tenantId,user.id,user.role,user.roles])} tenant={user.tenantId}/><ActivationRegister/>{user.role==='superadmin'&&<ManagedReleaseHandoff key={JSON.stringify([user.id,user.tenantId,user.role])}/>} {user.role==='superadmin'&&<InstitutionalLoginAudit/>}<ConnectionCoverage/></>:<p role="alert">An active, verified centre leadership role is required. Switch back to an authorised role to review launch evidence.</p>}</DashboardLayout>;
+ return <DashboardLayout title="Production Readiness" subtitle="Launch decisions require recorded operational evidence">{allowed&&user?.tenantId?<>{user.role==='superadmin'&&<CourseOfferEditor/>}<Workspace key={JSON.stringify([user.tenantId,user.id,user.role,user.roles])} tenant={user.tenantId}/><QSApprovalReadiness/><ActivationRegister/>{user.role==='superadmin'&&<ManagedReleaseHandoff key={JSON.stringify([user.id,user.tenantId,user.role])}/>} {user.role==='superadmin'&&<InstitutionalLoginAudit/>}<ConnectionCoverage/></>:<p role="alert">An active, verified centre leadership role is required. Switch back to an authorised role to review launch evidence.</p>}</DashboardLayout>;
 }
 function Workspace({tenant}:{tenant:string}){
  const [integrations,setIntegrations]=useState<EducationTables['production_integrations']['Row'][]>([]),[checks,setChecks]=useState<ReadinessCheck[]>([]);
