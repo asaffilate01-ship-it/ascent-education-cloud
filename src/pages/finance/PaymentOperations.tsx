@@ -1,3 +1,4 @@
+import PaymentRecoveryDesk from '@/components/finance/PaymentRecoveryDesk';
 import {useEffect,useMemo,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {AlertCircle,CheckCircle2,ReceiptText,RefreshCw} from 'lucide-react';
@@ -17,7 +18,7 @@ export default function PaymentOperations(){
  const invoiceRoute=user?.role==='superadmin'?'/landlord/finance':user?.role==='centre_director'?'/director/finance':'/finance';
  return <DashboardLayout title="Payment Operations" subtitle="Recorded invoice payments and institutional transactions">
  {!permitted?<p role="alert">A verified finance role is required to view payment records.</p>:!user?.tenantId?<p role="alert">A centre assignment is required to view payment records.</p>:
- <PaymentLedger key={JSON.stringify([user.id,user.tenantId,user.role,user.roles])} tenant={user.tenantId} invoiceRoute={invoiceRoute}/>}
+ <div className="space-y-5"><PaymentLedger key={JSON.stringify([user.id,user.tenantId,user.role,user.roles])} tenant={user.tenantId} invoiceRoute={invoiceRoute}/><PaymentRecoveryDesk/></div>}
  </DashboardLayout>;
 }
 function PaymentLedger({tenant,invoiceRoute}:{tenant:string;invoiceRoute:string}){
