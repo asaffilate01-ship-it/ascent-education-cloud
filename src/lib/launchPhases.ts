@@ -61,7 +61,7 @@ export const phaseOneOffers: PhaseOneOffer[] = [
 export const phaseTwoAreas = [
   'Planned later in 2027: Levels 3, 4 and 5 in technology, business and accounting (subject to awarding-body and centre approvals)',
   'Further UK awarding bodies and Pearson qualifications',
-  'Pakistan and Punjab vocational courses',
+  'Pakistan and Punjab vocational courses, including quantity surveying and construction skills',
   'Beauty & aesthetics, art, crafts and sewing',
   'German and European languages',
   'Wider cyber security, CompTIA, finance and digital skills courses; further subjects and Level 6 provision remain under review',
@@ -102,7 +102,7 @@ export function centrePathwayPhase(id: string): LaunchPhase {
 
 /** Public page phases. Services (careers, funding guidance, study abroad) have no phase. */
 const routePhases: Record<string, LaunchPhase> = {
-  '/tuition': 1, '/ielts-preparation': 1, '/tech-academy': 1, '/finance-academy': 1, '/trading-academy': 2, '/qualifications': 2, '/education-centre': 1,
+  '/tuition': 1, '/ielts-preparation': 1, '/tech-academy': 1, '/finance-academy': 1, '/trading-academy': 2, '/quantity-surveying': 2, '/qualifications': 2, '/education-centre': 1,
   '/beauty-aesthetics': 2, '/creative-crafts': 2, '/german-preparation': 2, '/funded-courses': 2,
 };
 export function routePhase(to: string): LaunchPhase | null {
@@ -125,7 +125,7 @@ export function registerInterestUrl(area: string, course?: string) {
 /** Study-guide priorities (see programmePriorities). Services have no phase. */
 const priorityPhases: Record<string, LaunchPhase> = {
   tuition: 1, ielts: 1, accountancy: 1, it: 1, othm: 2, qualifi: 2,
-  beauty: 2, german: 2, funded: 2, trading: 2,
+  beauty: 2, german: 2, funded: 2, trading: 2, qs: 2,
 };
 export function priorityPhase(id: string): LaunchPhase | null {
   return priorityPhases[id] ?? null;
