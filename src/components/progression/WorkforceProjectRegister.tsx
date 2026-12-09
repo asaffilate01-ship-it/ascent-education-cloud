@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import WorkforceEvidencePanel from '@/components/progression/WorkforceEvidencePanel';
 import {db} from '@/lib/db';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -16,6 +17,7 @@ export default function WorkforceProjectRegister({scope}:{scope:ProjectScope}){
  const [snapshot,setSnapshot]=useState<ProjectSnapshot|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [draft,setDraft]=useState<Draft>(empty),[stageFilter,setStageFilter]=useState('all'),[search,setSearch]=useState('');
  const [pending,setPending]=useState<{id:string;brief:ProjectBrief}|null>(null);
+ const [evidenceProject,setEvidenceProject]=useState('');
  const [decision,setDecision]=useState<{project:WorkforceProject;stage:ProjectStage}|null>(null),[reference,setReference]=useState('');
  const mounted=useRef(false),locked=useRef(false),generation=useRef(0);
  const canManage=scope.role==='centre_director';
@@ -31,7 +33,7 @@ export default function WorkforceProjectRegister({scope}:{scope:ProjectScope}){
   }catch{if(current(token)){setSnapshot(null);setError('The protected project register is unavailable or not authorised. No project status has been inferred.');}}
  }
  async function load(){
-  if(locked.current)return;locked.current=true;setBusy(true);setError('');setNotice('');setSnapshot(null);setDecision(null);setReference('');
+  if(locked.current)return;locked.current=true;setBusy(true);setError('');setNotice('');setSnapshot(null);setEvidenceProject('');setDecision(null);setReference('');
   const token=++generation.current;
   try{await refresh(token);}finally{locked.current=false;if(current(token))setBusy(false);}
  }
@@ -40,7 +42,7 @@ export default function WorkforceProjectRegister({scope}:{scope:ProjectScope}){
   const brief=pending?.brief||parseDraft(draft);
   if(!brief){setError('Enter a valid bounded project brief.');return;}
   const request=pending||{id:crypto.randomUUID(),brief};
-  setPending(request);locked.current=true;setBusy(true);setError('');setNotice('');setDecision(null);setReference('');
+  setPending(request);setEvidenceProject('');locked.current=true;setBusy(true);setError('');setNotice('');setDecision(null);setReference('');
   const token=++generation.current;
   try{
    const r=await db.rpc('create_uni_workforce_project',{p_tenant:scope.tenant,p_request:request.id,p_payload:request.brief});
@@ -56,7 +58,7 @@ export default function WorkforceProjectRegister({scope}:{scope:ProjectScope}){
   const {project,stage}=decision;
   const proof=reference.trim();
   if(proof.length<8||proof.length>240||!nextProjectStages(project.stage).includes(stage))return;
-  locked.current=true;setBusy(true);setError('');setNotice('');
+  setEvidenceProject('');locked.current=true;setBusy(true);setError('');setNotice('');
   const token=++generation.current;
   try{
    const r=await db.rpc('advance_uni_workforce_project',{p_tenant:scope.tenant,p_project:project.id,p_revision:project.revision,p_stage:stage,p_reference:proof});
@@ -88,7 +90,9 @@ export default function WorkforceProjectRegister({scope}:{scope:ProjectScope}){
  <p className="text-sm text-muted-foreground" role="status">{shown.length} matching loaded projects.{snapshot.items.length===51?' Showing the latest 50; older projects need separate review.':''}</p>
  {!shown.length&&<p className="rounded-lg border p-4 text-sm">No matching project records in the current verified response.</p>}
  <div className="grid gap-3 lg:grid-cols-2">{shown.map(p=>{const target=projectTargets(p);return <article key={p.id} className="min-w-0 rounded-xl border p-4 space-y-2 [overflow-wrap:anywhere]"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-semibold">{p.title}</h3><span className="rounded-full border px-2 py-1 text-xs">{stageLabel(p.stage)}</span></div><p className="text-sm text-muted-foreground">{p.organisation_label} · {workforceProjectSectors.find(([k])=>k===p.sector)?.[1]}</p><p className="text-sm">{p.learner_target} planned learners · {target.learnerHours.toLocaleString('en-PK')} target learner-hours</p><p className="text-xs text-muted-foreground">{workforceProjectFunding.find(([k])=>k===p.funding_route)?.[1]} · Not a funding approval</p><p className="text-xs text-muted-foreground">Revision {p.revision}</p>
- {canManage&&nextProjectStages(p.stage).length>0&&<div className="flex flex-wrap gap-2">{nextProjectStages(p.stage).map(s=><Button key={s} variant="outline" disabled={busy||!!pending} onClick={()=>{setDecision({project:p,stage:s});setReference('');}}>{s==='withdrawn'?'Review withdrawal':'Review '+stageLabel(s)}</Button>)}</div>}
+ <Button variant="outline" disabled={busy||!!pending} aria-expanded={evidenceProject===p.id} onClick={()=>{setEvidenceProject(v=>v===p.id?'':p.id);setDecision(null);setReference('');}}>{evidenceProject===p.id?'Close project evidence':'Review project evidence'}</Button>
+ {evidenceProject===p.id&&<WorkforceEvidencePanel key={p.id+':'+p.revision} scope={scope} project={p}/>}
+ {canManage&&nextProjectStages(p.stage).length>0&&<div className="flex flex-wrap gap-2">{nextProjectStages(p.stage).map(s=><Button key={s} variant="outline" disabled={busy||!!pending} onClick={()=>{setEvidenceProject('');setDecision({project:p,stage:s});setReference('');}}>{s==='withdrawn'?'Review withdrawal':'Review '+stageLabel(s)}</Button>)}</div>}
  {decision?.project.id===p.id&&<div className="rounded-lg border p-3 space-y-3"><p className="text-sm">Record the reviewed move to {stageLabel(decision.stage)}. This does not sign a contract or authorise spending.</p><label className="block text-sm font-medium">Private evidence reference<Input className="mt-1" maxLength={240} disabled={busy} value={reference} onChange={e=>setReference(e.target.value)}/></label><div className="flex flex-wrap gap-2"><Button disabled={busy||reference.trim().length<8} onClick={()=>void advance()}>Confirm reviewed stage</Button><Button variant="outline" disabled={busy} onClick={()=>{setDecision(null);setReference('');}}>Cancel</Button></div></div>}
  </article>})}</div></>}
  </section>;
