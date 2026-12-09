@@ -7,6 +7,7 @@ import {Building2,BriefcaseBusiness,ShieldCheck} from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import {useAuth} from '@/contexts/AuthContext';
 import {db} from '@/lib/db';
+import {employerPrivacyReady} from '@/lib/employerPrivacyRelease';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
@@ -67,17 +68,20 @@ function EmployerRegister({tenant,canManage}:{tenant:string;canManage:boolean}){
  const [memberOrg,setMemberOrg]=useState(''),[memberUser,setMemberUser]=useState(''),[memberRole,setMemberRole]=useState('recruiter'),[memberProof,setMemberProof]=useState('');
  const [selectedOrg,setSelectedOrg]=useState(''),[jobTitle,setJobTitle]=useState(''),[jobDescription,setJobDescription]=useState(''),[jobType,setJobType]=useState('internship');
  const [evidence,setEvidence]=useState<Record<string,string>>({});
+ const [privacyReady,setPrivacyReady]=useState(false);
  const [applicationSearch,setApplicationSearch]=useState(''),[applicationFilter,setApplicationFilter]=useState('all'),[applicationPage,setApplicationPage]=useState(0),[decision,setDecision]=useState<{id:string;from:string;to:string}|null>(null);
  useEffect(()=>{active.current=true;return()=>{active.current=false;generation.current++;};},[]);
  const load=useCallback(async()=>{
   const request=++generation.current,current=()=>active.current&&request===generation.current;
-  setLoading(true);setError('');setOrgs([]);setMembers([]);setJobs([]);setApps([]);setDecision(null);
+  setLoading(true);setError('');setOrgs([]);setMembers([]);setJobs([]);setApps([]);setDecision(null);setPrivacyReady(false);
   try{
    const read=(table:string,columns:string,order='created_at')=>workflowRows(db as unknown as SupabaseClient,table,tenant,current,columns,order);
    const empty=Promise.resolve({data:[],error:null});
    // Admissions has opportunity/application read policies, not the private
    // organisation and representative directory. Do not turn inaccessible
    // records into misleading zero totals or request unused applicant details.
+   const ready=canManage&&user?.id&&(user.role==='centre_director'||user.role==='superadmin')?await employerPrivacyReady(tenant,user.id,user.role):false;
+   if(!current())return;
    const results=await Promise.all([
     canManage?read('unipathway_employer_organisations','id,tenant_id,name,sector,city,status,verification_reference','name'):empty,
     canManage?read('unipathway_employer_memberships','id,tenant_id,organisation_id,user_id,status,role'):empty,
@@ -93,13 +97,13 @@ function EmployerRegister({tenant,canManage}:{tenant:string;canManage:boolean}){
    });
    const [organisations,memberships,opportunities,applications]=checked as unknown as [Organisation[],Membership[],Opportunity[],Application[]];
    if(organisations.some(x=>typeof x.name!=='string'||typeof x.sector!=='string'||typeof x.status!=='string')||opportunities.some(x=>typeof x.title!=='string'||typeof x.status!=='string'))throw Error('Employer records could not be verified.');
-   setOrgs(organisations);setMembers(memberships);setJobs(opportunities);setApps(applications);
+   setOrgs(organisations);setMembers(memberships);setJobs(opportunities);setApps(applications);setPrivacyReady(ready);
    setMemberOrg(v=>organisations.some(x=>x.id===v&&x.status==='verified')?v:organisations.find(x=>x.status==='verified')?.id||'');
    setSelectedOrg(v=>organisations.some(x=>x.id===v)?v:organisations[0]?.id||'');
    setRequiresRefresh(false);
   }catch(e){if(current())setError(e instanceof Error?e.message:'Employer data unavailable.');}
   finally{if(current())setLoading(false);}
- },[tenant,canManage]);
+ },[tenant,canManage,user?.id,user?.role]);
  useEffect(()=>{void load();return()=>{generation.current++;};},[load,refresh]);
  async function execute(fn:()=>Promise<void>){
   if(!canManage||writeLock.current||loading||error||requiresRefresh)return;
@@ -155,10 +159,12 @@ function EmployerRegister({tenant,canManage}:{tenant:string;canManage:boolean}){
   });
  }
  async function recordApplicationDecision(){
-  if(!decision||!canManage||!user)return;
+  if(!privacyReady||!decision||!canManage||!user||(user.role!=='centre_director'&&user.role!=='superadmin'))return;
   const row=apps.find(a=>a.id===decision.id&&a.tenant_id===tenant&&a.status===decision.from);
   if(!row||!applicationTransitions[row.status]?.includes(decision.to))return setActionError('Refresh the application record before recording a decision.');
   await execute(async()=>{
+   if(!await employerPrivacyReady(tenant,user.id,user.role as 'centre_director'|'superadmin')){if(active.current){setPrivacyReady(false);setDecision(null);}throw Error('Protected recruitment release unavailable');}
+   if(!active.current)throw Error('Workspace closed');
    const r=await db.from('unipathway_employer_applications').update({status:decision.to}).eq('id',row.id).eq('tenant_id',tenant).eq('opportunity_id',row.opportunity_id).eq('status',row.status).select('id,tenant_id,status').single();
    receipt(r,decision.to,row.id);
    if(active.current)setDecision(null);
@@ -181,11 +187,11 @@ function EmployerRegister({tenant,canManage}:{tenant:string;canManage:boolean}){
      <section><h2 className="text-xl font-bold">Roles awaiting or holding approval</h2><div className="mt-4 grid gap-3 md:grid-cols-2">{jobs.map(j=><article className="min-w-0 rounded-xl border bg-card p-5 [overflow-wrap:anywhere]" key={j.id}><BriefcaseBusiness className="size-6 text-success"/><h3 className="mt-2 font-bold">{j.title}</h3><p className="mt-1 text-sm text-muted-foreground">{j.employer_display_name||'Employer'} · {j.opportunity_type} · {j.status}</p><p className="mt-2 text-xs text-muted-foreground">{count(j.id)} recorded applications. These are not general admissions records.</p>{canManage&&['draft','review'].includes(j.status)&&<div className="mt-4"><label className="block text-sm">Employer agreement and placement approval reference<Input className="mt-1" value={evidence[j.id]||''} onChange={e=>setEvidence(v=>({...v,[j.id]:e.target.value}))}/></label><Button size="sm" className="mt-2" disabled={writesDisabled||!orgs.some(o=>o.id===j.organisation_id&&o.status==='verified')} onClick={()=>void publish(j)}>Approve verified vacancy</Button></div>}</article>)}</div>{!jobs.length&&<p className="mt-2 text-sm text-muted-foreground">No opportunities are ready for review.</p>}</section>
      <section className="rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="application-review-heading">
       <h2 id="application-review-heading" className="text-xl font-bold">Recruitment application review</h2>
-      <p className="mt-2 text-sm text-muted-foreground">Review recorded application stages without exposing unrelated learner records. Only centre leadership can record a decision. An accepted application is not a confirmed employment contract or placement.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Review recorded application stages without exposing unrelated learner records. Only centre leadership can record a decision. An accepted application is not a confirmed employment contract or placement.</p>{canManage&&!privacyReady&&<p className="mt-2 rounded-lg border p-3 text-sm" role="status">Application decisions are paused until the protected recruitment service is verified.</p>}
       <div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="block text-sm">Search application or opportunity<Input type="search" maxLength={120} className="mt-1 min-h-11" value={applicationSearch} onChange={e=>{setApplicationSearch(e.target.value);setApplicationPage(0);setDecision(null);}}/></label><label className="block text-sm">Application status<select className="mt-1 min-h-11 w-full rounded-md border bg-background px-3" value={applicationFilter} onChange={e=>{setApplicationFilter(e.target.value);setApplicationPage(0);setDecision(null);}}><option value="all">All statuses</option>{Object.keys(applicationTransitions).map(s=><option key={s} value={s}>{s}</option>)}</select></label></div>
       <p className="mt-3 text-sm text-muted-foreground" role="status">{filteredApps.length} recorded applications match.</p>
       {!filteredApps.length&&<p className="mt-3 rounded-lg border p-4 text-sm">No applications match the current selection.</p>}
-      <div className="mt-3 divide-y">{filteredApps.slice(safeApplicationPage*15,safeApplicationPage*15+15).map(a=><article key={a.id} className="min-w-0 space-y-2 py-3"><h3 className="font-semibold break-words">{jobs.find(j=>j.id===a.opportunity_id)?.title||'Recorded opportunity'}</h3><p className="text-xs text-muted-foreground break-all">Application {a.id}</p><p className="text-sm capitalize">{a.status.replace(/_/g,' ')}</p>{canManage&&applicationTransitions[a.status]?.length>0&&<div className="flex flex-wrap gap-2">{applicationTransitions[a.status].map(to=><Button size="sm" variant="outline" key={to} className="min-h-11" disabled={writesDisabled} onClick={()=>setDecision({id:a.id,from:a.status,to})}>{to==='screening'?'Start screening':to==='shortlisted'?'Shortlist':to==='accepted'?'Record accepted':to==='declined'?'Record declined':'Record withdrawal request'}</Button>)}</div>}{decision?.id===a.id&&<div className="mt-3 rounded-lg border bg-secondary/30 p-3"><p className="text-sm">Confirm transition from {decision.from} to {decision.to}. Verify the recruitment decision with the authorised staff before continuing.</p><div className="mt-3 flex flex-wrap gap-2"><Button disabled={writesDisabled} onClick={()=>void recordApplicationDecision()}>Confirm decision</Button><Button variant="outline" disabled={busy} onClick={()=>setDecision(null)}>Cancel</Button></div></div>}</article>)}</div>
+      <div className="mt-3 divide-y">{filteredApps.slice(safeApplicationPage*15,safeApplicationPage*15+15).map(a=><article key={a.id} className="min-w-0 space-y-2 py-3"><h3 className="font-semibold break-words">{jobs.find(j=>j.id===a.opportunity_id)?.title||'Recorded opportunity'}</h3><p className="text-xs text-muted-foreground break-all">Application {a.id}</p><p className="text-sm capitalize">{a.status.replace(/_/g,' ')}</p>{canManage&&privacyReady&&applicationTransitions[a.status]?.length>0&&<div className="flex flex-wrap gap-2">{applicationTransitions[a.status].map(to=><Button size="sm" variant="outline" key={to} className="min-h-11" disabled={writesDisabled} onClick={()=>setDecision({id:a.id,from:a.status,to})}>{to==='screening'?'Start screening':to==='shortlisted'?'Shortlist':to==='accepted'?'Record accepted':to==='declined'?'Record declined':'Record withdrawal request'}</Button>)}</div>}{privacyReady&&decision?.id===a.id&&<div className="mt-3 rounded-lg border bg-secondary/30 p-3"><p className="text-sm">Confirm transition from {decision.from} to {decision.to}. Verify the recruitment decision with the authorised staff before continuing.</p><div className="mt-3 flex flex-wrap gap-2"><Button disabled={writesDisabled} onClick={()=>void recordApplicationDecision()}>Confirm decision</Button><Button variant="outline" disabled={busy} onClick={()=>setDecision(null)}>Cancel</Button></div></div>}</article>)}</div>
       {applicationPages>1&&<nav aria-label="Application review pages" className="mt-3 flex flex-wrap items-center gap-2"><Button variant="outline" disabled={safeApplicationPage===0} onClick={()=>{setApplicationPage(safeApplicationPage-1);setDecision(null);}}>Previous</Button><p className="text-sm">Page {safeApplicationPage+1} of {applicationPages}</p><Button variant="outline" disabled={safeApplicationPage+1>=applicationPages} onClick={()=>{setApplicationPage(safeApplicationPage+1);setDecision(null);}}>Next</Button></nav>}
      </section>
    </>}
