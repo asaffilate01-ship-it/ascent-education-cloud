@@ -24,6 +24,9 @@ AS $fn$
   JOIN public.user_roles r ON r.user_id=u.id
   LEFT JOIN public.tenants t ON t.id=p.tenant_id
   WHERE u.id=p_user AND a.revoked_at IS NULL
+  AND u.is_anonymous IS FALSE AND u.deleted_at IS NULL
+  AND (u.banned_until IS NULL OR u.banned_until<=now())
+  AND (SELECT count(*) FROM public.profiles p2 WHERE p2.user_id=u.id)=1
   AND lower(u.email)=a.approved_email
   AND (
     (r.role::text='superadmin' AND r.tenant_id IS NULL)
