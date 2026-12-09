@@ -7,9 +7,9 @@ describe('QS practice workbook',()=>{
   render(<QSPracticeWorkbook/>);
   const region=screen.getByRole('region',{name:'Multi-line BOQ and cost plan'});
   expect(within(region).getByText('PKR 332,723.40',{exact:true})).toBeInTheDocument();
-  fireEvent.change(within(region).getByRole('spinbutton',{name:'Fictional cost budget (PKR)',exact:true}),{target:{value:'300000'}});
+  fireEvent.change(within(region).getByRole('spinbutton',{name:/^Fictional cost budget \(PKR\)$/}),{target:{value:'300000'}});
   expect(within(region).getByText('-PKR 32,723.40',{exact:true})).toBeInTheDocument();
-  fireEvent.change(within(region).getByRole('spinbutton',{name:'Excavation Quantity',exact:true}),{target:{value:'0'}});
+  fireEvent.change(within(region).getByRole('spinbutton',{name:/^Excavation Quantity$/}),{target:{value:'0'}});
   expect(within(region).getByRole('alert')).toHaveTextContent('Totals unavailable');
   expect(within(region).getByRole('button',{name:'Copy practice summary'})).toBeDisabled();
   fireEvent.click(within(region).getByRole('button',{name:'Reset fictional workbook'}));
