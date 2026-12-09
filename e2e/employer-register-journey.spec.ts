@@ -122,6 +122,13 @@ test('owner centre switching discards the previous employer draft and register',
 });
 
 
+function verifiedPrivacy(fixture:Awaited<ReturnType<typeof academicRecords>>,role:string){
+ fixture.rpc.set('get_uni_employer_privacy_release',request=>{
+  expect(request.body?.p_tenant).toBe(tenant);
+  expect(request.body?.p_role).toBe(role);
+  return {body:{version:'unipathway-employer-privacy-v1',tenant,actor:user.id,role,ready:true}};
+ });
+}
 function recruitmentRecords(){
  const tables=records();
  tables.unipathway_employer_memberships.push({id:id(401),tenant_id:tenant,user_id:user.id,organisation_id:id(101),status:'verified',unipathway_employer_organisations:{name:'Demo Software Studio',sector:'Technology',status:'verified'}});
@@ -134,6 +141,7 @@ function recruitmentRecords(){
 }
 test('student withdrawal requires confirmation and a scoped returned receipt',async({context,page})=>{
  const tables=recruitmentRecords(),fixture=await isolated(context,'student',tables);
+ verifiedPrivacy(fixture,'student');
  fixture.overrides.set('unipathway_employer_applications',request=>{
   if(request.method!=='PATCH')return;
   expect(request.params.get('tenant_id')).toBe('eq.'+tenant);
@@ -154,6 +162,7 @@ test('student withdrawal requires confirmation and a scoped returned receipt',as
 });
 test('employer reads one consenting statement on demand without returning withdrawn applicants',async({context,page})=>{
  const tables=recruitmentRecords(),fixture=await isolated(context,'employer_partner',tables);
+ verifiedPrivacy(fixture,'employer_partner');
  await page.goto('/employer/jobs');await dismissConsent(page);
  await page.getByRole('button',{name:'Review applicants',exact:true}).click();
  const region=page.getByRole('region',{name:'Consented applicants'});
@@ -168,6 +177,7 @@ test('employer reads one consenting statement on demand without returning withdr
 });
 test('centre review records a permitted stage with exact previous status',async({context,page})=>{
  const tables=recruitmentRecords(),fixture=await isolated(context,'centre_director',tables);
+ verifiedPrivacy(fixture,'centre_director');
  fixture.overrides.set('unipathway_employer_applications',request=>{
   if(request.method!=='PATCH')return;
   expect(request.params.get('tenant_id')).toBe('eq.'+tenant);
@@ -183,4 +193,20 @@ test('centre review records a permitted stage with exact previous status',async(
  await panel.getByRole('button',{name:'Confirm decision'}).click();
  await expect(page.getByText('Saved with a confirmed centre-scoped receipt.')).toBeVisible();
  await expect(panel.getByRole('button',{name:'Shortlist',exact:true})).toBeVisible();
+});
+
+test('employer cannot retrieve applicant summaries or statements before protected release verification',async({context,page})=>{
+ const tables=recruitmentRecords(),fixture=await isolated(context,'employer_partner',tables);
+ await page.goto('/employer/jobs');await dismissConsent(page);
+ await expect(page.getByText('Applicant records withheld until the protected recruitment service is verified.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Review applicants',exact:true})).toBeDisabled();
+ expect(fixture.requests.filter(r=>r.name==='unipathway_employer_applications')).toHaveLength(0);
+});
+test('student can browse roles but cannot submit or withdraw applicant data before protected release verification',async({context,page})=>{
+ const tables=recruitmentRecords();tables.unipathway_employer_applications=[];
+ const fixture=await isolated(context,'student',tables);
+ await page.goto('/student/opportunities');await dismissConsent(page);
+ await expect(page.getByText(/Online applicant actions are paused/)).toBeVisible();
+ await expect(page.getByRole('button',{name:'Apply with consent',exact:true})).toBeDisabled();
+ expect(fixture.requests.filter(r=>r.name==='unipathway_employer_applications'&&!['GET','HEAD','OPTIONS'].includes(r.method))).toHaveLength(0);
 });
