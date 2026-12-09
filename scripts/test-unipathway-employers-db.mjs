@@ -84,7 +84,7 @@ await as(EMP,T1,async()=>{
 await db.exec(employerPrivacySql(true));
 // Installation receipt stays false without the institutional-access foundation.
 await as(STUDENT,T1,async()=>assert.equal((await db.query("SELECT public.get_uni_employer_privacy_release($1,'student') AS r",[T1])).rows[0].r,null));
-await db.exec("CREATE FUNCTION public.unipathway_institutional_access() RETURNS boolean LANGUAGE sql STABLE AS $SELECT current_setting('test.institutional',true)='true'$;");
+await db.exec("CREATE FUNCTION public.unipathway_institutional_access() RETURNS boolean LANGUAGE sql STABLE AS $institutional_fixture$ SELECT current_setting('test.institutional',true)='true' $institutional_fixture$;");
 await db.query("SELECT set_config('test.institutional','true',false)");
 await as(STUDENT,T1,async()=>{
  const r=(await db.query("SELECT public.get_uni_employer_privacy_release($1,'student') AS r",[T1])).rows[0].r;
