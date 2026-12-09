@@ -194,6 +194,7 @@ const SchoolPartnerships = lazy(() => import("./pages/promo/SchoolPartnerships")
 const FoundationScholarships = lazy(() => import("./pages/promo/FoundationScholarships"));
 const OpportunityFundDashboard = lazy(() => import("./pages/director/OpportunityFundDashboard"));
 const UniversityProgressionDirectory = lazy(() => import("./pages/promo/UniversityProgressionDirectory"));
+const WorkforceDevelopment = lazy(() => import("./pages/promo/WorkforceDevelopment"));
 const TradingAcademy = lazy(() => import("./pages/promo/TradingAcademy"));
 const AcademyPage = lazy(() => import("./pages/promo/AcademyPage"));
 const InternationalStudy = lazy(() => import("./pages/promo/InternationalStudy"));
@@ -397,6 +398,7 @@ function AppRoutes() {
         <Route path="/courses" element={<RedirectToTenant suffix="/courses" />} />
         <Route path="/tuition" element={<LearningOverview kind="tuition" />} />
         <Route path="/employer-learning" element={<LearningOverview kind="employer" />} />
+        <Route path="/workforce-development" element={<WorkforceDevelopment />} />
         <Route path="/contact" element={<RedirectToTenant suffix="/contact" />} />
         <Route path="/germany" element={<RedirectToTenant suffix="/germany" />} />
         <Route path="/uk" element={<RedirectToTenant suffix="/uk" />} />
