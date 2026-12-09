@@ -6,7 +6,7 @@ export const STUDY_AREAS = [
   {id:'qualifications',label:'UK qualification pathways (confirm your level)',detail:'Check the specific qualification, approval and entry requirements'},
   {id:'vocational',label:'Vocational, SIA and CPD enquiries',detail:'Practical and short-course options, subject to location and approval'},
   {id:'technology',label:'Technology and digital skills',detail:'Programming, AI, cybersecurity and cloud'},
-  {id:'accounting',label:'Accounting and finance',detail:'Bookkeeping, finance and professional exam preparation'},
+  {id:'accounting',label:'Accounting and finance',detail:'Accounting, finance, trading education and professional exam preparation'},
   {id:'languages',label:'IELTS, German and other languages',detail:'Language learning and exam preparation'},
   {id:'creative',label:'Beauty, art, crafts and sewing',detail:'Creative and vocational skills'},
 ] as const;
@@ -75,7 +75,9 @@ export function courseInterestEditUrl(params: URLSearchParams): string {
 
 /** Existing catalogue course links may supply a title; preserve them without claiming enrolment. */
 export function courseEnquiryPrefill(params:URLSearchParams):{message:string;summary:string;subject:string} {
-  const course=(params.get('course')||'').replace(/\s+/g,' ').trim().slice(0,240);
+  const supplied=(params.get('course')||'').replace(/\s+/g,' ').trim().slice(0,240);
+  const academy=knownPakistanAcademyCourse(supplied);
+  const course=academy?academyCourseTitle(academy):supplied;
   const area=find(STUDY_AREAS,params.get('area'));
   const mode=find(STUDY_MODES,params.get('mode'));
   const qualification=knownQualification(course);
