@@ -389,6 +389,14 @@ test('branded trading academy preserves all proposed courses, search and study p
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
 
+test('UniPathway tenant courses include the branded specialist programme directory',async({page})=>{
+ await page.goto('/tenant/unipathway/courses');
+ const section=page.getByRole('region',{name:'Specialist finance and trading courses'});
+ await expect(section.getByRole('heading',{name:'UniPathway Trading Academy',exact:true})).toBeVisible();
+ await expect(section.getByText('11 of 11 proposed trading programmes',{exact:true})).toBeVisible();
+ await expect(section.getByRole('link',{name:'Register interest in Financial Markets Foundation',exact:true})).toBeVisible();
+});
+
 test('workforce planner calculates indicative targets and links to existing enquiry route',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('/workforce-development');
