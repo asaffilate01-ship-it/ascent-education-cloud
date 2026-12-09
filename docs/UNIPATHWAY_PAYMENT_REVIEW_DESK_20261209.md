@@ -1,0 +1,7 @@
+# Payment review desk — 9 December 2026
+
+Read-only catalogue verification on the confirmed Lovable UniPathway project 2c97a03a-f146-4ff5-a22b-3765cf2f538f found the public payments and invoices tables, including verification timestamps. The separate education_payment_transactions and multi-rail tables are absent. Existing institutional routes therefore must show unavailable rather than fabricate an empty ledger. Do not replay the September historical payment migrations or invent provider receipts.
+
+The finance Payment Operations page now verifies active membership and centre, returned tenant IDs, unique IDs, requested status, bounded page sizes and counts, valid timestamps, exact minor units and currencies. It shows desktop tables and mobile cards, bounded page review flags, local search and exception filters. Existing pagination, retry and role-correct invoice navigation remain. Reference values are displayed only to the existing finance-role reader. No sender account, receipt storage URL, private notes or provider metadata is requested. Counts are page scoped and recorded verification/settlement is not independent reconciliation.
+
+No payment, refund, provider call, schema installation or new data grant. Remaining: contract the PKR rail, reconcile the missing multi-payer schema through Lovable-managed migrations, server-verified checkout and bank/webhook settlement acceptance, refund and commission receipt reconciliation. This branch does not alter existing manual payment recording or introduce a fallback charge.
