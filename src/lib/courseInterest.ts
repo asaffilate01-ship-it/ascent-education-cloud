@@ -1,4 +1,5 @@
 import {qualificationSelection} from './qualificationSelection';
+import {knownQSCourse,qsCourseTitle} from './quantitySurveying';
 import {knownPakistanAcademyCourse,academyCourseTitle} from './pakistanTradingAcademy';
 /** Public course-interest routing. This is an enquiry, not confirmed admission. */
 export const STUDY_AREAS = [
@@ -8,6 +9,7 @@ export const STUDY_AREAS = [
   {id:'technology',label:'Technology and digital skills',detail:'Programming, AI, cybersecurity and cloud'},
   {id:'accounting',label:'Accounting and finance',detail:'Accounting, finance, trading education and professional exam preparation'},
   {id:'languages',label:'IELTS, German and other languages',detail:'Language learning and exam preparation'},
+  {id:'construction',label:'Quantity surveying and construction',detail:'Measurement, BOQ, estimating, commercial management and retrofit cost skills'},
   {id:'creative',label:'Beauty, art, crafts and sewing',detail:'Creative and vocational skills'},
 ] as const;
 
@@ -42,10 +44,11 @@ const knownQualification = (title?: string | null) => qualificationSelection.fin
 export function courseInterestFromParams(params: URLSearchParams): CourseInterest {
   const qualification = knownQualification(params.get('course'));
   const academy = knownPakistanAcademyCourse(params.get('course'));
-  const area = qualification ? 'qualifications' : academy ? 'accounting' : find(STUDY_AREAS, params.get('area'))?.id || '';
-  const level = qualification ? `level-${qualification.level}` : academy ? 'short' : find(STUDY_LEVELS, params.get('level'))?.id || 'unsure';
+  const qs = knownQSCourse(params.get('course'));
+  const area = qualification ? 'qualifications' : academy ? 'accounting' : qs ? 'construction' : find(STUDY_AREAS, params.get('area'))?.id || '';
+  const level = qualification ? `level-${qualification.level}` : academy || qs ? 'short' : find(STUDY_LEVELS, params.get('level'))?.id || 'unsure';
   const mode = find(STUDY_MODES, params.get('mode'))?.id || 'undecided';
-  return {area, level, mode, course: qualification ? `${qualification.body} ${qualification.name}` : academy ? academyCourseTitle(academy) : undefined};
+  return {area, level, mode, course: qualification ? `${qualification.body} ${qualification.name}` : academy ? academyCourseTitle(academy) : qs ? qsCourseTitle(qs) : undefined};
 }
 
 /** Only allow fixed public course choices in URLs, never personal data. */
@@ -57,6 +60,8 @@ export function courseInterestEnquiryUrl(interest:CourseInterest):string {
   if(course)params.set('course',`${course.body} ${course.name}`);
   const academy=area.id==='accounting'?knownPakistanAcademyCourse(interest.course):undefined;
   if(academy)params.set('course',academyCourseTitle(academy));
+  const qs=area.id==='construction'?knownQSCourse(interest.course):undefined;
+  if(qs)params.set('course',qsCourseTitle(qs));
   const mode=find(STUDY_MODES,interest.mode);
   const level=find(STUDY_LEVELS,interest.level);
   if(mode&&mode.id!=='undecided')params.set('mode',mode.id);
@@ -77,7 +82,8 @@ export function courseInterestEditUrl(params: URLSearchParams): string {
 export function courseEnquiryPrefill(params:URLSearchParams):{message:string;summary:string;subject:string} {
   const supplied=(params.get('course')||'').replace(/\s+/g,' ').trim().slice(0,240);
   const academy=knownPakistanAcademyCourse(supplied);
-  const course=academy?academyCourseTitle(academy):supplied;
+  const qs=knownQSCourse(supplied);
+  const course=academy?academyCourseTitle(academy):qs?qsCourseTitle(qs):supplied;
   const area=find(STUDY_AREAS,params.get('area'));
   const mode=find(STUDY_MODES,params.get('mode'));
   const qualification=knownQualification(course);
