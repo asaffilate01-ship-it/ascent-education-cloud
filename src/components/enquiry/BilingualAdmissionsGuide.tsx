@@ -5,7 +5,7 @@ import {courseInterestEnquiryUrl,STUDY_AREAS,STUDY_MODES} from '@/lib/courseInte
 import {campaignContact} from '@/lib/januaryCampaign';
 import {whatsappUrl} from '@/lib/publicContact';
 
-const urAreas:Record<string,string>={tuition:'جماعت 9 تا 12 کی ٹیوشن',qualifications:'برطانوی تعلیمی اسناد',vocational:'پیشہ ورانہ اور مختصر کورسز',technology:'ٹیکنالوجی اور ڈیجیٹل مہارتیں',accounting:'اکاؤنٹنگ اور فنانس',languages:'آئیلٹس اور دیگر زبانیں',creative:'بیوٹی، آرٹ اور دستکاری'};
+const urAreas:Record<string,string>={tuition:'جماعت 9 تا 12 کی ٹیوشن',qualifications:'برطانوی تعلیمی اسناد',vocational:'پیشہ ورانہ اور مختصر کورسز',technology:'ٹیکنالوجی اور ڈیجیٹل مہارتیں',accounting:'اکاؤنٹنگ اور فنانس',languages:'آئیلٹس اور دیگر زبانیں',construction:'کوانٹیٹی سروےنگ اور تعمیراتی لاگت',creative:'بیوٹی، آرٹ اور دستکاری'};
 const urModes:Record<string,string>={undecided:'مشورہ درکار ہے',online:'پاکستان بھر میں آن لائن',centre:'جہلم میں کلاس، اگر دستیاب ہو',blended:'آن لائن اور سینٹر میں مشترکہ تعلیم'};
 
 export default function BilingualAdmissionsGuide(){
