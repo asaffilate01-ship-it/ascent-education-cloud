@@ -98,6 +98,7 @@ const EducationIntelligence = lazy(() => import("./pages/analytics/EducationInte
 const ProductionReadiness = lazy(() => import("./pages/superadmin/ProductionReadiness"));
 const SupportDesk = lazy(() => import("./pages/progression/SupportDesk"));
 const GlobalEducationPartners = lazy(() => import("./pages/progression/GlobalEducationPartners"));
+const WorkforceProjectsPage = lazy(() => import("./pages/progression/WorkforceProjectsPage"));
 const EducationPartnershipReadiness = lazy(() => import("./pages/progression/EducationPartnershipReadiness"));
 const Placements = lazy(() => import("./pages/careers/Placements"));
 const RoleWorkspace = lazy(() => import("./pages/RoleWorkspace"));
@@ -503,6 +504,7 @@ function AppRoutes() {
         <Route path="/director/application-support" element={<Director><SupportDesk /></Director>} />
         <Route path="/director/global-partners" element={<Director><GlobalEducationPartners /></Director>} />
         <Route path="/director/education-partnerships" element={<Director><EducationPartnershipReadiness /></Director>} />
+        <Route path="/director/workforce-projects" element={<Director><WorkforceProjectsPage /></Director>} />
         <Route path="/director/residential-planner" element={<Director><ResidentialPlanner /></Director>} />
         <Route path="/director/schedule" element={<Director><ScheduleManager /></Director>} />
         <Route path="/director/tuition-progress" element={<RoleGuard allowed={['centre_director']}><DirectorTuitionProgress /></RoleGuard>} />
@@ -527,6 +529,7 @@ function AppRoutes() {
         <Route path="/admissions/application-support" element={<Admissions><SupportDesk /></Admissions>} />
         <Route path="/admissions/global-partners" element={<Admissions><GlobalEducationPartners /></Admissions>} />
         <Route path="/admissions/education-partnerships" element={<Admissions><EducationPartnershipReadiness /></Admissions>} />
+        <Route path="/admissions/workforce-projects" element={<Admissions><WorkforceProjectsPage /></Admissions>} />
         <Route path="/admissions/offers" element={<Admissions><AdmissionsReviewDesk /></Admissions>} />
         <Route path="/admissions/allocations" element={<Admissions><AdmissionsReviewDesk /></Admissions>} />
         <Route path="/admissions/counselling" element={<Admissions><MessagingInbox /></Admissions>} />
