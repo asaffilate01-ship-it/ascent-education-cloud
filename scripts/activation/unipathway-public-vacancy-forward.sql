@@ -60,7 +60,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $fn$
   JOIN public.unipathway_employer_opportunities o ON o.id=p.opportunity_id AND o.tenant_id=p.tenant_id AND o.status='published' AND o.opportunity_type=p.kind
   JOIN public.unipathway_employer_organisations org ON org.id=o.organisation_id AND org.tenant_id=p.tenant_id AND org.status='verified'
   WHERE p.withdrawn_at IS NULL AND p.expires_on >= (now() AT TIME ZONE 'Asia/Karachi')::date
-    AND (o.application_deadline IS NULL OR o.application_deadline >= (now() AT TIME ZONE 'Asia/Karachi')::date)
+    AND (o.application_deadline IS NULL OR o.application_deadline >= p.expires_on)
   ORDER BY p.published_at DESC,p.id LIMIT 51
  ) r
 $fn$;
