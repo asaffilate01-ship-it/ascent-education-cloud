@@ -57,3 +57,25 @@ export function summariseWorkforcePlanning(items:readonly WorkforceProject[]){
  },{learnerPlaces:0,learnerHours:0,completionTarget:0});
  return {shown:sample.length,open:open.length,closed:sample.filter(p=>p.stage==='closed').length,withdrawn:sample.filter(p=>p.stage==='withdrawn').length,...totals};
 }
+
+export const workforceProjectSorts=[
+ ['loaded','Latest loaded first'],['title','Project name'],['learner_places','Most planned places'],['learner_hours','Most target learner-hours']
+] as const;
+export type WorkforceProjectSort=typeof workforceProjectSorts[number][0];
+export type WorkforceProjectFilters={stage:string;sector:string;funding:string;search:string;sort:WorkforceProjectSort};
+
+/** Search and sort the verified loaded sample only; do not fetch or expose additional records. */
+export function discoverWorkforceProjects(items:readonly WorkforceProject[],filters:WorkforceProjectFilters):WorkforceProject[]{
+ const words=filters.search.slice(0,120).trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const matching=items.slice(0,50).filter(p=>{
+  if(filters.stage!=='all'&&p.stage!==filters.stage)return false;
+  if(filters.sector!=='all'&&p.sector!==filters.sector)return false;
+  if(filters.funding!=='all'&&p.funding_route!==filters.funding)return false;
+  const text=[p.title,p.organisation_label,p.sector,workforceProjectSectors.find(([k])=>k===p.sector)?.[1],workforceProjectFunding.find(([k])=>k===p.funding_route)?.[1],stageLabel(p.stage)].join(' ').toLowerCase();
+  return words.every(word=>text.includes(word));
+ });
+ if(filters.sort==='title')return matching.sort((a,b)=>a.title.localeCompare(b.title,'en-PK')||a.id.localeCompare(b.id));
+ if(filters.sort==='learner_places')return matching.sort((a,b)=>b.learner_target-a.learner_target||a.id.localeCompare(b.id));
+ if(filters.sort==='learner_hours')return matching.sort((a,b)=>projectTargets(b).learnerHours-projectTargets(a).learnerHours||a.id.localeCompare(b.id));
+ return matching;
+}
