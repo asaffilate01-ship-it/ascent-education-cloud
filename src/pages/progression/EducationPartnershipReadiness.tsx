@@ -4,12 +4,18 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import {Button} from '@/components/ui/button';
 import PartnerApplicationsTracker from '@/components/progression/PartnerApplicationsTracker';
 import StaffCredentialTracker from '@/components/progression/StaffCredentialTracker';
+import WorkforceProjectRegister from '@/components/progression/WorkforceProjectRegister';
 
 export default function EducationPartnershipReadiness(){
- const {user}=useAuth();const tenant=user?.tenantId;
- const manager=user?.roles.some(r=>['centre_director','superadmin'].includes(r))??false;
- const access=user?.roles.some(r=>['centre_director','superadmin','admissions_admin'].includes(r))??false;
- const [tab,setTab]=useState<'applications'|'staff'>('applications');
+ const {user,loading}=useAuth();
+ return <PartnershipWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,loading])}/>;
+}
+function PartnershipWorkspace(){
+ const {user,loading}=useAuth();const tenant=user?.tenantId;
+ const manager=!loading&&!!user?.roles?.includes(user.role)&&['centre_director','superadmin'].includes(user.role);
+ const access=!loading&&!!user?.roles?.includes(user.role)&&['centre_director','superadmin','admissions_admin'].includes(user.role);
+ const projectScope=access&&user?.id&&tenant&&(user.role==='centre_director'||user.role==='admissions_admin')?{tenant,actor:user.id,role:user.role as 'centre_director'|'admissions_admin'}:null;
+ const [tab,setTab]=useState<'applications'|'staff'|'workforce'>('applications');
  return <DashboardLayout title="International Education Partner Readiness" subtitle="Manual partner approvals, IELTS registration and staff development">
   {!tenant||!access?<p role="alert">Centre assignment and management/admissions role required.</p>:
    <div className="space-y-5">
@@ -24,10 +30,11 @@ export default function EducationPartnershipReadiness(){
     <div className="flex gap-2 flex-wrap">
      <Button variant={tab==='applications'?'default':'outline'} onClick={()=>setTab('applications')}>Agency & university applications</Button>
      <Button variant={tab==='staff'?'default':'outline'} onClick={()=>setTab('staff')}>Staff qualifications</Button>
+     {projectScope&&<Button variant={tab==='workforce'?'default':'outline'} onClick={()=>setTab('workforce')}>Workforce projects</Button>}
     </div>
     <div className="surface-card p-5">
      {tab==='applications'?<PartnerApplicationsTracker tenant={tenant} manager={manager}/>:
-       <StaffCredentialTracker tenant={tenant} manager={manager}/>}
+       tab==='staff'?<StaffCredentialTracker tenant={tenant} manager={manager}/>:projectScope?<WorkforceProjectRegister scope={projectScope}/>:null}
     </div>
    </div>}
  </DashboardLayout>;
