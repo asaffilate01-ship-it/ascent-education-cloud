@@ -65,7 +65,8 @@ grant execute on function public.approve_uni_agent_subagent(uuid,uuid,uuid,text)
 create or replace function uni_agent_network.assert_finance_gate(p_tenant uuid)
 returns void language plpgsql stable security definer set search_path='' as $$
 begin
- if not exists(select 1 from uni_agent_network.gates g where g.tenant_id=p_tenant and g.enabled)
+ if p_tenant is null or not exists(select 1 from public.tenants t where t.id=p_tenant and t.slug='unipathway' and t.status::text='active')
+ or not exists(select 1 from uni_agent_network.gates g where g.tenant_id=p_tenant and g.enabled)
  or not exists(select 1 from uni_agent_network.finance_gates g where g.tenant_id=p_tenant and g.enabled)
  then raise exception 'Agent finance activation not confirmed';end if;
 end $$;
