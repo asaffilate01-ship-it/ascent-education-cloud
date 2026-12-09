@@ -58,7 +58,7 @@ export function isCompleteStructuredDiagnostic(value: string): boolean {
   if (!value.trim() || value.length > 4000) return false;
   if (!value.startsWith(marker + '\n')) return value.trim().length >= 15;
   const fields = parseStructuredDiagnostic(value);
-  return fields.taskPresented.trim().length >= 3 && fields.learnerResponse.trim().length >= 3;
+  return fields.taskPresented.trim().length >= 3 && fields.learnerResponse.trim().length > 0;
 }
 
 export function structuredDiagnosticLength(value: string): number {
