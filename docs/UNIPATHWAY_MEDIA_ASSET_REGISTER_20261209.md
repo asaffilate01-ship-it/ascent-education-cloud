@@ -1,0 +1,7 @@
+# Media asset register — 9 December 2026
+
+The real UniPathway hosted schema contains live_class_sessions, live_class_artifacts, unipathway_recording_jobs and unipathway_recording_reviews, with documented publication and transfer statuses. Read-only aggregate counts for the confirmed centre returned zero sessions, zero artifacts and zero transfer jobs. No lesson, recording or test data was created.
+
+The new media operations register reads a bounded set of existing records on explicit refresh. Centre directors are restricted to their assigned centre; lecturers to sessions they organise within that centre. Existing RLS remains authoritative. All subsequent requests use only the verified session IDs and tenant where available. Exact response validation rejects foreign, duplicate, malformed or over-limit rows. No storage references, join links, provider IDs, raw error codes, artifact metadata, student identifiers or transcript text are requested. Counts describe the sample, not full centre totals. Status is recorded evidence, not proof that a file plays or that Teams is configured.
+
+Actual publication, playback, recording transfer and approval remain in the existing protected archive, class release and worker workflows. This does not install a worker, process a video, transcribe content or add a public promotional asset library. Test real assigned staff and centre separation and approved recording consent/retention before activating the actual media pipeline. No DDL, provider calls, uploads or Lovable credits.
