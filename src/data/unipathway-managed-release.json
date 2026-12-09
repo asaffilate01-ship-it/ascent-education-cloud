@@ -1,8 +1,25 @@
 {
-  "version": "unipathway-managed-release-v1",
+  "version": "unipathway-managed-release-v2",
   "project": "UNIPATHWAY",
   "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
   "steps": [
+    {
+      "id": "readiness-seed-grant",
+      "priority": "P0",
+      "title": "Internal readiness seed execute boundary",
+      "requires": [],
+      "sources": [
+        "scripts/activation/unipathway-launch-seed-execute-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Review the existing tenant-init trigger and owner/service access. Remove effective anonymous and authenticated direct execution without changing the routine body, data or tenant creation workflow. Verify actual client denial and service/trigger acceptance.",
+      "probes": [
+        [
+          "service_function",
+          "public.seed_unipathway_launch_gates(uuid)"
+        ]
+      ]
+    },
     {
       "id": "identity",
       "priority": "P0",
@@ -33,7 +50,8 @@
       "priority": "P0",
       "title": "Institutional access enforcement",
       "requires": [
-        "identity"
+        "identity",
+        "readiness-seed-grant"
       ],
       "sources": [
         "scripts/activation/unipathway-institutional-rls-forward.sql",
