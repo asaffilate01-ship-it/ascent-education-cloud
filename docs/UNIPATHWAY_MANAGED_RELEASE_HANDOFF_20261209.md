@@ -14,3 +14,6 @@ Install only through Lovable's project-managed migration process with independen
 
 ## Updated v2 preflight (19:38 UTC)
 The inventory now has 16 steps and 42 probes. It includes the observed readiness seed execute grant discrepancy as a P0 predecessor of the institutional overlay. Actual metadata result: 40 missing, one review_required (internal seed effective anon grant), one present_metadata_only. See UNIPATHWAY_LAUNCH_SEED_EXECUTE_20261209.md. Re-run the v2 query for imports; historical v1 reports no longer match the full expected set. No hosted permission was changed.
+
+## Dependency and snapshot review
+The owner workspace now traces all upstream prerequisites in manifest order and distinguishes outstanding dependency metadata, managed source review, historical-reference reconciliation and independent acceptance. The optional baseline remains in memory only; compare a strictly later compatible v2 report from the independently confirmed same project. Changes include regressions, not just missing-to-present transitions. No marker or dependency comparison installs SQL, clears readiness evidence or authorises a live release. Clearing the snapshot clears the baseline too. Actual project verification and acceptance remain mandatory.
