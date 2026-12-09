@@ -33,9 +33,9 @@ function Review({role}:{role:'centre_director'|'programme_leader'}){
  }
  const selectedWeek=draft?.weeks.find(w=>w.week===week);
  return <details className="surface-card mb-6 min-w-0 rounded-xl border p-4 sm:p-5">
-  <summary className="min-h-11 cursor-pointer font-semibold">ZaksTrader Pakistan · academic scheme review</summary>
+  <summary className="min-h-11 cursor-pointer font-semibold">UniPathway Trading Academy · academic scheme review</summary>
   <div className="space-y-4">
-   <p className="text-sm text-muted-foreground">Review the existing Pakistan course outline locally. An explicit authorised check can retrieve the versioned draft scheme from ZaksTrader. No learner information, payment, UK fee schedule, live order, timetable invitation or grading authority is transferred.</p>
+   <p className="text-sm text-muted-foreground">Review the existing Pakistan course outline locally. An explicit authorised check can retrieve the versioned draft scheme from the academic curriculum service. No learner information, payment, UK fee schedule, live order, timetable invitation or grading authority is transferred.</p>
    <label className="block text-sm font-semibold">Proposed trading programme<select className="mt-1 min-h-11 w-full rounded-lg border bg-background px-3" value={selected} disabled={status==='checking'} onChange={e=>{if(!PAKISTAN_ACADEMY_PROGRAMMES.some(p=>p.id===e.target.value))return;generation.current++;setSelected(e.target.value);setDraft(null);setStatus('idle');setWeek(1);}}>{PAKISTAN_ACADEMY_PROGRAMMES.map(p=><option value={p.id} key={p.id}>{p.title}</option>)}</select></label>
    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[['Weeks',programme.weeks],['Proposed teaching hours',programme.weeks*4.5],['Proposed sessions',programme.weeks*3]].map(([label,value])=><div key={label} className="rounded-lg border p-3"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{value}</dd></div>)}</dl>
    <details className="rounded-lg border p-3"><summary className="min-h-11 cursor-pointer text-sm font-semibold">Local public outline ({programme.weeks} weeks)</summary><ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{programme.themes.map((theme,i)=><li key={i}>{theme}</li>)}</ol></details>
@@ -48,7 +48,7 @@ function Review({role}:{role:'centre_director'|'programme_leader'}){
     <Button variant="outline" onClick={()=>{generation.current++;setDraft(null);setStatus('idle');}}>Clear retrieved draft</Button>
    </section>}
    <p className="text-xs text-muted-foreground">Use the separate Jhelum teaching planner and authorised scheduler after independent tutor, curriculum and room approval. The draft cannot create a lesson or publish a course.</p>
-   <Link to="/finance-academy#zakstrader-programmes" className="inline-flex min-h-11 items-center text-sm font-semibold underline">View the Pakistan public catalogue</Link>
+   <Link to="/trading-academy#trading-programmes" className="inline-flex min-h-11 items-center text-sm font-semibold underline">View the Pakistan public catalogue</Link>
   </div>
  </details>;
 }
