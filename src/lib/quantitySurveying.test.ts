@@ -28,6 +28,7 @@ describe('Pakistan quantity surveying academy',()=>{
   expect(practiceBOQ('25','850','5')).toEqual({baseMinor:2125000,allowanceMinor:106250,totalMinor:2231250});
   expect(practiceBOQ('1.005','1.00','0')).toEqual({baseMinor:101,allowanceMinor:0,totalMinor:101});
   expect(practiceBOQ('0.5','0.01','100')).toEqual({baseMinor:1,allowanceMinor:0,totalMinor:1});
-  for(const values of [['0','1','1'],['-1','2','5'],['1.0001','2','0'],['1','1.001','0'],['1','2','100.1'],['1','2','-1'],['1e3','2','0'],['999999.999','9999999.99','100']])expect(practiceBOQ(values[0],values[1],values[2])).toBeNull();
+  expect(practiceBOQ('999999.999','9999999.99','100')?.totalMinor).toBe(1999999996000000);
+  for(const values of [['0','1','1'],['-1','2','5'],['1.0001','2','0'],['1','1.001','0'],['1','2','100.1'],['1','2','-1'],['1e3','2','0']])expect(practiceBOQ(values[0],values[1],values[2])).toBeNull();
  });
 });
