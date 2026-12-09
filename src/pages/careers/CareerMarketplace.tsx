@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/lib/db';
+import {employerPrivacyReady} from '@/lib/employerPrivacyRelease';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
@@ -33,22 +34,24 @@ function StudentJobs({ student, tenant }: { student: string; tenant: string }) {
   const [selected, setSelected] = useState(''), [statement, setStatement] = useState(''), [consent, setConsent] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [withdrawId, setWithdrawId] = useState('');
+  const [privacyReady,setPrivacyReady]=useState(false);
   const generation = useRef(0), active = useRef(false), writing = useRef(false);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const load = useCallback(async () => {
     const token = ++generation.current;
     const current = () => active.current && token === generation.current;
-    setLoading(true); setError(''); setJobs([]); setApplications([]);
+    setLoading(true); setError(''); setJobs([]); setApplications([]); setPrivacyReady(false);
     try {
-      const [o, a] = await Promise.all([
+      const [o, a, ready] = await Promise.all([
         db.from('unipathway_employer_opportunities').select('id,tenant_id,employer_display_name,title,opportunity_type,city,country,remote,role_description,safety_requirements,stipend_details,application_deadline,status').eq('tenant_id', tenant).eq('status', 'published').order('created_at', { ascending: false }),
         db.from('unipathway_employer_applications').select('id,opportunity_id,status,created_at,tenant_id,student_id').eq('tenant_id', tenant).eq('student_id', student).order('created_at', { ascending: false }),
+        employerPrivacyReady(tenant,student,'student'),
       ]);
       if (!current()) return;
       if (o.error || a.error || !Array.isArray(o.data) || !Array.isArray(a.data)) throw Error('Vacancies or applications could not be verified.');
       const opportunities = o.data as Opportunity[], records = a.data as Application[];
       if (opportunities.some(j => j.tenant_id !== tenant || j.status !== 'published') || records.some(r => r.tenant_id !== tenant || r.student_id !== student)) throw Error('Career records failed account or centre verification.');
-      setJobs(opportunities); setApplications(records); setUncertain(false);
+      setJobs(opportunities); setApplications(records); setPrivacyReady(ready); setUncertain(false);
     } catch {
       if (current()) setError('Career records could not be verified. Refresh or contact admissions for support.');
     } finally { if (current()) setLoading(false); }
@@ -64,12 +67,13 @@ function StudentJobs({ student, tenant }: { student: string; tenant: string }) {
   const chosen = jobs.find(j => j.id === selected);
   function clearSelection() { setSelected(''); setStatement(''); setConsent(false); }
   async function apply() {
-    if (writing.current || loading || error || uncertain) return;
+    if (!privacyReady || writing.current || loading || error || uncertain) return;
     if (!chosen || closed(chosen.application_deadline) || existing.has(chosen.id) || !consent || statement.trim().length < 20 || statement.trim().length > 2000) {
       setActionError('Choose an open opportunity, explain your interest in 20–2000 characters and confirm consent.'); return;
     }
     writing.current = true; setBusy(true); setActionError(''); setNotice('');
     try {
+      if(!await employerPrivacyReady(tenant,student,'student')||!active.current){if(active.current){setPrivacyReady(false);setActionError('Applicant privacy release could not be verified. Contact admissions before submitting personal information.');}return;}
       const r = await db.from('unipathway_employer_applications').insert({
         tenant_id: tenant, opportunity_id: chosen.id, student_id: student,
         applicant_consent_at: new Date().toISOString(), statement: statement.trim(), status: 'submitted',
@@ -82,11 +86,12 @@ function StudentJobs({ student, tenant }: { student: string; tenant: string }) {
   }
 
   async function withdraw() {
-    if (writing.current || loading || error || uncertain) return;
+    if (!privacyReady || writing.current || loading || error || uncertain) return;
     const a=applications.find(row=>row.id===withdrawId && row.student_id===student && row.tenant_id===tenant && ['submitted','screening'].includes(row.status));
     if (!a) {setActionError('Refresh your application before recording a withdrawal.');return;}
     writing.current=true;setBusy(true);setActionError('');setNotice('');
     try {
+      if(!await employerPrivacyReady(tenant,student,'student')||!active.current){if(active.current){setPrivacyReady(false);setActionError('Please contact admissions to record your withdrawal securely.');}return;}
       const r=await db.from('unipathway_employer_applications').update({status:'withdrawn'})
         .eq('id',a.id).eq('tenant_id',tenant).eq('student_id',student).eq('status',a.status)
         .select('id,tenant_id,student_id,opportunity_id,status').single();
@@ -105,6 +110,7 @@ function StudentJobs({ student, tenant }: { student: string; tenant: string }) {
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Browse centre-approved vacancies. Your full student record is not shared with recruiters. Submit only the information you want considered for a specific role.</p>
         <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" disabled={busy || loading} onClick={() => {setActionError('');setWithdrawId('');setRefresh(n => n + 1);}}>Refresh records</Button><Button variant="outline" asChild><Link to="/student/career">Career preparation</Link></Button></div>
         {loading && <p className="mt-3 text-sm" role="status">Checking your career records…</p>}
+        {!loading&&!error&&!privacyReady&&<p className="mt-3 rounded-lg border p-3 text-sm" role="status">Online applicant actions are paused until the protected recruitment service is verified. Browse roles and contact admissions for applications or withdrawals.</p>}
         {error && <p className="mt-3 text-sm text-destructive" role="alert">{error}</p>}
         {actionError && <p className="mt-3 text-sm text-destructive" role="alert">{actionError}</p>}
         {notice && <p className="mt-3 text-sm text-success" role="status">{notice}</p>}
@@ -125,10 +131,10 @@ function StudentJobs({ student, tenant }: { student: string; tenant: string }) {
           </section>
           <p role="status" className="text-sm text-muted-foreground">{filtered.length} of {jobs.length} published opportunities</p>
           {!filtered.length && <section className="rounded-xl border bg-secondary/40 p-6"><BriefcaseBusiness aria-hidden="true" className="size-7 text-success"/><h3 className="mt-2 font-bold">{jobs.length?'No roles match these filters':'No verified vacancies are published yet'}</h3><p className="mt-2 text-sm text-muted-foreground">{jobs.length?'Change your search or work arrangement.':'Roles appear only after employer and centre approval.'}</p><Button variant="outline" className="mt-3" onClick={()=>{setSearch('');setKind('all');setWorkMode('all');}}>Clear filters</Button></section>}
-          <div className="grid gap-4 lg:grid-cols-2">{filtered.map(o=><article key={o.id} className="min-w-0 rounded-xl border bg-card p-5 [overflow-wrap:anywhere]"><p className="text-xs font-bold uppercase text-success">{readable(o.opportunity_type)}</p><h3 className="mt-2 text-lg font-bold">{o.title}</h3><p className="mt-2 text-sm text-muted-foreground">{o.employer_display_name||'Verified employer'} · {o.city||o.country}{o.remote?' · Remote':''}</p><p className="mt-3 whitespace-pre-wrap text-sm">{o.role_description}</p>{o.safety_requirements&&<p className="mt-3 text-xs text-muted-foreground">Requirements: {o.safety_requirements}</p>}{o.stipend_details&&<p className="mt-2 text-xs text-muted-foreground">Pay information: {o.stipend_details}</p>}{o.application_deadline&&<p className="mt-2 text-xs text-muted-foreground">Advertised deadline: {o.application_deadline}</p>}{existing.has(o.id)?<p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-success"><CheckCircle2 aria-hidden="true" className="size-4"/>Application recorded</p>:closed(o.application_deadline)?<p className="mt-4 text-sm font-semibold">Applications closed or deadline unavailable</p>:<Button className="mt-4 min-h-11" variant="outline" disabled={busy||uncertain} onClick={()=>{setSelected(o.id);setStatement('');setConsent(false);setActionError('');}}>Apply with consent</Button>}</article>)}</div>
-          {chosen && !existing.has(chosen.id) && <section className="rounded-xl border bg-secondary/40 p-5"><GraduationCap aria-hidden="true" className="size-7 text-success"/><h2 className="mt-3 text-xl font-bold">Apply: {chosen.title}</h2><p className="mt-2 text-sm text-muted-foreground">Your applicant identifier and statement are shared for this opportunity only. Do not include unnecessary identity, health or financial information.</p><label className="mt-4 block text-sm font-semibold">Why are you suitable?<Textarea className="mt-1" maxLength={2000} disabled={busy} value={statement} onChange={e=>setStatement(e.target.value)} placeholder="Skills, availability and learning goals…"/></label><p className="mt-1 text-xs text-muted-foreground">{statement.length} / 2000 characters</p><label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)}/><span>I agree to share this statement and my applicant identifier with the verified employer for this vacancy.</span></label><div className="mt-4 flex flex-wrap gap-2"><Button disabled={busy||uncertain||!consent||statement.trim().length<20||closed(chosen.application_deadline)} onClick={()=>void apply()}>{busy?'Submitting…':'Submit application'}</Button><Button variant="outline" disabled={busy} onClick={clearSelection}>Cancel</Button></div></section>}
+          <div className="grid gap-4 lg:grid-cols-2">{filtered.map(o=><article key={o.id} className="min-w-0 rounded-xl border bg-card p-5 [overflow-wrap:anywhere]"><p className="text-xs font-bold uppercase text-success">{readable(o.opportunity_type)}</p><h3 className="mt-2 text-lg font-bold">{o.title}</h3><p className="mt-2 text-sm text-muted-foreground">{o.employer_display_name||'Verified employer'} · {o.city||o.country}{o.remote?' · Remote':''}</p><p className="mt-3 whitespace-pre-wrap text-sm">{o.role_description}</p>{o.safety_requirements&&<p className="mt-3 text-xs text-muted-foreground">Requirements: {o.safety_requirements}</p>}{o.stipend_details&&<p className="mt-2 text-xs text-muted-foreground">Pay information: {o.stipend_details}</p>}{o.application_deadline&&<p className="mt-2 text-xs text-muted-foreground">Advertised deadline: {o.application_deadline}</p>}{existing.has(o.id)?<p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-success"><CheckCircle2 aria-hidden="true" className="size-4"/>Application recorded</p>:closed(o.application_deadline)?<p className="mt-4 text-sm font-semibold">Applications closed or deadline unavailable</p>:<Button className="mt-4 min-h-11" variant="outline" disabled={busy||uncertain||!privacyReady} onClick={()=>{setSelected(o.id);setStatement('');setConsent(false);setActionError('');}}>Apply with consent</Button>}</article>)}</div>
+          {privacyReady && chosen && !existing.has(chosen.id) && <section className="rounded-xl border bg-secondary/40 p-5"><GraduationCap aria-hidden="true" className="size-7 text-success"/><h2 className="mt-3 text-xl font-bold">Apply: {chosen.title}</h2><p className="mt-2 text-sm text-muted-foreground">Your applicant identifier and statement are shared for this opportunity only. Do not include unnecessary identity, health or financial information.</p><label className="mt-4 block text-sm font-semibold">Why are you suitable?<Textarea className="mt-1" maxLength={2000} disabled={busy} value={statement} onChange={e=>setStatement(e.target.value)} placeholder="Skills, availability and learning goals…"/></label><p className="mt-1 text-xs text-muted-foreground">{statement.length} / 2000 characters</p><label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)}/><span>I agree to share this statement and my applicant identifier with the verified employer for this vacancy.</span></label><div className="mt-4 flex flex-wrap gap-2"><Button disabled={!privacyReady||busy||uncertain||!consent||statement.trim().length<20||closed(chosen.application_deadline)} onClick={()=>void apply()}>{busy?'Submitting…':'Submit application'}</Button><Button variant="outline" disabled={busy} onClick={clearSelection}>Cancel</Button></div></section>}
         </> : <section className="rounded-xl border bg-card p-4 sm:p-6"><h2 className="text-xl font-bold">Application history</h2><p className="mt-2 text-sm text-muted-foreground">Statuses reflect recorded centre recruitment decisions. An application does not guarantee a placement.</p>{!applications.length?<p className="mt-4 text-sm">No applications recorded.</p>:<div className="mt-4 divide-y">{applications.map(a=><article key={a.id} className="min-w-0 py-3 [overflow-wrap:anywhere]"><p className="font-semibold">{jobs.find(j=>j.id===a.opportunity_id)?.title||'Previously submitted opportunity'}</p><p className="mt-1 text-sm capitalize text-muted-foreground">{readable(a.status)}</p><p className="mt-1 text-xs text-muted-foreground">Recorded: {new Date(a.created_at).toLocaleDateString('en-GB',{timeZone:'Asia/Karachi'})}</p>
-          {['submitted','screening'].includes(a.status)&&<div className="mt-3">{withdrawId===a.id?<div className="rounded-lg border p-3"><p className="text-sm">Withdraw this application? It cannot be reopened from your dashboard. Contact admissions if you change your mind.</p><div className="mt-3 flex flex-wrap gap-2"><Button variant="destructive" disabled={busy||uncertain} onClick={()=>void withdraw()}>Confirm withdrawal</Button><Button variant="outline" disabled={busy} onClick={()=>setWithdrawId('')}>Keep application</Button></div></div>:<Button variant="outline" disabled={busy||uncertain} onClick={()=>{setWithdrawId(a.id);setNotice('');setActionError('');}}>Withdraw application</Button>}</div>}
+          {['submitted','screening'].includes(a.status)&&<div className="mt-3">{withdrawId===a.id?<div className="rounded-lg border p-3"><p className="text-sm">Withdraw this application? It cannot be reopened from your dashboard. Contact admissions if you change your mind.</p><div className="mt-3 flex flex-wrap gap-2"><Button variant="destructive" disabled={busy||uncertain||!privacyReady} onClick={()=>void withdraw()}>Confirm withdrawal</Button><Button variant="outline" disabled={busy} onClick={()=>setWithdrawId('')}>Keep application</Button></div></div>:<Button variant="outline" disabled={busy||uncertain||!privacyReady} onClick={()=>{setWithdrawId(a.id);setNotice('');setActionError('');}}>Withdraw application</Button>}</div>}
           </article>)}</div>}<Button variant="outline" asChild className="mt-4"><Link to="/contact">Ask about your application or withdrawal rights</Link></Button></section>}
       </>}
     </div>
