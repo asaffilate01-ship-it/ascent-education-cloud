@@ -48,7 +48,7 @@ export default function Jobs() {
       <section className="rounded-xl border bg-secondary/40 p-5 sm:p-6">
         <ShieldCheck aria-hidden="true" className="size-7 text-success"/>
         <h2 className="mt-3 text-xl font-bold">Verified opportunities and privacy</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Public listings require separate publication approval; unapproved or student-only vacancies never appear. Centre-approved opportunities are available in the student dashboard. XpertJobs is separate and does not automatically receive student profiles, CVs or applications.</p>
+        <p className="mt-2 text-sm text-muted-foreground">This public page does not publish unapproved or student-only vacancies. Public listings require separate publication approval. Centre-approved opportunities are available in the student dashboard. XpertJobs is separate and does not automatically receive student profiles, CVs or applications.</p>
         <Button asChild variant="outline" className="mt-4 min-h-11"><Link to="/careers">Explore career pathways</Link></Button>
       </section>
       <PartnerCareerLinks />
