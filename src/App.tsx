@@ -129,6 +129,7 @@ const CourseSpecifications = lazy(() => import("./pages/learning/CourseSpecifica
 // Student
 const StudentDashboard = lazy(() => import("./pages/student/StudentDashboard"));
 const StudentStudyTools = lazy(() => import("./pages/student/StudentStudyTools"));
+const StudentQSLab = lazy(() => import("./pages/student/StudentQSLab"));
 const StudentTradingLab = lazy(() => import("./pages/student/StudentTradingLab"));
 const STEMCoachAccess = lazy(() => import("./pages/student/STEMCoachAccess"));
 const LearningDownloads = lazy(() => import('./pages/learning/LearningDownloads'));
@@ -196,6 +197,7 @@ const FoundationScholarships = lazy(() => import("./pages/promo/FoundationSchola
 const OpportunityFundDashboard = lazy(() => import("./pages/director/OpportunityFundDashboard"));
 const UniversityProgressionDirectory = lazy(() => import("./pages/promo/UniversityProgressionDirectory"));
 const WorkforceDevelopment = lazy(() => import("./pages/promo/WorkforceDevelopment"));
+const QuantitySurveying = lazy(() => import("./pages/promo/QuantitySurveying"));
 const TradingAcademy = lazy(() => import("./pages/promo/TradingAcademy"));
 const AcademyPage = lazy(() => import("./pages/promo/AcademyPage"));
 const InternationalStudy = lazy(() => import("./pages/promo/InternationalStudy"));
@@ -379,6 +381,7 @@ function AppRoutes() {
         <Route path="/tech-academy" element={<AcademyPage kind="tech" />} />
         <Route path="/finance-academy" element={<AcademyPage kind="finance" />} />
         <Route path="/trading-academy" element={<TradingAcademy />} />
+        <Route path="/quantity-surveying" element={<QuantitySurveying />} />
         <Route path="/international-study" element={<InternationalStudy />} />
         <Route path="/international-study/:destination" element={<InternationalStudy />} />
         <Route path="/pakistan" element={<StudyDestinationPage destination={studyDestinations.pakistan} />} />
@@ -671,6 +674,7 @@ function AppRoutes() {
         <Route path="/lecturer/module" element={<LecturerR><ModuleOverview teacher /></LecturerR>} />
         <Route path="/student/study-tools" element={<RoleGuard allowed={['student']}><StudentStudyTools /></RoleGuard>} />
         <Route path="/student/trading-lab" element={<RoleGuard allowed={['student']}><StudentTradingLab /></RoleGuard>} />
+        <Route path="/student/quantity-surveying-lab" element={<RoleGuard allowed={['student']}><StudentQSLab /></RoleGuard>} />
         <Route path="/student/stemcoach" element={<StudentR><STEMCoachAccess /></StudentR>} />
         <Route path="/student/courses" element={<StudentR><StudentCourses /></StudentR>} />
         <Route path="/student/applications" element={<StudentR><StudentApplications /></StudentR>} />

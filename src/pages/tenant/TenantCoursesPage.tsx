@@ -1,5 +1,6 @@
 import PublicHero from '@/components/PublicHero';
 import PakistanTradingAcademy from '@/components/finance/PakistanTradingAcademy';
+import QuantitySurveyingCatalogue from '@/components/construction/QuantitySurveyingCatalogue';
 import { Link, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -96,7 +97,7 @@ export default function TenantCoursesPage() {
           <p className="text-muted-foreground mt-5 max-w-xl text-sm sm:text-base">
             Browse Level 3–5 diplomas in business, computing and accounting, with progression options to explore.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3 text-sm"><CourseLink to="/tuition" className="font-bold text-success hover:underline">Looking for school tuition? →</CourseLink><CourseLink to="/employer-learning" className="font-bold text-success hover:underline">Learning for your team? →</CourseLink>{pakistanCatalogue&&<CourseLink to="/trading-academy" className="font-bold text-success hover:underline">UniPathway Trading Academy →</CourseLink>}</div></PublicHero>
+          <div className="mt-7 flex flex-wrap gap-3 text-sm"><CourseLink to="/tuition" className="font-bold text-success hover:underline">Looking for school tuition? →</CourseLink><CourseLink to="/employer-learning" className="font-bold text-success hover:underline">Learning for your team? →</CourseLink>{pakistanCatalogue&&<CourseLink to="/trading-academy" className="font-bold text-success hover:underline">UniPathway Trading Academy →</CourseLink>}{pakistanCatalogue&&<CourseLink to="/quantity-surveying" className="font-bold text-success hover:underline">Quantity Surveying &amp; Construction Academy →</CourseLink>}</div></PublicHero>
         </div>
       </section>
 
@@ -179,6 +180,7 @@ export default function TenantCoursesPage() {
 
       {pakistanCatalogue&&<section className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12" aria-label="Specialist finance and trading courses"><PakistanTradingAcademy/></section>}
 
+      {pakistanCatalogue&&<section className="mx-auto max-w-7xl px-5 py-6 sm:px-8" aria-label="Quantity surveying and construction courses"><div className="rounded-2xl border bg-card p-4 sm:p-6"><h2 className="text-xl font-bold">Quantity Surveying &amp; Construction Academy</h2><p className="mt-2 text-sm text-muted-foreground">Browse 20 independent skills course outlines covering measurement, estimating, commercial management and retrofit. Register interest; intake and fees require confirmation.</p><Button asChild variant="outline" className="mt-3"><Link to="/quantity-surveying">Explore quantity surveying courses</Link></Button><details className="mt-4 rounded-xl border p-3"><summary className="min-h-11 cursor-pointer font-semibold">Browse all quantity surveying course outlines</summary><div className="pt-3"><QuantitySurveyingCatalogue/></div></details></div></section>}
       {/* Delivery Model */}
       <section className="bg-secondary/40 py-8 sm:py-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">

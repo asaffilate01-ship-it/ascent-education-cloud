@@ -26,6 +26,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
    ['Materials and recorded lessons','/student/library','Authorised course resources and released recordings.'],
    ['Source-backed study tools','/student/study-tools','Read your own programme, coursework and released resource metadata; no model call.'],
    ['Financial trading lab','/student/trading-lab','Synthetic financial-market replay and optional verified Trading Academy education catalogue. No real orders.'],
+   ['Quantity surveying lab','/student/quantity-surveying-lab','Fictional BOQ, construction rates and budget review. No real project or assessment submission.'],
    ['Guides and knowledge','/student/knowledge','Published learning and progression guidance.'],
    ['Tech Lab','/labs/tech','Marked AI, coding, web, SQL, data and cyber exercises; join live class sessions with a code.'],
    ['Language Lab','/labs/language','Listen and repeat, dictation, speaking feedback and conversation practice, in class or at home.'],

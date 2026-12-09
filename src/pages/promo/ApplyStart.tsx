@@ -44,7 +44,7 @@ export default function ApplyStart(){
      <h2 id="pakistan-enquiry-heading" className="mt-2 text-xl font-bold">Find the right course</h2>
      <p className="mt-2 text-sm text-muted-foreground">Online learning across Pakistan, with centre-based options in Jhelum where available.</p>
      {course&&<div className="mt-5 rounded-xl border border-primary/30 bg-primary/5 p-4" role="status">
-      <p className="text-sm font-semibold">{area==='accounting'?'Selected specialist programme':'Selected qualification'}</p>
+      <p className="text-sm font-semibold">{(area==='accounting'||area==='construction')?'Selected specialist programme':'Selected qualification'}</p>
       <p className="mt-1 break-words text-sm">{course}</p>
       <p className="mt-2 text-xs text-muted-foreground">This is a catalogue choice, not proof of approval or an available place. Admissions will verify it.</p>
       <button type="button" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4" onClick={()=>{setCourse('');setLevel('unsure');}}>Clear this course choice</button>
