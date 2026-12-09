@@ -233,11 +233,12 @@ export const PAKISTAN_ACADEMY_PROGRAMMES=[
   }
 ] as const;
 export type PakistanAcademyProgramme=typeof PAKISTAN_ACADEMY_PROGRAMMES[number];
-export const academyCourseTitle=(p:PakistanAcademyProgramme)=>'ZaksTrader Academy — '+p.title;
-export const knownPakistanAcademyCourse=(title?:string|null)=>PAKISTAN_ACADEMY_PROGRAMMES.find(p=>academyCourseTitle(p)===title);
+export const TRADING_ACADEMY_NAME='UniPathway Trading Academy';
+export const academyCourseTitle=(p:PakistanAcademyProgramme)=>TRADING_ACADEMY_NAME+' — '+p.title;
+export const knownPakistanAcademyCourse=(title?:string|null)=>PAKISTAN_ACADEMY_PROGRAMMES.find(p=>academyCourseTitle(p)===title||'ZaksTrader Academy — '+p.title===title);
 export function academyPakistanInterest(id:string,mode:'undecided'|'online'|'centre'|'blended'='undecided'){
  const programme=PAKISTAN_ACADEMY_PROGRAMMES.find(p=>p.id===id);
- if(!programme)return '/finance-academy#zakstrader-programmes';
+ if(!programme)return '/trading-academy#trading-programmes';
  const params=new URLSearchParams({area:'accounting',course:academyCourseTitle(programme),level:'short'});
  if(['online','centre','blended'].includes(mode))params.set('mode',mode);
  return '/apply?'+params.toString();
