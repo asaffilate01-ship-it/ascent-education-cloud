@@ -51,6 +51,8 @@ jobs:
       - run: node --test scripts/tests/obs-recording-intake.test.mjs
       - name: Native dependency retry boundaries
         run: node --test scripts/ci/retry-native-downloads.test.mjs
+      - name: Verified STEMCoach centre link database rehearsal
+        run: node scripts/test-unipathway-stemcoach-centre-link-db.mjs
       - name: Private WhatsApp inbox database rehearsal
         run: node scripts/test-unipathway-whatsapp-private-inbox-db.mjs
   database-tests:
@@ -161,7 +163,7 @@ jobs:
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/create-checkout/index.ts supabase/functions/webhook-stripe/index.ts supabase/functions/create-education-payment/index.ts supabase/functions/_shared/adyen-sandbox.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/invite-staff/index.ts supabase/functions/unipathway-secure-contact/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/ai-assessment-agent/index.ts supabase/functions/omniqora-assessment-advisory/index.ts supabase/functions/ai-study-assistant/index.ts
-      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-student-read-tools/index.ts supabase/functions/ai-tutor/index.ts supabase/functions/unipathway-zakstrader-education/index.ts
+      - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-student-read-tools/index.ts supabase/functions/ai-tutor/index.ts supabase/functions/unipathway-zakstrader-education/index.ts supabase/functions/unipathway-zakstrader-scheme-review/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/teaching-scheduler-agent/index.ts
       - run: deno check --config deno.intelligence.json --node-modules-dir=auto supabase/functions/unipathway-whatsapp-private-ingress/index.ts
       - run: npm run check:enquiry
