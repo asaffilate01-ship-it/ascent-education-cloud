@@ -365,3 +365,55 @@ test('introductory date requests survive review and edit on phone, tablet and de
   await expect(page.getByLabel('Preferred time window')).toHaveValue('evening');
  }
 });
+
+
+test('branded trading academy preserves all proposed courses, search and study preference',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/trading-academy');
+ const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+ if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+ const main=page.locator('#main-content');
+ await expect(main.getByRole('heading',{name:'UniPathway Trading Academy',level:1})).toBeVisible();
+ await expect(main.getByText('11 of 11 proposed trading programmes',{exact:true})).toBeVisible();
+ await expect(main.getByText(/ZaksTrader/i)).toHaveCount(0);
+ await main.getByLabel('Search proposed trading programmes').fill('energy');
+ await expect(main.getByRole('heading',{name:'Energy & Commodity Trading',exact:true})).toBeVisible();
+ await main.getByLabel('Pakistan delivery preference').selectOption('online');
+ const interest=main.getByRole('link',{name:'Register interest in Energy & Commodity Trading',exact:true});
+ const href=await interest.getAttribute('href');
+ const url=new URL(href||'', 'https://unipathway.pk');
+ expect(url.searchParams.get('course')).toBe('UniPathway Trading Academy — Energy & Commodity Trading');
+ expect(url.searchParams.get('mode')).toBe('online');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await page.setViewportSize({width:1440,height:900});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+});
+
+test('UniPathway tenant courses include the branded specialist programme directory',async({page})=>{
+ await page.goto('/tenant/unipathway/courses');
+ const section=page.getByRole('region',{name:'Specialist finance and trading courses'});
+ await expect(section.getByRole('heading',{name:'UniPathway Trading Academy',exact:true})).toBeVisible();
+ await expect(section.getByText('11 of 11 proposed trading programmes',{exact:true})).toBeVisible();
+ await expect(section.getByRole('link',{name:'Register interest in Financial Markets Foundation',exact:true})).toBeVisible();
+});
+
+test('workforce planner calculates indicative targets and links to existing enquiry route',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/workforce-development');
+ const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+ if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+ const main=page.locator('#main-content');
+ await expect(main.getByRole('heading',{name:'Develop the skills your workforce needs.'})).toBeVisible();
+ await main.getByRole('spinbutton',{name:'Proposed learners',exact:true}).fill('50');
+ await main.getByRole('spinbutton',{name:'Teaching weeks',exact:true}).fill('10');
+ await main.getByRole('spinbutton',{name:'Hours per week',exact:true}).fill('4');
+ const draft=main.getByLabel('Review your draft brief');
+ await expect(draft).toHaveValue(/Planned learner-hours: 2000/);
+ await expect(draft).toHaveValue(/Completion target \(not actual outcomes\): 40 \/ 50/);
+ await expect(main.getByRole('link',{name:'Contact institutional partnerships'})).toHaveAttribute('href','/contact#contact-form');
+ await main.getByRole('spinbutton',{name:'Proposed learners',exact:true}).fill('0');
+ await expect(main.getByRole('alert')).toContainText('Enter whole numbers');
+ await main.getByRole('button',{name:'Reset assumptions'}).click();
+ await expect(main.getByLabel('Review your draft brief')).toHaveValue(/Planned learner-hours: 600/);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+});

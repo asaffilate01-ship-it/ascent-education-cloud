@@ -1,5 +1,5 @@
 /** Route helpers for public and authenticated mobile/tabbed navigation. */
-const courseRoots=['study','education-centre','scholarships','school-partners','university-progression','tech-academy','finance-academy','beauty-aesthetics','creative-crafts','qualifications','funded-courses','german-preparation','careers','jobs','teach-with-us','student-support','courses','tuition','employer-learning','ielts-preparation','pakistan','online','jhelum','fees','free-trial'];
+const courseRoots=['study','education-centre','scholarships','school-partners','university-progression','tech-academy','finance-academy','trading-academy','beauty-aesthetics','creative-crafts','qualifications','funded-courses','german-preparation','careers','jobs','teach-with-us','student-support','courses','tuition','employer-learning','workforce-development','ielts-preparation','pakistan','online','jhelum','fees','free-trial'];
 const abroadRoots=['international-study','europe','pathways','germany','uk','usa','canada','australia','consultation'];
 const publicRoots=new Set([...courseRoots,...abroadRoots,'about','contact','blog','privacy','terms','cookies','disclaimer','login','register','forgot-password','reset-password','apply','verify']);
 const clean=(p:string)=>p.replace(/\/+$/,'')||'/';

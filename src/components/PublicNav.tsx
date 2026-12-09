@@ -36,7 +36,9 @@ export const studyLinks = [
   { label: 'IELTS preparation', detail: 'Academic and General Training practice', to: '/ielts-preparation', icon: BookOpen },
   { label: 'German language courses', detail: 'A1–C1, Goethe, TestDaF, telc and DSH preparation', to: '/german-preparation', icon: BookOpen },
   { label: 'Technology Academy', detail: 'AI courses; Microsoft, AWS and Cisco certification prep', to: '/tech-academy', icon: BookOpen },
-  { label: 'Accounting & Finance Academy', detail: 'ACCA preparation and proposed ZaksTrader finance & trading in Pakistan', to: '/finance-academy', icon: GraduationCap },
+  { label: 'Accounting & Finance Academy', detail: 'ACCA preparation, accountancy and professional finance', to: '/finance-academy', icon: GraduationCap },
+  { label: 'UniPathway Trading Academy', detail: 'Financial markets, forex, investment banking, risk and quantitative finance', to: '/trading-academy', icon: GraduationCap },
+  { label: 'Workforce development', detail: 'Skills needs, employer cohorts, education partnerships and funding feasibility', to: '/workforce-development', icon: BriefcaseBusiness },
   { label: 'Employer learning', detail: 'Skills for teams and organisations', to: '/employer-learning', icon: BriefcaseBusiness },
   { label: 'Education consultancy', detail: 'Universities, admissions, counselling and career guidance', to: '/pathways', icon: Globe2 },
   { label: 'Pakistan funded skills', detail: 'PSDF, PITB e-Rozgaar, WDD SEHR and NAVTTC', to: '/funded-courses', icon: BriefcaseBusiness },
@@ -59,7 +61,7 @@ export const destinationLinks = [
   { label: 'Canada', detail: 'English/French study routes and university options', to: '/canada' },
 ];
 
-const primaryStudyLinks = byLaunchPhase(studyLinks.filter(link => ['/study', '/scholarships', '/qualifications', '/tuition', '/ielts-preparation', '/german-preparation', '/tech-academy', '/finance-academy', '/beauty-aesthetics', '/creative-crafts'].includes(link.to)), link => routePhase(link.to));
+const primaryStudyLinks = byLaunchPhase(studyLinks.filter(link => ['/study', '/scholarships', '/qualifications', '/tuition', '/ielts-preparation', '/german-preparation', '/tech-academy', '/finance-academy', '/trading-academy', '/beauty-aesthetics', '/creative-crafts'].includes(link.to)), link => routePhase(link.to));
 
 const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
 

@@ -763,5 +763,24 @@
       "technology and ai courses Jhelum",
       "UniPathway"
     ]
+  },
+  "/trading-academy": {
+    "title": "UniPathway Trading Academy | Finance and Trading Courses in Pakistan",
+    "description": "Explore proposed financial markets, investment banking, forex, risk management and quantitative finance courses. Educational simulation only; register interest.",
+    "keywords": [
+      "financial markets courses Pakistan",
+      "finance education Jhelum",
+      "investment banking training Pakistan",
+      "quantitative finance courses"
+    ]
+  },
+  "/workforce-development": {
+    "title": "Workforce Development & Skills Partnerships | UniPathway Pakistan",
+    "description": "Explore workforce training design, institutional projects, employer cohorts and funding feasibility in Pakistan.",
+    "keywords": [
+      "workforce training Pakistan",
+      "employer skills development",
+      "education partnerships Pakistan"
+    ]
   }
 }

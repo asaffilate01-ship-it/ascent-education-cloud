@@ -41,7 +41,7 @@ describe('study priorities discovery', () => {
     expect(screen.getByText('2 matching options')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button',{name:'Go back one step'}));
     expect(screen.getByRole('button',{name:'All'})).toHaveAttribute('aria-pressed','true');
-    expect(within(directory).getAllByRole('article')).toHaveLength(12);
+    expect(within(directory).getAllByRole('article')).toHaveLength(13);
   });
   it('bounds query input, safely resets an unknown category and leaves campaign context intact',()=>{
     mount('/study?q='+('a'.repeat(180))+'&category=Unknown&utm_campaign=launch#study-options');

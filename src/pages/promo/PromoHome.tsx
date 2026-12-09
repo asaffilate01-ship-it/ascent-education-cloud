@@ -16,7 +16,8 @@ const allPathways = [
   { title: 'Complete Education Centre', caption: 'Matric, FSc, ICS/ICom, IGCSE, O/A Levels, IELTS and technology certifications', to: '/education-centre', icon: GraduationCap, number: '00' },
   { title: 'UK & international qualifications', caption: 'Later-2027 technology, business and accounting diploma pathways, Levels 3–5, subject to approval and intake', to: '/qualifications', icon: GraduationCap, number: '01' },
   { title: 'Technology Academy', caption: 'AI, Python, web, cloud and database skills plus Microsoft, AWS and Cisco certification preparation', to: '/tech-academy', icon: School, number: '02' },
-  { title: 'Accounting & Finance Academy', caption: 'ACCA preparation and proposed ZaksTrader finance and trading programmes in Pakistan', to: '/finance-academy', icon: GraduationCap, number: '09' },
+  { title: 'Accounting & Finance Academy', caption: 'ACCA preparation, accounting and professional finance', to: '/finance-academy', icon: GraduationCap, number: '09' },
+  { title: 'UniPathway Trading Academy', caption: 'Proposed financial markets, forex, energy, risk, quantitative finance and investment banking courses', to: '/trading-academy', icon: GraduationCap, number: '13' },
   { title: 'Women’s Beauty & Aesthetics', caption: 'Planned beauty training; CIBTAC centre and CPD UK approvals under preparation', to: '/beauty-aesthetics', icon: GraduationCap, number: '10' },
   { title: 'Art, Crafts & Sewing', caption: 'Fine art, sewing, tailoring, embroidery, ceramics and selling handmade products online across Pakistan', to: '/creative-crafts', icon: School, number: '11' },
 
@@ -33,7 +34,7 @@ const learningAreas: {key: string; label: string; paths: string[]}[] = [
   {key: 'all', label: 'All subjects', paths: []},
   {key: 'school-tuition', label: 'School tuition', paths: ['/tuition', '/education-centre']},
   {key: 'languages', label: 'Languages', paths: ['/ielts-preparation', '/german-preparation']},
-  {key: 'career-skills', label: 'Career skills', paths: ['/tech-academy', '/finance-academy', '/beauty-aesthetics', '/creative-crafts', '/funded-courses', '/careers']},
+  {key: 'career-skills', label: 'Career skills', paths: ['/tech-academy', '/finance-academy', '/trading-academy', '/beauty-aesthetics', '/creative-crafts', '/funded-courses', '/careers']},
   {key: 'qualifications-university', label: 'Qualifications & university', paths: ['/qualifications', '/europe', '/scholarships']},
 ];
 
