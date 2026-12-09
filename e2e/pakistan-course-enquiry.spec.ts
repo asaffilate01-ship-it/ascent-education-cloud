@@ -35,7 +35,7 @@ test('qualification cards preserve the chosen title during an enquiry',async({co
  await page.setViewportSize({width:390,height:844});
  await page.goto('/qualifications?body=OTHM&level=4&q=business');
  await dismissConsent(page);
- const link=page.getByRole('link',{name:'Review study options & enquire'}).first();
+ const link=page.getByRole('link',{name:'Register interest for Phase 2'}).first();
  await expect(link).toBeVisible();
  await link.click();
  await expect(page).toHaveURL(/\/apply\?/);

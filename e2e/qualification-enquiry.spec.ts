@@ -13,7 +13,7 @@ test('a catalogue qualification stays selected through the guided enquiry',async
  await page.goto('/qualifications?body=ATHE&level=4');
  const cards=page.getByRole('region',{name:'Proposed qualifications'}).getByRole('article');
  const title=await cards.first().locator('h2').innerText();
- await cards.first().getByRole('link',{name:'Review study options & enquire'}).click();
+ await cards.first().getByRole('link',{name:'Register interest for Phase 2'}).click();
  await expect(page).toHaveURL(/\/apply\?area=qualifications/);
  await expect(page.getByText(`ATHE ${title}`,{exact:true})).toBeVisible();
  await expect(page.getByRole('combobox',{name:'Preferred level'})).toHaveValue('level-4');

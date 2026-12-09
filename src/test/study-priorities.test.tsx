@@ -61,10 +61,10 @@ describe('study priorities discovery', () => {
     expect(guide).not.toHaveAttribute('open');
     fireEvent.click(screen.getByRole('button',{name:'Phase 1 courses'}));
     const directory=screen.getByRole('region',{name:'Find a study option'});
-    expect(within(directory).getAllByRole('article')).toHaveLength(6);
-    expect(within(directory).getAllByRole('link',{name:/View course details:/})).toHaveLength(6);
+    expect(within(directory).getAllByRole('article')).toHaveLength(4);
+    expect(within(directory).getAllByRole('link',{name:/View course details:/})).toHaveLength(4);
     expect(guide?.querySelector('a[href="/tuition"]')).not.toBeNull();
-    expect(guide?.querySelector('a[href="/qualifications?phase=1"]')).not.toBeNull();
+    expect(guide?.querySelector('a[href="/qualifications?phase=1"]')).toBeNull();
     expect(guide?.querySelector('a[href="/finance-academy#acca-prep"]')).not.toBeNull();
     expect(guide?.querySelector('a[href="/ielts-preparation"]')).not.toBeNull();
     expect(guide?.querySelector('a[href="/tech-academy#certification-prep"]')).not.toBeNull();
