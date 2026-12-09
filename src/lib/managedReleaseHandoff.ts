@@ -29,11 +29,42 @@ export function managedReleaseSummary(report:ManagedReport|null){
   return {...step,checks,missing,review,state:!report?'Not inspected':missing?'Objects missing':review?'Metadata requires review':'Present · acceptance required'};
  });
 }
+/** Selected metadata is a planning signal, never approval to install or activate. */
+export function managedDependencyReview(report:ManagedReport|null){
+ const rows=managedReleaseSummary(report);
+ const byId=new Map(rows.map(row=>[row.id,row]));
+ return rows.map(row=>{
+  const upstream=new Set<string>();
+  const inspect=(id:string)=>{
+   if(upstream.has(id))return;
+   upstream.add(id);
+   const dependency=byId.get(id);
+   if(dependency)for(const parent of dependency.requires)inspect(parent);
+  };
+  for(const id of row.requires)inspect(id);
+  const blockers=rows.filter(candidate=>upstream.has(candidate.id)&&(!report||candidate.missing>0||candidate.review>0)).map(({id,title,state})=>({id,title,state}));
+  const next= !report?'Inspect metadata first': blockers.length?'Upstream metadata outstanding':row.missing||row.review?(row.referenceOnly?'Prepare reviewed managed equivalent':'Review managed source candidate'):'Independent acceptance required';
+  return {...row,blockers,next,upstreamCount:upstream.size};
+ });
+}
+export function compareManagedReports(earlier:ManagedReport,later:ManagedReport){
+ if(Date.parse(later.checked_at)<=Date.parse(earlier.checked_at))return null;
+ const before=new Map(earlier.checks.map(c=>[c.step+'\n'+c.object_name,c.status]));
+ const after=new Map(later.checks.map(c=>[c.step+'\n'+c.object_name,c.status]));
+ if(before.size!==expected.size||after.size!==expected.size||[...expected].some(key=>!before.has(key)||!after.has(key)))return null;
+ const changes=later.checks.flatMap(c=>{
+  const previous=before.get(c.step+'\n'+c.object_name)!;
+  return previous===c.status?[]:[{...c,previous}];
+ });
+ return {earlier:earlier.checked_at,later:later.checked_at,unchanged:expected.size-changes.length,changes};
+}
 export function managedHandoffText(report:ManagedReport|null){
  const lines=['UNIPATHWAY — managed release handoff','Lovable project: '+manifest.projectId,'Use the approved project-managed migration mechanism only. Confirm project identity, backup/restore and review the exact current source. Never replay historical migrations or execute raw hosted DDL. Keep gates disabled.','Report: '+(report?'User-supplied metadata snapshot '+report.checked_at:'No metadata snapshot imported')+'. This is not live authentication, complete security review or production acceptance.',''];
- for(const [i,step] of managedReleaseSummary(report).entries()){
+ for(const [i,step] of managedDependencyReview(report).entries()){
   lines.push((i+1)+'. '+step.priority+' · '+step.title+' — '+step.state);
   if(step.requires.length)lines.push('Dependencies: '+step.requires.join(', '));
+  lines.push('Planning action: '+step.next+'.');
+  if(step.blockers.length)lines.push('Upstream metadata outstanding or uninspected: '+step.blockers.map(b=>b.title).join('; '));
   lines.push(step.referenceOnly?'Reference only: prepare managed additive equivalent.':'Review source candidate before managed installation.');
   lines.push(...step.sources.map(p=>'Source: '+p),step.acceptance,'');
  }
