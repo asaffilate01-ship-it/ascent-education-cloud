@@ -38,7 +38,7 @@ const aliases:Record<string,Record<string,readonly string[]>>={
  centre_director:{
   '/director/staff':['/director/staff-access'],
   '/director/finance':['/director/agent-commission-review'],
-  '/director/admissions':['/director/agent-referrals','/director/agents','/director/agent-governance','/director/allocations','/director/guardian-support','/director/application-support'],
+  '/director/admissions':['/director/agent-referrals','/director/agents','/director/agent-governance','/director/allocations','/director/guardian-support','/director/application-support','/director/workforce-projects'],
   '/director/programmes':['/classroom/media','/director/ielts','/director/course-content','/director/specifications','/director/syllabuses','/director/tuition-academy','/director/tuition-progress','/director/assessment-management','/director/assessment-appeals','/director/schedule','/lecturer/class-scheduler','/classroom/studio','/classroom/host'],
  },
  programme_leader:{
@@ -47,7 +47,7 @@ const aliases:Record<string,Record<string,readonly string[]>>={
  },
  exams_officer:{'/exams/session-plans':['/exams/ielts','/exams/schedule']},
  finance_officer:{'/finance/invoices':['/finance/payments','/finance/commissions','/finance/agent-referrals','/finance/agent-statements','/finance/instalments','/finance/funding']},
- admissions_admin:{'/admissions/applications':['/admissions/agent-referrals','/admissions/documents','/admissions/eligibility','/admissions/guardian-support','/admissions/application-support'],'/admissions/offers':['/admissions/allocations']},
+ admissions_admin:{'/admissions/applications':['/admissions/agent-referrals','/admissions/documents','/admissions/eligibility','/admissions/guardian-support','/admissions/application-support','/admissions/workforce-projects'],'/admissions/offers':['/admissions/allocations']},
  iqa_officer:{'/qa/assessment-approval':['/qa/sampling','/qa/moderation','/qa/appeals']},
  assessor:{'/assessor':['/assessor/queue']},
 };
