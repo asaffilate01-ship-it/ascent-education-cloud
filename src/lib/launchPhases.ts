@@ -39,8 +39,9 @@ export const tuitionLaunch = {
 export const tuitionSubjects = tuitionLaunch.subjectGroups.flatMap(g => g.subjects);
 
 /** Technology certification exams prepared for at Phase 1 launch. Exams are booked separately with each vendor. */
+export const microsoftAiFoundations = 'Azure AI foundations; AI-901 preparation planned';
 export const techCertifications = [
-  { vendor: 'Microsoft', exams: ['Azure Fundamentals (AZ-900)', 'Azure AI Fundamentals (AI-900)', 'Microsoft Office Specialist — Excel'] },
+  { vendor: 'Microsoft', exams: ['Azure Fundamentals (AZ-900)', microsoftAiFoundations, 'Microsoft Office Specialist — Excel'] },
   { vendor: 'AWS', exams: ['AWS Certified Cloud Practitioner', 'AWS Certified AI Practitioner'] },
   { vendor: 'Cisco', exams: ['Cisco CCNA', 'Cisco CyberOps Associate'] },
 ] as const;

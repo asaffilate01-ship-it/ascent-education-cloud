@@ -23,7 +23,6 @@ import {byLaunchPhase,qualificationPhase,plannedLater2027Qualification} from '@/
 
 const levels = ['All', '3', '4', '5', '6'] as const;
 const bodies = ['All', 'OTHM', 'Qualifi', 'ATHE', 'Pearson BTEC'] as const;
-const phases = ['All', '1', '2'] as const;
 export default function QualificationsCatalogue() {
   const [now,setNow]=useState(Date.now());useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),30000);return()=>clearInterval(timer);},[]);
   const [offers,setOffers]=useState<CourseOffer[]>([]);const [offersError,setOffersError]=useState(false);
@@ -39,14 +38,12 @@ export default function QualificationsCatalogue() {
   const level=levels.includes(requestedLevel as typeof levels[number])?requestedLevel!:'All';
   const requestedSubject=params.get('subject')||'All';
   const category=categories.includes(requestedSubject)?requestedSubject:'All';
-  const requestedPhase=params.get('phase');
-  const phase=phases.includes(requestedPhase as typeof phases[number])?requestedPhase!:'All';
+  const legacyJanuaryLink=params.get('phase')==='1';
   const commitFilters=(next:URLSearchParams,replace=false)=>navigate({search:next.toString()?`?${next}`:'',hash},{replace});
   const updateFilter=(name:string,value:string,replace=false)=>{const next=new URLSearchParams(params);if(!value||(name!=='q'&&value==='All'))next.delete(name);else next.set(name,value);commitFilters(next,replace);};
   const clearFilters=()=>{const next=new URLSearchParams(params);for(const key of ['body','q','subject','level','phase'])next.delete(key);commitFilters(next);search.current?.focus();};
   const activeFilters=['body','q','subject','level','phase'].some(key=>params.has(key));
   const filtered = byLaunchPhase(qualificationSelection.filter(q =>
-    (phase === 'All' || String(qualificationPhase(q)) === phase) &&
     (body === 'All' || q.body === body) &&
     (category === 'All' || q.category === category) &&
     (level === 'All' || String(q.level) === level) &&
@@ -60,6 +57,8 @@ export default function QualificationsCatalogue() {
         <p className="text-label text-success">UK & international qualifications</p>
         <h1 className="mt-3 text-3xl font-extrabold sm:text-5xl">Choose a pathway that moves you forward</h1>
         <p className="mt-4 text-muted-foreground"><strong className="text-foreground">Planned later in 2027:</strong> Levels 3–5 technology, business and accounting pathways are priorities, subject to programme and centre approvals. All qualifications here are separate from January preparation courses. Other titles remain future research options.</p>
+        {legacyJanuaryLink&&<p className="mt-3 text-sm font-medium text-foreground">This older January link points to the diploma catalogue. Your filters still apply to the future qualification options below.</p>}
+        <Button asChild variant="outline" className="mt-4 h-auto min-h-11 max-w-full whitespace-normal text-center"><Link to="/study#phase-one">See January preparation courses</Link></Button>
         <p className="mt-3 text-muted-foreground">Explore selected OTHM, Qualifi, ATHE and Pearson BTEC Fine Art qualification titles alongside VTCT Skills pathway guidance for learners in Pakistan. Options without current confirmed details are for planning only. Admissions must verify centre authorisation, entry eligibility and a place on the chosen intake before enrolment.</p>
       </PublicHero>
 <PageContents/>
@@ -67,7 +66,6 @@ export default function QualificationsCatalogue() {
       <AwardingBodyGuidance/>
 
       <section id="qualification-filters" className="scroll-mt-24 rounded-xl border bg-card p-5" aria-label="Filter qualification options">
-        <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Launch phase">{phases.map(ph=><Button key={ph} size="sm" className="max-w-full whitespace-normal md:min-h-11" type="button" aria-pressed={phase===ph} variant={phase===ph?'default':'outline'} onClick={()=>updateFilter('phase',ph)}>{ph==='All'?'All phases':ph==='1'?'Phase 1 · January preparation':'Phase 2 · future intake'}</Button>)}</div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Awarding body">
           {bodies.map(b=><Button key={b} size="sm" className="max-w-full whitespace-normal md:min-h-11" type="button" aria-pressed={body===b} variant={body===b?'default':'outline'} onClick={()=>updateFilter('body',b)}>{b==='All'?'All catalogue options':b}</Button>)}
         </div>

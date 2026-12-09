@@ -58,3 +58,12 @@ it('keeps foundation years, foundation degrees and diploma availability distinct
  expect(guide).toHaveTextContent('not a list of approved UniPathway intakes');
  expect(within(guide).getByRole('link',{name:'Explore Level 3'})).toHaveAttribute('href','/qualifications?level=3#qualification-filters');
 });
+it('explains old January links without hiding future options or losing shared filters',async()=>{
+ await mount('/qualifications?phase=1&body=OTHM&subject=Business&level=4&q=business&utm_source=partner');
+ expect(screen.getByText(/This older January link/)).toBeInTheDocument();
+ expect(screen.getByRole('link',{name:'See January preparation courses'})).toHaveAttribute('href','/study#phase-one');
+ const cards=within(screen.getByLabelText('Proposed qualifications')).getAllByRole('article');
+ expect(cards.every(card=>card.textContent?.includes('OTHM · Level 4'))).toBe(true);
+ expect(within(cards[0]).getByRole('link',{name:'Register interest for Phase 2'})).toHaveAttribute('href',expect.stringContaining('level=level-4'));
+ expect(params().get('utm_source')).toBe('partner');
+});
