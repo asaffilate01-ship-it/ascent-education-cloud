@@ -1,3 +1,4 @@
+import MediaAssetRegister from '@/components/classroom/MediaAssetRegister';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Archive,ArrowRight,CalendarDays,CheckCircle2,ClipboardCheck,Monitor,ShieldCheck,Video} from 'lucide-react';
@@ -55,6 +56,7 @@ function MediaWorkspace({role}:{role:MediaRole}){
  const [completed,setCompleted]=useState<number[]>([]);
  return <DashboardLayout title="Media operations" subtitle="Prepare, capture, review and release teaching media" showShortcuts={false}>
   <div className="space-y-5">
+   <MediaAssetRegister/>
    <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
     <div className="bg-primary p-5 text-primary-foreground sm:p-7">
      <div className="flex items-center gap-2 text-sm font-semibold"><Video aria-hidden="true" className="size-5"/>UniPathway media studio</div>
