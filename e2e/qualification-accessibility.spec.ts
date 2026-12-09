@@ -33,7 +33,7 @@ test('ATHE planned titles preserve programme filters and registration context on
  await expect(page.getByRole('combobox',{name:'Qualification level'})).toHaveValue('4');
  const cards=page.getByRole('region',{name:'Proposed qualifications'}).getByRole('article');
  await expect(cards).toHaveCount(2);
- await expect(cards.first().getByText('Phase 2 · Coming soon')).toBeVisible();
+ await expect(cards.first().getByText('Phase 2 · Future intake / register interest')).toBeVisible();
  const title=await cards.first().getByRole('heading',{level:2,name:/^Level 4 /}).innerText();
  const enquiry=cards.first().getByRole('link',{name:'Register interest for Phase 2'});
  const url=new URL(await enquiry.getAttribute('href')||'',page.url());
