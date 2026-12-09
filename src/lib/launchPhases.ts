@@ -124,7 +124,7 @@ export function registerInterestUrl(area: string, course?: string) {
 /** Study-guide priorities (see programmePriorities). Services have no phase. */
 const priorityPhases: Record<string, LaunchPhase> = {
   tuition: 1, ielts: 1, accountancy: 1, it: 1, othm: 2, qualifi: 2,
-  beauty: 2, german: 2, funded: 2,
+  beauty: 2, german: 2, funded: 2, trading: 2,
 };
 export function priorityPhase(id: string): LaunchPhase | null {
   return priorityPhases[id] ?? null;
