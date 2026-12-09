@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const t=id(1),other=id(2),staff=id(3),student=id(4),foreign=id(5),phone='1234567890';
+try{
+ await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;grant usage on schema public,auth to authenticated,service_role;create table public.tenants(id uuid primary key,slug text,status text);create table public.profiles(user_id uuid,tenant_id uuid);create table public.user_roles(user_id uuid,tenant_id uuid,role text);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;create function public.unipathway_institutional_access() returns boolean language sql stable as $$ select current_setting('test.institutional',true)='true' $$;");
+ await db.query("insert into public.tenants values($1,'unipathway','active'),($2,'other','active')",[t,other]);
+ await db.query("insert into public.profiles values($1,$2),($3,$2),($4,$5)",[staff,t,student,foreign,other]);
+ await db.query("insert into public.user_roles values($1,$2,'admissions_admin'),($3,$2,'student'),($4,$5,'admissions_admin')",[staff,t,student,foreign,other]);
+ await db.exec("alter default privileges in schema public grant execute on functions to anon,authenticated,service_role");
+ await db.exec(readFileSync('scripts/activation/unipathway-whatsapp-private-inbox-forward.sql','utf8'));
+ const as=async(role,uid,institutional,fn)=>{await db.query("select set_config('test.uid',$1,false),set_config('test.institutional',$2,false)",[uid||'',institutional?'true':'false']);await db.exec('set role '+role);try{return await fn()}finally{await db.exec('reset role')}};
+ const ingest=(events,tenant=t,number=phone)=>db.query("select public.ingest_uni_whatsapp_events($1,$2,$3::jsonb) as n",[tenant,number,JSON.stringify(events)]);
+ const inbox=(tenant=t,role='admissions_admin')=>db.query("select public.get_uni_whatsapp_inbox($1,$2) as result",[tenant,role]);
+ const event={provider_id:'wamid.synthetic1',sender:'923000001234',sent_at:new Date().toISOString(),kind:'text',body:'Synthetic enquiry'};
+ const opt={...event,provider_id:'wamid.synthetic2',kind:'opt_out',body:'STOP'};
+ await db.query("insert into uni_whatsapp_inbox.gates(tenant_id,phone_number_id) values($1,$2)",[t,phone]);
+ await as('service_role','',false,()=>assert.rejects(()=>ingest([event])));
+ await as('authenticated',staff,true,async()=>assert.equal((await inbox()).rows[0].result.enabled,false));
+ await db.query("update uni_whatsapp_inbox.gates set enabled=true where tenant_id=$1",[t]);
+ await as('anon','',false,()=>assert.rejects(()=>inbox()));
+ await as('authenticated',student,true,()=>assert.rejects(()=>inbox()));
+ await as('authenticated',staff,false,()=>assert.rejects(()=>inbox()));
+ await as('authenticated',foreign,true,()=>assert.rejects(()=>inbox()));
+ await as('authenticated',staff,true,()=>assert.rejects(()=>ingest([event])));
+ await as('authenticated',staff,true,()=>assert.rejects(()=>db.query('select * from uni_whatsapp_inbox.events')));
+ await as('service_role','',false,async()=>{
+  await assert.rejects(()=>ingest([event],other));
+  await assert.rejects(()=>ingest([event],t,'111111111'));
+  assert.equal((await ingest([event,opt])).rows[0].n,2);
+  assert.equal((await ingest([{...event,body:'Replay changed body'},opt])).rows[0].n,0);
+  await assert.rejects(()=>ingest([{...event,provider_id:'wamid.atomic'},{...event,provider_id:'bad'}]));
+  await assert.rejects(()=>ingest([{...event,provider_id:'wamid.stale',sent_at:new Date(Date.now()-8*86400000).toISOString()}]));
+ });
+ const initial=await as('authenticated',staff,true,async()=>(await inbox()).rows[0].result);
+ assert.equal(initial.items.length,2);
+ const row=initial.items.find(x=>x.kind==='text');
+ assert.equal(row.body,'Synthetic enquiry');
+ assert.equal(row.sender_suffix,'••••1234');
+ assert.ok(!JSON.stringify(initial).includes(event.sender));
+ assert.ok(!JSON.stringify(initial).includes(event.provider_id));
+ assert.equal(initial.items.find(x=>x.kind==='opt_out').body,'Contact opt-out requested.');
+ await as('authenticated',staff,true,async()=>{
+  const r=await db.query('select public.review_uni_whatsapp_event($1,$2,$3) as receipt',[t,'admissions_admin',row.id]);assert.equal(r.rows[0].receipt,row.id);
+  await assert.rejects(()=>db.query('select public.review_uni_whatsapp_event($1,$2,$3)',[t,'admissions_admin',row.id]));
+ });
+ assert.ok((await as('authenticated',staff,true,async()=>(await inbox()).rows[0].result)).items.find(x=>x.id===row.id).reviewed_at);
+ await db.query("update uni_whatsapp_inbox.events set received_at=now()-interval '15 days' where id=$1",[row.id]);
+ assert.equal((await as('authenticated',staff,true,async()=>(await inbox()).rows[0].result)).items.length,1);
+ await as('authenticated',staff,true,()=>assert.rejects(()=>db.query('select public.purge_uni_whatsapp_events()')));
+ assert.equal((await as('service_role','',false,()=>db.query('select public.purge_uni_whatsapp_events() as n'))).rows[0].n,1);
+ console.log('Private inbox atomic ingress, replay, tenant, role, masking, review and retention rehearsal passed');
+}finally{await db.close();}
