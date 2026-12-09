@@ -5,7 +5,7 @@ const text=(v:unknown,min:number,max:number):v is string=>typeof v==='string'&&v
 const kind=(v:unknown):v is 'job'|'internship'=>v==='job'||v==='internship';
 const stamp=(v:unknown):v is string=>typeof v==='string'&&v.length<=64&&Number.isFinite(Date.parse(v))&&/(Z|[+-]\d\d:\d\d)$/.test(v);
 export function vacancyDate(v:unknown):v is string{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const t=Date.parse(v+'T00:00:00Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===v;}
-export function pakistanToday(now=Date.now()){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);}
+export function pakistanToday(now=Date.now()){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);return ['year','month','day'].map(k=>parts.find(p=>p.type===k)?.value||'').join('-');}
 export type PublicVacancy={id:string;title:string;employer_label:string;city:string;summary:string;kind:'job'|'internship';expires_on:string;published_at:string};
 type Eligible={id:string;title:string;kind:'job'|'internship';application_deadline:string|null};
 type Post={id:string;title:string;kind:'job'|'internship';expires_on:string;published_at:string;withdrawn_at:string|null};
