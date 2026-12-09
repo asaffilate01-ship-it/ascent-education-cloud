@@ -37,7 +37,7 @@ function learningTables(): Record<string, Row[]> {
   };
 }
 
-async function startPreparation(page: Page): Promise<Locator> {
+async function startPreparation(page: Page, typeFirstDiagnostic=false): Promise<Locator> {
   await page.clock.setFixedTime(new Date('2026-11-29T12:00:00Z'));
   await page.emulateMedia({reducedMotion: 'reduce'});
   await page.setViewportSize({width: 390, height: 1000});
@@ -54,8 +54,19 @@ async function startPreparation(page: Page): Promise<Locator> {
     await desk.getByRole('checkbox', {name: `Select ${learner.name}`, exact: true}).check();
     await desk.getByRole('combobox', {name: `Practice approach for ${learner.name}`, exact: true}).selectOption(index ? 'reinforcement' : 'guided');
     await desk.getByRole('combobox', {name: `Observed starting point for ${learner.name}`, exact: true}).selectOption(index ? 'needs_support' : 'with_hints');
-    await desk.getByLabel(`Task or question presented for ${learner.name}`, {exact: true}).fill(diagnosticTask);
-    await desk.getByLabel(`Learner response / demonstrated work for ${learner.name}`, {exact: true}).fill(diagnostics[index]);
+    const task = desk.getByLabel(`Task or question presented for ${learner.name}`, {exact: true});
+    const response = desk.getByLabel(`Learner response / demonstrated work for ${learner.name}`, {exact: true});
+    if (typeFirstDiagnostic && index === 0) {
+      await task.pressSequentially('What is two plus two?');
+      await task.press('Enter');
+      await task.pressSequentially('Give a number.');
+      await expect(task).toHaveValue('What is two plus two?\nGive a number.');
+      await response.pressSequentially('4');
+      await expect(response).toHaveValue('4');
+    } else {
+      await task.fill(diagnosticTask);
+      await response.fill(diagnostics[index]);
+    }
   }
   await desk.getByLabel('Guided application activity', {exact: true}).fill(guidedActivity);
   await desk.getByLabel('Reinforcement activity', {exact: true}).fill(reinforcementActivity);
@@ -101,7 +112,7 @@ test('a reviewed teaching group keeps individual diagnostics and recovers partia
     }
     return {body: body.p_id};
   });
-  const desk = await startPreparation(page);
+  const desk = await startPreparation(page, true);
   const taskWrites = () => fixture.requests.filter(request => request.name === 'add_unipathway_learning_task');
   expect(taskWrites()).toHaveLength(0);
   await expect(desk.getByRole('checkbox', {name: 'Select Bilal Ahmed', exact: true})).not.toBeChecked();
@@ -110,7 +121,8 @@ test('a reviewed teaching group keeps individual diagnostics and recovers partia
   const review = desk.getByRole('region', {name: 'Review cohort assignments', exact: true});
   await expect(review).toBeVisible();
   await expect(review.getByRole('heading', {name: 'Review individual assignments', exact: true})).toBeFocused();
-  for (const diagnostic of diagnostics) await expect(review).toContainText(diagnostic);
+  await expect(review.getByRole('article', {name: 'Assignment for Aisha Khan'}).getByText('4',{exact:true})).toBeVisible();
+  await expect(review).toContainText(diagnostics[1]);
   await expect(review).toContainText(guidedActivity);
   await expect(review).toContainText(reinforcementActivity);
   await expect(review).toContainText('Aisha Khan');
@@ -149,8 +161,8 @@ test('a reviewed teaching group keeps individual diagnostics and recovers partia
   expect(tables.unipathway_learning_plans).toEqual(originalPlans);
   for (const [index, learner] of learners.slice(0, 2).entries()) {
     const row = tables.unipathway_learning_tasks.find(task => task.plan_id === learner.plan)!;
-    expect(row.diagnostic_evidence).toContain(diagnosticTask);
-    expect(row.diagnostic_evidence).toContain(diagnostics[index]);
+    expect(row.diagnostic_evidence).toContain(index ? diagnosticTask : 'What is two plus two?\nGive a number.');
+    expect(row.diagnostic_evidence).toContain('Learner response / demonstrated work:\n'+(index ? diagnostics[index] : '4')+'\n');
     expect(row.instruction).toContain(index ? reinforcementActivity : guidedActivity);
     expect(row.instruction).toContain(`Objective reference: ${objectiveId}`);
     expect(row.instruction).toContain(index ? 'Practice approach: Reinforcement' : 'Practice approach: Guided application');

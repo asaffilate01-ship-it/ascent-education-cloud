@@ -9,6 +9,7 @@ import {learningWorkspaceAllowed,learnerModuleKey,type LearningModule,type Teach
 import {maxCohortPracticeLearners,prepareCohortPracticeBatch,runCohortPracticeBatch,type CohortPracticeBatch,type CohortPracticeProgress} from '@/lib/learning/cohortPractice';
 import {practiceApproaches,type PracticeApproach,type TeachingObjective} from '@/lib/learning/sharedTeachingObjectives';
 import {learningLabels,type LearningPlan} from '@/lib/tuitionLearning';
+import {emptyStructuredDiagnostic,formatStructuredDiagnostic,type StructuredDiagnosticEvidence} from '@/lib/learning/structuredDiagnostic';
 import {StructuredDiagnosticFields,StructuredDiagnosticSummary} from '@/components/tuition/StructuredDiagnosticFields';
 
 type Props={
@@ -16,7 +17,7 @@ type Props={
  initialModule?:string;initialObjective?:string;disabled?:boolean;
  acquire:()=>boolean;release:()=>void;current:()=>boolean;onComplete:()=>void;
 };
-type LearnerDraft={planId:string;approach:PracticeApproach;baseline:string;diagnostic:string};
+type LearnerDraft={planId:string;approach:PracticeApproach;baseline:string;diagnostic:StructuredDiagnosticEvidence};
 const emptyActivities=():Record<PracticeApproach,string>=>({reinforcement:'',guided:'',extension:''});
 const field='mt-1 block min-h-11 w-full rounded-lg border bg-background p-2 text-sm';
 const progressLabels={pending:'Not assigned yet',confirmed:'Assignment confirmed',uncertain:'Needs confirmation'};
@@ -62,7 +63,7 @@ function Preparation({modules,roster,plans,initialModule='',initialObjective,dis
  const review=()=>{
   if(busyRef.current||batch||externalLock||!currentWorkspace()||!user||!objective)return;
   try{
-   const frozen=prepareCohortPracticeBatch({actor:user,modules,roster,plans,moduleId,objective,activities,learners:Object.values(selected)});
+   const frozen=prepareCohortPracticeBatch({actor:user,modules,roster,plans,moduleId,objective,activities,learners:Object.values(selected).map(draft=>({...draft,diagnostic:formatStructuredDiagnostic(draft.diagnostic)}))});
    if(!acquire()){setError('Another learning change is pending. Finish it before reviewing these assignments.');return;}
    held.current=true;attemptedRef.current=false;possibleWrites.current.clear();setAttempted(false);setStarted(false);setPartialReview(false);setError('');setBatch(frozen);
    setProgress(frozen.assignments.map(a=>({requestId:a.requestId,status:'pending'})));
@@ -120,7 +121,7 @@ function Preparation({modules,roster,plans,initialModule='',initialObjective,dis
  <div className="space-y-3"><h3 className="font-semibold">2. Choose learners with existing plans</h3><p className="text-sm text-muted-foreground">Select up to {maxCohortPracticeLearners} learners. No learner is selected automatically. Learners without an individual plan need a goal and plan before practice can be assigned.</p><label className="block text-sm font-medium">Find learner for cohort practice<Input type="search" className="mt-1 min-h-11" maxLength={120} disabled={editingDisabled} value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label><p role="status" className="text-sm">{selectedCount} learners selected · {filtered.length} of {moduleRows.length} enrolled learners match</p>
  <div className="grid gap-2 md:grid-cols-2">{filtered.slice(currentPage*12,currentPage*12+12).map(row=>{
   const plan=row.plan,isSelected=!!plan&&!!selected[plan.id];
-  return <div key={row.student_id} className="min-w-0 rounded-lg border p-3"><label className="flex min-h-11 items-center gap-3 text-sm font-medium"><input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" aria-label={'Select '+row.student_name} checked={isSelected} disabled={editingDisabled||!plan||(!isSelected&&selectedCount>=maxCohortPracticeLearners)} onChange={e=>{if(!plan||editingDisabled)return;const checked=e.target.checked;setSelected(old=>{if(checked){if(Object.keys(old).length>=maxCohortPracticeLearners)return old;return {...old,[plan.id]:{planId:plan.id,approach:defaultApproach,baseline:'not_assessed',diagnostic:''}};}const next={...old};delete next[plan.id];return next;});setError('');}}/>{row.student_name}</label><p className="text-xs text-muted-foreground">{plan?'Individual plan available':'Individual plan required before assigning practice'}</p></div>;
+  return <div key={row.student_id} className="min-w-0 rounded-lg border p-3"><label className="flex min-h-11 items-center gap-3 text-sm font-medium"><input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" aria-label={'Select '+row.student_name} checked={isSelected} disabled={editingDisabled||!plan||(!isSelected&&selectedCount>=maxCohortPracticeLearners)} onChange={e=>{if(!plan||editingDisabled)return;const checked=e.target.checked;setSelected(old=>{if(checked){if(Object.keys(old).length>=maxCohortPracticeLearners)return old;return {...old,[plan.id]:{planId:plan.id,approach:defaultApproach,baseline:'not_assessed',diagnostic:emptyStructuredDiagnostic()}};}const next={...old};delete next[plan.id];return next;});setError('');}}/>{row.student_name}</label><p className="text-xs text-muted-foreground">{plan?'Individual plan available':'Individual plan required before assigning practice'}</p></div>;
  })}</div>{!filtered.length&&<p className="text-sm">No enrolled learners match this search.</p>}
  {filtered.length>12&&<nav aria-label="Cohort practice learner pages" className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" className="min-h-11" disabled={editingDisabled||currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous practice learners</Button><span className="text-sm">Page {currentPage+1} of {lastPage+1}</span><Button type="button" variant="outline" className="min-h-11" disabled={editingDisabled||currentPage===lastPage} onClick={()=>setPage(currentPage+1)}>Next practice learners</Button></nav>}
  </div>
