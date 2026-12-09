@@ -6,15 +6,17 @@ const fixture=()=>({version:managedRelease.version,checked_at:'2026-12-09T16:32:
 describe('managed UniPathway release handoff',()=>{
  it('fingerprints every source in dependency order and prohibits historical replay',()=>{
  const bundle=prepareManagedRelease();
- expect(bundle.steps).toHaveLength(15);
+ expect(bundle.steps).toHaveLength(16);
  expect(bundle.preflight.sha256).toMatch(/^[a-f0-9]{64}$/);
  for(const step of bundle.steps){expect(step.sources.every(s=>/^[a-f0-9]{64}$/.test(s.sha256))).toBe(true);if(step.sources.some(s=>s.path.startsWith('supabase/migrations/')))expect(step.referenceOnly).toBe(true);}
  expect(managedPreflightSql).toContain('AS report FROM checks');
- expect(fixture().checks).toHaveLength(41);
+ expect(bundle.steps[0].id).toBe('readiness-seed-grant');
+ expect(bundle.steps.find(s=>s.id==='identity-overlay')?.requires).toContain('readiness-seed-grant');
+ expect(fixture().checks).toHaveLength(42);
  });
  it('accepts only a complete metadata-only report, not an approval',()=>{
  const raw=fixture();const report=readManagedReport(JSON.stringify({rows:[{report:raw}]}))!;
- expect(report.checks).toHaveLength(41);expect(managedReleaseSummary(report).every(s=>s.state==='Objects missing')).toBe(true);
+ expect(report.checks).toHaveLength(42);expect(managedReleaseSummary(report).every(s=>s.state==='Objects missing')).toBe(true);
  const present={...raw,checks:raw.checks.map(c=>({...c,status:'present_metadata_only'}))};
  expect(managedReleaseSummary(readManagedReport(JSON.stringify(present))).every(s=>s.state==='Present · acceptance required')).toBe(true);
  expect(managedHandoffText(report)).toContain('Never replay historical migrations');
