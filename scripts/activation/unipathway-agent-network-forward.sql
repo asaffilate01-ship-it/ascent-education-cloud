@@ -1,5 +1,13 @@
 -- Forward candidate: do not replay or execute in Lovable without recorded migration,
 -- schema verification, backup and authorisation. Gates default off.
+-- Privileged RPCs bypass ordinary table RLS. Install the identity foundation
+-- before this candidate and deny inactive or unapproved institutional sessions.
+do $identity_preflight$
+begin
+ if to_regprocedure('public.unipathway_institutional_access()') is null
+ or to_regclass('public.tenants') is null
+ then raise exception 'Institutional access and tenant foundations required';end if;
+end $identity_preflight$;
 create schema if not exists uni_agent_network;
 revoke all on schema uni_agent_network from public,anon,authenticated;
 create table if not exists uni_agent_network.gates(tenant_id uuid primary key, enabled boolean not null default false);
@@ -44,7 +52,10 @@ create or replace function uni_agent_network.actor(p_tenant uuid,p_role text)
 returns uuid language plpgsql stable security definer set search_path='' as $$
 declare u uuid:=auth.uid();
 begin
- if u is null or p_role not in ('agent','centre_director','admissions_admin','finance_officer')
+ if u is null or p_tenant is null or p_role is null or p_role not in ('agent','centre_director','admissions_admin','finance_officer')
+ or public.unipathway_institutional_access() is distinct from true
+ or not exists(select 1 from public.tenants t where t.id=p_tenant and t.slug='unipathway' and t.status::text='active')
+ or (select count(*) from public.profiles p2 where p2.user_id=u)<>1
  or not exists(select 1 from public.user_roles r where r.user_id=u and r.tenant_id=p_tenant and r.role::text=p_role)
  or not exists(select 1 from public.profiles p where p.user_id=u and p.tenant_id=p_tenant)
  then raise exception 'Verified centre membership required' using errcode='42501'; end if;

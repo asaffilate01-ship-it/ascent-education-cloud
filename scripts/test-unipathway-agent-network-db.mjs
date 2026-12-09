@@ -7,6 +7,9 @@ try{
  await db.exec(`create role anon;create role authenticated;create role service_role;
  create schema auth;grant usage on schema auth to authenticated;
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
+ create function public.unipathway_institutional_access() returns boolean language sql stable as $$ select current_setting('test.institutional',true)='true' $$;
+ create table public.tenants(id uuid primary key,slug text,status text);
+ insert into public.tenants values ('${t}','unipathway','active'),('${t2}','other','active');
  create table public.user_roles(user_id uuid,tenant_id uuid,role text);
  create table public.profiles(user_id uuid,tenant_id uuid);
  create table public.applications(id uuid primary key default gen_random_uuid(),tenant_id uuid,agent_id uuid,student_name text,email text,phone text,programme_name text,source text,notes text,stage text);
@@ -16,6 +19,7 @@ try{
  const inventory=async()=> (await db.query(preflight)).rows;
  assert.equal((await inventory()).find(row=>row.name==='uni_agent_network.entries').status,'MISSING');
  await db.exec(readFileSync('scripts/activation/unipathway-agent-network-forward.sql','utf8'));
+ await db.query("select set_config('test.institutional','true',false)");
  const after=await inventory();
  assert.ok(after.filter(row=>row.phase==='recruitment').every(row=>row.status==='PRESENT_CHECKED'));
  assert.equal(after.find(row=>row.name==='public.reconcile_uni_agent_tuition_receipt(uuid,uuid,text,text)').status,'MISSING');
@@ -27,6 +31,15 @@ try{
  const read=(u,role,tenant=t)=>as(u,async()=>(await db.query('select public.get_uni_agent_network($1,$2) as value',[tenant,role])).rows[0].value);
  const write=(u,role,n,action,payload,tenant=t)=>as(u,async()=>(await db.query('select public.manage_uni_agent_network($1,$2,$3,$4,$5::jsonb) as value',[tenant,role,id(n),action,JSON.stringify(payload)])).rows[0].value);
  assert.equal((await read(a,'agent')).enabled,false);
+ await db.query("select set_config('test.institutional','false',false)");
+ await assert.rejects(()=>read(a,'agent'),/membership/);
+ await db.query("select set_config('test.institutional','true',false)");
+ await db.query("update public.tenants set status='suspended' where id=$1",[t]);
+ await assert.rejects(()=>read(a,'agent'),/membership/);
+ await db.query("update public.tenants set status='active' where id=$1",[t]);
+ await db.query("insert into public.profiles values($1,$2)",[a,t2]);
+ await assert.rejects(()=>read(a,'agent'),/membership/);
+ await db.query("delete from public.profiles where user_id=$1 and tenant_id=$2",[a,t2]);
  await assert.rejects(()=>write(a,'agent',10,'partner',{name:'Example school',kind:'school'}),/not enabled/);
  await db.query('insert into uni_agent_network.gates values($1,true)',[t]);
  const partner=await write(a,'agent',11,'partner',{name:'Example school',kind:'school',city:'Jhelum'});

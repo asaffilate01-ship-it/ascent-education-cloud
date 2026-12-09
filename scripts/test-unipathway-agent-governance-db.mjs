@@ -7,8 +7,9 @@ try{
  await db.exec(`create role anon;create role authenticated;create role service_role BYPASSRLS;
  create schema auth;grant usage on schema auth to authenticated,service_role;
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
+ create function public.unipathway_institutional_access() returns boolean language sql stable as $$ select current_setting('test.institutional',true)='true' $$;
  create type public.app_role as enum('agent','centre_director','finance_officer','student','superadmin');
- create table public.tenants(id uuid primary key);
+ create table public.tenants(id uuid primary key,slug text,status text);
  create table public.profiles(user_id uuid,tenant_id uuid,full_name text);
  create table public.user_roles(user_id uuid,tenant_id uuid,role public.app_role);
  create function public.same_tenant(t uuid) returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.tenant_id=t) $$;
@@ -17,10 +18,11 @@ try{
  create table public.student_enrolments(application_id uuid,tenant_id uuid,student_id uuid,status text);
  create table public.invoices(id uuid primary key,tenant_id uuid,student_id uuid,type text,amount numeric,paid numeric,status text,sponsor_amount numeric,sponsor_paid numeric);
  create table public.payments(id uuid primary key,tenant_id uuid,invoice_id uuid,amount numeric,status text,verified_at timestamptz,verified_by uuid);
- insert into public.tenants values ('${t}'),('${t2}');
+ insert into public.tenants values ('${t}','unipathway','active'),('${t2}','other','active');
  insert into public.profiles values ('${a}','${t}','Agent A'),('${b}','${t}','Agent B'),('${director}','${t}','Director'),('${finance}','${t}','Finance'),('${learner}','${t}','Learner'),('${outsider}','${t2}','Outside'),('${mgr}','${t}','Manager');
  insert into public.user_roles values ('${a}','${t}','agent'),('${b}','${t}','agent'),('${director}','${t}','centre_director'),('${finance}','${t}','finance_officer'),('${learner}','${t}','student'),('${outsider}','${t2}','agent');`);
  for(const p of ['unipathway-jhelum-fee-referrals-forward.sql','unipathway-agent-network-forward.sql','unipathway-agent-governance-forward.sql','unipathway-agent-statements-forward.sql'])await db.exec(readFileSync('scripts/activation/'+p,'utf8'));
+ await db.query("select set_config('test.institutional','true',false)");
  async function as(u,fn,role='authenticated'){await db.query("select set_config('test.uid',$1,false)",[u]);await db.exec('set role '+role);try{return await fn();}finally{await db.exec('reset role');}}
  const rpc=(u,fn,args,role)=>as(u,async()=>(await db.query('select public.'+fn+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as result',args)).rows[0].result,role);
  const nom=id(20),ref=id(21);
@@ -53,6 +55,9 @@ try{
  await db.query("insert into public.payments values($1,$2,$3,1,'verified',now(),$4)",[extra,t,invoice,finance]);
  await assert.rejects(()=>rpc('','reconcile_uni_agent_tuition_receipt',[t,payment,'PKR','verified bank receipt'],'service_role'),/No eligible verified tuition receipt/);
  await db.query('delete from public.payments where id=$1',[extra]);
+ await db.query("update public.tenants set status='suspended' where id=$1",[t]);
+ await assert.rejects(()=>rpc('','reconcile_uni_agent_tuition_receipt',[t,payment,'PKR','verified bank receipt'],'service_role'),/activation not confirmed/);
+ await db.query("update public.tenants set status='active' where id=$1",[t]);
  const event=await rpc('','reconcile_uni_agent_tuition_receipt',[t,payment,'PKR','verified bank receipt'],'service_role');
  assert.equal(await rpc('','reconcile_uni_agent_tuition_receipt',[t,payment,'PKR','verified bank receipt'],'service_role'),event);
  const lines=await db.query("select signed_pkr,bps,status from public.centre_fee_commission_lines where payee_referrer_id=$1",[contract]);
