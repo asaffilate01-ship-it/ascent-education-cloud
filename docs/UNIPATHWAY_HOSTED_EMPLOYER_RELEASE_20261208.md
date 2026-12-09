@@ -17,13 +17,16 @@ Reconciles the independently reviewed security and applicant workflow from draft
 - Existing rollback-default script `scripts/activation/prepare-unipathway-employer-privacy.mjs` is a reviewed SQL specification, not a managed migration. No automatic execution. Install the equivalent through Lovable's managed migration workflow only after approval.
 - PGlite rehearsal covers grants, cross-centre denial, withdrawal invisibility, immutable statement and consent, exact transitions and expiry. Browser acceptance uses synthetic records only.
 
-## Mandatory release sequence
+## Mandatory activation sequence (source merge is not activation)
 1. Review latest CI, back up and reconcile the managed migration against the verified hosted predecessor. Preserve the four original tables. Do not replay history.
 2. Use the managed migration workflow to apply the equivalent restricted policy and trigger changes; retain exact change receipt. Verify metadata, actual direct signed-in role access and negative cross-organisation checks using authorised test accounts.
-3. Only then merge/publish this applicant UI. Verify signed-in student withdrawal, employer visibility, centre decision and late/ambiguous receipt handling; no real approvals or invented employer records.
+3. Source-only merge of the fail-closed UI may precede installation: the versioned privacy receipt must be present, true and scoped to the current user, centre and role before applicant submission/withdrawal, employer applicant queries or centre decisions are permitted. Existing browsing and manual admissions contact remain available. Keep production activation and publication approval separate. Install and verify managed SQL and direct signed-in RLS/trigger tests before enabling applicant operations. The frontend is not a direct-API security boundary.
 4. Further work: audited interview scheduling, explicit public posting projection, independent candidate-only accounts and secure CV storage. No public access to private education or recruitment tables.
 
 ## Other verified hosted release gaps
 Existing agent preflight: six foundation and nine marking-column checks present; eleven recruitment, six fee ledger, eight governance and six statement checks missing. Prepare managed equivalents of the four existing forward scripts in dependency order, run preflight again and keep the individual service gates disabled until authorised acceptance and genuine finance reconciliation. No payouts or assumed commission totals.
 
 The readiness register has twenty integrations marked not_configured (seven required for launch), with no health receipts; forty-two readiness checks are pending. The register is recorded evidence, not a live test of every provider. Obtain independent provider receipts for email, local payments, Microsoft Education/Entra Graph, STEMCoach identity and progress sync, plus the other services. No provider secrets were accessed.
+
+## Source merge reconciliation — 9 December 2026
+The original draft prohibited merge because the applicant UI lacked a fail-closed hosted dependency check. The current version includes a transaction-bound release receipt, checks it again before sensitive actions and tests denied/missing receipts. The actual hosted receipt and identity RPC remain absent. Source can therefore merge with applicant actions paused; production privacy remains unverified until the managed migration and authorised acceptance are completed. Do not represent this merge as correcting the existing hosted RLS policy or enable unverified applicant operations. No direct DDL or provider activation.
