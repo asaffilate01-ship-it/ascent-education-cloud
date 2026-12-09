@@ -101,7 +101,7 @@ export function centrePathwayPhase(id: string): LaunchPhase {
 
 /** Public page phases. Services (careers, funding guidance, study abroad) have no phase. */
 const routePhases: Record<string, LaunchPhase> = {
-  '/tuition': 1, '/ielts-preparation': 1, '/tech-academy': 1, '/finance-academy': 1, '/qualifications': 2, '/education-centre': 1,
+  '/tuition': 1, '/ielts-preparation': 1, '/tech-academy': 1, '/finance-academy': 1, '/trading-academy': 2, '/qualifications': 2, '/education-centre': 1,
   '/beauty-aesthetics': 2, '/creative-crafts': 2, '/german-preparation': 2, '/funded-courses': 2,
 };
 export function routePhase(to: string): LaunchPhase | null {
