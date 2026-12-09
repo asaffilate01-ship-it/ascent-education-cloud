@@ -51,6 +51,8 @@ jobs:
       - run: node --test scripts/tests/obs-recording-intake.test.mjs
       - name: Native dependency retry boundaries
         run: node --test scripts/ci/retry-native-downloads.test.mjs
+      - name: Verified STEMCoach centre link database rehearsal
+        run: node scripts/test-unipathway-stemcoach-centre-link-db.mjs
   database-tests:
     needs: manifest-preflight
     runs-on: ubuntu-24.04
