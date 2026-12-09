@@ -1,0 +1,401 @@
+{
+  "version": "unipathway-managed-release-v1",
+  "project": "UNIPATHWAY",
+  "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
+  "steps": [
+    {
+      "id": "identity",
+      "priority": "P0",
+      "title": "Institutional identity foundation",
+      "requires": [],
+      "sources": [
+        "scripts/activation/unipathway-institutional-auth-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Managed backup and migration; independently approved accounts, Auth hook, current sessions, revocation and MFA recovery.",
+      "probes": [
+        [
+          "private_table",
+          "unipathway_identity.approved_accounts"
+        ],
+        [
+          "auth_function",
+          "public.unipathway_institutional_access()"
+        ],
+        [
+          "auth_hook",
+          "unipathway_identity.institutional_token_hook(jsonb)"
+        ]
+      ]
+    },
+    {
+      "id": "identity-overlay",
+      "priority": "P0",
+      "title": "Institutional access enforcement",
+      "requires": [
+        "identity"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-institutional-rls-forward.sql",
+        "scripts/activation/unipathway-privileged-routine-review.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Classify every privileged routine, view, storage and edge path before enforcing the coordinated MFA overlay. Presence of a policy marker is not complete coverage.",
+      "probes": [
+        [
+          "marker",
+          "institutional_mfa_overlay"
+        ]
+      ]
+    },
+    {
+      "id": "employer-privacy",
+      "priority": "P0",
+      "title": "Employer applicant privacy",
+      "requires": [
+        "identity",
+        "identity-overlay"
+      ],
+      "sources": [
+        "scripts/activation/prepare-unipathway-employer-privacy.mjs"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Preserve predecessor tables; verify direct signed-in withdrawal, consent and transition denial. The printer defaults to rollback; do not run it against hosted SQL.",
+      "probes": [
+        [
+          "rls_table",
+          "public.unipathway_employer_applications"
+        ],
+        [
+          "auth_function",
+          "public.get_uni_employer_privacy_release(uuid,text)"
+        ],
+        [
+          "marker",
+          "employer_withdrawal_exclusion"
+        ]
+      ]
+    },
+    {
+      "id": "stripe-ledger",
+      "priority": "P0",
+      "title": "Stripe verified receipt ledger",
+      "requires": [
+        "identity"
+      ],
+      "sources": [
+        "supabase/migrations/20261023203716_unipathway_stripe_invoice_ledger.sql"
+      ],
+      "referenceOnly": true,
+      "acceptance": "Historical source is reference only; reconcile an additive managed equivalent with current invoice triggers, payer liability and legacy events. Do not replay history.",
+      "probes": [
+        [
+          "private_table",
+          "public.unipathway_stripe_receipts"
+        ],
+        [
+          "service_function",
+          "public.record_unipathway_stripe_payment(text,text,uuid,uuid,uuid,bigint,text,boolean)"
+        ]
+      ]
+    },
+    {
+      "id": "payment-attempts",
+      "priority": "P0",
+      "title": "Cross-provider invoice reservations",
+      "requires": [
+        "stripe-ledger"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-payment-attempts-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Reconcile every invoice writer and outstanding provider link, verify isolated merchant tests, signed receipts, expiry and duplicate events before checkout.",
+      "probes": [
+        [
+          "private_table",
+          "public.unipathway_payment_attempts"
+        ],
+        [
+          "service_function",
+          "public.reserve_unipathway_invoice_payment(uuid,uuid,uuid,text,text,bigint)"
+        ],
+        [
+          "service_function",
+          "public.reconcile_unipathway_reserved_stripe_payment(uuid,text,text,uuid,uuid,uuid,bigint,text,boolean)"
+        ]
+      ]
+    },
+    {
+      "id": "payment-recovery",
+      "priority": "P0",
+      "title": "Finance recovery projection",
+      "requires": [
+        "identity-overlay",
+        "payment-attempts"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-payment-recovery-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Authorised finance/director negative tests and scoped recovery receipts. No closure or new payment authority.",
+      "probes": [
+        [
+          "auth_function",
+          "public.get_uni_payment_recovery(uuid,text)"
+        ]
+      ]
+    },
+    {
+      "id": "multi-rail",
+      "priority": "P0",
+      "title": "Institutional multi-payer payment schema",
+      "requires": [
+        "identity-overlay"
+      ],
+      "sources": [
+        "supabase/migrations/20260929090000_unified_education_phase3.sql",
+        "supabase/migrations/20260929093000_multi_payer_payment_rails.sql",
+        "supabase/migrations/20260929100000_payments_phase4.sql"
+      ],
+      "referenceOnly": true,
+      "acceptance": "Prepare a separate managed replacement from historical references; review payer ownership, invoice/instalment visibility, merchant contracts, refunds and settlement. No ready-to-install multi-rail replacement is asserted.",
+      "probes": [
+        [
+          "rls_table",
+          "public.education_orders"
+        ],
+        [
+          "rls_table",
+          "public.education_payment_allocations"
+        ],
+        [
+          "rls_table",
+          "public.education_payment_transactions"
+        ],
+        [
+          "rls_table",
+          "public.payment_reconciliation_events"
+        ]
+      ]
+    },
+    {
+      "id": "agent-ledger",
+      "priority": "P0",
+      "title": "Eligible-fee commission ledger",
+      "requires": [
+        "identity-overlay"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-jhelum-fee-referrals-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify locked fee attribution, PKR eligible receipts, signed refund lineage, service-only accrual and separate payout approval.",
+      "probes": [
+        [
+          "rls_table",
+          "public.centre_fee_settlements"
+        ],
+        [
+          "rls_table",
+          "public.centre_fee_commission_lines"
+        ],
+        [
+          "service_function",
+          "public.accrue_centre_fee_commission(uuid)"
+        ]
+      ]
+    },
+    {
+      "id": "agent-network",
+      "priority": "P0",
+      "title": "Agent recruitment network",
+      "requires": [
+        "identity-overlay",
+        "agent-ledger"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-agent-network-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Consent, referral ownership, approved agent identity, gate-off and cross-centre acceptance.",
+      "probes": [
+        [
+          "private_table",
+          "uni_agent_network.gates"
+        ],
+        [
+          "private_table",
+          "uni_agent_network.referrals"
+        ],
+        [
+          "auth_function",
+          "public.get_uni_agent_network(uuid,text)"
+        ]
+      ]
+    },
+    {
+      "id": "agent-governance",
+      "priority": "P0",
+      "title": "Agent governance and fee contracts",
+      "requires": [
+        "agent-ledger",
+        "agent-network"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-agent-governance-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify owner approvals, direct 500-bps contract, locked attribution and service reconciler. No automatic payout.",
+      "probes": [
+        [
+          "private_table",
+          "uni_agent_network.finance_gates"
+        ],
+        [
+          "private_table",
+          "uni_agent_network.subagent_links"
+        ],
+        [
+          "service_function",
+          "public.reconcile_uni_agent_tuition_receipt(uuid,uuid,text,text)"
+        ]
+      ]
+    },
+    {
+      "id": "agent-statements",
+      "priority": "P0",
+      "title": "Agent commission statements",
+      "requires": [
+        "agent-governance"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-agent-statements-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify agent-own and centre finance statement isolation, refund adjustment review and separate payout authority.",
+      "probes": [
+        [
+          "private_table",
+          "uni_agent_network.statement_gates"
+        ],
+        [
+          "auth_function",
+          "public.get_uni_agent_commission_statement(uuid,text,date)"
+        ]
+      ]
+    },
+    {
+      "id": "stemcoach",
+      "priority": "P1",
+      "title": "STEMCoach centre-link foundation",
+      "requires": [
+        "identity-overlay"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-stemcoach-centre-link-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify centre ownership, active enrolment and expiring link evidence. SSO and progress sync require separate work.",
+      "probes": [
+        [
+          "private_table",
+          "public.stemcoach_centre_links"
+        ],
+        [
+          "auth_function",
+          "public.get_my_stemcoach_centre_link()"
+        ]
+      ]
+    },
+    {
+      "id": "whatsapp",
+      "priority": "P1",
+      "title": "Private WhatsApp admissions inbox",
+      "requires": [
+        "identity-overlay"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-whatsapp-private-inbox-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Review retention and opt-out, actual test-number HMAC receipts, authorised staff and purge scheduling. No outbound automation.",
+      "probes": [
+        [
+          "private_table",
+          "uni_whatsapp_inbox.gates"
+        ],
+        [
+          "private_table",
+          "uni_whatsapp_inbox.events"
+        ],
+        [
+          "auth_function",
+          "public.get_uni_whatsapp_inbox(uuid,text)"
+        ],
+        [
+          "service_function",
+          "public.ingest_uni_whatsapp_events(uuid,text,jsonb)"
+        ]
+      ]
+    },
+    {
+      "id": "public-jobs",
+      "priority": "P1",
+      "title": "Separate public vacancy register",
+      "requires": [
+        "employer-privacy"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-public-vacancy-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify employer permission, minimal public projection, current expiry and removal. No candidate or CV sharing.",
+      "probes": [
+        [
+          "private_table",
+          "uni_public_jobs.posts"
+        ],
+        [
+          "private_table",
+          "uni_public_jobs.gates"
+        ],
+        [
+          "public_function",
+          "public.get_uni_public_vacancies()"
+        ],
+        [
+          "auth_function",
+          "public.get_uni_public_vacancy_review(uuid)"
+        ]
+      ]
+    },
+    {
+      "id": "workforce",
+      "priority": "P1",
+      "title": "Institutional workforce project register",
+      "requires": [
+        "identity-overlay"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-workforce-projects-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Separate default-off centre gate, director write/admissions read-only tests and actual project permission. No funding or delivery claims.",
+      "probes": [
+        [
+          "private_table",
+          "uni_workforce.projects"
+        ],
+        [
+          "private_table",
+          "uni_workforce.events"
+        ],
+        [
+          "auth_function",
+          "public.get_uni_workforce_projects(uuid,text)"
+        ]
+      ]
+    }
+  ]
+}
