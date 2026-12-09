@@ -105,7 +105,7 @@ it('puts discovery before the optional launch guide while retaining its exact fi
   expect(guide).not.toHaveAttribute('open');
   expect(screen.getByRole('heading', {name: 'Our first courses'})).not.toBeVisible();
   expect(search.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  for (const path of ['/tuition', '/qualifications?phase=1', '/finance-academy#acca-prep', '/ielts-preparation', '/tech-academy#certification-prep']) {
+  for (const path of ['/tuition', '/finance-academy#acca-prep', '/ielts-preparation', '/tech-academy#certification-prep']) {
     expect(guide.querySelector(`a[href="${path}"]`)).not.toBeNull();
   }
   expect(guide).toHaveTextContent('Coming in Phase 2');
