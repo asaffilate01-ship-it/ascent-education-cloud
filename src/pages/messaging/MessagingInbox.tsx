@@ -55,8 +55,8 @@ function EnabledMessagingInbox() {
   const [listError,setListError]=useState(''),[messageError,setMessageError]=useState('');
   const [messageScope,setMessageScope]=useState<string|null>(null),[refreshThread,setRefreshThread]=useState(0);
   const [mobileChatOpen,setMobileChatOpen]=useState(false),[writing,setWriting]=useState(false);
-  const listSequence=useRef(0),writeLock=useRef(false),alive=useRef(true),selection=useRef<string|null>(null);
-  useEffect(()=>{alive.current=true;return()=>{alive.current=false;listSequence.current++;selection.current=null;clearTimeout(typingTimeoutRef.current)}},[]);
+  const listSequence=useRef(0),writeLock=useRef(false),alive=useRef(true),selection=useRef<string|null>(null),draftScope=useRef<string|null>(null),pickerScope=useRef<string|null>(null);
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false;listSequence.current++;selection.current=null;pickerScope.current=null;clearTimeout(typingTimeoutRef.current)}},[]);
   const [newConvoName, setNewConvoName] = useState('');
   const [newConvoOpen, setNewConvoOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -153,7 +153,8 @@ function EnabledMessagingInbox() {
   // events. A late response cannot replace another thread's messages.
   useEffect(()=>{
     selection.current=selectedConvo;
-    setMessage('');setMessages([]);setMessageScope(null);setMessageError('');
+    if(draftScope.current!==selectedConvo){draftScope.current=selectedConvo;pickerScope.current=null;setMessage('');}
+    setMessages([]);setMessageScope(null);setMessageError('');
     if(!selectedConvo||!selectedExists||loading||listError||!user?.tenantId)return;
     let active=true,loaded=false;
     const convo=selectedConvo,tenant=user.tenantId,buffer=new Map<string,Message>();
@@ -229,7 +230,7 @@ function EnabledMessagingInbox() {
     if (error || !id) { toast.error(error?.message?.includes('staff only') ? 'You can message centre staff only.' : 'Chat could not be started. Please try again.'); return; }
     setNewConvoOpen(false); setPeopleSearch('');
     const verified=await fetchConversations();
-    if(verified?.some(c=>c.id===id)){setSelectedConvo(id as string);setMobileChatOpen(true)}else toast.error('Conversation membership was not confirmed. Refresh before continuing.');
+    if(verified?.some(c=>c.id===id)){selection.current=id as string;pickerScope.current=null;setSelectedConvo(id as string);setMobileChatOpen(true)}else toast.error('Conversation membership was not confirmed. Refresh before continuing.');
   };
 
   const handleCreateConversation = async () => {
@@ -240,13 +241,13 @@ function EnabledMessagingInbox() {
     const verified=await fetchConversations();
     setCreating(false);
     if(!verified?.some(c=>c.id===id)){toast.error('Thread creation was not confirmed. Refresh before retrying.');return}
-    setSelectedConvo(id as string);setMobileChatOpen(true);
+    selection.current=id as string;pickerScope.current=null;setSelectedConvo(id as string);setMobileChatOpen(true);
     setNewConvoName('');setNewConvoOpen(false);toast.success('Conversation created');
   };
 
   const handleFileUpload=async(e:React.ChangeEvent<HTMLInputElement>)=>{
-    const file=e.target.files?.[0];e.target.value='';
-    if(!file||!user?.tenantId||!selectedConvo||!canCompose||writeLock.current)return;
+    const file=e.target.files?.[0],intended=pickerScope.current;e.target.value='';pickerScope.current=null;
+    if(!file||!user?.tenantId||!selectedConvo||intended!==selectedConvo||!canCompose||writeLock.current)return;
     if(file.size>10*1024*1024){toast.error('Attachments must be 10 MB or smaller');return;}
     const convo=selectedConvo,path=user.tenantId+'/'+convo+'/'+user.id+'/'+crypto.randomUUID();
     const bucket=supabase.storage.from('private-message-attachments');
@@ -336,7 +337,7 @@ function EnabledMessagingInbox() {
             </div>
             <div className="flex-1 overflow-y-auto">
               {filteredConvos.map((c) => (
-                <button type="button" key={c.id} disabled={writing} aria-pressed={selectedConvo===c.id} onClick={()=>{setSelectedConvo(c.id);setMobileChatOpen(true)}}
+                <button type="button" key={c.id} disabled={writing} aria-pressed={selectedConvo===c.id} onClick={()=>{selection.current=c.id;pickerScope.current=null;setSelectedConvo(c.id);setMobileChatOpen(true)}}
                   className={`flex w-full text-left items-center gap-3 px-4 py-3 cursor-pointer transition-default border-b border-border/30 ${selectedConvo === c.id ? 'bg-primary/5' : 'hover:bg-secondary/50'}`}
                 >
                   <div className="relative">
@@ -424,7 +425,7 @@ function EnabledMessagingInbox() {
             <div className="p-3 border-t border-border">
               <div className="flex gap-2 items-end">
                 <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} />
-                <Button variant="ghost" size="icon" aria-label="Attach private file" disabled={!canCompose} className="shrink-0" onClick={() => fileInputRef.current?.click()}>
+                <Button variant="ghost" size="icon" aria-label="Attach private file" disabled={!canCompose} className="shrink-0" onClick={()=>{pickerScope.current=selectedConvo;fileInputRef.current?.click()}}>
                   <Paperclip className="w-4 h-4" />
                 </Button>
                 <textarea
