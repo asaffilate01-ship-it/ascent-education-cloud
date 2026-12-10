@@ -1,5 +1,5 @@
 {
-  "version": "unipathway-managed-release-v2",
+  "version": "unipathway-managed-release-v3",
   "project": "UNIPATHWAY",
   "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
   "steps": [
@@ -412,6 +412,118 @@
         [
           "auth_function",
           "public.get_uni_workforce_projects(uuid,text)"
+        ]
+      ]
+    },
+    {
+      "id": "franchise-foundation",
+      "priority": "P1",
+      "title": "Franchise planning and commercial records",
+      "requires": [
+        "identity-overlay"
+      ],
+      "sources": [
+        "supabase/franchise/foundation.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Review additive candidate, exact current-caller roles, six append-only RLS tables, independent reviews, generated fee calculations and two-centre scope. No raw KYC documents or financial posting.",
+      "probes": [
+        [
+          "franchise_append_table",
+          "public.uni_franchise_plans"
+        ],
+        [
+          "franchise_append_table",
+          "public.uni_franchise_evidence"
+        ],
+        [
+          "franchise_append_table",
+          "public.uni_franchise_reviews"
+        ],
+        [
+          "franchise_append_table",
+          "public.uni_franchise_monthly_returns"
+        ],
+        [
+          "franchise_append_table",
+          "public.uni_franchise_return_reviews"
+        ],
+        [
+          "franchise_append_table",
+          "public.uni_franchise_commercial_records"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.is_hq()"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.is_centre_director(uuid)"
+        ]
+      ]
+    },
+    {
+      "id": "franchise-access",
+      "priority": "P1",
+      "title": "Franchise institutional session enforcement",
+      "requires": [
+        "franchise-foundation",
+        "identity-overlay"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-franchise-access-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Require restrictive current-session MFA checks on all new tables, revoked membership and session tests, and keep the browser release switch off until hosted acceptance.",
+      "probes": [
+        [
+          "franchise_mfa_table",
+          "public.uni_franchise_plans"
+        ],
+        [
+          "franchise_mfa_table",
+          "public.uni_franchise_evidence"
+        ],
+        [
+          "franchise_mfa_table",
+          "public.uni_franchise_reviews"
+        ],
+        [
+          "franchise_mfa_table",
+          "public.uni_franchise_monthly_returns"
+        ],
+        [
+          "franchise_mfa_table",
+          "public.uni_franchise_return_reviews"
+        ],
+        [
+          "franchise_mfa_table",
+          "public.uni_franchise_commercial_records"
+        ]
+      ]
+    },
+    {
+      "id": "franchise-receipts",
+      "priority": "P1",
+      "title": "Franchise read-only payment evidence",
+      "requires": [
+        "franchise-access",
+        "stripe-ledger",
+        "payment-recovery"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-franchise-receipt-review-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Read-only matched Stripe tuition gross evidence, not net receipts or a payable. Verify approved test accounts, no identifiers in output, refunds and classification before any settlement integration.",
+      "probes": [
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.receipt_review(uuid,date)"
+        ],
+        [
+          "franchise_invoker_function",
+          "public.get_uni_franchise_receipt_review(uuid,date)"
         ]
       ]
     }
