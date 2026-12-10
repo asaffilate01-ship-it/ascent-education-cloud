@@ -123,7 +123,7 @@ try {
   await db.exec('rollback').catch(()=>{});
   await db.exec(`create role service_role; create role supabase_auth_admin;
     create schema unipathway_identity;
-    create function unipathway_identity.session_approved() returns boolean language sql stable as $ select coalesce(current_setting('test.approved',true)='true',false) $;
+    create function unipathway_identity.session_approved() returns boolean language sql stable as $fixture$ select coalesce(current_setting('test.approved',true)='true',false) $fixture$;
     revoke all on function unipathway_identity.session_approved() from public,anon;
     grant usage on schema unipathway_identity to authenticated;
     grant execute on function unipathway_identity.session_approved() to authenticated;
