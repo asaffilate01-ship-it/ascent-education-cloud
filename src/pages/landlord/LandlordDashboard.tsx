@@ -84,6 +84,7 @@ export default function LandlordDashboard() {
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => downloadText('platform-invoice-summary.csv', directorReport(invoices), 'text/csv;charset=utf-8')}><FileText className="w-3.5 h-3.5 mr-1.5" />Export invoice summary</Button>
           <Button asChild size="sm"><Link to="/landlord/centres">Manage centres</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link to="/landlord/franchises">Franchise planning</Link></Button>
         </div>
       }
     >
