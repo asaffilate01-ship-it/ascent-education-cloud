@@ -44,16 +44,12 @@ const NotFound = () => {
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link to="/">
-            <Button className="gap-2 w-full sm:w-auto">
+          <Button asChild className="gap-2 w-full sm:w-auto"><Link to="/">
               <ArrowLeft className="w-4 h-4" /> Back to Home
-            </Button>
-          </Link>
-          <Link to="/login">
-            <Button variant="outline" className="w-full sm:w-auto">
+            </Link></Button>
+          <Button asChild variant="outline" className="w-full sm:w-auto"><Link to="/login">
               Sign In
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
       </motion.div>
     </main>
