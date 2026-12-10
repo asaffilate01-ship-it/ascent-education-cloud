@@ -50,7 +50,7 @@ export function parseDeliveryCases(requests:unknown,reviews:unknown,acceptances:
  for(const r of aa){
   if(!exact(r,[...scopeKeys,'id','quote_id','decision','evidence_ref','created_by','created_at'])||!uuid(r.created_by)||!stamp(r.created_at)||!ref(r.evidence_ref))throw Error('Unverified quote acceptance');
   const c=get(r);
-  if(c.acceptance||r.quote_id!==c.quote.id||r.created_by===c.quote.reviewed_by||Date.parse(r.created_at)<Date.parse(c.quote.reviewed_at)||!['accepted','declined'].includes(String(r.decision)))throw Error('Invalid quote acceptance');
+  if(c.acceptance||r.quote_id!==c.quote.id||r.created_by===c.quote.reviewed_by||Date.parse(r.created_at)<Date.parse(c.quote.reviewed_at)||(r.decision!=='accepted'&&r.decision!=='declined'))throw Error('Invalid quote acceptance');
   c.acceptance=r as unknown as Acceptance;
  }
  for(const r of dd){
@@ -62,7 +62,7 @@ export function parseDeliveryCases(requests:unknown,reviews:unknown,acceptances:
  for(const r of vv){
   if(!exact(r,[...scopeKeys,'id','delivery_id','decision','review_ref','reviewed_by','reviewed_at'])||!uuid(r.reviewed_by)||!stamp(r.reviewed_at)||!ref(r.review_ref))throw Error('Unverified billing review');
   const c=get(r);
-  if(c.review||!c.delivery||!c.acceptance||r.delivery_id!==c.delivery.id||r.reviewed_by===c.delivery.created_by||r.reviewed_by===c.acceptance.created_by||Date.parse(r.reviewed_at)<Date.parse(c.delivery.created_at)||!['ready_for_billing_review','changes_requested'].includes(String(r.decision)))throw Error('Invalid independent billing review');
+  if(c.review||!c.delivery||!c.acceptance||r.delivery_id!==c.delivery.id||r.reviewed_by===c.delivery.created_by||r.reviewed_by===c.acceptance.created_by||Date.parse(r.reviewed_at)<Date.parse(c.delivery.created_at)||(r.decision!=='ready_for_billing_review'&&r.decision!=='changes_requested'))throw Error('Invalid independent billing review');
   c.review=r as unknown as DeliveryReview;
  }
  return [...cases.values()].sort((a,b)=>b.request.period_start.localeCompare(a.request.period_start)||a.request.id.localeCompare(b.request.id));
