@@ -10,6 +10,7 @@ import { pagedRows } from '@/lib/pagedRows';
 import { franchiseForecast, formatPkr, minor, allocateLecturerCost } from '@/lib/franchisePlanning';
 import { FranchiseOperatingReview, FranchiseSettlementPreview } from './FranchiseOperatingReview';
 import { FranchiseCommercialDesk } from './FranchiseCommercialDesk';
+import FranchiseReceiptReview from './FranchiseReceiptReview';
 import { franchiseManagementEnabled } from '@/lib/franchiseRelease';
 import { franchisePortfolio } from '@/lib/franchisePortfolio';
 
@@ -172,6 +173,7 @@ function FranchiseWorkspace() {
       </section>}
       {!loading&&!error&&latest&&<FranchiseOperatingReview key={latest.id} plan={latest} hq={hq}/>}
       {!loading&&!error&&latest&&<FranchiseCommercialDesk key={latest.id} plan={latest} hq={hq}/>}
+      {!loading&&!error&&latest&&<FranchiseReceiptReview key={latest.id} plan={latest} hq={hq}/>}
       <FranchiseSettlementPreview key={tenantId||'draft'}/>
       <LecturerPlanner/>
     </div>

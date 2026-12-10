@@ -2,6 +2,7 @@ import {useRef,useState} from 'react';
 import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 export const connectionCoverage=[
+  {name:'Franchise management',state:'Hosted activation required',detail:'Centre-linked plans, evidence reviews, commercial reference register and manual monthly returns are merged. The franchise access overlay and receipt-review RPC are separately gated source candidates, not deployed financial services.',next:'Install reviewed managed foundation, institutional session overlay and receipt review in dependency order. Verify two real test centres, closed-month Stripe evidence, mobile workflows and legal approval. Do not enable settlements, signing or centre activation.'},
   {
     "name": "Publishing and permissions",
     "state": "Verification required",
@@ -114,7 +115,7 @@ export default function ConnectionCoverage(){
  const clear=()=>{setFilter('all');setSearch('');searchInput.current?.focus();};
  return <details className="surface-card p-5 space-y-4">
   <summary className="min-h-11 font-semibold cursor-pointer">Implementation and connection guide · {connectionCoverage.length} areas</summary>
-  <p className="text-sm text-muted-foreground">Source review: 26 November 2026. This guide describes implementation boundaries, not live health. Use the recorded checks above for evidence and decisions. Never put credentials in review notes.</p>
+  <p className="text-sm text-muted-foreground">Source review: franchise entry updated 10 December 2026; other integration descriptions from 26 November 2026. This guide describes implementation boundaries, not live health. Use the recorded checks above for evidence and decisions. Never put credentials in review notes.</p>
   <div className="grid gap-4 sm:grid-cols-2">
    <label className="block text-sm font-medium">Find an integration<Input ref={searchInput} type="search" placeholder="Try recordings, payments or offline" value={search} onChange={e=>setSearch(e.target.value)}/></label>
    <label className="block text-sm font-medium">Filter implementation status<select className="mt-1 min-h-11 block w-full min-w-0 rounded-lg border p-2 bg-background" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All areas</option>{[...new Set(connectionCoverage.map(r=>r.state))].map(state=><option key={state}>{state}</option>)}</select></label>

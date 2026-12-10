@@ -19,7 +19,7 @@ export function prepareManagedRelease(){
    probes.add(key);
   }
   const sources=step.sources.map(path=>{
-   if(!/^(scripts\/activation\/[a-z0-9_.-]+|supabase\/migrations\/[a-z0-9_.-]+)$/.test(path)||path.includes('..')||(!step.referenceOnly&&path.startsWith('supabase/migrations/')))throw Error('Unapproved source path');
+   if((path!=='supabase/franchise/foundation.sql'&&!/^(scripts\/activation\/[a-z0-9_.-]+|supabase\/migrations\/[a-z0-9_.-]+)$/.test(path))||path.includes('..')||(!step.referenceOnly&&path.startsWith('supabase/migrations/')))throw Error('Unapproved source path');
    return fingerprint(path);
   });
   return {...step,sources};
