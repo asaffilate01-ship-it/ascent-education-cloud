@@ -119,9 +119,10 @@ export async function verifyDemoFoundation(db){
   phase='franchise candidate against complete historical schema';
   await db.exec('RESET ROLE');
   await db.exec(readFileSync('supabase/franchise/foundation.sql','utf8'));
-  // Model hosted Data API baseline read grants only inside the rolled-back
-  // fixture. Existing profile and membership policies remain authoritative.
-  await db.exec('GRANT SELECT ON public.user_roles,public.profiles TO authenticated');
+  // Do not grant legacy membership helpers or role/profile read access to make
+  // this test pass. The franchise predicates check the caller's current membership.
+  ok(!(await db.query("select has_function_privilege('anon','unipathway_franchise_private.is_hq()','EXECUTE') value")).rows[0].value,'Anonymous callers cannot execute HQ authorization');
+  ok(!(await db.query("select has_function_privilege('anon','unipathway_franchise_private.is_centre_director(uuid)','EXECUTE') value")).rows[0].value,'Anonymous callers cannot execute director authorization');
   await login('superadmin');
   const createPlan=(tenant)=>value("insert into public.uni_franchise_plans(tenant_id,revision,city,jurisdiction,package,operator_name,property_model,rent_minor,deposit_minor,setup_minor,centre_gross_minor,consultancy_minor,refunds_minor,taxes_minor,pass_through_minor,online_referrals_minor,staff_minor,lecturer_minor,hr_minor,other_minor) values($1,1,'Fictional','AJK','standard','Synthetic operator','hq_head_lease',0,0,0,100000,0,0,0,0,0,0,0,0,0) returning id value",[tenant]);
   const franchiseA=await createPlan(centre.id),franchiseB=await createPlan(other.id);
