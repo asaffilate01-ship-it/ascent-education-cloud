@@ -142,6 +142,16 @@ export async function verifyDemoFoundation(db){
   ok(!!await value("insert into public.uni_franchise_reviews(tenant_id,plan_id,submission_id,decision,review_ref) values($1,$2,$3,'accepted_for_planning','synthetic-review') returning id value",[centre.id,franchiseA,franchiseEvidence]),'Independent HQ planning review');
   await login('centre_director');
   ok((await db.query('select id from public.uni_franchise_reviews')).rows.length===1,'Director can see own centre review');
+  const returnSql="insert into public.uni_franchise_monthly_returns(tenant_id,plan_id,month_start,revision,evidence_ref,classroom_minor,hybrid_minor,consultancy_minor,physical_refunds_minor,physical_excluded_minor,online_minor,online_refunds_minor,online_excluded_minor,rent_minor,staff_minor,lecturer_minor,hr_minor,utilities_minor,other_minor) values($1,$2,(date_trunc('month',current_date)-interval '1 month')::date,1,'fictional-return',100000,0,0,0,0,20000,0,0,10000,0,0,0,0,0) returning id,royalty_minor,agent_minor";
+  const monthly=(await db.query(returnSql,[centre.id,franchiseA])).rows[0];
+  ok(Number(monthly.royalty_minor)===20000&&Number(monthly.agent_minor)===1000,'Replayed schema derives separate monthly fees');
+  await denied(()=>db.query(returnSql,[other.id,franchiseB]));
+  await login('foreign_director');
+  ok((await db.query('select id from public.uni_franchise_monthly_returns')).rows.length===0,'Monthly returns isolated in replayed schema');
+  await login('superadmin');
+  ok(!!await value("insert into public.uni_franchise_return_reviews(tenant_id,plan_id,return_id,decision,review_ref) values($1,$2,$3,'accepted_for_review','fictional-review') returning id value",[centre.id,franchiseA,monthly.id]),'Independent HQ manual return review');
+  await login('centre_director');
+  ok(!!await value("insert into public.uni_franchise_commercial_records(tenant_id,plan_id,record_kind,record_ref,version,amount_minor,basis) values($1,$2,'hr_service','fictional-rate',1,1000,'per_hour') returning id value",[centre.id,franchiseA]),'Director can submit centre service reference');
   await db.exec('RESET ROLE');
   await db.query("delete from public.user_roles where user_id=$1 and role='centre_director'",[byKey.centre_director.id]);
   await login('centre_director');
