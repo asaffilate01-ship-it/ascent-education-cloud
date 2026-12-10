@@ -1,5 +1,5 @@
 {
-  "version": "unipathway-managed-release-v5",
+  "version": "unipathway-managed-release-v6",
   "project": "UNIPATHWAY",
   "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
   "steps": [
@@ -598,6 +598,33 @@
         [
           "franchise_append_mfa_table",
           "public.uni_franchise_delivery_reviews"
+        ]
+      ]
+    },
+    {
+      "id": "campaign-drafts",
+      "priority": "P1",
+      "title": "Centre campaign draft and consent review governance",
+      "requires": [
+        "identity-overlay"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-campaign-drafts-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify actual centre roles, append-only draft revisions, independent latest-revision review, consent and exclusions references, privacy, no outbound provider calls or recipient lists.",
+      "probes": [
+        [
+          "franchise_append_mfa_table",
+          "public.uni_campaign_drafts"
+        ],
+        [
+          "franchise_append_mfa_table",
+          "public.uni_campaign_reviews"
+        ],
+        [
+          "franchise_private_function",
+          "uni_campaign_private.has_centre_role(uuid,text)"
         ]
       ]
     }
