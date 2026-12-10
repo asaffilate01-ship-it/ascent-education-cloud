@@ -21,3 +21,21 @@ export function readCloudOperations(value:unknown,tenant:string):CloudOperations
  if(h!==null&&(!h||!count(h.recorded_scopes)||!count(h.recent_healthy_scopes)||h.recent_healthy_scopes>h.recorded_scopes||(h.last_checked_at!==null&&parseZonedAcademicTimestamp(h.last_checked_at)===null)))throw Error('Unverified worker snapshot');
  return v;
 }
+
+export const CLOUD_REVIEW_MAX_AGE_MS=5*60*1000;
+export type GatewayObservation='configured'|'blocked'|'unavailable'|null;
+export type CloudReviewItem={key:string;title:string;detail:string};
+export function cloudOperationsReview(snapshot:CloudOperations,gateway:GatewayObservation,now:number){
+ const observed=parseZonedAcademicTimestamp(snapshot.as_of);
+ if(observed===null||!Number.isFinite(now)||observed>now+30_000)return {freshness:'invalid' as const,items:[] as CloudReviewItem[]};
+ if(now-observed>CLOUD_REVIEW_MAX_AGE_MS)return {freshness:'stale' as const,items:[] as CloudReviewItem[]};
+ const items:CloudReviewItem[]=[];
+ if(snapshot.broker.overdue_checks>0)items.push({key:'overdue',title:'Overdue closure checks',detail:snapshot.broker.overdue_checks+' recorded checks require reconciliation with the provider.'});
+ if(snapshot.broker.retry_errors>0)items.push({key:'retry',title:'Recorded retry errors',detail:snapshot.broker.retry_errors+' recorded attempts have retry errors; inspect the worker records.'});
+ if(snapshot.broker.pending_closure>0)items.push({key:'pending',title:'Pending resource closure',detail:snapshot.broker.pending_closure+' attempts await recorded closure; this is not a live resource count.'});
+ if(gateway!=='configured')items.push({key:'gateway',title:'Gateway readiness not established',detail:gateway==='blocked'?'Configuration or worker checks blocked.':'No usable gateway readiness observation.'});
+ const health=snapshot.worker_health;
+ if(!health||health.recorded_scopes===0||health.recent_healthy_scopes<health.recorded_scopes)items.push({key:'worker',title:'Worker evidence incomplete',detail:'Recent healthy observations do not cover all recorded scopes, or no observations are available.'});
+ if(snapshot.providers.length>100)items.push({key:'inventory',title:'Provider inventory limited',detail:'Review the complete configuration inventory separately.'});
+ return {freshness:'fresh' as const,items};
+}
