@@ -70,7 +70,10 @@ WITH expected(step,kind,object_name) AS (VALUES
  ('franchise-services','franchise_invoker_function','public.review_uni_franchise_service_request(uuid,uuid,uuid,text,bigint,text)'),
  ('franchise-delivery','franchise_append_mfa_table','public.uni_franchise_service_acceptances'),
  ('franchise-delivery','franchise_append_mfa_table','public.uni_franchise_service_deliveries'),
- ('franchise-delivery','franchise_append_mfa_table','public.uni_franchise_delivery_reviews')
+ ('franchise-delivery','franchise_append_mfa_table','public.uni_franchise_delivery_reviews'),
+ ('campaign-drafts','franchise_append_mfa_table','public.uni_campaign_drafts'),
+ ('campaign-drafts','franchise_append_mfa_table','public.uni_campaign_reviews'),
+ ('campaign-drafts','franchise_private_function','uni_campaign_private.has_centre_role(uuid,text)')
 ), checks AS (
  SELECT e.step,e.object_name,
  CASE WHEN c.oid IS NULL THEN 'missing'
@@ -100,4 +103,4 @@ WITH expected(step,kind,object_name) AS (VALUES
  ELSE 'missing' END
  FROM expected e WHERE e.kind='marker'
 )
-SELECT jsonb_build_object('version','unipathway-managed-release-v5','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
+SELECT jsonb_build_object('version','unipathway-managed-release-v6','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
