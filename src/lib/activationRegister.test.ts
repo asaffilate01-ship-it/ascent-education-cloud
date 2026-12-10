@@ -33,7 +33,7 @@ describe('production activation register',()=>{
   expect(JSON.stringify(describeActivationState({[key]:'true',VITE_TURNSTILE_SITE_KEY:'test-only-site-key'}))).not.toContain('test-only-site-key');
  });
  it('keeps new career publication and inbox services blocked without institutional access',()=>{
-  for(const key of ['VITE_UNIPATHWAY_PUBLIC_VACANCIES_ENABLED','VITE_UNIPATHWAY_WHATSAPP_PRIVATE_INBOX_ENABLED','VITE_UNIPATHWAY_FRANCHISE_MANAGEMENT_ENABLED'] as const){
+  for(const key of ['VITE_UNIPATHWAY_PUBLIC_VACANCIES_ENABLED','VITE_UNIPATHWAY_WHATSAPP_PRIVATE_INBOX_ENABLED','VITE_UNIPATHWAY_FRANCHISE_MANAGEMENT_ENABLED','VITE_UNIPATHWAY_CAMPAIGN_DRAFTS_ENABLED'] as const){
    expect(status({[key]:'false'},key).state).toBe('off');
    expect(status({[key]:'true'},key)).toMatchObject({state:'blocked',blockers:['VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED']});
    expect(status({[key]:'true',VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED:'true'},key).state).toBe('enabled_unverified');
