@@ -1,5 +1,5 @@
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import { Search, Send, Paperclip, Star, Archive, Plus, MessageSquare, Check, CheckCheck, Circle } from 'lucide-react';
+import { Search, Send, Paperclip, RefreshCw, ArrowLeft, Plus, MessageSquare, Check, CheckCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { db } from '@/lib/db';
@@ -8,6 +8,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { DashboardSkeleton } from '@/components/ui/Skeletons';
+import {pagedRows,rowsByIds} from '@/lib/pagedRows';
+import type {Tables} from '@/integrations/supabase/types';
+import {scopedInboxMessage,scopedInboxSnapshot,mergeInboxMessages,type ScopedInboxMessage} from '@/lib/messagingScope';
 
 interface Conversation {
   id: string;
@@ -19,16 +22,7 @@ interface Conversation {
   avatar: string;
 }
 
-interface Message {
-  id: string;
-  sender_name: string;
-  content: string;
-  created_at: string;
-  mine: boolean;
-  read: boolean;
-  attachment_path?: string | null;
-  attachment_name?: string | null;
-}
+type Message=ScopedInboxMessage;
 
 /**
  * This inbox is feature-gated until UniPathway verifies the private attachment
@@ -36,6 +30,7 @@ interface Message {
  * A browser flag is not an authorisation boundary: backend checks remain mandatory.
  */
 export default function MessagingInbox() {
+  const {user,loading}=useAuth();
   if (import.meta.env.VITE_UNIPATHWAY_PRIVATE_MESSAGING_ENABLED !== 'true') {
     return <DashboardLayout title="Private messages" subtitle="Centre messaging activation">
       <section aria-labelledby="messaging-activation" className="mx-auto max-w-2xl rounded-xl border bg-card p-6">
@@ -45,7 +40,9 @@ export default function MessagingInbox() {
       </section>
     </DashboardLayout>;
   }
-  return <EnabledMessagingInbox/>;
+  if(loading)return <main tabIndex={-1}><DashboardSkeleton/></main>;
+  if(!user?.id||!user.tenantId||!user.roles.includes(user.role))return <DashboardLayout title="Private messages"><p role="alert">A verified centre account is required.</p></DashboardLayout>;
+  return <EnabledMessagingInbox key={[user.id,user.tenantId,user.role,user.roles.join(',')].join(':')}/>;
 }
 function EnabledMessagingInbox() {
   const { user } = useAuth();
@@ -55,6 +52,11 @@ function EnabledMessagingInbox() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
+  const [listError,setListError]=useState(''),[messageError,setMessageError]=useState('');
+  const [messageScope,setMessageScope]=useState<string|null>(null),[refreshThread,setRefreshThread]=useState(0);
+  const [mobileChatOpen,setMobileChatOpen]=useState(false),[writing,setWriting]=useState(false);
+  const listSequence=useRef(0),writeLock=useRef(false),alive=useRef(true),selection=useRef<string|null>(null);
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false;listSequence.current++;selection.current=null;clearTimeout(typingTimeoutRef.current)}},[]);
   const [newConvoName, setNewConvoName] = useState('');
   const [newConvoOpen, setNewConvoOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -62,7 +64,6 @@ function EnabledMessagingInbox() {
   const [people, setPeople] = useState<{ user_id: string; full_name: string; role_label: string | null }[]>([]);
   const [peopleLoading, setPeopleLoading] = useState(false);
   const [typingUsers, setTypingUsers] = useState<string[]>([]);
-  const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
@@ -93,127 +94,95 @@ function EnabledMessagingInbox() {
     };
   }, [user]);
 
-  // Subscribe to presence changes
+  // Only a typing indicator for the selected thread; never infer all
+  // contacts' online status from an unrelated presence event.
   useEffect(() => {
+    let active=true;
+    const timers:ReturnType<typeof setTimeout>[]=[];
+    setTypingUsers([]);
     const channel = supabase
       .channel('presence-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'user_presence' }, (payload) => {
-        const p = payload.new as any;
-        if (p) {
-          setOnlineUsers(prev => {
-            const next = new Set(prev);
-            if (p.status === 'online') next.add(p.user_id);
-            else next.delete(p.user_id);
-            return next;
-          });
-          // Typing indicator
-          if (p.typing_in === selectedConvo && p.user_id !== user?.id) {
-            setTypingUsers(prev => prev.includes(p.user_id) ? prev : [...prev, p.user_id]);
-            setTimeout(() => setTypingUsers(prev => prev.filter(id => id !== p.user_id)), 3000);
-          }
+        const p = payload.new as {typing_in?:string;user_id?:string};
+        if(active&&selectedConvo&&p?.typing_in===selectedConvo&&p.user_id&&p.user_id!==user?.id){
+          const id=p.user_id;
+          setTypingUsers(prev=>prev.includes(id)?prev:[...prev,id]);
+          timers.push(setTimeout(()=>{if(active)setTypingUsers(prev=>prev.filter(x=>x!==id))},3000));
         }
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [selectedConvo, user]);
+      }).subscribe();
+    return()=>{active=false;timers.forEach(clearTimeout);supabase.removeChannel(channel)};
+  },[selectedConvo,user]);
 
-  const fetchConversations = useCallback(async () => {
-    if (!user) return;
-    const { data: parts } = await supabase
-      .from('conversation_participants')
-      .select('conversation_id')
-      .eq('user_id', user.id);
-
-    if (!parts || parts.length === 0) { setConversations([]); setLoading(false); return; }
-
-    const convoIds = parts.map(p => p.conversation_id);
-    const { data: convos } = await supabase
-      .from('conversations')
-      .select('*')
-      .in('id', convoIds)
-      .order('updated_at', { ascending: false });
-
-    if (convos && convos.length > 0) {
-      const mapped: Conversation[] = await Promise.all(convos.map(async (c: any) => {
-        const { data: lastMsg } = await supabase
-          .from('messages').select('content, created_at')
-          .eq('conversation_id', c.id)
-          .order('created_at', { ascending: false }).limit(1);
-
-        const { count } = await supabase
-          .from('messages').select('*', { count: 'exact', head: true })
-          .eq('conversation_id', c.id).eq('read', false).neq('sender_id', user.id);
-
-        return {
-          id: c.id, name: c.name || 'Conversation', type: c.type,
-          lastMessage: lastMsg?.[0]?.content || '',
-          lastTime: lastMsg?.[0]?.created_at
-            ? new Date(lastMsg[0].created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-            : '',
-          unread: count || 0,
-          avatar: (c.name || 'C').slice(0, 2).toUpperCase(),
-        };
-      }));
-      setConversations(mapped);
-      if (!selectedConvo && mapped.length > 0) setSelectedConvo(mapped[0].id);
-    } else { setConversations([]); }
-    setLoading(false);
-  }, [user]);
-
-  useEffect(() => { fetchConversations(); }, [fetchConversations]);
-
-  useEffect(() => {
-    async function fetchMessages() {
-      if (!selectedConvo) return;
-      const { data } = await supabase
-        .from('messages').select('*')
-        .eq('conversation_id', selectedConvo)
-        .order('created_at', { ascending: true });
-
-      if (data) {
-        setMessages(data.map((m: any) => ({
-          id: m.id, sender_name: m.sender_name, content: m.content,
-          created_at: new Date(m.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-          mine: m.sender_id === user?.id, read: m.read,
-          attachment_path:m.attachment_path, attachment_name:m.attachment_name,
-        })));
-        // Mark as read
-        await supabase.from('messages').update({ read: true })
-          .eq('conversation_id', selectedConvo).neq('sender_id', user?.id || '').eq('read', false);
+  const fetchConversations=useCallback(async()=>{
+    if(!user?.id||!user.tenantId)return null;
+    const ticket=++listSequence.current,tenant=user.tenantId;
+    const current=()=>alive.current&&ticket===listSequence.current;
+    setLoading(true);setListError('');
+    try{
+      const parts=await pagedRows<{id:string;conversation_id:string}>(()=>supabase.from('conversation_participants').select('id,conversation_id').eq('user_id',user.id),current);
+      const ids=[...new Set(parts.map(p=>p.conversation_id))];
+      if(ids.length!==parts.length||ids.some(id=>typeof id!=='string'||!id)||ids.length>500)throw Error('Membership requires review');
+      const rows=await rowsByIds<Pick<Tables<'conversations'>,'id'|'name'|'type'|'tenant_id'|'updated_at'>>(ids,chunk=>supabase.from('conversations').select('id,name,type,tenant_id,updated_at').in('id',chunk).eq('tenant_id',tenant),current);
+      if(!current())return null;
+      if(rows.some(c=>c.tenant_id!==tenant||!ids.includes(c.id))||new Set(rows.map(c=>c.id)).size!==rows.length)throw Error('Unverified conversation membership');
+      const mapped:Conversation[]=[];
+      // Keep bounded concurrent summary queries instead of a network fan-out.
+      for(let offset=0;offset<rows.length;offset+=10){
+        const batch=await Promise.all(rows.slice(offset,offset+10).map(async c=>{
+          const [last,unread]=await Promise.all([
+            supabase.from('messages').select('conversation_id,content,created_at').eq('conversation_id',c.id).order('created_at',{ascending:false}).limit(1),
+            supabase.from('messages').select('id',{count:'exact',head:true}).eq('conversation_id',c.id).eq('read',false).neq('sender_id',user.id)]);
+          if(last.error||unread.error||!Array.isArray(last.data)||last.data.some(m=>m.conversation_id!==c.id)||typeof unread.count!=='number')throw Error('Summary unavailable');
+          return {id:c.id,name:c.name||'Conversation',type:c.type,lastMessage:last.data[0]?.content||'',lastTime:last.data[0]?.created_at?new Date(last.data[0].created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'',unread:unread.count,avatar:(c.name||'C').slice(0,2).toUpperCase()};
+        }));
+        if(!current())return null;
+        mapped.push(...batch);
       }
-    }
-    fetchMessages();
-  }, [selectedConvo, user]);
+      const updated=new Map(rows.map(c=>[c.id,c.updated_at]));
+      mapped.sort((a,b)=>(updated.get(b.id)||'').localeCompare(updated.get(a.id)||'')||a.id.localeCompare(b.id));
+      setConversations(mapped);setSelectedConvo(prev=>mapped.some(c=>c.id===prev)?prev:mapped[0]?.id||null);
+      if(!mapped.length)setMobileChatOpen(false);
+      return mapped;
+    }catch{if(current()){setConversations([]);setSelectedConvo(null);setListError('Conversation membership or summaries could not be verified. Refresh before continuing.');}return null}
+    finally{if(current())setLoading(false)}
+  },[user]);
+  useEffect(()=>{void fetchConversations();return()=>{listSequence.current++}},[fetchConversations]);
 
-  // Real-time messages
-  useEffect(() => {
-    if (!selectedConvo) return;
-    const channel = supabase
-      .channel(`messages-${selectedConvo}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${selectedConvo}` }, (payload) => {
-        const m = payload.new as any;
-        setMessages((prev) => {
-          if (prev.some(msg => msg.id === m.id)) return prev;
-          return [...prev, {
-            id: m.id, sender_name: m.sender_name, content: m.content,
-            created_at: new Date(m.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-            mine: m.sender_id === user?.id, read: m.read,
-          attachment_path:m.attachment_path, attachment_name:m.attachment_name,
-          }];
-        });
-        // Auto mark as read if it's not mine
-        if (m.sender_id !== user?.id) {
-          supabase.from('messages').update({ read: true }).eq('id', m.id);
-        }
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [selectedConvo, user]);
+  const selectedExists=conversations.some(c=>c.id===selectedConvo);
+  // One lifecycle owns both the history snapshot and buffered realtime
+  // events. A late response cannot replace another thread's messages.
+  useEffect(()=>{
+    selection.current=selectedConvo;
+    setMessage('');setMessages([]);setMessageScope(null);setMessageError('');
+    if(!selectedConvo||!selectedExists||loading||listError||!user?.tenantId)return;
+    let active=true,loaded=false;
+    const convo=selectedConvo,tenant=user.tenantId,buffer=new Map<string,Message>();
+    const channel=supabase.channel('messages-'+convo)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+convo},payload=>{
+        if(!active)return;
+        const incoming=scopedInboxMessage(payload.new,convo,user.id,tenant);
+        if(!incoming)return;
+        if(!loaded)buffer.set(incoming.id,incoming);
+        else setMessages(previous=>mergeInboxMessages(previous,[incoming],convo));
+      }).subscribe();
+    void(async()=>{
+      try{
+        const rows=await pagedRows<Tables<'messages'>>(()=>supabase.from('messages').select('*').eq('conversation_id',convo),()=>active);
+        if(!active)return;
+        const snapshot=scopedInboxSnapshot(rows,convo,user.id,tenant);
+        setMessages(mergeInboxMessages(snapshot,[...buffer.values()],convo));loaded=true;buffer.clear();setMessageScope(convo);
+        // Preserve the existing backend read-receipt contract; scope it to
+        // this verified conversation and current signed-in member.
+        await supabase.from('messages').update({read:true}).eq('conversation_id',convo).neq('sender_id',user.id).eq('read',false);
+      }catch{if(active){setMessages([]);setMessageScope(null);setMessageError('Messages could not be verified for this conversation. Retry before sending.');}}
+    })();
+    return()=>{active=false;buffer.clear();supabase.removeChannel(channel)};
+  },[selectedConvo,selectedExists,user,loading,listError,refreshThread]);
 
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   const handleTyping = () => {
-    if (!user || !selectedConvo) return;
+    if (!user || !selectedConvo || messageScope!==selectedConvo) return;
     clearTimeout(typingTimeoutRef.current);
     supabase.from('user_presence').upsert({
       user_id: user.id, typing_in: selectedConvo, status: 'online',
@@ -227,18 +196,16 @@ function EnabledMessagingInbox() {
     }, 2000);
   };
 
-  const handleSend = async () => {
-    if (!message.trim() || !user || !selectedConvo) return;
-    const {error}=await supabase.from('messages').insert({
-      conversation_id: selectedConvo, sender_id: user.id, sender_name: user.name, content: message,
-    });
-    if(error){toast.error('Message was not sent. Please retry.');return;}
-    setMessage('');
-    // Clear typing
-    supabase.from('user_presence').upsert({
-      user_id: user.id, typing_in: null, status: 'online',
-      last_seen: new Date().toISOString(), updated_at: new Date().toISOString(),
-    } as any, { onConflict: 'user_id' });
+  const handleSend=async()=>{
+    if(!canCompose||!user||!selectedConvo||!message.trim()||writeLock.current)return;
+    const convo=selectedConvo,text=message;
+    writeLock.current=true;setWriting(true);
+    try{
+      const {error}=await supabase.from('messages').insert({conversation_id:convo,sender_id:user.id,sender_name:user.name,content:text});
+      if(error)throw Error();
+      if(alive.current&&selection.current===convo){setMessage('');setRefreshThread(v=>v+1)}
+    }catch{if(alive.current)toast.error('Message delivery was not confirmed. Check the conversation before retrying.')}
+    finally{writeLock.current=false;if(alive.current)setWriting(false)}
   };
 
   useEffect(() => {
@@ -261,8 +228,8 @@ function EnabledMessagingInbox() {
     setCreating(false);
     if (error || !id) { toast.error(error?.message?.includes('staff only') ? 'You can message centre staff only.' : 'Chat could not be started. Please try again.'); return; }
     setNewConvoOpen(false); setPeopleSearch('');
-    await fetchConversations();
-    setSelectedConvo(id as string);
+    const verified=await fetchConversations();
+    if(verified?.some(c=>c.id===id)){setSelectedConvo(id as string);setMobileChatOpen(true)}else toast.error('Conversation membership was not confirmed. Refresh before continuing.');
   };
 
   const handleCreateConversation = async () => {
@@ -270,38 +237,45 @@ function EnabledMessagingInbox() {
     setCreating(true);
     const {data:id,error}=await db.rpc('create_unipathway_private_conversation',{p_name:newConvoName.trim()});
     if(error||!id){toast.error('Private conversation could not be created. Contact centre support.');setCreating(false);return;}
-    const convo={id,name:newConvoName.trim(),type:'direct'};
-    setConversations(prev => [{ id: convo.id, name: convo.name || 'Conversation', type: convo.type, lastMessage: '', lastTime: 'Now', unread: 0, avatar: (convo.name || 'C').slice(0, 2).toUpperCase() }, ...prev]);
-    setSelectedConvo(convo.id);
-    setNewConvoName(''); setNewConvoOpen(false); setCreating(false);
-    toast.success('Conversation created');
+    const verified=await fetchConversations();
+    setCreating(false);
+    if(!verified?.some(c=>c.id===id)){toast.error('Thread creation was not confirmed. Refresh before retrying.');return}
+    setSelectedConvo(id as string);setMobileChatOpen(true);
+    setNewConvoName('');setNewConvoOpen(false);toast.success('Conversation created');
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user || !selectedConvo) return;
-    if(!user.tenantId){toast.error('Approved centre assignment required');return;}
+  const handleFileUpload=async(e:React.ChangeEvent<HTMLInputElement>)=>{
+    const file=e.target.files?.[0];e.target.value='';
+    if(!file||!user?.tenantId||!selectedConvo||!canCompose||writeLock.current)return;
     if(file.size>10*1024*1024){toast.error('Attachments must be 10 MB or smaller');return;}
-    const path=`${user.tenantId}/${selectedConvo}/${user.id}/${crypto.randomUUID()}`;
+    const convo=selectedConvo,path=user.tenantId+'/'+convo+'/'+user.id+'/'+crypto.randomUUID();
     const bucket=supabase.storage.from('private-message-attachments');
-    const {error}=await bucket.upload(path,file,{contentType:file.type||'application/octet-stream'});
-    if(error){toast.error('Private upload failed. No file was shared.');return;}
-    const {error:messageError}=await db.from('messages').insert({
-      conversation_id:selectedConvo,sender_id:user.id,sender_name:user.name,
-      content:'Private attachment',attachment_path:path,attachment_name:file.name.slice(0,255)
-    });
-    if(messageError){await bucket.remove([path]);toast.error('Attachment was not shared. Please retry.');return;}
-    toast.success('Private file shared with conversation members');
-    e.target.value='';
+    writeLock.current=true;setWriting(true);
+    try{
+      const {error}=await bucket.upload(path,file,{contentType:file.type||'application/octet-stream'});
+      if(error)throw Error();
+      const {error:messageError}=await db.from('messages').insert({conversation_id:convo,sender_id:user.id,sender_name:user.name,content:'Private attachment',attachment_path:path,attachment_name:file.name.slice(0,255)});
+      if(messageError)throw Error();
+      if(alive.current&&selection.current===convo){toast.success('Private file shared with conversation members');setRefreshThread(v=>v+1)}
+    }catch{
+      // A transport failure may have followed a committed message. Do not
+      // delete a potentially referenced object or assert delivery failed.
+      if(alive.current)toast.error('Attachment delivery was not confirmed. Check the conversation before retrying.');
+    }finally{writeLock.current=false;if(alive.current)setWriting(false)}
   };
   const openAttachment=async(path:string)=>{
+    const convo=selectedConvo;
+    if(!convo||!canCompose||!messages.some(m=>m.conversation_id===convo&&m.attachment_path===path))return;
     const {data,error}=await supabase.storage.from('private-message-attachments').createSignedUrl(path,60,{download:true});
+    if(!alive.current||selection.current!==convo)return;
     if(error||!data?.signedUrl){toast.error('Attachment access denied or expired');return;}
     window.open(data.signedUrl,'_blank','noopener,noreferrer');
   };
 
   const filteredConvos = conversations.filter(c => c.name.toLowerCase().includes(search.toLowerCase()));
   const selectedConversation = conversations.find(c => c.id === selectedConvo);
+  const canCompose=!!selectedConversation&&messageScope===selectedConvo&&!listError&&!messageError&&!loading&&!writing;
+  const visibleMessages=messageScope===selectedConvo?messages:[];
 
   if (loading) return <main tabIndex={-1}><DashboardSkeleton /></main>;
 
@@ -310,7 +284,7 @@ function EnabledMessagingInbox() {
       actions={
         <Dialog open={newConvoOpen} onOpenChange={setNewConvoOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" className="gap-1.5"><Plus className="w-3.5 h-3.5" /> New Chat</Button>
+            <Button size="sm" disabled={writing} className="gap-1.5"><Plus className="w-3.5 h-3.5" /> New Chat</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader><DialogTitle>Start a chat</DialogTitle></DialogHeader>
@@ -341,7 +315,7 @@ function EnabledMessagingInbox() {
         </Dialog>
       }
     >
-      {conversations.length === 0 ? (
+      {listError?<section role="alert" className="space-y-3 rounded-xl border p-5"><p>{listError}</p><Button variant="outline" onClick={()=>void fetchConversations()}>Refresh conversations</Button></section>:conversations.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
             <MessageSquare className="w-8 h-8 text-primary" />
@@ -351,26 +325,24 @@ function EnabledMessagingInbox() {
           <Button onClick={() => setNewConvoOpen(true)} className="gap-1.5"><Plus className="w-4 h-4" /> Start a Conversation</Button>
         </div>
       ) : (
-        <div className="flex gap-0 h-[calc(100vh-180px)] surface-card overflow-hidden rounded-xl">
+        <div className="flex gap-0 min-h-[420px] h-[calc(100dvh-180px)] surface-card overflow-hidden rounded-xl">
           {/* Conversation List */}
-          <div className="w-80 border-r border-border flex flex-col shrink-0">
+          <div className={'w-full md:w-80 border-r border-border flex-col shrink-0 '+(mobileChatOpen?'hidden md:flex':'flex')}>
             <div className="p-3 border-b border-border">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search messages..." className="w-full bg-secondary text-xs pl-9 pr-3 py-2 rounded-lg outline-none text-foreground placeholder:text-muted-foreground" />
+                <input aria-label="Search conversations" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search conversations..." className="w-full bg-secondary text-xs pl-9 pr-3 py-2 rounded-lg outline-none text-foreground placeholder:text-muted-foreground" />
               </div>
             </div>
             <div className="flex-1 overflow-y-auto">
               {filteredConvos.map((c) => (
-                <div key={c.id} onClick={() => setSelectedConvo(c.id)}
-                  className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-default border-b border-border/30 ${selectedConvo === c.id ? 'bg-primary/5' : 'hover:bg-secondary/50'}`}
+                <button type="button" key={c.id} disabled={writing} aria-pressed={selectedConvo===c.id} onClick={()=>{setSelectedConvo(c.id);setMobileChatOpen(true)}}
+                  className={`flex w-full text-left items-center gap-3 px-4 py-3 cursor-pointer transition-default border-b border-border/30 ${selectedConvo === c.id ? 'bg-primary/5' : 'hover:bg-secondary/50'}`}
                 >
                   <div className="relative">
                     <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                       <span className="text-[10px] font-bold text-primary">{c.avatar}</span>
                     </div>
-                    {/* Online indicator */}
-                    <Circle className={`w-3 h-3 absolute -bottom-0.5 -right-0.5 fill-current ${onlineUsers.size > 0 ? 'text-emerald-500' : 'text-muted-foreground/30'}`} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
@@ -382,15 +354,17 @@ function EnabledMessagingInbox() {
                   {c.unread > 0 && (
                     <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center shrink-0">{c.unread}</span>
                   )}
-                </div>
+                </button>
               ))}
+              {!filteredConvos.length&&<p className="p-4 text-sm text-muted-foreground">No matching conversations.</p>}
             </div>
           </div>
 
           {/* Chat Area */}
-          <div className="flex-1 flex flex-col">
+          <div className={'min-w-0 flex-1 flex-col '+(mobileChatOpen?'flex':'hidden md:flex')}>
             <div className="p-4 border-b border-border flex items-center justify-between">
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <Button variant="ghost" size="icon" aria-label="Back to conversations" className="md:hidden" disabled={writing} onClick={()=>setMobileChatOpen(false)}><ArrowLeft/></Button>
                 <div className="relative">
                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
                     <span className="text-[10px] font-bold text-primary">{selectedConversation?.avatar || '?'}</span>
@@ -408,22 +382,19 @@ function EnabledMessagingInbox() {
                 </div>
               </div>
               <div className="flex gap-1">
-                <Button variant="ghost" size="sm" className="w-8 h-8 p-0"><Star className="w-3.5 h-3.5" /></Button>
-                <Button variant="ghost" size="sm" className="w-8 h-8 p-0"><Archive className="w-3.5 h-3.5" /></Button>
+                <Button variant="ghost" size="icon" aria-label="Refresh conversation" disabled={!selectedConversation||writing} onClick={()=>setRefreshThread(v=>v+1)}><RefreshCw/></Button>
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {messages.length === 0 && (
-                <div className="flex items-center justify-center h-full text-sm text-muted-foreground">No messages yet. Send the first one!</div>
-              )}
-              {messages.map((m) => (
+              {messageError?<p role="alert" className="text-sm">{messageError}</p>:messageScope!==selectedConvo?<p role="status" className="text-sm">Verifying conversation…</p>:visibleMessages.length===0?<p className="flex items-center justify-center h-full text-sm text-muted-foreground">No messages yet. Send the first one!</p>:null}
+              {visibleMessages.map((m) => (
                 <div key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
                   <div className="max-w-[70%]">
                     {!m.mine && <p className="text-[10px] font-semibold text-primary mb-0.5 ml-1">{m.sender_name}</p>}
                     <div className={`p-3 rounded-xl text-xs leading-relaxed ${m.mine ? 'bg-primary text-primary-foreground rounded-br-sm' : 'bg-secondary rounded-bl-sm'}`}>
                       {m.content}
-                      {m.attachment_path&&<Button variant="outline" size="sm" className="mt-2 block" onClick={()=>void openAttachment(m.attachment_path!)}>Download {m.attachment_name||'attachment'}</Button>}
+                      {m.attachment_path&&<Button variant="outline" size="sm" className="mt-2 block" disabled={!canCompose} onClick={()=>void openAttachment(m.attachment_path!)}>Download {m.attachment_name||'attachment'}</Button>}
                     </div>
                     <div className={`flex items-center gap-1 mt-0.5 ${m.mine ? 'justify-end mr-1' : 'ml-1'}`}>
                       <span className="text-[9px] text-muted-foreground">{m.created_at}</span>
@@ -453,18 +424,20 @@ function EnabledMessagingInbox() {
             <div className="p-3 border-t border-border">
               <div className="flex gap-2 items-end">
                 <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileUpload} />
-                <Button variant="ghost" size="sm" className="w-9 h-9 p-0 shrink-0" onClick={() => fileInputRef.current?.click()}>
+                <Button variant="ghost" size="icon" aria-label="Attach private file" disabled={!canCompose} className="shrink-0" onClick={() => fileInputRef.current?.click()}>
                   <Paperclip className="w-4 h-4" />
                 </Button>
                 <textarea
                   value={message}
+                  disabled={!canCompose}
+                  aria-label="Message"
                   onChange={(e) => { setMessage(e.target.value); handleTyping(); }}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
                   placeholder="Type a message..."
                   rows={1}
-                  className="flex-1 bg-secondary text-sm px-3 py-2 rounded-lg outline-none text-foreground placeholder:text-muted-foreground resize-none"
+                  className="min-w-0 flex-1 bg-secondary text-sm px-3 py-2 rounded-lg outline-none text-foreground placeholder:text-muted-foreground resize-none"
                 />
-                <Button size="sm" className="h-9 w-9 p-0 shrink-0" onClick={handleSend}>
+                <Button size="icon" aria-label="Send message" disabled={!canCompose||!message.trim()} className="shrink-0" onClick={handleSend}>
                   <Send className="w-4 h-4" />
                 </Button>
               </div>
