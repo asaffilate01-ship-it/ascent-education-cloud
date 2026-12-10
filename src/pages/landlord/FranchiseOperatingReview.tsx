@@ -10,7 +10,8 @@ const section='rounded-xl border bg-card p-4 sm:p-6 space-y-4';
 const field='mt-1 block min-h-11 w-full rounded-md border bg-background px-3 py-2';
 const statusLabels={missing:'Not submitted',expired:'Expired',awaiting_review:'Awaiting independent review',changes_requested:'Changes requested',accepted_for_planning:'Accepted for planning only'};
 const reference=(v:string)=>/^[A-Za-z0-9._:-]{1,100}$/.test(v);
-const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+// Match the review database's UTC day boundary; server remains authoritative.
+const today=()=>new Date().toISOString().slice(0,10);
 export function FranchiseOperatingReview({plan,hq}:{plan:FranchisePlan;hq:boolean}){
  const {user}=useAuth();
  const [evidence,setEvidence]=useState<FranchiseEvidence[]>([]),[reviews,setReviews]=useState<FranchiseReview[]>([]);
