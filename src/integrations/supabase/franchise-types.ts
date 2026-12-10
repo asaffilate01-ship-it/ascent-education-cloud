@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EducationDatabase } from './education-types';
 import { supabase } from './client';
 import type { FranchiseCheck } from '@/lib/franchiseOperations';
+import type { MonthlyAmounts, CommercialKind, CommercialBasis } from '@/lib/franchiseCommercial';
 /** Handwritten planning contract pending isolated migration replay/type generation. */
 export type FranchisePlanInput = {
   tenant_id: string; revision: number; city: string; jurisdiction: 'Pakistan'|'AJK';
@@ -19,7 +20,13 @@ export type FranchiseEvidenceInput = { tenant_id:string; plan_id:string; check_k
 export type FranchiseEvidence = FranchiseEvidenceInput & { id:string; created_by:string; created_at:string };
 export type FranchiseReviewInput = { tenant_id:string; plan_id:string; submission_id:string; decision:'accepted_for_planning'|'changes_requested'; review_ref:string };
 export type FranchiseReview = FranchiseReviewInput & { id:string; reviewed_by:string; reviewed_at:string };
+export type MonthlyReturnInput = MonthlyAmounts & {tenant_id:string;plan_id:string;month_start:string;revision:number;evidence_ref:string};
+export type MonthlyReturn = MonthlyReturnInput & {id:string;physical_eligible_minor:number;online_eligible_minor:number;royalty_minor:number;agent_minor:number;created_by:string;created_at:string};
+export type ReturnReviewInput = {tenant_id:string;plan_id:string;return_id:string;decision:'accepted_for_review'|'changes_requested';review_ref:string};
+export type ReturnReview=ReturnReviewInput & {id:string;reviewed_by:string;reviewed_at:string};
+export type CommercialRecordInput={tenant_id:string;plan_id:string;record_kind:CommercialKind;record_ref:string;version:number;starts_on:string|null;ends_on:string|null;amount_minor:number;basis:CommercialBasis};
+export type CommercialRecord=CommercialRecordInput & {id:string;created_by:string;created_at:string};
 type FranchiseDatabase = Omit<EducationDatabase,'public'> & { public: Omit<EducationDatabase['public'],'Tables'> & {
-  Tables: EducationDatabase['public']['Tables'] & { uni_franchise_plans: { Row: FranchisePlan; Insert: FranchisePlanInput; Update: never; Relationships: [] }; uni_franchise_evidence:{Row:FranchiseEvidence;Insert:FranchiseEvidenceInput;Update:never;Relationships:[]}; uni_franchise_reviews:{Row:FranchiseReview;Insert:FranchiseReviewInput;Update:never;Relationships:[]} };
+  Tables: EducationDatabase['public']['Tables'] & { uni_franchise_plans: { Row: FranchisePlan; Insert: FranchisePlanInput; Update: never; Relationships: [] }; uni_franchise_evidence:{Row:FranchiseEvidence;Insert:FranchiseEvidenceInput;Update:never;Relationships:[]}; uni_franchise_reviews:{Row:FranchiseReview;Insert:FranchiseReviewInput;Update:never;Relationships:[]}; uni_franchise_monthly_returns:{Row:MonthlyReturn;Insert:MonthlyReturnInput;Update:never;Relationships:[]}; uni_franchise_return_reviews:{Row:ReturnReview;Insert:ReturnReviewInput;Update:never;Relationships:[]}; uni_franchise_commercial_records:{Row:CommercialRecord;Insert:CommercialRecordInput;Update:never;Relationships:[]} };
 } };
 export const franchiseClient = supabase as unknown as SupabaseClient<FranchiseDatabase>;
