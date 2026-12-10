@@ -10,7 +10,7 @@ export const emptyCampaign=():CampaignForm=>({name:'',subject:'',body:'',audienc
 const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const date=(v:unknown):v is string=>typeof v==='string'&&/(Z|[+-]\d\d:\d\d)$/.test(v)&&Number.isFinite(Date.parse(v));
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
-const text=(v:unknown,max:number,single=false):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&(!single||!/[\u0000-\u001f\u007f]/.test(v));
+const text=(v:unknown,max:number,single=false):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=max&&(!single||!Array.from(v).some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127));
 export const campaignRef=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9._:-]{1,100}$/.test(v);
 export function validCampaign(v:unknown,requiresRef=true):v is CampaignForm{
  if(!v||typeof v!=='object')return false;
