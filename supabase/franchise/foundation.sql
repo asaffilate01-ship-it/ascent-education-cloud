@@ -39,7 +39,8 @@ create table public.uni_franchise_plans (
 );
 alter table public.uni_franchise_plans enable row level security;
 revoke all on public.uni_franchise_plans from public, anon, authenticated;
-grant select, insert on public.uni_franchise_plans to authenticated;
+grant select on public.uni_franchise_plans to authenticated;
+grant insert (tenant_id, revision, city, jurisdiction, package, operator_name, property_model, head_start, head_end, sub_start, sub_end, legal_ref, landlord_ref, compliance_ref, rent_minor, deposit_minor, setup_minor, centre_gross_minor, consultancy_minor, refunds_minor, taxes_minor, pass_through_minor, online_referrals_minor, staff_minor, lecturer_minor, hr_minor, other_minor, review_status) on public.uni_franchise_plans to authenticated;
 -- Own verified profile and role membership are the existing application's authority.
 -- No security-definer function or user-editable JWT metadata.
 create policy uni_franchise_plan_read on public.uni_franchise_plans for select to authenticated using (
