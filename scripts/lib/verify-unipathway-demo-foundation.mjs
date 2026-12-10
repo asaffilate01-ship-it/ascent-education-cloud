@@ -116,6 +116,38 @@ export async function verifyDemoFoundation(db){
    ok(snapshot.role===role&&snapshot.centreId===centre.id&&Array.isArray(snapshot.capabilities),'Real role-scoped office capability workspace: '+role);
    await denied(()=>db.query('select public.get_my_unipathway_office_workspace($1)',[role==='office_admin'?'hr_officer':'office_admin']));
   }
+  phase='franchise candidate against complete historical schema';
+  await db.exec('RESET ROLE');
+  await db.exec(readFileSync('supabase/franchise/foundation.sql','utf8'));
+  // Model hosted Data API baseline read grants only inside the rolled-back
+  // fixture. Existing profile and membership policies remain authoritative.
+  await db.exec('GRANT SELECT ON public.user_roles,public.profiles TO authenticated');
+  await login('superadmin');
+  const createPlan=(tenant)=>value("insert into public.uni_franchise_plans(tenant_id,revision,city,jurisdiction,package,operator_name,property_model,rent_minor,deposit_minor,setup_minor,centre_gross_minor,consultancy_minor,refunds_minor,taxes_minor,pass_through_minor,online_referrals_minor,staff_minor,lecturer_minor,hr_minor,other_minor) values($1,1,'Fictional','AJK','standard','Synthetic operator','hq_head_lease',0,0,0,100000,0,0,0,0,0,0,0,0,0) returning id value",[tenant]);
+  const franchiseA=await createPlan(centre.id),franchiseB=await createPlan(other.id);
+  ok(!!franchiseA&&!!franchiseB,'Global HQ can append plans for two verified centres');
+  await login('centre_director');
+  ok((await db.query('select id from public.uni_franchise_plans')).rows.length===1,'Actual centre role sees one franchise plan');
+  const submitEvidence=(tenant,planId)=>value("insert into public.uni_franchise_evidence(tenant_id,plan_id,check_key,evidence_ref,valid_until) values($1,$2,'property_legal','synthetic-ref',current_date+30) returning id value",[tenant,planId]);
+  const franchiseEvidence=await submitEvidence(centre.id,franchiseA);
+  ok(!!franchiseEvidence,'Actual director submits scoped evidence');
+  await denied(()=>submitEvidence(other.id,franchiseB));
+  await denied(()=>createPlan(centre.id));
+  await login('foreign_director');
+  ok((await db.query('select id from public.uni_franchise_plans')).rows[0]?.id===franchiseB,'Second centre sees its own plan only');
+  ok((await db.query('select id from public.uni_franchise_evidence')).rows.length===0,'Second centre cannot see first centre evidence');
+  await login('student');
+  ok((await db.query('select id from public.uni_franchise_plans')).rows.length===0,'Student cannot see franchise plans');
+  await login('superadmin');
+  ok(!!await value("insert into public.uni_franchise_reviews(tenant_id,plan_id,submission_id,decision,review_ref) values($1,$2,$3,'accepted_for_planning','synthetic-review') returning id value",[centre.id,franchiseA,franchiseEvidence]),'Independent HQ planning review');
+  await login('centre_director');
+  ok((await db.query('select id from public.uni_franchise_reviews')).rows.length===1,'Director can see own centre review');
+  await db.exec('RESET ROLE');
+  await db.query("delete from public.user_roles where user_id=$1 and role='centre_director'",[byKey.centre_director.id]);
+  await login('centre_director');
+  ok((await db.query('select id from public.uni_franchise_plans')).rows.length===0,'Revoked membership loses franchise read access');
+  await db.exec('RESET ROLE');
+  console.log('Franchise candidate complete-history role rehearsal passed; hosted acceptance remains outstanding.');
   await db.exec('RESET ROLE');
   ok((await db.query("select count(*)::int n from public.student_enrolments where application_id=$1",[plan.pendingApplicationId])).rows[0].n===1,'One enrolment receipt, no duplicate writes');
   ok((await db.query('select count(*)::int n from public.invoices where student_id=$1',[byKey.applicant.id])).rows[0].n===0,'Handover did not fabricate a payment');
