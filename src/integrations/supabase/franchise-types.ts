@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { EducationDatabase } from './education-types';
 import type { Json } from './types';
+import type { ServiceRequest, ServiceReview, ServiceRequestInput, ServiceReviewInput } from '@/lib/franchiseServices';
 import { supabase } from './client';
 import type { FranchiseCheck } from '@/lib/franchiseOperations';
 import type { MonthlyAmounts, CommercialKind, CommercialBasis } from '@/lib/franchiseCommercial';
@@ -28,7 +29,7 @@ export type ReturnReview=ReturnReviewInput & {id:string;reviewed_by:string;revie
 export type CommercialRecordInput={tenant_id:string;plan_id:string;record_kind:CommercialKind;record_ref:string;version:number;starts_on:string|null;ends_on:string|null;amount_minor:number;basis:CommercialBasis};
 export type CommercialRecord=CommercialRecordInput & {id:string;created_by:string;created_at:string};
 type FranchiseDatabase = Omit<EducationDatabase,'public'> & { public: Omit<EducationDatabase['public'],'Tables'|'Functions'> & {
-  Functions: EducationDatabase['public']['Functions'] & { get_uni_franchise_receipt_review:{Args:{p_tenant:string;p_month:string};Returns:Json} };
-  Tables: EducationDatabase['public']['Tables'] & { uni_franchise_plans: { Row: FranchisePlan; Insert: FranchisePlanInput; Update: never; Relationships: [] }; uni_franchise_evidence:{Row:FranchiseEvidence;Insert:FranchiseEvidenceInput;Update:never;Relationships:[]}; uni_franchise_reviews:{Row:FranchiseReview;Insert:FranchiseReviewInput;Update:never;Relationships:[]}; uni_franchise_monthly_returns:{Row:MonthlyReturn;Insert:MonthlyReturnInput;Update:never;Relationships:[]}; uni_franchise_return_reviews:{Row:ReturnReview;Insert:ReturnReviewInput;Update:never;Relationships:[]}; uni_franchise_commercial_records:{Row:CommercialRecord;Insert:CommercialRecordInput;Update:never;Relationships:[]} };
+  Functions: EducationDatabase['public']['Functions'] & { get_uni_franchise_receipt_review:{Args:{p_tenant:string;p_month:string};Returns:Json}; get_uni_franchise_service_programmes:{Args:{p_tenant:string;p_plan:string};Returns:Json}; submit_uni_franchise_service_request:{Args:ServiceRequestInput;Returns:Json}; review_uni_franchise_service_request:{Args:ServiceReviewInput;Returns:Json} };
+  Tables: EducationDatabase['public']['Tables'] & { uni_franchise_plans: { Row: FranchisePlan; Insert: FranchisePlanInput; Update: never; Relationships: [] }; uni_franchise_evidence:{Row:FranchiseEvidence;Insert:FranchiseEvidenceInput;Update:never;Relationships:[]}; uni_franchise_reviews:{Row:FranchiseReview;Insert:FranchiseReviewInput;Update:never;Relationships:[]}; uni_franchise_monthly_returns:{Row:MonthlyReturn;Insert:MonthlyReturnInput;Update:never;Relationships:[]}; uni_franchise_return_reviews:{Row:ReturnReview;Insert:ReturnReviewInput;Update:never;Relationships:[]}; uni_franchise_commercial_records:{Row:CommercialRecord;Insert:CommercialRecordInput;Update:never;Relationships:[]}; uni_franchise_service_requests:{Row:ServiceRequest;Insert:never;Update:never;Relationships:[]}; uni_franchise_service_reviews:{Row:ServiceReview;Insert:never;Update:never;Relationships:[]} };
 } };
 export const franchiseClient = supabase as unknown as SupabaseClient<FranchiseDatabase>;
