@@ -190,7 +190,7 @@ try {
   await assert.rejects(()=>actor(DA,catalogSql,[A,planA]));
   await assert.rejects(()=>actor(ST,catalogSql,[A,currentA]));
   const serviceArgs=(id,kind='lecturer',programme=progA,students=2,minutes=0,ref='request-'+id)=>[A,currentA,id,kind,programme,future.start,future.finish,students,minutes,ref];
-  const request=uid(420),hr=uid(421),stale=uid(422),own=uid(423),rejected=uid(424);
+  const request=uid(420),hr=uid(421),stale=uid(422),ownService=uid(423),rejected=uid(424);
   const lecture=serviceArgs(request);
   assert.deepEqual((await actor(DA,submitSql,lecture)).rows[0].result,{id:request,tenant_id:A,plan_id:currentA,active_students:2});
   assert.deepEqual((await actor(DA,submitSql,lecture)).rows[0].result,{id:request,tenant_id:A,plan_id:currentA,active_students:2});
@@ -213,8 +213,8 @@ try {
   await actor(DA,submitSql,serviceArgs(stale));
   await db.query("update student_enrolments set status='withdrawn' where student_id=$1",[learner2]);
   await assert.rejects(()=>actor(HQ,quoteSql,[A,currentA,stale,'quoted_for_planning',100000,'stale-rate']));
-  await actor(HQ,submitSql,serviceArgs(own,'hr',null,0,60));
-  await assert.rejects(()=>actor(HQ,quoteSql,[A,currentA,own,'quoted_for_planning',100000,'self-review']));
+  await actor(HQ,submitSql,serviceArgs(ownService,'hr',null,0,60));
+  await assert.rejects(()=>actor(HQ,quoteSql,[A,currentA,ownService,'quoted_for_planning',100000,'self-review']));
   await actor(DA,submitSql,serviceArgs(rejected,'hr',null,0,60));
   await assert.rejects(()=>actor(HQ,quoteSql,[A,currentA,rejected,'changes_requested',100,'bad-charge']));
   assert.equal((await actor(HQ,quoteSql,[A,currentA,rejected,'changes_requested',0,'revise'])).rows[0].result.quoted_minor,0);
