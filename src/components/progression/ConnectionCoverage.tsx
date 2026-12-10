@@ -2,7 +2,7 @@ import {useRef,useState} from 'react';
 import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 export const connectionCoverage=[
-  {name:'Franchise management',state:'Hosted activation required',detail:'Centre-linked plans, evidence reviews, commercial reference register and manual monthly returns are merged. The franchise access overlay and receipt-review RPC are separately gated source candidates, not deployed financial services.',next:'Install reviewed managed foundation, institutional session overlay and receipt review in dependency order. Verify two real test centres, closed-month Stripe evidence, mobile workflows and legal approval. Do not enable settlements, signing or centre activation.'},
+  {name:'Franchise management',state:'Hosted activation required',detail:'Centre-linked plans, evidence reviews, commercial reference register and manual monthly returns are merged. The access overlay, receipt review and central lecturer/HR request workflow require managed installation. The new requests use academic enrolment bounds and independent HQ quotes; no bookings or payroll are posted.',next:'Install reviewed managed foundation, institutional session overlay, receipt review and service request patch in dependency order. Verify two real test centres, closed-month Stripe evidence, mobile workflows and legal approval. Do not enable settlements, signing or centre activation.'},
   {
     "name": "Publishing and permissions",
     "state": "Verification required",
