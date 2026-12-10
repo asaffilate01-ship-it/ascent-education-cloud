@@ -36,7 +36,7 @@ export default function FranchiseServiceDesk({plan,hq}:{plan:FranchisePlan;hq:bo
    const verified=parseServiceHistory(requests,reviews,plan.tenant_id,plan.id);
    setProgrammes(list);setHistory(verified);
    setPending(prior=>{
-    if(prior&&verified.requests.some(r=>r.id===prior.p_request&&r.created_by===user?.id&&r.request_ref===prior.p_ref))return null;
+    if(prior&&verified.requests.some(r=>r.id===prior.p_request&&r.created_by===user?.id&&r.request_ref===prior.p_ref&&r.service_kind===prior.p_kind&&r.programme_id===prior.p_programme&&r.period_start===prior.p_start&&r.period_end===prior.p_end&&r.requested_students===prior.p_students&&r.requested_minutes===prior.p_minutes))return null;
     return prior;
    });
   }catch{if(current())setError('Service records or academic programme counts could not be verified. Check the managed service patch and approved centre session. No quote or request is available.');}
@@ -97,7 +97,7 @@ export default function FranchiseServiceDesk({plan,hq}:{plan:FranchisePlan;hq:bo
     </fieldset>
     {kind==='lecturer'&&selected&&<p className="text-sm">Current enrolment upper bound: {selected.active_students}. The submitted count is rechecked at HQ review.</p>}
     {pending&&<p className="text-sm">An exact request retry is retained in this session. Refresh to check whether it was recorded before starting another request.</p>}
-    <Button type="submit" disabled={!ready||(!pending&&!valid)}>{pending?'Retry identical request':'Submit service request'}</Button>
+    <div className="flex flex-wrap gap-2"><Button type="submit" disabled={!ready||(!pending&&!valid)}>{pending?'Retry identical request':'Submit service request'}</Button>{pending&&<Button type="button" variant="outline" disabled={!ready||history.requests.some(r=>r.id===pending.p_request||r.request_ref===pending.p_ref)} onClick={()=>{setPending(null);setNotice('No matching record in the refreshed snapshot. Review before using a new reference; duplicate references are rejected by the server.');}}>Edit after checking records</Button>}</div>
    </form>
    <h3 className="font-semibold">Service request history</h3><div className="grid gap-3 sm:grid-cols-2">{history.requests.map(r=>{const v=history.reviews.get(r.id);return <article key={r.id} className="min-w-0 rounded-lg border p-4 space-y-2"><h4 className="font-semibold break-words">{r.service_kind==='lecturer'?r.programme_title:'Additional HR support'}</h4><p className="text-sm">{r.period_start} – {r.period_end}</p><p className="text-sm">{r.service_kind==='lecturer'?r.requested_students+' requested students / '+r.active_students+' recorded at submission':r.requested_minutes+' requested minutes'}</p><p className="text-sm break-all">Ref: {r.request_ref}</p><p className="text-sm">{v?v.decision==='quoted_for_planning'?'Planning quote: '+formatPkr(v.quoted_minor)+' ('+formatPkr(v.rate_minor)+(r.service_kind==='lecturer'?' per student)':' per hour)'):'Changes requested':'Awaiting independent HQ review'}</p></article>})}</div>
    {!history.requests.length&&<p className="text-sm text-muted-foreground">No requests recorded for this plan revision.</p>}
