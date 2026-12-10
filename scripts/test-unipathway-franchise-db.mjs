@@ -30,6 +30,15 @@ try {
   }
   const draft=(tenant,revision=1,status='draft',refunds=0)=>actor(HQ,`insert into uni_franchise_plans(tenant_id,revision,city,jurisdiction,package,operator_name,property_model,rent_minor,deposit_minor,setup_minor,centre_gross_minor,consultancy_minor,refunds_minor,taxes_minor,pass_through_minor,online_referrals_minor,staff_minor,lecturer_minor,hr_minor,other_minor,review_status)
     values($1,$2,'Mirpur','AJK','standard','Example operator','hq_head_lease',21000000,0,0,120000000,0,$3,0,0,0,25000000,0,0,0,$4) returning tenant_id,revision,created_by`,[tenant,revision,refunds,status]);
+  // Prove the candidate does not need browser read privileges on identity tables.
+  await db.exec('revoke select on public.profiles,public.user_roles from authenticated');
+  await assert.rejects(()=>actor(DA,'select * from public.user_roles'));
+  await assert.rejects(()=>actor(null,'select unipathway_franchise_private.is_hq()',[],'anon'));
+  assert.equal((await actor(HQ,'select unipathway_franchise_private.is_hq() value')).rows[0].value,true);
+  assert.equal((await actor(INVALID,'select unipathway_franchise_private.is_hq() value')).rows[0].value,false);
+  assert.equal((await actor(DA,'select unipathway_franchise_private.is_centre_director($1) value',[A])).rows[0].value,true);
+  assert.equal((await actor(DA,'select unipathway_franchise_private.is_centre_director($1) value',[B])).rows[0].value,false);
+  assert.equal((await actor(MISMATCH,'select unipathway_franchise_private.is_centre_director($1) value',[A])).rows[0].value,false);
   assert.equal((await draft(A)).rows[0].created_by,HQ);
   await draft(B); await draft(A,2);
   assert.equal((await actor(HQ,'select count(*)::int as n from uni_franchise_plans')).rows[0].n,3);
