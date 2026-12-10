@@ -46,3 +46,11 @@ P3–P8 (franchise): receipt-to-channel ledger, cost allocation tied to real enr
 P9 (whole platform): publication, accessibility, native distribution and operational monitoring after required evidence.
 
 No migration, billing, payroll, signing, provider dispatch or gate activation has been performed in this review. No Lovable credits used.
+
+## 10 December evening update
+
+Main now includes #478 (QS comparison), #479/#480 (franchise foundation), #481 (institutional access and receipt review), #482 (cloud lab operations) and #483 (portable signed formative receipt contract). Main merge revision at review: b69a7a2ba03b399460284275d341fd91e325929b. The exact PR #481 source-inventory run 48542258871 reported 246 page files, 376 literal route declarations, 29 button candidates for manual review, 55 Edge Function directories, 27 with literal frontend references, 28 without, zero unmatched literal references and two unresolved dynamic/malformed targets. Do not treat a worker/webhook without a frontend caller as broken.
+
+The next franchise service increment adds an academic programme catalogue with current active-enrolment bounds, persistent lecturer/HR service requests, exact retry keys and independent HQ rate quotes. All are planning records; no actual lecturer is booked, no attendance is recorded, no staff is paid and no finance record is posted. Classroom/hybrid participation is an explicitly declared subset of recorded active enrolments, not inferred from enrolment alone. Stale enrolment counts block quote creation. Existing teaching rate and timesheet workspaces remain authoritative for actual delivery and approved claims. The v4 managed release handoff has 20 steps and 66 metadata probes, including two read-only-to-browser tables, restrictive institutional MFA and six scoped private/public routine probes. Run the new candidate through managed installation and hosted approval; imported v3 reports are obsolete.
+
+Remaining workstreams: KYC/contract execution, verified non-Stripe and refund attribution, lecturer multi-centre delivery and actual approved timesheet/service billing, legal readiness, real environment identity/MFA, published build/device acceptance, payment providers, Teams/mail/WhatsApp and signed receipt receiver with consent and replay persistence. No provider, production or Lovable changes performed.
