@@ -1,5 +1,5 @@
 {
-  "version": "unipathway-managed-release-v4",
+  "version": "unipathway-managed-release-v5",
   "project": "UNIPATHWAY",
   "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
   "steps": [
@@ -571,6 +571,33 @@
         [
           "franchise_invoker_function",
           "public.review_uni_franchise_service_request(uuid,uuid,uuid,text,bigint,text)"
+        ]
+      ]
+    },
+    {
+      "id": "franchise-delivery",
+      "priority": "P1",
+      "title": "Franchise service acceptance and independent delivery review",
+      "requires": [
+        "franchise-services"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-franchise-service-delivery-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify receiving-centre consent, accepted quote and completed-period bounds, immutable computed charges, separate HQ evidence review, two-centre isolation and historical plan continuity. No actual bookings, invoice or settlement.",
+      "probes": [
+        [
+          "franchise_append_mfa_table",
+          "public.uni_franchise_service_acceptances"
+        ],
+        [
+          "franchise_append_mfa_table",
+          "public.uni_franchise_service_deliveries"
+        ],
+        [
+          "franchise_append_mfa_table",
+          "public.uni_franchise_delivery_reviews"
         ]
       ]
     }
