@@ -22,3 +22,21 @@ describe('operational review queue',()=>{
   expect(cloudOperationsReview(quiet,'configured',now)).toEqual({freshness:'fresh',items:[]});
  });
 });
+
+describe('budget and current heartbeat evidence',()=>{
+ const now=Date.parse(sample.as_of)+1000;
+ const healthy={recorded_scopes:1,recent_healthy_scopes:1,last_checked_at:sample.as_of};
+ it('does not infer worker readiness from stale, absent or future heartbeats',()=>{
+  for(const last_checked_at of [null,new Date(now-181000).toISOString(),new Date(now+60000).toISOString()]){
+   const report=cloudOperationsReview({...sample,worker_health:{...healthy,last_checked_at}},'configured',now);
+   expect(report.items.some(x=>x.key==='worker')).toBe(true);
+  }
+ });
+ it('flags missing budget and unverified enabled provider credentials without estimating charges',()=>{
+  const providers=[{...sample.providers[0],budget_monthly:null,credential_status:'pending'}];
+  const report=cloudOperationsReview({...sample,providers,worker_health:healthy},'configured',now);
+  expect(report.items.map(x=>x.key)).toContain('budget');
+  expect(report.items.map(x=>x.key)).toContain('credentials');
+  expect(cloudOperationsReview({...sample,providers:[{...providers[0],enabled:false}],worker_health:healthy},'configured',now).items.map(x=>x.key)).not.toContain('budget');
+ });
+});
