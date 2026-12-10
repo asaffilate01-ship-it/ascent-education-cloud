@@ -35,7 +35,13 @@ export function cloudOperationsReview(snapshot:CloudOperations,gateway:GatewayOb
  if(snapshot.broker.pending_closure>0)items.push({key:'pending',title:'Pending resource closure',detail:snapshot.broker.pending_closure+' attempts await recorded closure; this is not a live resource count.'});
  if(gateway!=='configured')items.push({key:'gateway',title:'Gateway readiness not established',detail:gateway==='blocked'?'Configuration or worker checks blocked.':'No usable gateway readiness observation.'});
  const health=snapshot.worker_health;
- if(!health||health.recorded_scopes===0||health.recent_healthy_scopes<health.recorded_scopes)items.push({key:'worker',title:'Worker evidence incomplete',detail:'Recent healthy observations do not cover all recorded scopes, or no observations are available.'});
+ const heartbeat=health?.last_checked_at?parseZonedAcademicTimestamp(health.last_checked_at):null;
+ if(!health||health.recorded_scopes===0||health.recent_healthy_scopes<health.recorded_scopes||heartbeat===null||heartbeat>observed+30_000||observed-heartbeat>180_000||now-heartbeat>180_000)items.push({key:'worker',title:'Worker evidence incomplete or stale',detail:'Current healthy observations do not cover all recorded scopes, or the latest check is missing, stale or outside the accepted observation time.'});
+ const enabled=snapshot.providers.filter(p=>p.enabled);
+ const missingBudget=enabled.filter(p=>p.budget_monthly===null||p.budget_monthly<=0).length;
+ if(missingBudget)items.push({key:'budget',title:'Enabled provider budget not established',detail:missingBudget+' enabled configuration record(s) have no positive monthly budget. No actual spend or available credit is inferred.'});
+ const unverified=enabled.filter(p=>p.credential_status!=='verified').length;
+ if(unverified)items.push({key:'credentials',title:'Enabled provider credential review',detail:unverified+' enabled configuration record(s) do not have a verified credential marker. A marker is not live provider authentication.'});
  if(snapshot.providers.length>100)items.push({key:'inventory',title:'Provider inventory limited',detail:'Review the complete configuration inventory separately.'});
  return {freshness:'fresh' as const,items};
 }
