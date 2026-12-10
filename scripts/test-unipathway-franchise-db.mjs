@@ -79,6 +79,14 @@ try {
   assert.equal((await actor(DA,'select count(*)::int as n from uni_franchise_reviews')).rows[0].n,1);
   assert.equal((await actor(DB,'select count(*)::int as n from uni_franchise_reviews')).rows[0].n,0);
   await assert.rejects(()=>actor(HQ,reviewSql,[A,planA,e]));
+  const previous=(await actor(DA,evidenceSql,[A,planA,'agreement','agreement-v1'])).rows[0].id;
+  // Distinct submission transactions; force an unambiguous historical timestamp
+  // in this disposable fixture without granting browser UPDATE.
+  await db.query("update uni_franchise_evidence set created_at=now()-interval '1 day' where id=$1",[previous]);
+  const replacement=(await actor(DA,evidenceSql,[A,planA,'agreement','agreement-v2'])).rows[0].id;
+  await assert.rejects(()=>actor(HQ,reviewSql,[A,planA,previous]));
+  assert.ok((await actor(HQ,reviewSql,[A,planA,replacement])).rows[0].id);
+
   await assert.rejects(()=>actor(DA,'delete from uni_franchise_evidence where id=$1',[e]));
   await assert.rejects(()=>actor(HQ,"update uni_franchise_reviews set decision='changes_requested'"));
   const returnSql="insert into uni_franchise_monthly_returns(tenant_id,plan_id,month_start,revision,evidence_ref,classroom_minor,hybrid_minor,consultancy_minor,physical_refunds_minor,physical_excluded_minor,online_minor,online_refunds_minor,online_excluded_minor,rent_minor,staff_minor,lecturer_minor,hr_minor,utilities_minor,other_minor) values($1,$2,(date_trunc('month',current_date)-interval '1 month')::date,$3,'return-ref',100000,20000,10000,10000,5000,10000,1000,0,21000,25000,9000,1000,1000,4000) returning id,royalty_minor,agent_minor,physical_eligible_minor";
