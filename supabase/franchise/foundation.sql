@@ -133,6 +133,7 @@ create policy franchise_review_append on public.uni_franchise_reviews for insert
  and exists(select 1 from public.uni_franchise_evidence e join public.uni_franchise_plans p on p.tenant_id=e.tenant_id and p.id=e.plan_id
   where e.tenant_id=uni_franchise_reviews.tenant_id and e.plan_id=uni_franchise_reviews.plan_id and e.id=uni_franchise_reviews.submission_id
   and e.created_by<>(select auth.uid()) and e.valid_until>=current_date
+  and not exists(select 1 from public.uni_franchise_evidence newer where newer.tenant_id=e.tenant_id and newer.plan_id=e.plan_id and newer.check_key=e.check_key and (newer.created_at,newer.id)>(e.created_at,e.id))
   and not exists(select 1 from public.uni_franchise_plans n where n.tenant_id=p.tenant_id and n.revision>p.revision))
 );
 -- No status mutation, e-signature, lease execution, activation, payment or
