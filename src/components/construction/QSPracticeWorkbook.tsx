@@ -1,12 +1,12 @@
 import {useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import {freshQSScenario,qsScenarioItems,qsWorkbook,qsPracticeSummary,formatQSMoney,type QSItemId,type QSLine} from '@/lib/qsPracticeWorkbook';
+import {freshQSScenario,qsScenarioItems,qsWorkbook,qsPracticeSummary,qsScenarioComparison,formatQSMoney,type QSItemId,type QSLine} from '@/lib/qsPracticeWorkbook';
 import {practiceBOQ} from '@/lib/quantitySurveying';
 
 export default function QSPracticeWorkbook(){
  const [draft,setDraft]=useState(freshQSScenario),[notice,setNotice]=useState('');
- const result=qsWorkbook(draft);
+ const result=qsWorkbook(draft),comparison=qsScenarioComparison(draft);
  const change=(id:QSItemId,field:Exclude<keyof QSLine,'id'>,value:string)=>{
   setDraft(old=>({...old,lines:old.lines.map(line=>line.id===id?{...line,[field]:value}:line)}));
   setNotice('');
@@ -33,6 +33,11 @@ export default function QSPracticeWorkbook(){
  <label className="block max-w-sm text-sm font-medium">Fictional cost budget (PKR)<Input type="number" className="mt-1 min-h-11" min="0" max="999999999.99" step="0.01" value={draft.budget} onChange={e=>{setDraft(old=>({...old,budget:e.target.value}));setNotice('');}}/></label>
  {result?<><div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-live="polite">{[['Base extended cost',result.baseMinor],['Material allowance',result.allowanceMinor],['Illustrative cost plan',result.totalMinor],['Budget less estimate',result.varianceMinor]].map(([label,value])=><div className="min-w-0 rounded-xl border p-3" key={label}><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-base font-bold tabular-nums [overflow-wrap:anywhere]">{formatQSMoney(Number(value))}</p></div>)}</div>
  <p className="text-sm font-medium">{result.varianceMinor<0?'The fictional estimate exceeds the budget. Review scope, measurement and rate assumptions; do not hide an overrun.':result.varianceMinor===0?'The fictional estimate matches the budget exactly. Review omitted cost categories.':'The fictional estimate is below the budget before omitted cost categories.'}</p>
+ {comparison&&<section aria-label="Estimate comparison" className="space-y-3 rounded-xl border bg-muted/20 p-3 sm:p-4">
+ <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">Compare your estimate with the teaching example</h3><p className="mt-1 text-xs text-muted-foreground">Compare measured cost changes and identify the largest contributors to your current estimate. The budget itself does not change these costs.</p></div><div className="min-w-0 rounded-lg border bg-background p-3"><p className="text-xs text-muted-foreground">Change from example</p><p className="font-semibold tabular-nums [overflow-wrap:anywhere]">{comparison.deltaMinor===0?'No cost change':(comparison.deltaMinor>0?'+':'')+formatQSMoney(comparison.deltaMinor)}</p></div></div>
+ <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{comparison.rows.map(row=><article key={row.id} className="min-w-0 space-y-2 rounded-lg border bg-background p-3"><h4 className="text-sm font-medium">{row.description}</h4><p className="text-xs text-muted-foreground">Change from example: <strong className="text-foreground [overflow-wrap:anywhere]">{row.deltaMinor===0?'Unchanged':(row.deltaMinor>0?'+':'')+formatQSMoney(row.deltaMinor)}</strong></p><p className="text-xs font-medium">{row.share===null?'Share unavailable — zero estimate':row.share.toFixed(1)+'% of current estimate'}</p>{row.share!==null&&<div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:row.share+'%'}}/></div>}</article>)}</div>
+ <p className="text-xs text-muted-foreground">Shares are rounded to one decimal place and may not add up to exactly 100%. Cost increases are not necessarily errors; review the underlying assumptions.</p>
+ </section>}
  <details className="rounded-lg border p-3"><summary className="min-h-11 cursor-pointer text-sm font-semibold">Review practice summary</summary><textarea rows={8} readOnly aria-label="Fictional QS practice summary" className="w-full rounded-lg border bg-background p-3 text-sm" value={qsPracticeSummary(draft)||''}/></details></>:<p role="alert" className="text-sm">Totals unavailable. Correct all five line items and the fictional budget. Only bounded decimal inputs are accepted.</p>}
  <p className="text-xs text-muted-foreground">No taxes, preliminaries, margin, risk or contract deductions included. These example rates are not market quotations. The exercise stays in memory and is not submitted for marking, stored as a real project or connected to construction software.</p>
  <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>{setDraft(freshQSScenario());setNotice('');}}>Reset fictional workbook</Button><Button disabled={!result} onClick={()=>void copy()}>Copy practice summary</Button></div>

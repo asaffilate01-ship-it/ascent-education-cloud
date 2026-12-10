@@ -59,3 +59,22 @@ export function qsPracticeSummary(draft:QSBudgetDraft){
   'Excludes taxes, preliminaries, contractor margin, risk, financing and contract deductions. Obtain tutor review before using learning evidence.'
  ].join('\n');
 }
+
+/** Compare the current fictional estimate with the original teaching example.
+ * Positive line deltas are cost increases. Shares use the current cost plan,
+ * with no ratio shown when all rates are zero.
+ */
+export function qsScenarioComparison(draft:QSBudgetDraft){
+ const current=qsWorkbook(draft),baseline=qsWorkbook(freshQSScenario());
+ if(!current||!baseline)return null;
+ return {
+  deltaMinor:current.totalMinor-baseline.totalMinor,
+  rows:current.rows.map((row,i)=>({
+   id:row.id,description:row.description,
+   baselineMinor:baseline.rows[i].totalMinor,
+   currentMinor:row.totalMinor,
+   deltaMinor:row.totalMinor-baseline.rows[i].totalMinor,
+   share:current.totalMinor===0?null:Number((BigInt(row.totalMinor)*1000n+BigInt(current.totalMinor)/2n)/BigInt(current.totalMinor))/10
+  }))
+ };
+}
