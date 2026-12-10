@@ -1,0 +1,41 @@
+name: UniPathway source inventory
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: source-inventory-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Generate source inventories (offline; no credentials or providers)
+        run: |
+          npm run audit:wiring
+          npm run audit:dashboards
+          printf 'Revision: %s\n' "$(git rev-parse HEAD)" > docs/UNIPATHWAY_INVENTORY_REVISION.txt
+          printf '%s\n' 'Static source inventory only. No hosted deployment, provider, role or button acceptance.' >> docs/UNIPATHWAY_INVENTORY_REVISION.txt
+          head -n 8 docs/UNIPATHWAY_DASHBOARD_INVENTORY.md
+          head -n 8 docs/UNIPATHWAY_FUNCTION_WIRING.md
+      - name: Retain exact-revision source evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: unipathway-source-inventory
+          path: |
+            docs/UNIPATHWAY_INVENTORY_REVISION.txt
+            docs/UNIPATHWAY_DASHBOARD_INVENTORY.md
+            docs/UNIPATHWAY_FUNCTION_WIRING.md
+          if-no-files-found: error
+          retention-days: 14
