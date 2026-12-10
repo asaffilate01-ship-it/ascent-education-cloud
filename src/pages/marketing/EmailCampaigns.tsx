@@ -30,15 +30,17 @@ function Workspace({tenant,uid,director}:{tenant:string;uid:string;director:bool
    const [drafts,reviews]=await Promise.all([pagedRows<CampaignDraft>(()=>campaignClient.from('uni_campaign_drafts').select('*').eq('tenant_id',tenant),current),pagedRows<CampaignReview>(()=>campaignClient.from('uni_campaign_reviews').select('*').eq('tenant_id',tenant),current)]);
    if(!current())return;
    const h=verifyCampaignHistory(drafts,reviews,tenant);setHistory(h);
-   setPending(p=>{
-    if(!p)return p;
-    const existing=h.groups.get(p.campaign_id)?.find(d=>d.revision===p.revision);
-    if(existing&&existing.created_by===uid&&existing.name===p.name&&existing.subject===p.subject&&existing.body===p.body&&existing.audience===p.audience&&existing.consent_ref===p.consent_ref)return null;
-    return p;
-   });
+
   }catch{if(current())setError('Campaign records could not be verified. Confirm the managed campaign schema and approved session. Draft export remains local; persistence and review are unavailable.');}finally{if(current())setLoading(false)}})();
   return()=>{generation.current++};
  },[tenant,uid,enabled,refresh]);
+ useEffect(()=>{
+  if(!history||!pending)return;
+  const existing=history.groups.get(pending.campaign_id)?.find(d=>d.revision===pending.revision);
+  if(existing&&existing.created_by===uid&&existing.name===pending.name&&existing.subject===pending.subject&&existing.body===pending.body&&existing.audience===pending.audience&&existing.consent_ref===pending.consent_ref){
+   setEditing(pending.campaign_id);setPending(null);setNotice('Saved revision confirmed in refreshed history. Nothing was scheduled or sent.');
+  }
+ },[history,pending,uid]);
  const ready=enabled&&!loading&&!error&&!busy&&!!history;
  const selected=history?.latest.find(d=>d.id===chosen);
  const currentReview=selected?history?.reviews.get(selected.id):undefined;
