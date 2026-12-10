@@ -1,5 +1,5 @@
 {
-  "version": "unipathway-managed-release-v3",
+  "version": "unipathway-managed-release-v4",
   "project": "UNIPATHWAY",
   "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
   "steps": [
@@ -524,6 +524,53 @@
         [
           "franchise_invoker_function",
           "public.get_uni_franchise_receipt_review(uuid,date)"
+        ]
+      ]
+    },
+    {
+      "id": "franchise-services",
+      "priority": "P1",
+      "title": "Franchise lecturer and HR service requests",
+      "requires": [
+        "franchise-access"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-franchise-services-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify actual programme/enrolment scope, current institutional session, duplicate request and stale cohort denial, RPC-only append, and independent HQ quote. No booking, payroll, bill or learner identifier transfer.",
+      "probes": [
+        [
+          "franchise_read_mfa_table",
+          "public.uni_franchise_service_requests"
+        ],
+        [
+          "franchise_read_mfa_table",
+          "public.uni_franchise_service_reviews"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.service_programmes(uuid,uuid)"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.submit_service_request(uuid,uuid,uuid,text,uuid,date,date,integer,integer,text)"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.review_service_request(uuid,uuid,uuid,text,bigint,text)"
+        ],
+        [
+          "franchise_invoker_function",
+          "public.get_uni_franchise_service_programmes(uuid,uuid)"
+        ],
+        [
+          "franchise_invoker_function",
+          "public.submit_uni_franchise_service_request(uuid,uuid,uuid,text,uuid,date,date,integer,integer,text)"
+        ],
+        [
+          "franchise_invoker_function",
+          "public.review_uni_franchise_service_request(uuid,uuid,uuid,text,bigint,text)"
         ]
       ]
     }
