@@ -41,7 +41,7 @@ export default function MessagingInbox() {
     </DashboardLayout>;
   }
   if(loading)return <main tabIndex={-1}><DashboardSkeleton/></main>;
-  if(!user?.id||!user.tenantId||!user.roles.includes(user.role))return <DashboardLayout title="Private messages"><p role="alert">A verified centre account is required.</p></DashboardLayout>;
+  if(!user?.id||!user.tenantId||!user.roles?.includes(user.role))return <DashboardLayout title="Private messages"><p role="alert">A verified centre account is required.</p></DashboardLayout>;
   return <EnabledMessagingInbox key={[user.id,user.tenantId,user.role,user.roles.join(',')].join(':')}/>;
 }
 function EnabledMessagingInbox() {
@@ -122,7 +122,7 @@ function EnabledMessagingInbox() {
       const parts=await pagedRows<{id:string;conversation_id:string}>(()=>supabase.from('conversation_participants').select('id,conversation_id').eq('user_id',user.id),current);
       const ids=[...new Set(parts.map(p=>p.conversation_id))];
       if(ids.length!==parts.length||ids.some(id=>typeof id!=='string'||!id)||ids.length>500)throw Error('Membership requires review');
-      const rows=await rowsByIds<Pick<Tables<'conversations'>,'id'|'name'|'type'|'tenant_id'|'updated_at'>>(ids,chunk=>supabase.from('conversations').select('id,name,type,tenant_id,updated_at').in('id',chunk).eq('tenant_id',tenant),current);
+      const rows=await rowsByIds<Pick<Tables<'conversations'>,'id'|'name'|'type'|'tenant_id'|'updated_at'>>(ids,chunk=>()=>supabase.from('conversations').select('id,name,type,tenant_id,updated_at').in('id',chunk).eq('tenant_id',tenant),current);
       if(!current())return null;
       if(rows.some(c=>c.tenant_id!==tenant||!ids.includes(c.id))||new Set(rows.map(c=>c.id)).size!==rows.length)throw Error('Unverified conversation membership');
       const mapped:Conversation[]=[];
