@@ -12,7 +12,7 @@ export function scopedInboxMessage(value:unknown,conversation:string,user:string
  if(path!==null&&(typeof path!=='string'||!tenant||!path.startsWith(tenant+'/'+conversation+'/'+m.sender_id+'/')||path.includes('..')||path.includes('\\\\')||path.split('/').length!==4||!path.split('/')[3]))return null;
  if(name!==null&&typeof name!=='string')return null;
  return {id:m.id,conversation_id:conversation,sender_name:m.sender_name,content:m.content,sent_at:m.created_at,
- created_at:new Date(m.created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),mine:m.sender_id===user,read:m.read,attachment_path:path,attachment_name:name};
+ created_at:new Date(m.created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),mine:m.sender_id===user,read:m.read,attachment_path:typeof path==='string'?path:null,attachment_name:typeof name==='string'?name:null};
 }
 export function scopedInboxSnapshot(rows:unknown,conversation:string,user:string,tenant:string){
  if(!Array.isArray(rows))throw Error('Invalid conversation snapshot');
