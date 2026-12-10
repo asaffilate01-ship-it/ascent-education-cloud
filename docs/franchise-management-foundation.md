@@ -41,3 +41,11 @@ The session-only finance preview distinguishes physical/hybrid/consultancy royal
 The HQ portfolio uses the latest draft revision for each tenant, flags missing or approaching lease ends and estimates potential HQ head-lease rent exposure without asserting that leases are in force.
 
 Before enabling the release flag, run full CI, candidate migration replay, live role and audit acceptance, responsive franchise-specific browser tests, and approve the legal/commercial terms. Do not enable provider payments or disbursements as part of the planning release.
+
+## Commercial records and monthly reporting increment
+
+The franchise workspace includes append-only commercial reference records (application, KYC, interview, property, agreements, territory, service rate basis, agents, consultancy, inspections and continuity). Only opaque identifiers and date/rate metadata are stored; it does not store KYC files or create enforceable agreements. Records are manually submitted and must be verified using the independent evidence desk.
+
+The monthly return desk accepts closed-month declarations and separates physical receipts, consultancy, online referrals, refunds, exclusions, rent, staffing, lecturer, HR, utilities and other costs. Database generated columns calculate 20% royalty and 5% proposed agent commission. HQ may independently review the latest manual revision; self-review, duplicate review and out-of-scope records are rejected. Draft CSV exports clearly disclaim settlement. Aggregate reporting may differ from per-payment rounding; reconciliation to provider events is required before any invoice or financial settlement. It is not a general ledger or bank integration.
+
+The candidate SQL is still outside migrations and all workspace routes remain default-off. The full historical and isolated database fixtures include commercial scope checks; CI and hosted acceptance are not established by committing these tests.
