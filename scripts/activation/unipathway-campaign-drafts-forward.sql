@@ -56,8 +56,25 @@ create policy unipathway_approved_mfa_session on public.uni_campaign_drafts as r
 create policy unipathway_approved_mfa_session on public.uni_campaign_reviews as restrictive for all to authenticated using((select unipathway_identity.session_approved())) with check((select unipathway_identity.session_approved()));
 create policy campaign_draft_append on public.uni_campaign_drafts for insert to authenticated with check(
  created_by=(select auth.uid()) and uni_campaign_private.has_centre_role(tenant_id,'marketing_officer')
- and revision=1+coalesce((select max(d.revision) from public.uni_campaign_drafts d where d.tenant_id=uni_campaign_drafts.tenant_id and d.campaign_id=uni_campaign_drafts.campaign_id),0)
 );
+-- Avoid recursive RLS expansion: the invoker trigger reads the existing
+-- revision history through the SELECT policy. No additional privilege.
+create function uni_campaign_private.check_draft_revision()
+returns trigger language plpgsql security invoker set search_path=''
+as $fn$
+declare prior integer;
+begin
+ if not uni_campaign_private.has_centre_role(new.tenant_id,'marketing_officer') then
+  raise exception 'Verified centre marketing role required' using errcode='42501';
+ end if;
+ select coalesce(max(d.revision),0) into prior from public.uni_campaign_drafts d where d.tenant_id=new.tenant_id and d.campaign_id=new.campaign_id;
+ if new.revision<>prior+1 then raise exception 'Refresh campaign revision'; end if;
+ return new;
+end
+$fn$;
+revoke all on function uni_campaign_private.check_draft_revision() from public,anon,authenticated;
+create trigger campaign_draft_revision_guard before insert on public.uni_campaign_drafts
+ for each row execute function uni_campaign_private.check_draft_revision();
 create policy campaign_review_append on public.uni_campaign_reviews for insert to authenticated with check(
  reviewed_by=(select auth.uid()) and uni_campaign_private.has_centre_role(tenant_id,'centre_director')
  and exists(select 1 from public.uni_campaign_drafts d where d.tenant_id=uni_campaign_reviews.tenant_id
