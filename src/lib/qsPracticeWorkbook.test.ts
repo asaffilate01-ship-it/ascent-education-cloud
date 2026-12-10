@@ -49,3 +49,12 @@ describe('fictional QS estimate comparison',()=>{
   expect(qsScenarioComparison({...draft,budget:'invalid'})).toBeNull();
  });
 });
+
+describe('QS comparison row identity',()=>{
+ it('matches the teaching items even when input lines are reordered',()=>{
+  const draft=freshQSScenario();
+  const reordered={...draft,lines:[...draft.lines].reverse()};
+  expect(qsScenarioComparison(reordered)).toEqual(qsScenarioComparison(draft));
+  expect(qsScenarioComparison({...draft,lines:[draft.lines[0],...draft.lines.slice(0,4)]})).toBeNull();
+ });
+});
