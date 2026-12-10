@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { franchiseClient, type FranchisePlan, type FranchisePlanInput } from '@/integrations/supabase/franchise-types';
 import { pagedRows } from '@/lib/pagedRows';
 import { franchiseForecast, formatPkr, minor, allocateLecturerCost } from '@/lib/franchisePlanning';
+import { FranchiseOperatingReview, FranchiseSettlementPreview } from './FranchiseOperatingReview';
 
 type Centre = { id: string; name: string; status: string };
 const moneyFields = [
@@ -149,6 +150,8 @@ export default function FranchiseControlCentre() {
           <p className="text-sm text-muted-foreground">A saved proposal is not a signed franchise agreement or a settlement statement.</p>
         </form>
       </section>}
+      {!loading&&!error&&latest&&<FranchiseOperatingReview key={latest.id} plan={latest} hq={hq}/>}
+      <FranchiseSettlementPreview key={tenantId||'draft'}/>
       <LecturerPlanner/>
     </div>
   </DashboardLayout>;
