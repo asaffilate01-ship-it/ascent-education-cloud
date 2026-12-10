@@ -64,6 +64,7 @@ const TenantDomainSettings = lazy(() => import("./pages/tenant/TenantDomainSetti
 // Landlord / Superadmin
 const LandlordDashboard = lazy(() => import("./pages/landlord/LandlordDashboard"));
 const CentreDirectory = lazy(() => import("./pages/landlord/CentreDirectory"));
+const FranchiseControlCentre = lazy(() => import("./pages/landlord/FranchiseControlCentre"));
 const TenantOnboarding = lazy(() => import("./pages/landlord/TenantOnboarding"));
 const SuperadminPlatform = lazy(() => import("./pages/superadmin/SuperadminPlatform"));
 
@@ -448,6 +449,7 @@ function AppRoutes() {
         {/* ========== LANDLORD ========== */}
         <Route path="/landlord" element={<Landlord><LandlordDashboard /></Landlord>} />
         <Route path="/landlord/centres" element={<Landlord><CentreDirectory /></Landlord>} />
+        <Route path="/landlord/franchises" element={<Landlord><FranchiseControlCentre /></Landlord>} />
         <Route path="/landlord/employers" element={<Landlord><EmployerPartnershipsPage /></Landlord>} />
         <Route path="/landlord/users" element={<Landlord><StaffManagement /></Landlord>} />
         <Route path="/landlord/staff-access" element={<Landlord><StaffAccessManager /></Landlord>} />
@@ -491,6 +493,7 @@ function AppRoutes() {
         <Route path="/director/beauty-accreditation" element={<Director><BeautyAccreditationDashboard /></Director>} />
         <Route path="/director/ielts" element={<Director><IELTSAcademy /></Director>} />
         <Route path="/director/staff" element={<Director><StaffManagement /></Director>} />
+        <Route path="/director/franchise" element={<RoleGuard allowed={['centre_director']}><FranchiseControlCentre /></RoleGuard>} />
         <Route path="/director/staff-access" element={<Director><StaffAccessManager /></Director>} />
         <Route path="/director/students" element={<Director><StudentManagement /></Director>} />
         <Route path="/director/employers" element={<Director><EmployerPartnershipsPage /></Director>} />

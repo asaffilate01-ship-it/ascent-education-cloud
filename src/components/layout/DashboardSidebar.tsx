@@ -1,5 +1,6 @@
 import BrandLogo from '@/components/BrandLogo';
 import {tuitionReportsEnabled} from '@/lib/tuitionReports';
+import {franchiseManagementEnabled} from '@/lib/franchiseRelease';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import {workspacePath} from '@/lib/workspaceContext';
 import { toast } from 'sonner';
@@ -64,6 +65,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Security operations', icon: Shield, path: '/security/operations' },
       { label: 'Facilities & access cards', icon: Building2, path: '/security/facilities' },
       { label: 'All Centres', icon: Building2, path: '/landlord/centres' },
+      ...(franchiseManagementEnabled() ? [{ label: 'Franchise Control Centre', icon: Building2, path: '/landlord/franchises' }] : []),
       { label: 'Employer Partnerships', icon: Briefcase, path: '/landlord/employers' },
       { label: 'Global Partners', icon: Globe, path: '/landlord/global-partners' },
       { label: 'Partnership Readiness', icon: GraduationCap, path: '/landlord/education-partnerships' },
@@ -98,6 +100,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Placements', icon: Briefcase, path: '/director/placements' },
       { label: 'Guardian support', icon: MessageSquare, path: '/director/guardian-support' },
       { label: 'Dashboard', icon: LayoutDashboard, path: '/director' },
+      ...(franchiseManagementEnabled() ? [{ label: 'My Franchise Centre', icon: Building2, path: '/director/franchise' }] : []),
       {label:'Classroom equipment',icon:Monitor,path:'/director/classroom-devices'},
       {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
       { label: 'Classroom Studio', icon: Video, path: '/classroom/studio' },
