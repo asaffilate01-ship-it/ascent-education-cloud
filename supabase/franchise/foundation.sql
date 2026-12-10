@@ -65,7 +65,7 @@ create table public.uni_franchise_evidence (
  plan_id uuid not null,
  check_key text not null check(check_key in ('operator_kyc','funding','property_legal','landlord_consent','agreement','territory','payment_mapping','settlement','lecturer','hr','agent','consultancy','academic','fitout','staff','support','renewal','continuity','release')),
  evidence_ref text not null check(evidence_ref ~ '^[A-Za-z0-9._:-]{1,100}$'),
- valid_until date not null check(valid_until>=current_date),
+ valid_until date not null,
  created_by uuid not null default auth.uid(),
  created_at timestamptz not null default now(),
  foreign key(tenant_id,plan_id) references public.uni_franchise_plans(tenant_id,id) on delete restrict,
@@ -96,7 +96,7 @@ create policy franchise_evidence_read on public.uni_franchise_evidence for selec
      where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_evidence.tenant_id)
 );
 create policy franchise_evidence_submit on public.uni_franchise_evidence for insert to authenticated with check(
- created_by=(select auth.uid()) and (
+ created_by=(select auth.uid()) and valid_until>=current_date and (
   exists (select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
   or exists (select 1 from public.user_roles r join public.profiles p on p.user_id=r.user_id and p.tenant_id=r.tenant_id
      where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_evidence.tenant_id)
