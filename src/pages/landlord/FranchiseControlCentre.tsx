@@ -10,6 +10,7 @@ import { pagedRows } from '@/lib/pagedRows';
 import { franchiseForecast, formatPkr, minor, allocateLecturerCost } from '@/lib/franchisePlanning';
 import { FranchiseOperatingReview, FranchiseSettlementPreview } from './FranchiseOperatingReview';
 import { franchiseManagementEnabled } from '@/lib/franchiseRelease';
+import { franchisePortfolio } from '@/lib/franchisePortfolio';
 
 type Centre = { id: string; name: string; status: string };
 const moneyFields = [
@@ -39,6 +40,18 @@ function Forecast({amounts}:{amounts:Record<MoneyKey,number>}) {
       ['HQ online revenue after commission',f.onlineHq],['Separate HQ lecturer and HR charges',f.separateHqCharges],
       ['Branch operating result before tax',f.branchOperatingResult],['Monthly rent exposure',amounts.rent_minor],['Franchisee setup and deposit',amounts.setup_minor+amounts.deposit_minor]] as [string,number][]).map(([label,value])=>
       <div key={label} className="min-w-0 rounded-xl border bg-background p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-xl font-semibold tabular-nums break-words">{formatPkr(value)}</p></div>)}
+  </div>;
+}
+function NetworkPortfolio({plans,choose}:{plans:FranchisePlan[];choose:(id:string)=>void}){
+  const [filter,setFilter]=useState('all');
+  const portfolio=franchisePortfolio(plans,new Date().toISOString().slice(0,10));
+  const rows=portfolio.rows.filter(r=>filter==='all'||r.leaseReview!=='later');
+  return <div className="space-y-4">
+   <p className="text-sm text-muted-foreground">Latest saved proposals only. These are forecasts and possible contractual exposure, not realised revenue or effective leases.</p>
+   <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">{([['Monthly HQ franchise fees',formatPkr(portfolio.monthlyHqRoyalty)],['Recorded centre rent',formatPkr(portfolio.recordedRent)],['Potential HQ head-lease rent exposure',formatPkr(portfolio.potentialHqRentExposure)],['Lease renewal / missing date checks',String(portfolio.renewalReview)]] as [string,string][]).map(([l,v])=><div key={l} className="rounded-lg border bg-background p-3"><p className="text-sm text-muted-foreground">{l}</p><p className="text-xl font-semibold tabular-nums break-words">{v}</p></div>)}</div>
+   <label className="block text-sm font-medium">Lease review filter<select className={control} value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All latest proposals</option><option value="attention">Missing dates, expired or due within 90 days</option></select></label>
+   <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{rows.map(({plan,forecast,days,leaseReview})=><div key={plan.id} className="rounded-lg border p-3 space-y-2"><h3 className="font-semibold break-words">{plan.city} · {plan.jurisdiction}</h3><p className="text-sm">Revision {plan.revision} · {titles[plan.review_status]}</p><p className="text-sm">Projected HQ fee: {formatPkr(forecast.royalty)}</p><p className="text-sm">{leaseReview==='unrecorded'?'Lease dates missing':days!==null&&days<0?'Recorded lease end has passed':days===0?'Recorded lease end today':days+' days to earliest recorded lease end'}</p><Button variant="outline" type="button" onClick={()=>choose(plan.tenant_id)}>Review proposal</Button></div>)}</div>
+   {!rows.length&&<p className="text-sm text-muted-foreground">No proposals match this filter.</p>}
   </div>;
 }
 function LecturerPlanner(){
@@ -126,6 +139,7 @@ function FranchiseWorkspace() {
         <p className="text-sm text-muted-foreground">{new Set(plans.map(p=>p.tenant_id)).size} centre(s) with saved draft plans. Existing tenants are reused; no new centre is created here.</p>
         <label className="block text-sm font-medium">Existing centre<select className={control} value={selected} disabled={busy} onChange={e=>choose(e.target.value)}><option value="">Select centre</option>{centres.map(c=><option key={c.id} value={c.id}>{c.name} ({c.status})</option>)}</select></label>
         {!centres.length&&<p>Create an onboarding centre through existing centre management first.</p>}
+        {plans.length>0&&<NetworkPortfolio plans={plans} choose={choose}/>}
       </section>}
       {!loading&&!error&&tenantId&&<section className={section}><h2 className="flex items-center gap-2 text-lg font-semibold"><ClipboardCheck className="size-5"/>Latest saved plan</h2>
         {latest?<><p className="text-sm">{latest.city} · {latest.jurisdiction} · {latest.package.replaceAll('_',' ')} · Revision {latest.revision} · {titles[latest.review_status]}</p>
