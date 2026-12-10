@@ -43,25 +43,44 @@ WITH expected(step,kind,object_name) AS (VALUES
  ('public-jobs','auth_function','public.get_uni_public_vacancy_review(uuid)'),
  ('workforce','private_table','uni_workforce.projects'),
  ('workforce','private_table','uni_workforce.events'),
- ('workforce','auth_function','public.get_uni_workforce_projects(uuid,text)')
+ ('workforce','auth_function','public.get_uni_workforce_projects(uuid,text)'),
+ ('franchise-foundation','franchise_append_table','public.uni_franchise_plans'),
+ ('franchise-foundation','franchise_append_table','public.uni_franchise_evidence'),
+ ('franchise-foundation','franchise_append_table','public.uni_franchise_reviews'),
+ ('franchise-foundation','franchise_append_table','public.uni_franchise_monthly_returns'),
+ ('franchise-foundation','franchise_append_table','public.uni_franchise_return_reviews'),
+ ('franchise-foundation','franchise_append_table','public.uni_franchise_commercial_records'),
+ ('franchise-foundation','franchise_private_function','unipathway_franchise_private.is_hq()'),
+ ('franchise-foundation','franchise_private_function','unipathway_franchise_private.is_centre_director(uuid)'),
+ ('franchise-access','franchise_mfa_table','public.uni_franchise_plans'),
+ ('franchise-access','franchise_mfa_table','public.uni_franchise_evidence'),
+ ('franchise-access','franchise_mfa_table','public.uni_franchise_reviews'),
+ ('franchise-access','franchise_mfa_table','public.uni_franchise_monthly_returns'),
+ ('franchise-access','franchise_mfa_table','public.uni_franchise_return_reviews'),
+ ('franchise-access','franchise_mfa_table','public.uni_franchise_commercial_records'),
+ ('franchise-receipts','franchise_private_function','unipathway_franchise_private.receipt_review(uuid,date)'),
+ ('franchise-receipts','franchise_invoker_function','public.get_uni_franchise_receipt_review(uuid,date)')
 ), checks AS (
  SELECT e.step,e.object_name,
  CASE WHEN c.oid IS NULL THEN 'missing'
  WHEN c.relkind NOT IN ('r','p') OR NOT c.relrowsecurity THEN 'review_required'
+ WHEN e.kind='franchise_append_table' AND (NOT has_table_privilege('authenticated',c.oid,'SELECT') OR NOT has_any_column_privilege('authenticated',c.oid,'INSERT') OR has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege('authenticated',c.oid,'UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('authenticated',c.oid,'UPDATE,REFERENCES')) THEN 'review_required'
+ WHEN e.kind='franchise_mfa_table' AND NOT EXISTS(SELECT 1 FROM pg_policies pol JOIN pg_namespace n ON n.nspname=pol.schemaname WHERE n.oid=c.relnamespace AND pol.tablename=c.relname AND pol.policyname='unipathway_approved_mfa_session' AND pol.permissive='RESTRICTIVE' AND pol.cmd='ALL' AND 'authenticated'=ANY(pol.roles) AND position('unipathway_identity.session_approved' IN pol.qual)>0 AND position('unipathway_identity.session_approved' IN pol.with_check)>0) THEN 'review_required'
  WHEN e.kind='private_table' AND (has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) THEN 'review_required'
  ELSE 'present_metadata_only' END AS status
- FROM expected e LEFT JOIN pg_class c ON c.oid=to_regclass(CASE WHEN e.kind IN ('private_table','rls_table') THEN e.object_name END)
- WHERE e.kind IN ('private_table','rls_table')
+ FROM expected e LEFT JOIN pg_class c ON c.oid=to_regclass(CASE WHEN e.kind IN ('private_table','rls_table','franchise_append_table','franchise_mfa_table') THEN e.object_name END)
+ WHERE e.kind IN ('private_table','rls_table','franchise_append_table','franchise_mfa_table')
  UNION ALL
  SELECT e.step,e.object_name,
  CASE WHEN p.oid IS NULL THEN 'missing'
+ WHEN e.kind IN ('franchise_private_function','franchise_invoker_function') AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE') OR p.prosecdef IS DISTINCT FROM (e.kind='franchise_private_function') OR NOT EXISTS(SELECT 1 FROM unnest(coalesce(p.proconfig,ARRAY[]::text[])) conf WHERE conf IN ('search_path=','search_path=""'))) THEN 'review_required'
  WHEN e.kind='auth_function' AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  WHEN e.kind='service_function' AND (NOT has_function_privilege('service_role',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  WHEN e.kind='auth_hook' AND (NOT has_function_privilege('supabase_auth_admin',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  WHEN e.kind='public_function' AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR NOT has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  ELSE 'present_metadata_only' END
- FROM expected e LEFT JOIN pg_proc p ON p.oid=to_regprocedure(CASE WHEN e.kind IN ('auth_function','service_function','auth_hook','public_function') THEN e.object_name END)
- WHERE e.kind IN ('auth_function','service_function','auth_hook','public_function')
+ FROM expected e LEFT JOIN pg_proc p ON p.oid=to_regprocedure(CASE WHEN e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function') THEN e.object_name END)
+ WHERE e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function')
  UNION ALL
  SELECT e.step,e.object_name,
  CASE WHEN e.object_name='institutional_mfa_overlay' AND EXISTS(SELECT 1 FROM pg_policies WHERE schemaname IN ('public','storage') AND policyname='unipathway_approved_mfa_session' AND permissive='RESTRICTIVE') THEN 'present_metadata_only'
@@ -69,4 +88,4 @@ WITH expected(step,kind,object_name) AS (VALUES
  ELSE 'missing' END
  FROM expected e WHERE e.kind='marker'
 )
-SELECT jsonb_build_object('version','unipathway-managed-release-v2','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
+SELECT jsonb_build_object('version','unipathway-managed-release-v3','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
