@@ -1,6 +1,31 @@
 -- REVIEW CANDIDATE ONLY. Generate a timestamped migration using the project's
 -- Supabase CLI after isolated replay/approval. Never run this against production as-is.
 -- No activation, billing, lease execution, personal KYC documents or payment processing.
+-- Non-exposed, narrowly scoped authorization predicates. The legacy role/profile
+-- RLS policies invoke restricted membership helpers; evaluating those policies
+-- recursively from franchise RLS caused 42501 on get_user_tenant_id.
+-- Read only the current caller's canonical memberships; return booleans only.
+-- SECURITY DEFINER is limited to these two predicates, not data access or writes.
+create schema unipathway_franchise_private;
+revoke all on schema unipathway_franchise_private from public,anon,authenticated;
+grant usage on schema unipathway_franchise_private to authenticated;
+create function unipathway_franchise_private.is_hq()
+returns boolean language sql stable security definer set search_path=''
+as $fn$
+ select auth.uid() is not null
+ and exists(select 1 from public.profiles p where p.user_id=auth.uid())
+ and exists(select 1 from public.user_roles r where r.user_id=auth.uid() and r.role='superadmin' and r.tenant_id is null)
+$fn$;
+create function unipathway_franchise_private.is_centre_director(p_tenant uuid)
+returns boolean language sql stable security definer set search_path=''
+as $fn$
+ select auth.uid() is not null and p_tenant is not null
+ and exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.tenant_id=p_tenant)
+ and exists(select 1 from public.user_roles r where r.user_id=auth.uid() and r.role='centre_director' and r.tenant_id=p_tenant)
+$fn$;
+revoke all on function unipathway_franchise_private.is_hq(),unipathway_franchise_private.is_centre_director(uuid) from public,anon,authenticated;
+grant execute on function unipathway_franchise_private.is_hq(),unipathway_franchise_private.is_centre_director(uuid) to authenticated;
+
 create table public.uni_franchise_plans (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete restrict,
@@ -41,17 +66,13 @@ alter table public.uni_franchise_plans enable row level security;
 revoke all on public.uni_franchise_plans from public, anon, authenticated;
 grant select on public.uni_franchise_plans to authenticated;
 grant insert (tenant_id, revision, city, jurisdiction, package, operator_name, property_model, head_start, head_end, sub_start, sub_end, legal_ref, landlord_ref, compliance_ref, rent_minor, deposit_minor, setup_minor, centre_gross_minor, consultancy_minor, refunds_minor, taxes_minor, pass_through_minor, online_referrals_minor, staff_minor, lecturer_minor, hr_minor, other_minor, review_status) on public.uni_franchise_plans to authenticated;
--- Own verified profile and role membership are the existing application's authority.
--- No security-definer function or user-editable JWT metadata.
+-- Authoritative membership checks use only the current caller. Never broaden legacy membership RPC grants or use JWT user metadata.
 create policy uni_franchise_plan_read on public.uni_franchise_plans for select to authenticated using (
-  exists (select 1 from public.user_roles r where r.user_id = (select auth.uid()) and r.role = 'superadmin' and r.tenant_id is null)
-  or exists (
-    select 1 from public.user_roles r join public.profiles p on p.user_id = r.user_id and p.tenant_id = r.tenant_id
-    where r.user_id = (select auth.uid()) and r.role = 'centre_director' and r.tenant_id = uni_franchise_plans.tenant_id
-  )
+  unipathway_franchise_private.is_hq()
+  or unipathway_franchise_private.is_centre_director(uni_franchise_plans.tenant_id)
 );
 create policy uni_franchise_plan_append on public.uni_franchise_plans for insert to authenticated with check (
-  created_by = (select auth.uid()) and exists (select 1 from public.user_roles r where r.user_id = (select auth.uid()) and r.role = 'superadmin' and r.tenant_id is null)
+  created_by = (select auth.uid()) and unipathway_franchise_private.is_hq()
 );
 -- Append-only snapshots; no update/delete permissions or policies. Database
 -- owner/service credentials must not be used for the browser.
@@ -91,27 +112,24 @@ grant select on public.uni_franchise_evidence,public.uni_franchise_reviews to au
 grant insert (tenant_id,plan_id,check_key,evidence_ref,valid_until) on public.uni_franchise_evidence to authenticated;
 grant insert (tenant_id,plan_id,submission_id,decision,review_ref) on public.uni_franchise_reviews to authenticated;
 create policy franchise_evidence_read on public.uni_franchise_evidence for select to authenticated using (
-  exists (select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
-  or exists (select 1 from public.user_roles r join public.profiles p on p.user_id=r.user_id and p.tenant_id=r.tenant_id
-     where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_evidence.tenant_id)
+  unipathway_franchise_private.is_hq()
+  or unipathway_franchise_private.is_centre_director(uni_franchise_evidence.tenant_id)
 );
 create policy franchise_evidence_submit on public.uni_franchise_evidence for insert to authenticated with check(
  created_by=(select auth.uid()) and valid_until>=current_date and (
-  exists (select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
-  or exists (select 1 from public.user_roles r join public.profiles p on p.user_id=r.user_id and p.tenant_id=r.tenant_id
-     where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_evidence.tenant_id)
+  unipathway_franchise_private.is_hq()
+  or unipathway_franchise_private.is_centre_director(uni_franchise_evidence.tenant_id)
 )
  and exists(select 1 from public.uni_franchise_plans p where p.tenant_id=uni_franchise_evidence.tenant_id and p.id=uni_franchise_evidence.plan_id
  and not exists(select 1 from public.uni_franchise_plans n where n.tenant_id=p.tenant_id and n.revision>p.revision))
 );
 create policy franchise_review_read on public.uni_franchise_reviews for select to authenticated using (
-  exists (select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
-  or exists (select 1 from public.user_roles r join public.profiles p on p.user_id=r.user_id and p.tenant_id=r.tenant_id
-     where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_reviews.tenant_id)
+  unipathway_franchise_private.is_hq()
+  or unipathway_franchise_private.is_centre_director(uni_franchise_reviews.tenant_id)
 );
 create policy franchise_review_append on public.uni_franchise_reviews for insert to authenticated with check (
  reviewed_by=(select auth.uid())
- and exists(select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
+ and unipathway_franchise_private.is_hq()
  and exists(select 1 from public.uni_franchise_evidence e join public.uni_franchise_plans p on p.tenant_id=e.tenant_id and p.id=e.plan_id
   where e.tenant_id=uni_franchise_reviews.tenant_id and e.plan_id=uni_franchise_reviews.plan_id and e.id=uni_franchise_reviews.submission_id
   and e.created_by<>(select auth.uid()) and e.valid_until>=current_date
@@ -183,25 +201,25 @@ grant select on public.uni_franchise_monthly_returns,public.uni_franchise_return
 grant insert(tenant_id,plan_id,month_start,revision,evidence_ref,classroom_minor,hybrid_minor,consultancy_minor,physical_refunds_minor,physical_excluded_minor,online_minor,online_refunds_minor,online_excluded_minor,rent_minor,staff_minor,lecturer_minor,hr_minor,utilities_minor,other_minor) on public.uni_franchise_monthly_returns to authenticated;
 grant insert(tenant_id,plan_id,return_id,decision,review_ref) on public.uni_franchise_return_reviews to authenticated;
 grant insert(tenant_id,plan_id,record_kind,record_ref,version,starts_on,ends_on,amount_minor,basis) on public.uni_franchise_commercial_records to authenticated;
-create policy uni_franchise_monthly_returns_read on public.uni_franchise_monthly_returns for select to authenticated using (exists(select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
- or exists(select 1 from public.user_roles r join public.profiles p on p.user_id=r.user_id and p.tenant_id=r.tenant_id where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_monthly_returns.tenant_id));
-create policy uni_franchise_return_reviews_read on public.uni_franchise_return_reviews for select to authenticated using (exists(select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
- or exists(select 1 from public.user_roles r join public.profiles p on p.user_id=r.user_id and p.tenant_id=r.tenant_id where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_return_reviews.tenant_id));
-create policy uni_franchise_commercial_records_read on public.uni_franchise_commercial_records for select to authenticated using (exists(select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
- or exists(select 1 from public.user_roles r join public.profiles p on p.user_id=r.user_id and p.tenant_id=r.tenant_id where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_commercial_records.tenant_id));
+create policy uni_franchise_monthly_returns_read on public.uni_franchise_monthly_returns for select to authenticated using (unipathway_franchise_private.is_hq()
+ or unipathway_franchise_private.is_centre_director(uni_franchise_monthly_returns.tenant_id));
+create policy uni_franchise_return_reviews_read on public.uni_franchise_return_reviews for select to authenticated using (unipathway_franchise_private.is_hq()
+ or unipathway_franchise_private.is_centre_director(uni_franchise_return_reviews.tenant_id));
+create policy uni_franchise_commercial_records_read on public.uni_franchise_commercial_records for select to authenticated using (unipathway_franchise_private.is_hq()
+ or unipathway_franchise_private.is_centre_director(uni_franchise_commercial_records.tenant_id));
 create policy franchise_return_submit on public.uni_franchise_monthly_returns for insert to authenticated with check(
- created_by=(select auth.uid()) and (exists(select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
- or exists(select 1 from public.user_roles r join public.profiles p on p.user_id=r.user_id and p.tenant_id=r.tenant_id where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_monthly_returns.tenant_id)) and exists(select 1 from public.uni_franchise_plans p where p.tenant_id=uni_franchise_monthly_returns.tenant_id and p.id=uni_franchise_monthly_returns.plan_id and not exists(select 1 from public.uni_franchise_plans n where n.tenant_id=p.tenant_id and n.revision>p.revision))
+ created_by=(select auth.uid()) and (unipathway_franchise_private.is_hq()
+ or unipathway_franchise_private.is_centre_director(uni_franchise_monthly_returns.tenant_id)) and exists(select 1 from public.uni_franchise_plans p where p.tenant_id=uni_franchise_monthly_returns.tenant_id and p.id=uni_franchise_monthly_returns.plan_id and not exists(select 1 from public.uni_franchise_plans n where n.tenant_id=p.tenant_id and n.revision>p.revision))
  and month_start<date_trunc('month',current_date)::date
  and revision=1+coalesce((select max(r.revision) from public.uni_franchise_monthly_returns r where r.tenant_id=uni_franchise_monthly_returns.tenant_id and r.month_start=uni_franchise_monthly_returns.month_start),0)
 );
 create policy franchise_return_review on public.uni_franchise_return_reviews for insert to authenticated with check(
- reviewed_by=(select auth.uid()) and exists(select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
+ reviewed_by=(select auth.uid()) and unipathway_franchise_private.is_hq()
  and exists(select 1 from public.uni_franchise_monthly_returns m where m.tenant_id=uni_franchise_return_reviews.tenant_id and m.plan_id=uni_franchise_return_reviews.plan_id and m.id=uni_franchise_return_reviews.return_id
  and m.created_by<>(select auth.uid()) and not exists(select 1 from public.uni_franchise_monthly_returns n where n.tenant_id=m.tenant_id and n.month_start=m.month_start and n.revision>m.revision))
 );
 create policy franchise_commercial_append on public.uni_franchise_commercial_records for insert to authenticated with check(
- created_by=(select auth.uid()) and (exists(select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='superadmin' and r.tenant_id is null)
- or exists(select 1 from public.user_roles r join public.profiles p on p.user_id=r.user_id and p.tenant_id=r.tenant_id where r.user_id=(select auth.uid()) and r.role='centre_director' and r.tenant_id=uni_franchise_commercial_records.tenant_id)) and exists(select 1 from public.uni_franchise_plans p where p.tenant_id=uni_franchise_commercial_records.tenant_id and p.id=uni_franchise_commercial_records.plan_id and not exists(select 1 from public.uni_franchise_plans n where n.tenant_id=p.tenant_id and n.revision>p.revision))
+ created_by=(select auth.uid()) and (unipathway_franchise_private.is_hq()
+ or unipathway_franchise_private.is_centre_director(uni_franchise_commercial_records.tenant_id)) and exists(select 1 from public.uni_franchise_plans p where p.tenant_id=uni_franchise_commercial_records.tenant_id and p.id=uni_franchise_commercial_records.plan_id and not exists(select 1 from public.uni_franchise_plans n where n.tenant_id=p.tenant_id and n.revision>p.revision))
 );
 -- All are append-only manual submissions; no grant to modify, delete, sign, settle, or release.
