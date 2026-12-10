@@ -9,6 +9,7 @@ import { franchiseClient, type FranchisePlan, type FranchisePlanInput } from '@/
 import { pagedRows } from '@/lib/pagedRows';
 import { franchiseForecast, formatPkr, minor, allocateLecturerCost } from '@/lib/franchisePlanning';
 import { FranchiseOperatingReview, FranchiseSettlementPreview } from './FranchiseOperatingReview';
+import { franchiseManagementEnabled } from '@/lib/franchiseRelease';
 
 type Centre = { id: string; name: string; status: string };
 const moneyFields = [
@@ -54,6 +55,10 @@ function LecturerPlanner(){
   </section>;
 }
 export default function FranchiseControlCentre() {
+  if(!franchiseManagementEnabled())return <DashboardLayout title="Franchise management"><p role="status" className="rounded-xl border bg-card p-4">Franchise workspace is not released. Database, role isolation and operational acceptance are required before enablement.</p></DashboardLayout>;
+  return <FranchiseWorkspace/>;
+}
+function FranchiseWorkspace() {
   const { user } = useAuth();
   const hq = user?.role === 'superadmin' && user.roles.includes('superadmin');
   const branch = user?.role === 'centre_director' && user.roles.includes('centre_director') && !!user.tenantId;
