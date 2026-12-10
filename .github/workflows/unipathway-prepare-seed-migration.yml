@@ -1,0 +1,54 @@
+name: Prepare managed seed ACL migration
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/activation/unipathway-launch-seed-execute-forward.sql'
+      - '.github/workflows/unipathway-prepare-seed-migration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.84.2
+      - name: Generate isolated tracked migration candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_file="$GITHUB_WORKSPACE/scripts/activation/unipathway-launch-seed-execute-forward.sql"
+          output="$RUNNER_TEMP/unipathway-managed-seed"
+          mkdir -p "$output"
+          cd "$output"
+          supabase --version > CLI_VERSION.txt
+          supabase migration new --help
+          supabase init
+          supabase migration new unipathway_launch_seed_execute_boundary
+          shopt -s nullglob
+          migrations=(supabase/migrations/*_unipathway_launch_seed_execute_boundary.sql)
+          test "${#migrations[@]}" -eq 1
+          test -f "${migrations[0]}"
+          cp "$source_file" "${migrations[0]}"
+          cmp "$source_file" "${migrations[0]}"
+          sha256sum "${migrations[0]}" > SHA256SUMS.txt
+          printf '%s\n' "$GITHUB_SHA" > SOURCE_REVISION.txt
+          printf '%s\n' 'REVIEW CANDIDATE ONLY. Not installed. Confirm exact project, backup/restore, migration history and permissions; obtain managed operator acceptance. Do not replay old migrations or run raw hosted DDL.' > INSTALLATION_GATE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unipathway-managed-seed-migration-candidate
+          path: |
+            ${{ runner.temp }}/unipathway-managed-seed/supabase/migrations/*.sql
+            ${{ runner.temp }}/unipathway-managed-seed/CLI_VERSION.txt
+            ${{ runner.temp }}/unipathway-managed-seed/SHA256SUMS.txt
+            ${{ runner.temp }}/unipathway-managed-seed/SOURCE_REVISION.txt
+            ${{ runner.temp }}/unipathway-managed-seed/INSTALLATION_GATE.txt
+          if-no-files-found: error
+          retention-days: 14
