@@ -6,7 +6,7 @@ import {useAuth} from '@/contexts/AuthContext';
 import {vaultClient} from '@/integrations/supabase/franchise-vault-types';
 import type {FranchisePlan} from '@/integrations/supabase/franchise-types';
 import {pagedRows} from '@/lib/pagedRows';
-import {VAULT_BUCKET,MAX_VAULT_BYTES,evidenceKinds,evidenceKindLabels,vaultEnabled,vaultRef,verifyPdf,parseVault,vaultStage,validReservation,matchesReservation,type Reservation,type ReservationInput,type Submission,type Scan,type Review,type ReviewInput,type Withdrawal,type WithdrawalInput,type VaultRecord,type EvidenceKind} from '@/lib/franchiseVault';
+import {VAULT_BUCKET,MAX_VAULT_BYTES,evidenceKinds,evidenceKindLabels,vaultEnabled,vaultRef,pdfFingerprint,parseVault,vaultStage,validReservation,matchesReservation,type Reservation,type ReservationInput,type Submission,type Scan,type Review,type ReviewInput,type Withdrawal,type WithdrawalInput,type VaultRecord,type EvidenceKind} from '@/lib/franchiseVault';
 const field='mt-1 min-h-11 w-full rounded-lg border bg-background px-3 py-2';
 const labels={reserved:'Upload reserved',expired:'Reservation expired',awaiting_security_review:'Quarantined pending security scan',quarantined:'Security quarantine',awaiting_hq_review:'Clean scan recorded · HQ review pending',accepted_for_planning:'Evidence accepted for planning',changes_requested:'Changes requested',withdrawn:'Withdrawn · access blocked'};
 
@@ -74,8 +74,9 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
   e.preventDefault();if(hq||!reservationFile||(!pending&&!vaultRef(ref.trim()))||!ready)return;
   const selectedFile=reservationFile;
   await run(async()=>{
-   await verifyPdf(selectedFile);
-   const request:ReservationInput=pending||{tenant_id:tenant,plan_id:planId,request_key:crypto.randomUUID(),kind,evidence_ref:ref.trim(),declared_bytes:selectedFile.size};
+   const digest=await pdfFingerprint(selectedFile,pending?.declared_bytes,pending?.declared_sha256);
+   if(!alive.current)return;
+   const request:ReservationInput=pending||{tenant_id:tenant,plan_id:planId,request_key:crypto.randomUUID(),kind,evidence_ref:ref.trim(),declared_bytes:selectedFile.size,declared_sha256:digest};
    if(request.declared_bytes!==selectedFile.size)throw Error();setPending(request);
    const {data,error}=await vaultClient.from('uni_franchise_documents').insert(request).select('*').single();
    if(error||!validReservation(data,tenant,planId)||!matchesReservation(data,request,uid))throw Error();
@@ -86,7 +87,7 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
   if(!selected||!canUpload||!uploadFile)return;
   const r=selected.document,chosenFile=uploadFile;
   await run(async()=>{
-   await verifyPdf(chosenFile,r.declared_bytes);
+   await pdfFingerprint(chosenFile,r.declared_bytes,r.declared_sha256);
    if(!alive.current)return;
    const {data,error}=await vaultClient.storage.from(VAULT_BUCKET).upload(r.object_path,chosenFile,{contentType:'application/pdf',upsert:false,cacheControl:'0'});
    if(error||data?.path!==r.object_path)throw Error();
@@ -110,7 +111,7 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
    // policy checks the current session, scan version and withdrawal on every request.
    const {data,error}=await vaultClient.storage.from(VAULT_BUCKET).download(r.object_path);
    if(error||!data)throw Error();
-   await verifyPdf(data,r.declared_bytes);
+   await pdfFingerprint(data,r.declared_bytes,r.declared_sha256);
    if(!alive.current)return;
    const url=URL.createObjectURL(data),a=document.createElement('a');
    a.href=url;a.download='franchise-evidence-'+r.id+'.pdf';a.rel='noopener noreferrer';
@@ -139,7 +140,7 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
  const reserved=records?.filter(r=>vaultStage(r)==='reserved').length||0;
  const quarantine=records?.filter(r=>['awaiting_security_review','quarantined'].includes(vaultStage(r))).length||0;
  return <div className="space-y-4 border-t pt-4">
-  <p className="text-sm">Use only required PDF evidence (up to 10 MB). The application stores no original filename or CNIC in the metadata. A file header check is not malware detection. Only an independent, trusted scanner may attest the stored version. Do not upload actual identity material before the approved privacy, security and retention processes are in place.</p>
+  <p className="text-sm">Use only required PDF evidence (up to 10 MB). The application stores no original filename or CNIC in the metadata. A scoped SHA-256 fingerprint binds the selected PDF to the reservation and scanner evidence. A file header check is not malware detection. Only an independent, trusted scanner may attest the stored version. Do not upload actual identity material before the approved privacy, security and retention processes are in place.</p>
   <Button type="button" variant="outline" disabled={loading||busy} onClick={()=>setRefresh(v=>v+1)}>Refresh evidence status</Button>
   {loading&&<p role="status">Verifying the centre evidence gate…</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   {!loading&&!error&&!gate&&<p role="status" className="rounded-lg border p-3 text-sm">This centre's private evidence gate is closed or expired. The managed operator must record valid security and retention acceptance. No storage request has been sent.</p>}
@@ -149,7 +150,7 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
     <label className="text-sm font-medium">Evidence category<select className={field} value={kind} onChange={e=>setKind(e.target.value as EvidenceKind)}>{evidenceKinds.map(k=><option key={k} value={k}>{evidenceKindLabels[k]}</option>)}</select></label>
     <label className="text-sm font-medium">Opaque reference<Input className="mt-1" maxLength={100} required value={ref} onChange={e=>setRef(e.target.value)}/></label>
    </fieldset><label className="block text-sm font-medium">PDF for reservation<Input ref={reserveInput} className="mt-1" type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>setReservationFile(e.target.files?.[0]||null)}/></label>
-   <p className="text-xs text-muted-foreground">Reservations are valid for 24 hours. The same reserved file must be uploaded below. Up to ten reservations per centre user per day.</p><Button type="submit" disabled={!ready||!reservationFile||reservationFile.size>MAX_VAULT_BYTES||(!pending&&!vaultRef(ref.trim()))}>{pending?'Retry identical reservation':'Reserve upload'}</Button>{pending&&<Button type="button" variant="outline" className="ml-2" disabled={!ready} onClick={()=>{setPending(null);clearReservation();setNotice('Check the refreshed reservation history before creating a replacement.');}}>Return to form</Button>}</form>}
+   <p className="text-xs text-muted-foreground">Reservations are valid for 24 hours. The uploaded file must match the reserved SHA-256 fingerprint, not only its size. Up to ten reservations per centre user per day.</p><Button type="submit" disabled={!ready||!reservationFile||reservationFile.size>MAX_VAULT_BYTES||(!pending&&!vaultRef(ref.trim()))}>{pending?'Retry identical reservation':'Reserve upload'}</Button>{pending&&<Button type="button" variant="outline" className="ml-2" disabled={!ready} onClick={()=>{setPending(null);clearReservation();setNotice('Check the refreshed reservation history before creating a replacement.');}}>Return to form</Button>}</form>}
    <label className="block text-sm font-medium">Evidence records<select className={field} disabled={busy} value={selectedId} onChange={e=>choose(e.target.value)}><option value="">Select a record</option>{records.map(r=><option key={r.document.id} value={r.document.id}>{evidenceKindLabels[r.document.kind]} · {r.document.evidence_ref} · {labels[vaultStage(r)]}{r.document.plan_id!==planId?' · historical plan':''}</option>)}</select></label>
    {selected&&<article className="rounded-lg border p-4 space-y-3"><h4 className="flex items-center gap-2 font-semibold"><FileCheck2 className="size-4" aria-hidden="true"/>{evidenceKindLabels[selected.document.kind]}</h4><p className="text-sm font-medium">{labels[vaultStage(selected)]}</p><p className="text-sm break-all">Reference: {selected.document.evidence_ref} · {selected.document.declared_bytes.toLocaleString()} bytes{selected.document.plan_id!==planId?' · Historical plan':''}</p>
     {selected.scan&&<p className="text-xs text-muted-foreground break-all">Recorded security review: {selected.scan.scan_ref} · the server rechecks the current stored version on download</p>}{selected.review&&<p className="text-xs text-muted-foreground break-all">HQ review reference: {selected.review.review_ref}</p>}
