@@ -1,6 +1,6 @@
-import {afterEach,describe,it,expect} from 'vitest';
+import {afterEach,describe,it,expect,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {WorkspaceSectionSwitcher,WorkspaceSectionPanel} from '@/components/layout/WorkspaceSectionSwitcher';
 afterEach(cleanup);
 const items=[{id:'overview',label:'Overview',description:'Centre summary'},{id:'proposal',label:'Proposal',description:'Draft terms'}];
@@ -27,5 +27,25 @@ describe('responsive workspace section navigation',()=>{
   fireEvent.change(picker,{target:{value:'proposal'}});
   expect(field).toBeVisible();expect(field).toHaveValue('Mirpur proposal');
   expect(within(nav).getByRole('button',{name:'Proposal'})).toHaveAttribute('aria-controls','test-workspace-proposal');
+ });
+});
+
+describe('deferred workspace loading',()=>{
+ it('does not mount unopened data panels, retains visited panels, and resets on scope changes',()=>{
+  const mount=vi.fn(),unmount=vi.fn();
+  function DataPanel(){useEffect(()=>{mount();return()=>{unmount()}},[]);return <label>Evidence draft<input defaultValue=""/></label>}
+  const view=render(<WorkspaceSectionPanel key="centre-a" id="evidence" active={false}><DataPanel/></WorkspaceSectionPanel>);
+  expect(mount).not.toHaveBeenCalled();
+  view.rerender(<WorkspaceSectionPanel key="centre-a" id="evidence" active={true}><DataPanel/></WorkspaceSectionPanel>);
+  expect(mount).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByLabelText('Evidence draft'),{target:{value:'review-reference'}});
+  view.rerender(<WorkspaceSectionPanel key="centre-a" id="evidence" active={false}><DataPanel/></WorkspaceSectionPanel>);
+  expect(unmount).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('Evidence draft')).not.toBeVisible();
+  view.rerender(<WorkspaceSectionPanel key="centre-a" id="evidence" active={true}><DataPanel/></WorkspaceSectionPanel>);
+  expect(screen.getByLabelText('Evidence draft')).toHaveValue('review-reference');
+  view.rerender(<WorkspaceSectionPanel key="centre-b" id="evidence" active={false}><DataPanel/></WorkspaceSectionPanel>);
+  expect(unmount).toHaveBeenCalledTimes(1);
+  expect(screen.queryByLabelText('Evidence draft')).toBeNull();
  });
 });
