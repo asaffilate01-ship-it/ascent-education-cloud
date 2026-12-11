@@ -1,9 +1,9 @@
-import type {ReactNode} from 'react';
+import {useEffect,useState,type ReactNode} from 'react';
 import {ChevronDown} from 'lucide-react';
 
 export type WorkspaceSectionOption={id:string;label:string;description?:string};
 /** Section navigation, not an entitlement boundary. Parent renders only
- * authorised sections. Panels stay mounted when switching to preserve drafts. */
+ * authorised sections. Panels mount on first visit and then retain draft state. */
 export function WorkspaceSectionSwitcher({id,label,items,active,onChange}:{id:string;label:string;items:readonly WorkspaceSectionOption[];active:string;onChange:(id:string)=>void}){
  const selected=items.find(item=>item.id===active);
  if(!selected)return null;
@@ -17,5 +17,9 @@ export function WorkspaceSectionSwitcher({id,label,items,active,onChange}:{id:st
  </div>;
 }
 export function WorkspaceSectionPanel({id,active,children}:{id:string;active:boolean;children:ReactNode}){
- return <div id={id} hidden={!active} className={active?'space-y-5':undefined}>{children}</div>;
+ const [visited,setVisited]=useState(active);
+ useEffect(()=>{if(active)setVisited(true)},[active]);
+ // Do not fetch protected data or mount expensive dashboards in sections
+ // the user has never opened. Keep visited panels mounted for draft recovery.
+ return <div id={id} hidden={!active} className={active?'space-y-5':undefined}>{(active||visited)?children:null}</div>;
 }
