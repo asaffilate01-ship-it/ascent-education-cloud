@@ -73,12 +73,28 @@ WITH expected(step,kind,object_name) AS (VALUES
  ('franchise-delivery','franchise_append_mfa_table','public.uni_franchise_delivery_reviews'),
  ('campaign-drafts','franchise_append_mfa_table','public.uni_campaign_drafts'),
  ('campaign-drafts','franchise_append_mfa_table','public.uni_campaign_reviews'),
- ('campaign-drafts','franchise_private_function','uni_campaign_private.has_centre_role(uuid,text)')
+ ('campaign-drafts','franchise_private_function','uni_campaign_private.has_centre_role(uuid,text)'),
+ ('franchise-evidence-vault','private_table','unipathway_franchise_private.document_gates'),
+ ('franchise-evidence-vault','franchise_append_mfa_table','public.uni_franchise_documents'),
+ ('franchise-evidence-vault','franchise_append_mfa_table','public.uni_franchise_document_submissions'),
+ ('franchise-evidence-vault','franchise_append_mfa_table','public.uni_franchise_document_reviews'),
+ ('franchise-evidence-vault','franchise_append_mfa_table','public.uni_franchise_document_withdrawals'),
+ ('franchise-evidence-vault','franchise_read_mfa_table','public.uni_franchise_document_scans'),
+ ('franchise-evidence-vault','franchise_private_function','unipathway_franchise_private.document_gate(uuid)'),
+ ('franchise-evidence-vault','franchise_private_function','unipathway_franchise_private.document_scope(uuid,uuid,uuid)'),
+ ('franchise-evidence-vault','franchise_private_function','unipathway_franchise_private.document_uploadable(text)'),
+ ('franchise-evidence-vault','franchise_private_function','unipathway_franchise_private.document_stored(uuid,uuid,uuid)'),
+ ('franchise-evidence-vault','franchise_private_function','unipathway_franchise_private.document_clean(uuid,uuid,uuid)'),
+ ('franchise-evidence-vault','franchise_private_function','unipathway_franchise_private.document_downloadable(text)'),
+ ('franchise-evidence-vault','franchise_invoker_function','unipathway_franchise_private.document_current_plan(uuid,uuid)'),
+ ('franchise-evidence-vault','franchise_invoker_function','public.get_uni_franchise_document_gate(uuid)'),
+ ('franchise-evidence-vault','marker','franchise_vault_storage_boundary'),
+ ('franchise-evidence-vault','marker','franchise_vault_reservation_trigger')
 ), checks AS (
  SELECT e.step,e.object_name,
  CASE WHEN c.oid IS NULL THEN 'missing'
  WHEN c.relkind NOT IN ('r','p') OR NOT c.relrowsecurity THEN 'review_required'
- WHEN e.kind IN ('franchise_append_table','franchise_append_mfa_table') AND (has_table_privilege('authenticated',c.oid,'INSERT') OR EXISTS(SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped AND a.attname IN ('id','created_by','created_at','reviewed_by','reviewed_at','charge_minor','royalty_minor','agent_minor','physical_eligible_minor','online_eligible_minor') AND has_column_privilege('authenticated',c.oid,a.attnum,'INSERT')) OR NOT has_table_privilege('authenticated',c.oid,'SELECT') OR NOT has_any_column_privilege('authenticated',c.oid,'INSERT') OR has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege('authenticated',c.oid,'UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('authenticated',c.oid,'UPDATE,REFERENCES')) THEN 'review_required'
+ WHEN e.kind IN ('franchise_append_table','franchise_append_mfa_table') AND (has_table_privilege('authenticated',c.oid,'INSERT') OR EXISTS(SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped AND a.attname IN ('id','created_by','created_at','reviewed_by','reviewed_at','charge_minor','royalty_minor','agent_minor','physical_eligible_minor','online_eligible_minor','object_path','scanned_at') AND has_column_privilege('authenticated',c.oid,a.attnum,'INSERT')) OR NOT has_table_privilege('authenticated',c.oid,'SELECT') OR NOT has_any_column_privilege('authenticated',c.oid,'INSERT') OR has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege('authenticated',c.oid,'UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('authenticated',c.oid,'UPDATE,REFERENCES')) THEN 'review_required'
  WHEN e.kind='franchise_read_mfa_table' AND (NOT has_table_privilege('authenticated',c.oid,'SELECT') OR has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege('authenticated',c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('authenticated',c.oid,'INSERT,UPDATE,REFERENCES')) THEN 'review_required'
  WHEN e.kind IN ('franchise_mfa_table','franchise_read_mfa_table','franchise_append_mfa_table') AND NOT EXISTS(SELECT 1 FROM pg_policies pol JOIN pg_namespace n ON n.nspname=pol.schemaname WHERE n.oid=c.relnamespace AND pol.tablename=c.relname AND pol.policyname='unipathway_approved_mfa_session' AND pol.permissive='RESTRICTIVE' AND pol.cmd='ALL' AND 'authenticated'=ANY(pol.roles) AND position('unipathway_identity.session_approved' IN pol.qual)>0 AND position('unipathway_identity.session_approved' IN pol.with_check)>0) THEN 'review_required'
  WHEN e.kind='private_table' AND (has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) THEN 'review_required'
@@ -100,7 +116,11 @@ WITH expected(step,kind,object_name) AS (VALUES
  SELECT e.step,e.object_name,
  CASE WHEN e.object_name='institutional_mfa_overlay' AND EXISTS(SELECT 1 FROM pg_policies WHERE schemaname IN ('public','storage') AND policyname='unipathway_approved_mfa_session' AND permissive='RESTRICTIVE') THEN 'present_metadata_only'
  WHEN e.object_name='employer_withdrawal_exclusion' AND EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='unipathway_employer_applications' AND policyname LIKE 'Verified employers read%' AND position('withdrawn' IN qual)>0) THEN 'present_metadata_only'
+ WHEN e.object_name='franchise_vault_storage_boundary' AND EXISTS(SELECT 1 FROM storage.buckets b WHERE b.id='uni-franchise-evidence' AND b.public=false AND b.file_size_limit=10485760 AND b.allowed_mime_types=ARRAY['application/pdf']::text[]) AND (SELECT count(*) FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND permissive='RESTRICTIVE' AND policyname IN ('franchise_vault_upload_boundary','franchise_vault_download_boundary','franchise_vault_no_overwrite','franchise_vault_no_delete','franchise_vault_no_anon'))=5 AND EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='franchise_vault_download_boundary' AND position('allow_any_operation' IN qual)>0 AND position('document_downloadable' IN qual)>0) THEN 'present_metadata_only'
+ WHEN e.object_name='franchise_vault_storage_boundary' AND EXISTS(SELECT 1 FROM storage.buckets WHERE id='uni-franchise-evidence') THEN 'review_required'
+ WHEN e.object_name='franchise_vault_reservation_trigger' AND EXISTS(SELECT 1 FROM pg_trigger t WHERE t.tgrelid=to_regclass('public.uni_franchise_documents') AND t.tgname='franchise_document_reservation_limit' AND t.tgenabled IN ('O','A') AND NOT t.tgisinternal AND t.tgfoid=to_regprocedure('unipathway_franchise_private.document_reservation_limit()')) THEN 'present_metadata_only'
+ WHEN e.object_name='franchise_vault_reservation_trigger' AND to_regclass('public.uni_franchise_documents') IS NOT NULL THEN 'review_required'
  ELSE 'missing' END
  FROM expected e WHERE e.kind='marker'
 )
-SELECT jsonb_build_object('version','unipathway-managed-release-v6','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
+SELECT jsonb_build_object('version','unipathway-managed-release-v7','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
