@@ -3,11 +3,11 @@ export type EvidenceKind=typeof evidenceKinds[number];
 export const evidenceKindLabels:Record<EvidenceKind,string>={operator_identity:'Operator identity',company_registration:'Company registration',funding_evidence:'Funding evidence',landlord_consent:'Landlord consent',head_lease:'Head lease',sublease:'Sublease',franchise_agreement:'Franchise agreement',academic_approval:'Academic approval'};
 export const VAULT_BUCKET='uni-franchise-evidence';
 export const MAX_VAULT_BYTES=10*1024*1024;
-export type ReservationInput={tenant_id:string;plan_id:string;request_key:string;kind:EvidenceKind;evidence_ref:string;declared_bytes:number};
+export type ReservationInput={tenant_id:string;plan_id:string;request_key:string;kind:EvidenceKind;evidence_ref:string;declared_bytes:number;declared_sha256:string};
 export type Reservation=ReservationInput&{id:string;object_path:string;created_by:string;created_at:string};
 type Scoped={tenant_id:string;plan_id:string;document_id:string};
 export type Submission=Scoped&{id:string;created_by:string;created_at:string};
-export type Scan=Scoped&{id:string;submission_id:string;object_version:string;result:'clean'|'quarantined';scan_ref:string;scanned_at:string};
+export type Scan=Scoped&{id:string;submission_id:string;object_version:string;content_sha256:string;result:'clean'|'quarantined';scan_ref:string;scanned_at:string};
 export type ReviewInput=Scoped&{decision:'accepted_for_planning'|'changes_requested';review_ref:string};
 export type Review=ReviewInput&{id:string;reviewed_by:string;reviewed_at:string};
 export type WithdrawalInput=Scoped&{evidence_ref:string};
@@ -16,6 +16,7 @@ export type VaultRecord={document:Reservation;submission?:Submission;scan?:Scan;
 const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const stamp=(v:unknown):v is string=>typeof v==='string'&&/(Z|[+-]\d\d:\d\d)$/.test(v)&&Number.isFinite(Date.parse(v));
 export const vaultRef=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9._:-]{1,100}$/.test(v);
+const sha256=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
 const bytes=(v:unknown):v is number=>typeof v==='number'&&Number.isInteger(v)&&v>=5&&v<=MAX_VAULT_BYTES;
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 export function vaultPath(tenant:string,plan:string,document:string){
@@ -23,12 +24,12 @@ export function vaultPath(tenant:string,plan:string,document:string){
  return tenant+'/'+plan+'/'+document+'.pdf';
 }
 export function validReservation(v:unknown,tenant:string,plan:string):v is Reservation{
- return uuid(tenant)&&uuid(plan)&&exact(v,['id','tenant_id','plan_id','request_key','kind','evidence_ref','declared_bytes','object_path','created_by','created_at'])
+ return uuid(tenant)&&uuid(plan)&&exact(v,['id','tenant_id','plan_id','request_key','kind','evidence_ref','declared_bytes','declared_sha256','object_path','created_by','created_at'])
  &&uuid(v.id)&&v.tenant_id===tenant&&v.plan_id===plan&&uuid(v.request_key)&&uuid(v.created_by)&&stamp(v.created_at)
- &&evidenceKinds.includes(v.kind as EvidenceKind)&&vaultRef(v.evidence_ref)&&bytes(v.declared_bytes)&&v.object_path===vaultPath(tenant,plan,v.id);
+ &&evidenceKinds.includes(v.kind as EvidenceKind)&&vaultRef(v.evidence_ref)&&bytes(v.declared_bytes)&&sha256(v.declared_sha256)&&v.object_path===vaultPath(tenant,plan,v.id);
 }
 export function matchesReservation(r:Reservation,p:ReservationInput,actor:string){
- return r.created_by===actor&&r.tenant_id===p.tenant_id&&r.plan_id===p.plan_id&&r.request_key===p.request_key&&r.kind===p.kind&&r.evidence_ref===p.evidence_ref&&r.declared_bytes===p.declared_bytes;
+ return r.created_by===actor&&r.tenant_id===p.tenant_id&&r.plan_id===p.plan_id&&r.request_key===p.request_key&&r.kind===p.kind&&r.evidence_ref===p.evidence_ref&&r.declared_bytes===p.declared_bytes&&r.declared_sha256===p.declared_sha256;
 }
 export async function verifyPdf(file:Blob,expectedBytes?:number){
  if(file.type!=='application/pdf'||!bytes(file.size)||(expectedBytes!==undefined&&file.size!==expectedBytes))throw Error('Choose a PDF of the reserved size, no more than 10 MB.');
@@ -36,6 +37,15 @@ export async function verifyPdf(file:Blob,expectedBytes?:number){
  if(signature.length!==5||signature.some((v,i)=>v!==[37,80,68,70,45][i]))throw Error('File does not begin with a PDF signature.');
  // This lightweight check is not malware detection. The trusted scanner
  // attestation for the stored immutable version is still mandatory.
+}
+/** Exact file binding, not an antivirus verdict. Never transmit a file to an AI. */
+export async function pdfFingerprint(file:Blob,expectedBytes?:number,expectedDigest?:string){
+ await verifyPdf(file,expectedBytes);
+ if(!globalThis.crypto?.subtle)throw Error('Secure file fingerprint unavailable.');
+ const buffer=await globalThis.crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+ const digest=Array.from(new Uint8Array(buffer),byte=>byte.toString(16).padStart(2,'0')).join('');
+ if(expectedDigest!==undefined&&(!sha256(expectedDigest)||digest!==expectedDigest))throw Error('PDF content differs from the reservation.');
+ return digest;
 }
 const base=['id','tenant_id','plan_id','document_id'];
 export function parseVault(documents:unknown,submissions:unknown,scans:unknown,reviews:unknown,withdrawals:unknown,tenant:string,actor:string,hq:boolean){
@@ -57,8 +67,8 @@ export function parseVault(documents:unknown,submissions:unknown,scans:unknown,r
   c.submission=r as unknown as Submission;
  }
  for(const r of rows(scans)){
-  if(!exact(r,[...base,'submission_id','object_version','result','scan_ref','scanned_at'])||!stamp(r.scanned_at)||!vaultRef(r.scan_ref)||typeof r.object_version!=='string'||r.object_version.length<1||r.object_version.length>200||(r.result!=='clean'&&r.result!=='quarantined'))throw Error('Unverified scan');
-  const c=record(r);if(c.scan||!c.submission||r.submission_id!==c.submission.id||Date.parse(r.scanned_at)<Date.parse(c.submission.created_at))throw Error('Invalid scan link');
+  if(!exact(r,[...base,'submission_id','object_version','content_sha256','result','scan_ref','scanned_at'])||!stamp(r.scanned_at)||!vaultRef(r.scan_ref)||!sha256(r.content_sha256)||typeof r.object_version!=='string'||r.object_version.length<1||r.object_version.length>200||(r.result!=='clean'&&r.result!=='quarantined'))throw Error('Unverified scan');
+  const c=record(r);if(c.scan||!c.submission||r.submission_id!==c.submission.id||Date.parse(r.scanned_at)<Date.parse(c.submission.created_at)||(r.result==='clean'&&r.content_sha256!==c.document.declared_sha256))throw Error('Invalid scan link');
   c.scan=r as unknown as Scan;
  }
  for(const r of rows(reviews)){
