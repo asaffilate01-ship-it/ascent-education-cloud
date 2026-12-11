@@ -1,5 +1,5 @@
 {
-  "version": "unipathway-managed-release-v6",
+  "version": "unipathway-managed-release-v7",
   "project": "UNIPATHWAY",
   "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
   "steps": [
@@ -625,6 +625,85 @@
         [
           "franchise_private_function",
           "uni_campaign_private.has_centre_role(uuid,text)"
+        ]
+      ]
+    },
+    {
+      "id": "franchise-evidence-vault",
+      "priority": "P1",
+      "title": "Private franchise evidence intake and quarantine",
+      "requires": [
+        "franchise-access"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-franchise-evidence-vault-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Install private PDF bucket and restrictive operation boundaries; independently verify actual object version, trusted scan, recipient/centre isolation, no signed URL or anonymous access, withdrawal, retention and disabled gate. No applicant activation, automatic identity clearance or electronic signature.",
+      "probes": [
+        [
+          "private_table",
+          "unipathway_franchise_private.document_gates"
+        ],
+        [
+          "franchise_append_mfa_table",
+          "public.uni_franchise_documents"
+        ],
+        [
+          "franchise_append_mfa_table",
+          "public.uni_franchise_document_submissions"
+        ],
+        [
+          "franchise_append_mfa_table",
+          "public.uni_franchise_document_reviews"
+        ],
+        [
+          "franchise_append_mfa_table",
+          "public.uni_franchise_document_withdrawals"
+        ],
+        [
+          "franchise_read_mfa_table",
+          "public.uni_franchise_document_scans"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.document_gate(uuid)"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.document_scope(uuid,uuid,uuid)"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.document_uploadable(text)"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.document_stored(uuid,uuid,uuid)"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.document_clean(uuid,uuid,uuid)"
+        ],
+        [
+          "franchise_private_function",
+          "unipathway_franchise_private.document_downloadable(text)"
+        ],
+        [
+          "franchise_invoker_function",
+          "unipathway_franchise_private.document_current_plan(uuid,uuid)"
+        ],
+        [
+          "franchise_invoker_function",
+          "public.get_uni_franchise_document_gate(uuid)"
+        ],
+        [
+          "marker",
+          "franchise_vault_storage_boundary"
+        ],
+        [
+          "marker",
+          "franchise_vault_reservation_trigger"
         ]
       ]
     }
