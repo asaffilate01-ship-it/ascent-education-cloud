@@ -12,6 +12,7 @@ import { FranchiseOperatingReview, FranchiseSettlementPreview } from './Franchis
 import { FranchiseCommercialDesk } from './FranchiseCommercialDesk';
 import FranchiseReceiptReview from './FranchiseReceiptReview';
 import FranchiseServiceDesk from './FranchiseServiceDesk';
+import FranchiseDeliveryDesk from './FranchiseDeliveryDesk';
 import { franchiseManagementEnabled } from '@/lib/franchiseRelease';
 import { franchisePortfolio } from '@/lib/franchisePortfolio';
 
@@ -177,6 +178,7 @@ function FranchiseWorkspace() {
       {!loading&&!error&&latest&&<FranchiseReceiptReview key={latest.id} plan={latest} hq={hq}/>}
       <FranchiseSettlementPreview key={tenantId||'draft'}/>
       {!loading&&!error&&latest&&<FranchiseServiceDesk key={latest.id} plan={latest} hq={hq}/>}
+      {!loading&&!error&&latest&&<FranchiseDeliveryDesk key={latest.id} plan={latest} hq={hq}/>}
       <LecturerPlanner/>
     </div>
   </DashboardLayout>;

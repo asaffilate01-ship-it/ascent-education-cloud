@@ -2,7 +2,7 @@ import {useRef,useState} from 'react';
 import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 export const connectionCoverage=[
-  {name:'Franchise management',state:'Hosted activation required',detail:'Centre-linked plans, evidence reviews, commercial reference register and manual monthly returns are merged. The access overlay, receipt review and central lecturer/HR request workflow require managed installation. The new requests use academic enrolment bounds and independent HQ quotes; no bookings or payroll are posted.',next:'Install reviewed managed foundation, institutional session overlay, receipt review and service request patch in dependency order. Verify two real test centres, closed-month Stripe evidence, mobile workflows and legal approval. Do not enable settlements, signing or centre activation.'},
+  {name:'Franchise management',state:'Hosted activation required',detail:'Centre-linked plans, evidence reviews, commercial reference register and manual monthly returns are merged. The access overlay, receipt review and central lecturer/HR request workflow require managed installation. Requests use academic enrolment bounds and independent HQ quotes. The delivery increment records centre acceptance and completed quantities for separate HQ billing review; no booking, invoice or payroll is posted.',next:'Install reviewed managed foundation, institutional session overlay, receipt review, service request and delivery patches in dependency order. Verify two real test centres, closed-month Stripe evidence, mobile workflows and legal approval. Do not enable settlements, signing or centre activation.'},
   {
     "name": "Publishing and permissions",
     "state": "Verification required",
