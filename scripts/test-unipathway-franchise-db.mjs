@@ -296,10 +296,10 @@ try {
   await db.exec(readFileSync('scripts/activation/unipathway-franchise-evidence-vault-forward.sql','utf8'));
   const vaultPlan=(await actor(HQ,'select id from uni_franchise_plans where tenant_id=$1 order by revision desc limit 1',[A])).rows[0].id;
   const gateSql='select public.get_uni_franchise_document_gate($1) enabled';
-  const reserveSql="insert into public.uni_franchise_documents(tenant_id,plan_id,request_key,kind,evidence_ref,declared_bytes) values($1,$2,$3,'operator_identity','fictional-ref',100) returning id,object_path";
+  const reserveSql="insert into public.uni_franchise_documents(tenant_id,plan_id,request_key,kind,evidence_ref,declared_bytes,declared_sha256) values($1,$2,$3,'operator_identity','fictional-ref',100,repeat('a',64)) returning id,object_path";
   const uploadSql="insert into storage.objects(bucket_id,name,version,metadata) values('uni-franchise-evidence',$1,$2,$3)";
   const submitDocSql='insert into uni_franchise_document_submissions(tenant_id,plan_id,document_id) values($1,$2,$3) returning id';
-  const scanDocSql="insert into uni_franchise_document_scans(tenant_id,plan_id,document_id,submission_id,object_version,result,scan_ref) values($1,$2,$3,$4,$5,$6,'trusted-test-ref') returning id";
+  const scanDocSql="insert into uni_franchise_document_scans(tenant_id,plan_id,document_id,submission_id,object_version,content_sha256,result,scan_ref) values($1,$2,$3,$4,$5,repeat('a',64),$6,'trusted-test-ref') returning id";
   const reviewDocSql="insert into uni_franchise_document_reviews(tenant_id,plan_id,document_id,decision,review_ref) values($1,$2,$3,'accepted_for_planning','review-ref') returning id";
   const withdrawDocSql="insert into uni_franchise_document_withdrawals(tenant_id,plan_id,document_id,evidence_ref) values($1,$2,$3,'withdraw-ref') returning id";
   const openGate=(tenant)=>db.query("insert into unipathway_franchise_private.document_gates(tenant_id,enabled,retention_ref,security_ref,valid_until) values($1,true,'retention-test','security-test',now()+interval '1 day')",[tenant]);
@@ -336,6 +336,13 @@ try {
   assert.equal(await objectRows(DA),0);assert.equal(await objectRows(HQ),0);
   assert.ok((await actor(null,scanDocSql,[A,vaultPlan,doc.id,sub,'v1','clean'],'service_role')).rows[0].id);
   assert.equal(await objectRows(DA),1);assert.equal(await objectRows(HQ),1);assert.equal(await objectRows(DB),0);
+  // A trusted attestation on the wrong content cannot unlock an object, even
+  // when version and size match. Only the isolated owner changes the fixture.
+  await db.query("update uni_franchise_document_scans set content_sha256=repeat('b',64) where document_id=$1",[doc.id]);
+  assert.equal(await objectRows(DA),0);assert.equal(await objectRows(HQ),0);
+  await assert.rejects(()=>actor(HQ,reviewDocSql,[A,vaultPlan,doc.id]));
+  await db.query("update uni_franchise_document_scans set content_sha256=repeat('a',64) where document_id=$1",[doc.id]);
+  await assert.rejects(()=>actor(DA,"update uni_franchise_documents set declared_sha256=repeat('b',64) where id=$1",[doc.id]));
   assert.equal((await actor(DB,'select count(*)::int n from uni_franchise_documents')).rows[0].n,0);
   assert.equal((await actor(null,"select id from storage.objects where bucket_id='uni-franchise-evidence'",[],'anon')).rows.length,0);
   await db.query("select set_config('test.storage_op','object.sign',false)");
