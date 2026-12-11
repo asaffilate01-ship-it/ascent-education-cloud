@@ -1,7 +1,7 @@
 import {afterEach,describe,it,expect,vi} from 'vitest';
 import {cleanup,render,screen,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
-import MobileBottomNav,{BOTTOM_NAV} from '@/components/MobileBottomNav';
+import MobileBottomNav,{BOTTOM_NAV,getBottomNavItems} from '@/components/MobileBottomNav';
 import {activeDashboardTab,isPublicMobilePath,isMobileTabActive} from '@/lib/mobileTabRoutes';
 import {combineWorkspaceGroups} from '@/lib/workspaceDirectory';
 import {workspaceCatalog} from '@/lib/workspaceCatalog';
@@ -87,6 +87,17 @@ describe('responsive route and service navigation',()=>{
   state.user={role:'lecturer',roles:['student']};
   render(<MemoryRouter initialEntries={['/lecturer']}><MobileBottomNav/></MemoryRouter>);
   expect(screen.queryByRole('navigation')).toBeNull();
+ });
+ it('offers the complete services directory without removing any daily task tab',()=>{
+  for(const role of Object.keys(BOTTOM_NAV) as (keyof typeof BOTTOM_NAV)[]){
+   const items=getBottomNavItems(role,'/workspace');
+   expect(items.filter(i=>i.path==='/workspace')).toHaveLength(1);
+   expect(items.map(i=>i.path)).toEqual(expect.arrayContaining(BOTTOM_NAV[role].map(i=>i.path)));
+  }
+  render(<MemoryRouter initialEntries={['/workspace']}><MobileBottomNav/></MemoryRouter>);
+  const nav=screen.getByRole('navigation',{name:'Dashboard mobile tabs'});
+  expect(within(nav).getByRole('link',{name:'Services'})).toHaveAttribute('aria-current','page');
+  expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
  });
  it('keeps curated names and descriptions and deduplicates service paths across overlapping areas',()=>{
   const curated=[{title:'Learn',items:[{label:'Course guide',to:'/course',description:'Curated'}]}];
