@@ -23,7 +23,7 @@ export function vaultPath(tenant:string,plan:string,document:string){
  return tenant+'/'+plan+'/'+document+'.pdf';
 }
 export function validReservation(v:unknown,tenant:string,plan:string):v is Reservation{
- return exact(v,['id','tenant_id','plan_id','request_key','kind','evidence_ref','declared_bytes','object_path','created_by','created_at'])
+ return uuid(tenant)&&uuid(plan)&&exact(v,['id','tenant_id','plan_id','request_key','kind','evidence_ref','declared_bytes','object_path','created_by','created_at'])
  &&uuid(v.id)&&v.tenant_id===tenant&&v.plan_id===plan&&uuid(v.request_key)&&uuid(v.created_by)&&stamp(v.created_at)
  &&evidenceKinds.includes(v.kind as EvidenceKind)&&vaultRef(v.evidence_ref)&&bytes(v.declared_bytes)&&v.object_path===vaultPath(tenant,plan,v.id);
 }
