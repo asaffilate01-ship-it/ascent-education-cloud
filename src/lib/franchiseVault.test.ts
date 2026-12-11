@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {describe,it,expect,afterEach,vi} from 'vitest';
 import {vaultEnabled,vaultPath,validReservation,matchesReservation,parseVault,vaultStage,verifyPdf,MAX_VAULT_BYTES,type Reservation,type Submission,type Scan,type Review,type Withdrawal} from './franchiseVault';
 const id=(n:number)=>'dd000000-0000-4000-8000-'+String(n).padStart(12,'0');
