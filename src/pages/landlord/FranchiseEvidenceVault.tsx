@@ -24,12 +24,13 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
  const [records,setRecords]=useState<VaultRecord[]|null>(null),[gate,setGate]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
  const [kind,setKind]=useState<EvidenceKind>('operator_identity'),[ref,setRef]=useState(''),[reservationFile,setReservationFile]=useState<File|null>(null),[uploadFile,setUploadFile]=useState<File|null>(null),[pending,setPending]=useState<ReservationInput|null>(null);
  const [selectedId,setSelectedId]=useState(''),[actionRef,setActionRef]=useState(''),[decision,setDecision]=useState<ReviewInput['decision']>('accepted_for_planning');
- const [confirmWithdraw,setConfirmWithdraw]=useState(false);
+ const [confirmWithdraw,setConfirmWithdraw]=useState(false),[withdrawalRef,setWithdrawalRef]=useState('');
  const reserveInput=useRef<HTMLInputElement>(null),uploadInput=useRef<HTMLInputElement>(null),lock=useRef(false),alive=useRef(true),generation=useRef(0);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;generation.current++;lock.current=false}},[]);
  useEffect(()=>{
   const ticket=++generation.current,current=()=>alive.current&&ticket===generation.current;
-  setRecords(null);setGate(false);setLoading(true);setError('');
+  setRecords(null);setGate(false);setLoading(true);setError('');setReservationFile(null);setUploadFile(null);
+  if(reserveInput.current)reserveInput.current.value='';if(uploadInput.current)uploadInput.current.value='';
   void(async()=>{try{
    const g=await vaultClient.rpc('get_uni_franchise_document_gate',{p_tenant:tenant});
    if(!current())return;
@@ -61,7 +62,7 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
  const scope=(r:VaultRecord)=>({tenant_id:tenant,plan_id:r.document.plan_id,document_id:r.document.id});
  function clearFile(){setUploadFile(null);if(uploadInput.current)uploadInput.current.value=''}
  function clearReservation(){setReservationFile(null);if(reserveInput.current)reserveInput.current.value=''}
- function choose(id:string){setSelectedId(id);setActionRef('');setConfirmWithdraw(false);clearFile();}
+ function choose(id:string){setSelectedId(id);setActionRef('');setWithdrawalRef('');setConfirmWithdraw(false);clearFile();}
  async function run(action:()=>Promise<void>,failure:string,reload=true){
   if(!ready||lock.current)return;
   lock.current=true;setBusy(true);setNotice('');
@@ -127,8 +128,8 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
   },'Review not confirmed. Refresh the immutable history before retrying.');
  }
  async function withdraw(){
-  if(!selected||selected.withdrawal||!confirmWithdraw||!vaultRef(actionRef.trim()))return;
-  const expected:WithdrawalInput={...scope(selected),evidence_ref:actionRef.trim()};
+  if(!selected||selected.withdrawal||!confirmWithdraw||!vaultRef(withdrawalRef.trim()))return;
+  const expected:WithdrawalInput={...scope(selected),evidence_ref:withdrawalRef.trim()};
   await run(async()=>{
    const {data,error}=await vaultClient.from('uni_franchise_document_withdrawals').insert(expected).select('*').single();
    if(error||!data||data.tenant_id!==tenant||data.plan_id!==expected.plan_id||data.document_id!==expected.document_id||data.created_by!==uid||data.evidence_ref!==expected.evidence_ref)throw Error();
@@ -151,11 +152,11 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
    <p className="text-xs text-muted-foreground">Reservations are valid for 24 hours. The same reserved file must be uploaded below. Up to ten reservations per centre user per day.</p><Button type="submit" disabled={!ready||!reservationFile||reservationFile.size>MAX_VAULT_BYTES||(!pending&&!vaultRef(ref.trim()))}>{pending?'Retry identical reservation':'Reserve upload'}</Button>{pending&&<Button type="button" variant="outline" className="ml-2" disabled={!ready} onClick={()=>{setPending(null);clearReservation();setNotice('Check the refreshed reservation history before creating a replacement.');}}>Return to form</Button>}</form>}
    <label className="block text-sm font-medium">Evidence records<select className={field} disabled={busy} value={selectedId} onChange={e=>choose(e.target.value)}><option value="">Select a record</option>{records.map(r=><option key={r.document.id} value={r.document.id}>{evidenceKindLabels[r.document.kind]} · {r.document.evidence_ref} · {labels[vaultStage(r)]}{r.document.plan_id!==planId?' · historical plan':''}</option>)}</select></label>
    {selected&&<article className="rounded-lg border p-4 space-y-3"><h4 className="flex items-center gap-2 font-semibold"><FileCheck2 className="size-4" aria-hidden="true"/>{evidenceKindLabels[selected.document.kind]}</h4><p className="text-sm font-medium">{labels[vaultStage(selected)]}</p><p className="text-sm break-all">Reference: {selected.document.evidence_ref} · {selected.document.declared_bytes.toLocaleString()} bytes{selected.document.plan_id!==planId?' · Historical plan':''}</p>
-    {selected.scan&&<p className="text-xs text-muted-foreground break-all">Security review reference: {selected.scan.scan_ref}</p>}{selected.review&&<p className="text-xs text-muted-foreground break-all">HQ review reference: {selected.review.review_ref}</p>}
+    {selected.scan&&<p className="text-xs text-muted-foreground break-all">Recorded security review: {selected.scan.scan_ref} · the server rechecks the current stored version on download</p>}{selected.review&&<p className="text-xs text-muted-foreground break-all">HQ review reference: {selected.review.review_ref}</p>}
     {canUpload&&<div className="space-y-3 border-t pt-3"><label className="block text-sm font-medium">Matching reserved PDF<Input key={selected.document.id} ref={uploadInput} type="file" className="mt-1" accept="application/pdf,.pdf" disabled={busy} onChange={e=>setUploadFile(e.target.files?.[0]||null)}/></label><div className="flex flex-wrap gap-2"><Button type="button" disabled={!ready||!uploadFile||uploadFile.size!==selected.document.declared_bytes} onClick={()=>void upload()}><Upload className="mr-2 size-4" aria-hidden="true"/>Upload to quarantine</Button><Button type="button" variant="outline" disabled={!ready} onClick={()=>void submitStored()}>Confirm stored submission</Button></div></div>}
-    {canRead&&<Button type="button" variant="outline" disabled={!ready} onClick={()=>void download()}>Download clean evidence</Button>}
+    {canRead&&<Button type="button" variant="outline" disabled={!ready} onClick={()=>void download()}>Download attested PDF</Button>}
     {canReview&&<form className="space-y-3 border-t pt-3" onSubmit={review}><h5 className="font-semibold">Independent HQ planning review</h5><label className="block text-sm font-medium">Decision<select className={field} disabled={busy} value={decision} onChange={e=>setDecision(e.target.value as ReviewInput['decision'])}><option value="accepted_for_planning">Accept evidence for planning</option><option value="changes_requested">Request replacement</option></select></label><label className="block text-sm font-medium">Review evidence reference<Input className="mt-1" disabled={busy} required maxLength={100} value={actionRef} onChange={e=>setActionRef(e.target.value)}/></label><Button type="submit" disabled={!ready||!vaultRef(actionRef.trim())}>Record independent review</Button></form>}
-    {!selected.withdrawal&&<div className="space-y-2 border-t pt-3"><label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" disabled={busy} checked={confirmWithdraw} onChange={e=>setConfirmWithdraw(e.target.checked)}/>Withdraw this evidence and prevent future browser access. This does not delete the file.</label>{confirmWithdraw&&<><label className="block text-sm font-medium">Withdrawal reference<Input className="mt-1" disabled={busy} maxLength={100} value={actionRef} onChange={e=>setActionRef(e.target.value)}/></label><Button type="button" variant="outline" disabled={!ready||!vaultRef(actionRef.trim())} onClick={()=>void withdraw()}>Record withdrawal</Button></>}</div>}
+    {!selected.withdrawal&&<div className="space-y-2 border-t pt-3"><label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" disabled={busy} checked={confirmWithdraw} onChange={e=>setConfirmWithdraw(e.target.checked)}/>Withdraw this evidence and prevent future browser access. This does not delete the file.</label>{confirmWithdraw&&<><label className="block text-sm font-medium">Withdrawal reference<Input className="mt-1" disabled={busy} maxLength={100} value={withdrawalRef} onChange={e=>setWithdrawalRef(e.target.value)}/></label><Button type="button" variant="outline" disabled={!ready||!vaultRef(withdrawalRef.trim())} onClick={()=>void withdraw()}>Record withdrawal</Button></>}</div>}
    </article>}
   </>}
  </div>;
