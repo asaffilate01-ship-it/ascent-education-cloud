@@ -22,10 +22,10 @@ export default function FranchiseEvidenceVault({plan,hq}:{plan:FranchisePlan;hq:
 }
 function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:string;hq:boolean}){
  const [records,setRecords]=useState<VaultRecord[]|null>(null),[gate,setGate]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
- const [kind,setKind]=useState<EvidenceKind>('operator_identity'),[ref,setRef]=useState(''),[file,setFile]=useState<File|null>(null),[pending,setPending]=useState<ReservationInput|null>(null);
+ const [kind,setKind]=useState<EvidenceKind>('operator_identity'),[ref,setRef]=useState(''),[reservationFile,setReservationFile]=useState<File|null>(null),[uploadFile,setUploadFile]=useState<File|null>(null),[pending,setPending]=useState<ReservationInput|null>(null);
  const [selectedId,setSelectedId]=useState(''),[actionRef,setActionRef]=useState(''),[decision,setDecision]=useState<ReviewInput['decision']>('accepted_for_planning');
  const [confirmWithdraw,setConfirmWithdraw]=useState(false);
- const input=useRef<HTMLInputElement>(null),lock=useRef(false),alive=useRef(true),generation=useRef(0);
+ const reserveInput=useRef<HTMLInputElement>(null),uploadInput=useRef<HTMLInputElement>(null),lock=useRef(false),alive=useRef(true),generation=useRef(0);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;generation.current++;lock.current=false}},[]);
  useEffect(()=>{
   const ticket=++generation.current,current=()=>alive.current&&ticket===generation.current;
@@ -34,7 +34,7 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
    const g=await vaultClient.rpc('get_uni_franchise_document_gate',{p_tenant:tenant});
    if(!current())return;
    if(g.error||typeof g.data!=='boolean')throw Error();
-   if(!g.data){setFile(null);setPending(null);if(input.current)input.current.value='';return;}
+   if(!g.data){setReservationFile(null);setUploadFile(null);setPending(null);if(reserveInput.current)reserveInput.current.value='';if(uploadInput.current)uploadInput.current.value='';return;}
    setGate(true);
    const [d,s,c,r,w]=await Promise.all([
     pagedRows<Reservation>(()=>vaultClient.from('uni_franchise_documents').select('*').eq('tenant_id',tenant),current),
@@ -43,14 +43,14 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
     pagedRows<Review>(()=>vaultClient.from('uni_franchise_document_reviews').select('*').eq('tenant_id',tenant),current),
     pagedRows<Withdrawal>(()=>vaultClient.from('uni_franchise_document_withdrawals').select('*').eq('tenant_id',tenant),current)]);
    if(!current())return;setRecords(parseVault(d,s,c,r,w,tenant,uid,hq));
-  }catch{if(current()){setGate(false);setFile(null);if(input.current)input.current.value='';setError('Private evidence records could not be verified. No upload, download or review is available. Contact the authorised release operator.');}}
+  }catch{if(current()){setGate(false);setReservationFile(null);setUploadFile(null);if(reserveInput.current)reserveInput.current.value='';if(uploadInput.current)uploadInput.current.value='';setError('Private evidence records could not be verified. No upload, download or review is available. Contact the authorised release operator.');}}
   finally{if(current())setLoading(false)}})();
   return()=>{generation.current++};
  },[tenant,uid,hq,refresh]);
  useEffect(()=>{
   if(!records||!pending)return;
   const recovered=records.find(r=>matchesReservation(r.document,pending,uid));
-  if(recovered){setPending(null);setSelectedId(recovered.document.id);setFile(null);if(input.current)input.current.value='';setNotice('Reserved document confirmed. Select the matching PDF to upload or confirm the existing stored file.');}
+  if(recovered){setPending(null);setSelectedId(recovered.document.id);setReservationFile(null);setUploadFile(null);if(reserveInput.current)reserveInput.current.value='';if(uploadInput.current)uploadInput.current.value='';setNotice('Reserved document confirmed. Select the matching PDF to upload or confirm the existing stored file.');}
  },[records,pending,uid]);
  const ready=gate&&!error&&!loading&&!busy&&!!records;
  const selected=records?.find(r=>r.document.id===selectedId);
@@ -59,7 +59,8 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
  const canReview=!!selected&&hq&&stage==='awaiting_hq_review'&&selected.document.created_by!==uid;
  const canRead=!!selected&&!selected.withdrawal&&selected.scan?.result==='clean'&&!!selected.submission;
  const scope=(r:VaultRecord)=>({tenant_id:tenant,plan_id:r.document.plan_id,document_id:r.document.id});
- function clearFile(){setFile(null);if(input.current)input.current.value=''}
+ function clearFile(){setUploadFile(null);if(uploadInput.current)uploadInput.current.value=''}
+ function clearReservation(){setReservationFile(null);if(reserveInput.current)reserveInput.current.value=''}
  function choose(id:string){setSelectedId(id);setActionRef('');setConfirmWithdraw(false);clearFile();}
  async function run(action:()=>Promise<void>,failure:string,reload=true){
   if(!ready||lock.current)return;
@@ -69,20 +70,20 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
   finally{lock.current=false;if(alive.current){setBusy(false);if(reload)setRefresh(v=>v+1)}}
  }
  async function reserve(e:React.FormEvent){
-  e.preventDefault();if(hq||!file||!vaultRef(ref.trim())||!ready)return;
-  const selectedFile=file;
+  e.preventDefault();if(hq||!reservationFile||(!pending&&!vaultRef(ref.trim()))||!ready)return;
+  const selectedFile=reservationFile;
   await run(async()=>{
    await verifyPdf(selectedFile);
    const request:ReservationInput=pending||{tenant_id:tenant,plan_id:planId,request_key:crypto.randomUUID(),kind,evidence_ref:ref.trim(),declared_bytes:selectedFile.size};
    if(request.declared_bytes!==selectedFile.size)throw Error();setPending(request);
    const {data,error}=await vaultClient.from('uni_franchise_documents').insert(request).select('*').single();
    if(error||!validReservation(data,tenant,planId)||!matchesReservation(data,request,uid))throw Error();
-   if(alive.current){setPending(null);setSelectedId(data.id);setRef('');clearFile();setNotice('Reservation saved. Choose the same PDF in the selected reservation to upload. No file has been uploaded yet.');}
+   if(alive.current){setPending(null);setSelectedId(data.id);setRef('');clearReservation();clearFile();setNotice('Reservation saved. Choose the same PDF in the selected reservation to upload. No file has been uploaded yet.');}
   },'Reservation not confirmed or invalid PDF. Refresh before retrying; matching reservations are recovered from history.');
  }
  async function upload(){
-  if(!selected||!canUpload||!file)return;
-  const r=selected.document,chosenFile=file;
+  if(!selected||!canUpload||!uploadFile)return;
+  const r=selected.document,chosenFile=uploadFile;
   await run(async()=>{
    await verifyPdf(chosenFile,r.declared_bytes);
    if(!alive.current)return;
@@ -146,12 +147,12 @@ function Workspace({tenant,planId,uid,hq}:{tenant:string;planId:string;uid:strin
    {!hq&&<form className="rounded-lg border p-4 space-y-3" onSubmit={reserve}><h4 className="font-semibold">Reserve a private PDF upload</h4><fieldset disabled={busy||!!pending} className="grid gap-3 sm:grid-cols-2">
     <label className="text-sm font-medium">Evidence category<select className={field} value={kind} onChange={e=>setKind(e.target.value as EvidenceKind)}>{evidenceKinds.map(k=><option key={k} value={k}>{evidenceKindLabels[k]}</option>)}</select></label>
     <label className="text-sm font-medium">Opaque reference<Input className="mt-1" maxLength={100} required value={ref} onChange={e=>setRef(e.target.value)}/></label>
-   </fieldset><label className="block text-sm font-medium">PDF for reservation<Input className="mt-1" type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
-   <p className="text-xs text-muted-foreground">Reservations are valid for 24 hours. The same reserved file must be uploaded below. Up to ten reservations per centre user per day.</p><Button type="submit" disabled={!ready||!file||file.size>MAX_VAULT_BYTES||(!pending&&!vaultRef(ref.trim()))}>{pending?'Retry identical reservation':'Reserve upload'}</Button>{pending&&<Button type="button" variant="outline" className="ml-2" disabled={!ready} onClick={()=>{setPending(null);clearFile();setNotice('Check the refreshed reservation history before creating a replacement.');}}>Return to form</Button>}</form>}
+   </fieldset><label className="block text-sm font-medium">PDF for reservation<Input ref={reserveInput} className="mt-1" type="file" accept="application/pdf,.pdf" disabled={busy} onChange={e=>setReservationFile(e.target.files?.[0]||null)}/></label>
+   <p className="text-xs text-muted-foreground">Reservations are valid for 24 hours. The same reserved file must be uploaded below. Up to ten reservations per centre user per day.</p><Button type="submit" disabled={!ready||!reservationFile||reservationFile.size>MAX_VAULT_BYTES||(!pending&&!vaultRef(ref.trim()))}>{pending?'Retry identical reservation':'Reserve upload'}</Button>{pending&&<Button type="button" variant="outline" className="ml-2" disabled={!ready} onClick={()=>{setPending(null);clearReservation();setNotice('Check the refreshed reservation history before creating a replacement.');}}>Return to form</Button>}</form>}
    <label className="block text-sm font-medium">Evidence records<select className={field} disabled={busy} value={selectedId} onChange={e=>choose(e.target.value)}><option value="">Select a record</option>{records.map(r=><option key={r.document.id} value={r.document.id}>{evidenceKindLabels[r.document.kind]} · {r.document.evidence_ref} · {labels[vaultStage(r)]}{r.document.plan_id!==planId?' · historical plan':''}</option>)}</select></label>
    {selected&&<article className="rounded-lg border p-4 space-y-3"><h4 className="flex items-center gap-2 font-semibold"><FileCheck2 className="size-4" aria-hidden="true"/>{evidenceKindLabels[selected.document.kind]}</h4><p className="text-sm font-medium">{labels[vaultStage(selected)]}</p><p className="text-sm break-all">Reference: {selected.document.evidence_ref} · {selected.document.declared_bytes.toLocaleString()} bytes{selected.document.plan_id!==planId?' · Historical plan':''}</p>
     {selected.scan&&<p className="text-xs text-muted-foreground break-all">Security review reference: {selected.scan.scan_ref}</p>}{selected.review&&<p className="text-xs text-muted-foreground break-all">HQ review reference: {selected.review.review_ref}</p>}
-    {canUpload&&<div className="space-y-3 border-t pt-3"><label className="block text-sm font-medium">Matching reserved PDF<Input ref={input} type="file" className="mt-1" accept="application/pdf,.pdf" disabled={busy} onChange={e=>setFile(e.target.files?.[0]||null)}/></label><div className="flex flex-wrap gap-2"><Button type="button" disabled={!ready||!file||file.size!==selected.document.declared_bytes} onClick={()=>void upload()}><Upload className="mr-2 size-4" aria-hidden="true"/>Upload to quarantine</Button><Button type="button" variant="outline" disabled={!ready} onClick={()=>void submitStored()}>Confirm stored submission</Button></div></div>}
+    {canUpload&&<div className="space-y-3 border-t pt-3"><label className="block text-sm font-medium">Matching reserved PDF<Input key={selected.document.id} ref={uploadInput} type="file" className="mt-1" accept="application/pdf,.pdf" disabled={busy} onChange={e=>setUploadFile(e.target.files?.[0]||null)}/></label><div className="flex flex-wrap gap-2"><Button type="button" disabled={!ready||!uploadFile||uploadFile.size!==selected.document.declared_bytes} onClick={()=>void upload()}><Upload className="mr-2 size-4" aria-hidden="true"/>Upload to quarantine</Button><Button type="button" variant="outline" disabled={!ready} onClick={()=>void submitStored()}>Confirm stored submission</Button></div></div>}
     {canRead&&<Button type="button" variant="outline" disabled={!ready} onClick={()=>void download()}>Download clean evidence</Button>}
     {canReview&&<form className="space-y-3 border-t pt-3" onSubmit={review}><h5 className="font-semibold">Independent HQ planning review</h5><label className="block text-sm font-medium">Decision<select className={field} disabled={busy} value={decision} onChange={e=>setDecision(e.target.value as ReviewInput['decision'])}><option value="accepted_for_planning">Accept evidence for planning</option><option value="changes_requested">Request replacement</option></select></label><label className="block text-sm font-medium">Review evidence reference<Input className="mt-1" disabled={busy} required maxLength={100} value={actionRef} onChange={e=>setActionRef(e.target.value)}/></label><Button type="submit" disabled={!ready||!vaultRef(actionRef.trim())}>Record independent review</Button></form>}
     {!selected.withdrawal&&<div className="space-y-2 border-t pt-3"><label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" disabled={busy} checked={confirmWithdraw} onChange={e=>setConfirmWithdraw(e.target.checked)}/>Withdraw this evidence and prevent future browser access. This does not delete the file.</label>{confirmWithdraw&&<><label className="block text-sm font-medium">Withdrawal reference<Input className="mt-1" disabled={busy} maxLength={100} value={actionRef} onChange={e=>setActionRef(e.target.value)}/></label><Button type="button" variant="outline" disabled={!ready||!vaultRef(actionRef.trim())} onClick={()=>void withdraw()}>Record withdrawal</Button></>}</div>}
