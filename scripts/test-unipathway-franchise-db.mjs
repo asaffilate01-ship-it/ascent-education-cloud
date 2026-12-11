@@ -287,8 +287,8 @@ try {
   const preflight=readFileSync('scripts/activation/unipathway-managed-release-preflight.sql','utf8');
   const meta=async()=>{await db.exec('reset role');return (await db.query(preflight)).rows[0].report};
   const present=await meta();
-  assert.equal(present.version,'unipathway-managed-release-v5');
-  assert.equal(present.checks.length,69);
+  assert.equal(present.version,'unipathway-managed-release-v6');
+  assert.equal(present.checks.length,72);
   assert.equal(present.checks.filter(c=>c.step.startsWith('franchise-')).length,27);
   assert.ok(present.checks.filter(c=>c.step.startsWith('franchise-')).every(c=>c.status==='present_metadata_only'),JSON.stringify(present.checks.filter(c=>c.step.startsWith('franchise-'))));
   await db.exec('grant update(city) on uni_franchise_plans to authenticated; grant select(id) on uni_franchise_evidence to anon; drop policy unipathway_approved_mfa_session on uni_franchise_reviews; grant insert(id) on uni_franchise_service_requests to authenticated; grant insert(created_by) on uni_franchise_service_deliveries to authenticated;');
