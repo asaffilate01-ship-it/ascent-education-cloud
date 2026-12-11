@@ -18,7 +18,15 @@ it('keeps the private chat UI disabled until backend ACL, storage and schema act
 it('requires an explicit true activation flag and never defaults to an unsafe state',()=>{
  const source=readFileSync('src/pages/messaging/MessagingInbox.tsx','utf8');
  expect(source).toContain("import.meta.env.VITE_UNIPATHWAY_PRIVATE_MESSAGING_ENABLED !== 'true'");
- expect(source).toContain('return <EnabledMessagingInbox/>');
+ expect(source).toContain('return <EnabledMessagingInbox key=');
+ expect(source.indexOf("import.meta.env.VITE_UNIPATHWAY_PRIVATE_MESSAGING_ENABLED !== 'true'")).toBeLessThan(source.indexOf('return <EnabledMessagingInbox key='));
+ expect(source).toContain('!user.roles?.includes(user.role)');
+});
+it('does not mount the inbox for an unverified membership even with the flag enabled',()=>{
+ vi.stubEnv('VITE_UNIPATHWAY_PRIVATE_MESSAGING_ENABLED','true');
+ render(<MessagingInbox/>);
+ expect(screen.getByRole('alert')).toHaveTextContent('A verified centre account is required.');
+ expect(screen.queryByRole('button',{name:/New Chat/})).toBeNull();
 });
 it('does not offer medical editing to staff before a backend authorised write path',()=>{
  const source=readFileSync('src/pages/health/HealthRecords.tsx','utf8');
