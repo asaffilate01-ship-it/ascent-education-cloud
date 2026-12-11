@@ -73,8 +73,11 @@ function LecturerPlanner(){
   </section>;
 }
 export default function FranchiseControlCentre() {
+  const {user,loading}=useAuth();
   if(!franchiseManagementEnabled())return <DashboardLayout title="Franchise management"><p role="status" className="rounded-xl border bg-card p-4">Franchise workspace is not released. Database, role isolation and operational acceptance are required before enablement.</p></DashboardLayout>;
-  return <FranchiseWorkspace/>;
+  if(loading)return <DashboardLayout title="Franchise management"><p role="status">Verifying workspace membership…</p></DashboardLayout>;
+  if(!user?.id||!user.roles?.includes(user.role)||(user.role!=='superadmin'&&(user.role!=='centre_director'||!user.tenantId)))return <DashboardLayout title="Franchise management"><p role="alert">Verified platform owner or centre director access is required.</p></DashboardLayout>;
+  return <FranchiseWorkspace key={[user.id,user.tenantId||'global',user.role,user.roles.join(',')].join(':')}/>;
 }
 function FranchiseWorkspace() {
   const { user } = useAuth();
@@ -105,7 +108,7 @@ function FranchiseWorkspace() {
   const latest = plans.filter(p=>p.tenant_id===tenantId).sort((a,b)=>b.revision-a.revision)[0];
   const availableSections:WorkspaceSectionOption[]=[{id:'overview',label:'Overview',description:'Network and centre portfolio, commercial terms and the latest recorded plan.'},...(hq?[{id:'proposal',label:'Proposal',description:'Prepare a new commercial proposal revision.'}]:[]),...(!loading&&!error&&latest?[{id:'readiness',label:'Readiness',description:'Review legal, academic and operational evidence.'},{id:'commercial',label:'Commercial',description:'Versioned commercial records and monthly declarations.'},{id:'receipts',label:'Receipts',description:'Matched payment evidence and draft revenue reconciliation.'},{id:'services',label:'Services',description:'Central lecturer and HR service requests.'},{id:'delivery',label:'Delivery',description:'Acceptance, completed service and independent billing review.'}]:[]),{id:'calculator',label:'Cost planner',description:'Illustrative allocation; not a booking, invoice or payable.'}];
   const visibleSection=availableSections.some(item=>item.id===activeSection)?activeSection:'overview';
-  const panel=(id:string,children:React.ReactNode)=><WorkspaceSectionPanel id={'franchise-'+id} active={visibleSection===id}>{children}</WorkspaceSectionPanel>;
+  const panel=(id:string,children:React.ReactNode)=><WorkspaceSectionPanel key={id==='overview'||id==='proposal'||id==='calculator'?id:[id,tenantId,latest?.id||'none'].join(':')} id={'franchise-'+id} active={visibleSection===id}>{children}</WorkspaceSectionPanel>;
   function choose(id:string) {
     if(lock.current)return;
     setSelected(id);setDetails(initialDetails);setAmounts(emptyAmounts());setFeedback('');
