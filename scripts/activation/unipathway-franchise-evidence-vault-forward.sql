@@ -25,7 +25,7 @@ create table unipathway_franchise_private.document_gates(
  valid_until timestamptz not null
 );
 alter table unipathway_franchise_private.document_gates enable row level security;
-revoke all on unipathway_franchise_private.document_gates from public,anon,authenticated;
+revoke all on unipathway_franchise_private.document_gates from public,anon,authenticated,service_role;
 -- The owner-controlled managed process, not the application, enables a gate.
 
 create table public.uni_franchise_documents(
@@ -185,7 +185,11 @@ as $fn$ select unipathway_franchise_private.document_gate(p_tenant) $fn$;
 revoke all on function public.get_uni_franchise_document_gate(uuid) from public,anon,authenticated;
 grant execute on function public.get_uni_franchise_document_gate(uuid) to authenticated;
 
-create policy franchise_document_scope_read on public.uni_franchise_documents for select to authenticated using(unipathway_franchise_private.document_scope(tenant_id,plan_id,id));
+-- Direct row predicate is required for INSERT ... RETURNING: do not
+-- re-query the just-inserted row through a STABLE definer snapshot.
+create policy franchise_document_scope_read on public.uni_franchise_documents for select to authenticated using(
+ unipathway_franchise_private.document_gate(tenant_id)
+ and (unipathway_franchise_private.is_hq() or (created_by=auth.uid() and unipathway_franchise_private.is_centre_director(tenant_id))));
 create policy franchise_document_scope_read on public.uni_franchise_document_submissions for select to authenticated using(unipathway_franchise_private.document_scope(tenant_id,plan_id,document_id));
 create policy franchise_document_scope_read on public.uni_franchise_document_scans for select to authenticated using(unipathway_franchise_private.document_scope(tenant_id,plan_id,document_id));
 create policy franchise_document_scope_read on public.uni_franchise_document_reviews for select to authenticated using(unipathway_franchise_private.document_scope(tenant_id,plan_id,document_id));
@@ -194,6 +198,26 @@ create policy franchise_document_reserve on public.uni_franchise_documents for i
  created_by=(select auth.uid()) and unipathway_franchise_private.is_centre_director(tenant_id)
  and unipathway_franchise_private.document_gate(tenant_id)
  and unipathway_franchise_private.document_current_plan(tenant_id,plan_id));
+-- Bound intake per actor and centre. The invoker trigger sees only the
+-- caller's own reservations; the transaction lock serialises concurrent
+-- reservations for that actor. No extra table or routine grants.
+create function unipathway_franchise_private.document_reservation_limit()
+returns trigger language plpgsql security invoker set search_path=''
+as $fn$
+begin
+ if auth.uid() is null or new.created_by is distinct from auth.uid()
+ or not unipathway_franchise_private.is_centre_director(new.tenant_id)
+ or not unipathway_franchise_private.document_gate(new.tenant_id) then
+  raise exception 'Verified evidence intake required' using errcode='42501'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('uni-franchise-evidence:'||new.tenant_id::text||':'||auth.uid()::text,0));
+ if (select count(*) from public.uni_franchise_documents d where d.tenant_id=new.tenant_id and d.created_by=auth.uid() and d.created_at>now()-interval '24 hours')>=10 then
+  raise exception 'Daily evidence reservation limit reached'; end if;
+ return new;
+end
+$fn$;
+revoke all on function unipathway_franchise_private.document_reservation_limit() from public,anon,authenticated;
+create trigger franchise_document_reservation_limit before insert on public.uni_franchise_documents
+ for each row execute function unipathway_franchise_private.document_reservation_limit();
 create policy franchise_document_submit on public.uni_franchise_document_submissions for insert to authenticated with check(
  created_by=(select auth.uid()) and unipathway_franchise_private.document_stored(tenant_id,plan_id,document_id));
 create policy franchise_document_review on public.uni_franchise_document_reviews for insert to authenticated with check(
