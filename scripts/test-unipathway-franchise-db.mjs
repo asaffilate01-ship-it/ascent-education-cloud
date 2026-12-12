@@ -427,7 +427,7 @@ try {
   assert.equal(present.checks.length,93);
   assert.equal(present.checks.filter(c=>c.step.startsWith('franchise-')).length,48);
   assert.ok(present.checks.filter(c=>c.step.startsWith('franchise-')).every(c=>c.status==='present_metadata_only'),JSON.stringify(present.checks.filter(c=>c.step.startsWith('franchise-'))));
-  await db.exec('grant update(city) on uni_franchise_plans to authenticated; grant select(id) on uni_franchise_evidence to anon; drop policy unipathway_approved_mfa_session on uni_franchise_reviews; grant insert(id) on uni_franchise_service_requests to authenticated; grant insert(created_by) on uni_franchise_service_deliveries to authenticated; update storage.buckets set public=true where id='uni-franchise-evidence'; grant insert(scan_ref) on uni_franchise_document_scans to service_role;');
+  await db.exec(`grant update(city) on uni_franchise_plans to authenticated; grant select(id) on uni_franchise_evidence to anon; drop policy unipathway_approved_mfa_session on uni_franchise_reviews; grant insert(id) on uni_franchise_service_requests to authenticated; grant insert(created_by) on uni_franchise_service_deliveries to authenticated; update storage.buckets set public=true where id='uni-franchise-evidence'; grant insert(scan_ref) on uni_franchise_document_scans to service_role;`);
   const regressed=await meta();
   assert.ok(regressed.checks.some(c=>c.step==='franchise-foundation'&&c.object_name==='public.uni_franchise_plans'&&c.status==='review_required'));
   assert.ok(regressed.checks.some(c=>c.step==='franchise-foundation'&&c.object_name==='public.uni_franchise_evidence'&&c.status==='review_required'));
