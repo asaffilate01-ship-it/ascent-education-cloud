@@ -1,5 +1,5 @@
 {
-  "version": "unipathway-managed-release-v7",
+  "version": "unipathway-managed-release-v8",
   "project": "UNIPATHWAY",
   "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
   "steps": [
@@ -704,6 +704,41 @@
         [
           "marker",
           "franchise_vault_reservation_trigger"
+        ]
+      ]
+    },
+    {
+      "id": "franchise-scanner",
+      "priority": "P1",
+      "title": "Trusted private PDF scanning and immutable attestation",
+      "requires": [
+        "franchise-evidence-vault"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-franchise-scanner-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify service-only queue and receipt RPCs, revoke direct scan writes, independently accept isolated updated ClamAV, actual version and digest checks, withdrawal and gate rechecks, quarantine and scanner failure recovery. No automatic scheduling, client bypass, identity approval or retention deletion.",
+      "probes": [
+        [
+          "scanner_private_function",
+          "unipathway_franchise_private.scan_queue(uuid,integer)"
+        ],
+        [
+          "scanner_private_function",
+          "unipathway_franchise_private.record_scan(uuid,uuid,uuid,uuid,text,text,text,text)"
+        ],
+        [
+          "scanner_invoker_function",
+          "public.get_uni_franchise_scan_queue(uuid,integer)"
+        ],
+        [
+          "scanner_invoker_function",
+          "public.record_uni_franchise_scan(uuid,uuid,uuid,uuid,text,text,text,text)"
+        ],
+        [
+          "marker",
+          "franchise_scan_attestation_boundary"
         ]
       ]
     }
