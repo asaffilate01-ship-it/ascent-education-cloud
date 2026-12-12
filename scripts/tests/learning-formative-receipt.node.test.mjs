@@ -37,3 +37,5 @@ test('no acceptance on revoked consent or uncertain durable storage',async()=>{
  assert.deepEqual(await acceptFormativeReceipt(envelope,policy,now,async()=>{throw Error('storage unavailable');}),rejected);
  assert.deepEqual(await acceptFormativeReceipt(envelope,policy,now),rejected);
 });
+
+test('all five known peers can be mapped but unknown or same-issuer audiences cannot',async()=>{const peers=['skillfinch','unipathway','zakstrader-academy','traindirekt','stemcoach'];for(const issuer of peers)for(const audience of peers){if(issuer===audience){assert.throws(()=>receiptPayload({...claims,issuer,audience}));continue;}const c={...claims,issuer,audience};const e=await sign(c);const p={...policy,issuer,audience};assert.deepEqual(await acceptFormativeReceipt(e,p,now,async()=>true),{status:'accepted-formative-only',officialGrade:false,competencyAward:false,executionAuthority:false});assert.deepEqual(await acceptFormativeReceipt(e,{...p,enabled:false},now,async()=>true),rejected);}assert.throws(()=>receiptPayload({...claims,issuer:'unknown'}));});
