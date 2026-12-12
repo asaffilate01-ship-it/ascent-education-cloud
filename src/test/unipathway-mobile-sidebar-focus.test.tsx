@@ -16,8 +16,24 @@ vi.mock('@/contexts/AuthContext',async original=>({
 import DashboardSidebar from '@/components/layout/DashboardSidebar';
 
 const mount=()=>render(<MemoryRouter initialEntries={['/student']}><DashboardSidebar/></MemoryRouter>);
-beforeEach(()=>{vi.clearAllMocks();state.user.roles=['student'];state.user.tenantId='centre-qa';});
-afterEach(cleanup);
+const modalDescriptor=Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'showModal');
+const closeDescriptor=Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'close');
+const showModal=vi.fn(function(this:HTMLDialogElement){this.setAttribute('open','');});
+const closeModal=vi.fn(function(this:HTMLDialogElement){this.removeAttribute('open');});
+// jsdom does not implement native top-layer dialog methods. Only model the
+// open/close API here; real Chromium acceptance verifies focus and inertness.
+beforeEach(()=>{
+ vi.clearAllMocks();state.user.roles=['student'];state.user.tenantId='centre-qa';
+ Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:showModal});
+ Object.defineProperty(HTMLDialogElement.prototype,'close',{configurable:true,value:closeModal});
+});
+afterEach(()=>{
+ cleanup();
+ if(modalDescriptor)Object.defineProperty(HTMLDialogElement.prototype,'showModal',modalDescriptor);
+ else Reflect.deleteProperty(HTMLDialogElement.prototype,'showModal');
+ if(closeDescriptor)Object.defineProperty(HTMLDialogElement.prototype,'close',closeDescriptor);
+ else Reflect.deleteProperty(HTMLDialogElement.prototype,'close');
+});
 
 it('keeps the closed mobile drawer invisible while leaving desktop navigation available',()=>{
  mount();
@@ -26,7 +42,8 @@ it('keeps the closed mobile drawer invisible while leaving desktop navigation av
  expect(aside).not.toBeNull();
  expect(toggle).toHaveAttribute('aria-expanded','false');
  expect(toggle).toHaveAttribute('aria-controls','unipathway-dashboard-nav');
- expect(aside?.className).toContain('invisible lg:translate-x-0 lg:visible');
+ expect(aside).toHaveClass('hidden','lg:flex');
+ expect(aside?.tagName).toBe('ASIDE');
  expect(aside).not.toHaveAttribute('role','dialog');
  expect(aside?.querySelector('a[href="/student"]')).not.toBeNull();
 });
@@ -39,13 +56,21 @@ it('opens keyboard-operable navigation and hides it again without deleting links
  expect(toggle).toHaveAttribute('aria-expanded','true');
  const dialog=screen.getByRole('dialog',{name:'Dashboard navigation'});
  expect(dialog).toHaveAttribute('aria-modal','true');
- expect(dialog.className).toContain('translate-x-0 shadow-2xl visible');
+ expect(dialog.tagName).toBe('DIALOG');
+ expect(dialog).toHaveAttribute('open');
+ expect(showModal).toHaveBeenCalledTimes(1);
+ expect(dialog.parentElement).toBe(document.body);
+ expect(toggle.closest('div')?.inert).toBe(true);
  const close=within(dialog).getByRole('button',{name:'Close navigation'});
  expect(close.className).toContain('min-h-11 min-w-11');
  fireEvent.click(close);
  await waitFor(()=>expect(toggle).toHaveAttribute('aria-expanded','false'));
- expect(dialog.className).toContain('invisible lg:translate-x-0 lg:visible');
- expect(dialog.querySelector('a[href="/student/assignments"]')).not.toBeNull();
+ expect(screen.queryByRole('dialog',{name:'Dashboard navigation'})).toBeNull();
+ expect(closeModal).toHaveBeenCalledTimes(1);
+ const aside=document.getElementById('unipathway-dashboard-nav');
+ expect(aside).toHaveClass('hidden','lg:flex');
+ expect(aside?.querySelector('a[href="/student/assignments"]')).not.toBeNull();
+ expect(toggle.closest('div')?.inert).not.toBe(true);
 });
 
 it('keeps expandable specialist sections comfortably touch-sized and keyboard-visible',()=>{
@@ -111,4 +136,17 @@ it('clears a failed page search and returns keyboard focus to the search field',
  expect(search).toHaveValue('');
  expect(search).toHaveFocus();
  expect(screen.getByRole('link',{name:'Today'})).toBeInTheDocument();
+});
+
+it('handles native cancel and releases background inertness without removing the desktop links',async()=>{
+ const view=mount();
+ const toggle=screen.getByRole('button',{name:'Open navigation'});
+ fireEvent.click(toggle);
+ const dialog=screen.getByRole('dialog',{name:'Dashboard navigation'});
+ expect(view.container.inert).toBe(true);
+ fireEvent(dialog,new Event('cancel',{bubbles:false,cancelable:true}));
+ await waitFor(()=>expect(toggle).toHaveAttribute('aria-expanded','false'));
+ expect(screen.queryByRole('dialog',{name:'Dashboard navigation'})).toBeNull();
+ expect(view.container.inert).not.toBe(true);
+ expect(document.getElementById('unipathway-dashboard-nav')?.querySelector('a[href="/student"]')).not.toBeNull();
 });
