@@ -92,3 +92,21 @@ export function deliveryTotals(rows:readonly DeliveryRow[]){
   gaps:total.gaps+Number(row.gaps.length>0),
  }),{modules:0,lessons:0,materials:0,briefs:0,review:0,gaps:0});
 }
+
+/** Counts visible modules, not teaching hours, complete curricula or accreditation.
+ * Keep configured programmes with no visible modules distinct from completed ones.
+ * Input rows must come from the verified moduleDeliveryRows projection.
+ */
+export function programmeDeliveryCoverage(programmes:readonly ProgrammeRow[],rows:readonly DeliveryRow[]){
+ const byProgramme=new Map(programmes.map(programme=>[programme.id,{programme,modules:0,allocated:0,lessons:0,materials:0,briefs:0,syllabuses:0,objectives:0,withGaps:0}]));
+ const seen=new Set<string>();
+ for(const row of rows){
+  const summary=byProgramme.get(row.module.programme_id);
+  if(!summary||seen.has(row.module.id)||row.programme.id!==summary.programme.id||row.module.tenant_id!==summary.programme.tenant_id)throw Error('Programme delivery coverage mismatch');
+  seen.add(row.module.id);summary.modules++;
+  summary.allocated+=Number(!!row.module.lecturer_id);
+  summary.lessons+=Number(row.lessons.published>0);summary.materials+=Number(row.materials.published>0);summary.briefs+=Number(row.briefs.published>0);
+  summary.syllabuses+=Number(row.reviewedSyllabuses>0);summary.objectives+=Number(row.objectives>0);summary.withGaps+=Number(row.gaps.length>0);
+ }
+ return [...byProgramme.values()].sort((a,b)=>a.programme.title.localeCompare(b.programme.title)||a.programme.id.localeCompare(b.programme.id));
+}
