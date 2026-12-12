@@ -9,7 +9,8 @@ import {
   FileText, Megaphone, GraduationCap, Bell, Video, Globe2,
   Mail, HeartHandshake, CalendarDays, ClipboardCheck, Grid2X2,
 } from 'lucide-react';
-import { activeDashboardTab, isPublicMobilePath } from '@/lib/mobileTabRoutes';
+import { activeWorkspaceTab, isPublicMobilePath } from '@/lib/mobileTabRoutes';
+import {workspaceCatalog} from '@/lib/workspaceCatalog';
 import type { UserRole } from '@/types/platform';
 import type { LucideIcon } from 'lucide-react';
 
@@ -181,7 +182,8 @@ export default function MobileBottomNav() {
   if (!visible||!user) return null;
   const items=getBottomNavItems(user.role,pathname);
 
-  const active=activeDashboardTab(user.role,items.map(item=>item.path),pathname);
+  const services=(workspaceCatalog[user.role]||[]).flatMap(group=>group.items.map(item=>item.to));
+  const active=activeWorkspaceTab(user.role,items.map(item=>item.path),pathname,services);
   return (
     <nav ref={bar} aria-label="Dashboard mobile tabs" className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-white/95 shadow-[0_-8px_28px_rgba(11,45,91,0.08)] backdrop-blur-xl dark:bg-card/95 lg:hidden">
       <div className="mobile-tab-items mx-auto max-w-2xl items-stretch gap-[2px] pl-[max(4px,env(safe-area-inset-left))] pr-[max(4px,env(safe-area-inset-right))] pt-[4px] pb-[max(6px,env(safe-area-inset-bottom))]">
