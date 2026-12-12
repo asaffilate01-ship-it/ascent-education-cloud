@@ -14,3 +14,7 @@ This branch carries forward all nine changed files from #485 at 2e4eef04d96891de
 ## Critical hosted release boundary
 
 The merged seed ACL migration is **not yet installed**: read-only hosted inspection on 11 December confirmed anonymous EXECUTE remains true, service-role EXECUTE true, authenticated EXECUTE false, expected trigger present, migration version 20261210224734 not recorded. Install the exact merged migration using the project's supported tracked managed migration mechanism; independently verify effective permissions and recorded migration receipt. Do not apply raw SQL or replay historical migrations. Institutional identity, franchise, private documents and financial/provider activation still require managed installation and live acceptance. No Lovable agent build, live provider call or hosted write was performed.
+
+## 12 December follow-up
+
+Added role-scoped active Services highlighting for recognised extra workspace destinations; daily tabs retain precedence, unknown/public/foreign-role destinations do not create a false selected task. The shared safe-area reservation now tracks each mounted bar separately, so a public/authenticated route transition or stale ResizeObserver callback cannot clear another active bar's measured height. Added unit/component regressions. All changes preserve the existing role and default-off backend gates. Actual device/browser acceptance remains blocked by the GitHub Actions startup incident in issue #491. No visual screenshot or native runtime acceptance is asserted.
