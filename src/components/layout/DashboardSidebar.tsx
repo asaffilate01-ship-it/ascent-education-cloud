@@ -17,7 +17,7 @@ import {
   Handshake, Monitor, Clock, Cloud, Menu, X,
   Bus, Heart, Sparkles, CalendarDays, Activity, Brain, Mail, Trophy
 } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 interface NavItem {
@@ -617,7 +617,7 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
     setMobileOpen(false); setNavSearch('');
   }, [location.key, user?.id, user?.tenantId, user?.role, user?.roles?.join(',')]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!mobileOpen) return;
     const previous=document.activeElement as HTMLElement|null;
     const overflow=document.body.style.overflow;
@@ -639,7 +639,11 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
     }
     const controls=()=>Array.from(panel?.querySelectorAll<HTMLElement>('a[href],button,input,select,summary,[tabindex]:not([tabindex="-1"])')||[])
       .filter(el=>el.getClientRects().length>0&&!el.hasAttribute('disabled')&&el.tabIndex>=0&&!el.closest('[inert]'));
-    (closeRef.current||controls()[0]||panel)?.focus();
+    // Visibility and transform can settle after the opening render. Focus only
+    // a visible control, and retry on the next frame if the initial focus was ignored.
+    const focusEntry=()=>{const target=closeRef.current||controls()[0]||panel;target?.focus({preventScroll:true});};
+    focusEntry();
+    const frame=requestAnimationFrame(()=>{if(panel&&!panel.contains(document.activeElement))focusEntry();});
     const onKey=(event:KeyboardEvent)=>{
       if(event.key==='Escape'){event.preventDefault();setMobileOpen(false);return;}
       if(event.key!=='Tab')return;
@@ -655,6 +659,7 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
     document.addEventListener('keydown',onKey);
     document.addEventListener('focusin',onFocus);
     return ()=>{
+      cancelAnimationFrame(frame);
       document.removeEventListener('keydown',onKey);document.removeEventListener('focusin',onFocus);
       background.forEach(({node,inert})=>{node.inert=inert});
       document.body.style.overflow=overflow;delete document.documentElement.dataset.workspaceDrawer;
@@ -823,7 +828,7 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
 
       {/* Sidebar */}
       <aside id="unipathway-dashboard-nav" ref={asideRef} tabIndex={mobileOpen?-1:undefined} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined} aria-label="Dashboard navigation"
-        className={`fixed left-0 top-0 h-dvh bg-sidebar text-sidebar-foreground flex flex-col z-[71] lg:z-50 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] transition-all duration-300 ease-in-out motion-reduce:transition-none
+        className={`fixed left-0 top-0 h-dvh bg-sidebar text-sidebar-foreground flex flex-col z-[71] lg:z-50 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] transition-[transform,width] duration-300 ease-in-out motion-reduce:transition-none
           ${collapsed ? 'w-16' : 'w-[min(21rem,calc(100vw-1rem))] lg:w-60'}
           ${mobileOpen ? 'translate-x-0 shadow-2xl visible' : '-translate-x-full invisible lg:translate-x-0 lg:visible'}
         `}
