@@ -10,6 +10,7 @@ import {useAuth} from '@/contexts/AuthContext';
 import {db} from '@/lib/db';
 import {lessonUrl,type Lesson} from '@/lib/structuredLessons';
 import ReviewedObjectivePicker from '@/components/learning/ReviewedObjectivePicker';
+import CourseStarterPicker from '@/components/learning/CourseStarterPicker';
 import {confirmReviewedObjective} from '@/lib/learning/reviewedObjectiveQueries';
 import {sharedLessonDraft,objectiveSource,lessonPreparationMarker,type TeachingObjective} from '@/lib/learning/sharedTeachingObjectives';
 import {canUseActiveRole} from '@/lib/roleMembership';
@@ -52,6 +53,13 @@ function LessonEditor(){
   setSource(entry);setEditing(null);setForm({...empty,...draft,position:Math.max(0,...(lessons.data||[]).map(x=>x.position))+1});setPreview(false);
   setMessage('Group lesson template prepared. Write the actual teaching content before publication.');
  }
+ function prepareStarter(draft:{title:string;body:string}){
+  if(!allowed||!module||writeLock.current||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError)return;
+  if(!draft.body.includes(lessonPreparationMarker))return;
+  if((editing||form.title.trim()||form.body.trim())&&!window.confirm('Replace the current editor with a new starter draft? Saved lessons will not be changed.'))return;
+  setSource(null);setEditing(null);setForm({...empty,...draft,position:Math.max(0,...(lessons.data||[]).map(x=>x.position))+1});setPreview(true);
+  setMessage('Original starter prepared in the editor. Review it for this module and save as a draft. Publication requires removal of the preparation marker after review.');
+ }
  async function save(status:Lesson['status']){
   if(!allowed||!user?.tenantId||!module||writeLock.current||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError)return;
   writeLock.current=true;setBusy(true);setMessage('');
@@ -83,6 +91,7 @@ function LessonEditor(){
  {!module?<p>Select a teaching module first.</p>:<div className="grid gap-6 lg:grid-cols-[16rem_1fr]"><aside><Button disabled={busy||lessons.isLoading||lessons.isFetching||lessons.isError} onClick={()=>choose(null)}>New lesson</Button>
  {lessons.isError?<p role="alert">Lessons failed to load. <button className="underline" onClick={()=>lessons.refetch()}>Retry</button></p>:lessons.isLoading?<p role="status">Loading…</p>:<ol className="mt-4 space-y-2">{lessons.data?.map(l=><li key={l.id}><button disabled={busy} onClick={()=>choose(l)} className="w-full rounded-lg border p-3 text-left"><span className="block font-semibold">{l.position}. {l.title}</span><span className="text-xs text-muted-foreground">{l.status} · version {l.revision}</span></button></li>)}</ol>}</aside>
  <section className="min-w-0 space-y-4">
+ <CourseStarterPicker disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError} onApply={prepareStarter}/>
  <ReviewedObjectivePicker moduleId={module} mode="group" initialObjective={params.get('objective')||''} disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError} onApply={prepareGroup}/>
  {source&&<section className="rounded-xl border p-3 space-y-2" aria-label="Shared teaching follow-up"><p className="font-semibold text-sm">Shared teaching objective: {source.objective.objective_code}</p><p className="text-sm text-muted-foreground">After the group teaching and diagnostic check, select this same reviewed objective in each learner’s plan and prepare differentiated practice.</p><Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to={'/lecturer/learning-plans?'+new URLSearchParams({module,objective:source.objective.id})} onClick={e=>{if(writeLock.current||((form.title.trim()||form.body.trim())&&!window.confirm('Open individual plans? Unsaved lesson edits will not be transferred.')))e.preventDefault();}}>Prepare individual follow-up</Link></section>}
  <details className="rounded-xl border p-4"><summary className="cursor-pointer font-semibold min-h-8">Copy a published lesson</summary><p className="my-3 text-sm text-muted-foreground">Search lessons you can access. A copy starts as a new draft in this module and can be edited independently.</p>
@@ -105,7 +114,7 @@ function LessonEditor(){
  <label className="block">Related resource HTTPS URL (optional)<Input type="url" value={form.resource_url} onChange={e=>setForm({...form,resource_url:e.target.value})}/></label>
  </fieldset>}
  <div className="flex flex-wrap gap-3"><Button disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError||form.body.includes(lessonPreparationMarker)} onClick={()=>save('published')}>{busy?'Saving…':'Publish lesson'}</Button><Button disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError} variant="outline" onClick={()=>save('draft')}>Save as draft</Button>{editing&&<Button disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError} variant="outline" onClick={()=>save('archived')}>Archive</Button>}</div>
- {form.body.includes(lessonPreparationMarker)&&<p className="text-sm text-muted-foreground">Preparation template only. Replace the prompts with actual lesson content and remove the preparation marker before publishing.</p>}
+ {form.body.includes(lessonPreparationMarker)&&<p className="text-sm text-muted-foreground">Preparation or starter draft only. Complete the module-specific review, replace any remaining planning prompts, and remove the preparation marker before publishing.</p>}
  {uncertain&&<Button variant="outline" disabled={busy||lessons.isFetching} onClick={()=>void lessons.refetch()}>Refresh stored lessons for reconciliation</Button>}
  <p role="status">{message}</p><p className="text-sm text-muted-foreground">Each save keeps a version snapshot. Publishing a new version requires learners to confirm completion again. Saving a draft removes this lesson from learner view.</p>
  </section></div>}</DashboardLayout>;
