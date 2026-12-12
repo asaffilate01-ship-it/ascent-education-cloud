@@ -12,6 +12,7 @@ import { useSupabaseQuery } from '@/hooks/useSupabaseQuery';
 import { DashboardSkeleton } from '@/components/ui/Skeletons';
 import {Input} from '@/components/ui/input';
 import {matchesLocalSearch} from '@/lib/localSearch';
+import {programmeEnrolmentCounts} from '@/lib/learning/programmeEnrolmentCounts';
 import {awardingBodyLabel,isIndependentPreparation} from '@/lib/ieltsProgrammeSetup';
 
 export default function ProgrammeManagement() {
@@ -31,12 +32,14 @@ function ProgrammeWorkspace(){
     enabled:verified, filters, orderBy: { column: 'title', ascending: true },
   });
 
+  const enrolments=useSupabaseQuery('student_enrolments',{enabled:verified,select:'id,tenant_id,programme_id,status',filters:[...filters,{column:'status',operator:'eq',value:'active'}]});
   if (!verified) return <DashboardLayout title="Programme Management"><p role="alert">An active Programme Leader or Centre Director role and verified centre membership are required.</p></DashboardLayout>;
   if (programmeError || moduleError) return <DashboardLayout title="Programme Management"><p role="alert">Courses or modules could not be loaded.</p><Button onClick={()=>{void refreshProgrammes();void refreshModules();}}>Retry</Button></DashboardLayout>;
   if (loading || modulesLoading) return <DashboardLayout title="Programme Management"><DashboardSkeleton /></DashboardLayout>;
 
   const programmeIds=new Set(programmes.map(p=>p.id));
   if(programmeIds.size!==programmes.length||programmes.some(p=>p.tenant_id!==user.tenantId)||new Set(modules.map(m=>m.id)).size!==modules.length||modules.some(m=>m.tenant_id!==user.tenantId||!programmeIds.has(m.programme_id)))return <DashboardLayout title="Programme Management"><p role="alert">Programme and module relationships could not be verified.</p><Button onClick={()=>{void refreshProgrammes();void refreshModules();}}>Retry records</Button></DashboardLayout>;
+  const counts=enrolments.loading||enrolments.error?null:programmeEnrolmentCounts(user.tenantId!,programmes,enrolments.data);
   const matches=programmes.filter(p=>(status==='all'||p.status===status)&&matchesLocalSearch([p.title,p.level,p.awarding_body,p.course_number].filter(Boolean).join(' '),query));
   const last=Math.max(0,Math.ceil(matches.length/20)-1),currentPage=Math.min(page,last);
   const contentPath=user.role==='programme_leader'?'/programme/course-content':'/director/course-content';
@@ -55,8 +58,8 @@ function ProgrammeWorkspace(){
           <p className="text-xs text-muted-foreground mt-1">Active Programmes</p>
         </div>
         <div className="surface-card p-4 text-center">
-          <p className="text-2xl font-bold">{programmes.reduce((s, p) => s + (p.enrolled || 0), 0)}</p>
-          <p className="text-xs text-muted-foreground mt-1">Recorded enrolled counters (not independently reconciled)</p>
+          <p className="text-2xl font-bold">{counts?.total ?? '—'}</p>
+          <p className="text-xs text-muted-foreground mt-1">Visible active enrolment records</p>
         </div>
         <div className="surface-card p-4 text-center">
           <p className="text-2xl font-bold">{new Set(programmes.filter(p=>!isIndependentPreparation(p.awarding_body)).map(p=>p.awarding_body)).size}</p>
@@ -68,6 +71,7 @@ function ProgrammeWorkspace(){
         </div>
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><p className="min-w-0 flex-1 text-muted-foreground" role="status">{enrolments.loading?'Checking active enrolment records…':counts?'Counts reflect RLS-visible active enrolment records, not distinct learners, verified payments or guaranteed seats.':'Active enrolments could not be verified. Counts are unavailable; stored programme counters are not substituted.'}</p><Button variant="outline" disabled={enrolments.loading} onClick={()=>void enrolments.refetch()}>Refresh enrolment counts</Button></div>
       <JhelumSlotPlanner/>
       <AcademySchemeReview/>
       <div className="mb-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Find a programme<Input type="search" maxLength={120} className="mt-1 min-h-11" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label><label className="text-sm font-medium">Programme status<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={status} onChange={e=>{setStatus(e.target.value);setPage(0);}}><option value="all">All statuses</option>{[...new Set(programmes.map(p=>p.status))].sort().map(value=><option key={value}>{value}</option>)}</select></label><p role="status" className="text-sm text-muted-foreground sm:col-span-2">{matches.length} of {programmes.length} recorded programmes shown</p></div>
@@ -95,7 +99,7 @@ function ProgrammeWorkspace(){
                     <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {isIndependentPreparation(prog.awarding_body)?'Non-credit preparation':(prog.credits||0)+' credits'}</span>
                       <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {prog.duration || '—'}</span>
-                      <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {prog.enrolled || 0}</span>
+                      <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {counts?.counts.get(prog.id) ?? '—'}</span>
                     </div>
                   </div>
                 </div>
@@ -124,8 +128,8 @@ function ProgrammeWorkspace(){
 
             <div className="grid grid-cols-3 gap-3 mb-4">
               <div className="surface-data p-3 rounded-lg text-center">
-                <p className="text-lg font-bold text-primary">{selected.enrolled || 0}</p>
-                <p className="text-[10px] text-muted-foreground">Enrolled</p>
+                <p className="text-lg font-bold text-primary">{counts?.counts.get(selected.id) ?? '—'}</p>
+                <p className="text-[10px] text-muted-foreground">Visible active enrolments</p>
               </div>
               <div className="surface-data p-3 rounded-lg text-center">
                 <p className="text-lg font-bold">{selectedModules.length}</p>
