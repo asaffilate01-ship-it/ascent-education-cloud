@@ -47,6 +47,10 @@ async function main(){
  for(const item of items){
   let bytes;
   try{
+   // Recheck scope, gate, withdrawal and version immediately before each
+   // service-role download. The final attestation independently rechecks them.
+   const current=parseScanQueue(await rpc('get_uni_franchise_scan_queue',{p_tenant:tenant,p_limit:limit}),tenant,limit);
+   if(!current.some(row=>Object.entries(item).every(([key,value])=>row[key]===value)))throw Error('scan_item_changed');
    const response=await request('/storage/v1/object/authenticated/'+SCAN_BUCKET+'/'+item.object_path);
    bytes=await boundedPdfBytes(response,item.declared_bytes);
    const verdict=await inspectPdf(item,bytes,scan);
