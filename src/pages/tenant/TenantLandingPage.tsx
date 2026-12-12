@@ -103,11 +103,9 @@ function LegacyTenantLandingPage() {
           <span className="text-sm sm:text-base font-medium opacity-95">
             Secure your seat for the <span className="font-bold underline decoration-2 underline-offset-2">September start</span> — limited places.
           </span>
-          <Link to="/apply">
-            <Button size="sm" className="bg-white hover:bg-white/90 font-bold shadow-lg" style={{ color: pc }}>
+          <Button asChild size="sm" className="bg-white hover:bg-white/90 font-bold shadow-lg" style={{ color: pc }}><Link to="/apply">
               <Zap className="w-4 h-4 mr-1" /> Enrol Now
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
       </motion.div>
 
@@ -134,16 +132,12 @@ function LegacyTenantLandingPage() {
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 mt-10">
-                <Link to="/apply">
-                  <Button size="lg" className="h-13 px-10 text-base shadow-lg w-full sm:w-auto" style={{ backgroundColor: pc }}>
+                <Button asChild size="lg" className="h-13 px-10 text-base shadow-lg w-full sm:w-auto" style={{ backgroundColor: pc }}><Link to="/apply">
                     Apply Now <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                </Link>
-                <Link to={`/tenant/${slug}/courses`}>
-                  <Button variant="outline" size="lg" className="h-13 text-base w-full sm:w-auto">
+                  </Link></Button>
+                <Button asChild variant="outline" size="lg" className="h-13 text-base w-full sm:w-auto"><Link to={`/tenant/${slug}/courses`}>
                     View Courses
-                  </Button>
-                </Link>
+                  </Link></Button>
               </div>
 
               {/* Micro stats */}
@@ -320,11 +314,9 @@ function LegacyTenantLandingPage() {
 
           {/* CTA */}
           <div className="text-center mt-12">
-            <Link to="/apply">
-              <Button size="lg" className="h-13 px-12 text-base shadow-lg" style={{ backgroundColor: pc }}>
+            <Button asChild size="lg" className="h-13 px-12 text-base shadow-lg" style={{ backgroundColor: pc }}><Link to="/apply">
                 Start Your Journey — Apply Now <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
+              </Link></Button>
             <p className="text-xs text-muted-foreground mt-3">No application fee · Decision within 48 hours</p>
           </div>
         </div>
@@ -426,11 +418,9 @@ function LegacyTenantLandingPage() {
           </div>
 
           <div className="text-center">
-            <Link to={`/tenant/${slug}/germany`}>
-              <Button size="lg" style={{ backgroundColor: pc }}>
+            <Button asChild size="lg" style={{ backgroundColor: pc }}><Link to={`/tenant/${slug}/germany`}>
                 Explore the Germany Route <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
+              </Link></Button>
             <p className="text-[11px] text-muted-foreground mt-3 max-w-2xl mx-auto">
               Indicative figures — verify current DAAD Pakistan and Make it in Germany guidance at the time of application. Admission and visa decisions rest with the receiving institution and the competent German authority.
             </p>
@@ -488,17 +478,13 @@ function LegacyTenantLandingPage() {
                     <span className="text-lg font-extrabold" style={{ color: pc }}>POA</span>
                     <span className="text-[10px] text-muted-foreground ml-1.5">Price on Application</span>
                   </div>
-                  <Link to="/apply">
-                    <Button size="sm" variant="outline" className="text-xs font-semibold">Apply <ArrowRight className="w-3 h-3 ml-1" /></Button>
-                  </Link>
+                  <Button asChild size="sm" variant="outline" className="text-xs font-semibold"><Link to="/apply">Apply <ArrowRight className="w-3 h-3 ml-1" /></Link></Button>
                 </div>
               </motion.div>
             ))}
           </div>
           <div className="text-center mt-10">
-            <Link to={`/tenant/${slug}/courses`}>
-              <Button variant="outline" size="lg">View All Courses <ArrowRight className="w-4 h-4 ml-2" /></Button>
-            </Link>
+            <Button asChild variant="outline" size="lg"><Link to={`/tenant/${slug}/courses`}>View All Courses <ArrowRight className="w-4 h-4 ml-2" /></Link></Button>
           </div>
 
           {/* Entry Requirements */}
@@ -965,9 +951,7 @@ function LegacyTenantLandingPage() {
             ))}
           </div>
           <div className="text-center mt-8">
-            <Link to={`/tenant/${slug}/contact`}>
-              <Button variant="outline" size="lg">Send Enquiry <ArrowRight className="w-4 h-4 ml-2" /></Button>
-            </Link>
+            <Button asChild variant="outline" size="lg"><Link to={`/tenant/${slug}/contact`}>Send Enquiry <ArrowRight className="w-4 h-4 ml-2" /></Link></Button>
           </div>
         </div>
       </section>
@@ -984,16 +968,12 @@ function LegacyTenantLandingPage() {
             Applications are now open for the next intake. Secure your place and save 50–70% compared to studying abroad.
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-4 mt-10">
-            <Link to="/apply">
-              <Button size="lg" variant="outline" className="bg-background text-foreground hover:bg-background/90 border-0 h-13 px-10 text-base shadow-lg w-full sm:w-auto">
+            <Button asChild size="lg" variant="outline" className="bg-background text-foreground hover:bg-background/90 border-0 h-13 px-10 text-base shadow-lg w-full sm:w-auto"><Link to="/apply">
                 Apply Now <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </Link>
-            <Link to={`/tenant/${slug}/contact`}>
-              <Button size="lg" variant="outline" className="bg-background/15 text-background border-background/40 hover:bg-background/25 h-13 px-10 text-base w-full sm:w-auto font-semibold">
+              </Link></Button>
+            <Button asChild size="lg" variant="outline" className="bg-background/15 text-background border-background/40 hover:bg-background/25 h-13 px-10 text-base w-full sm:w-auto font-semibold"><Link to={`/tenant/${slug}/contact`}>
                 Request a Callback
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
         </div>
       </section>

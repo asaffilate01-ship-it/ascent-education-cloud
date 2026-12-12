@@ -205,7 +205,7 @@ export default function TenantCoursesPage() {
       <section className="py-10 sm:py-12 text-center px-4">
         <h2 className="text-xl sm:text-2xl font-bold mb-3">Ready to Start Your Pathway?</h2>
         <p className="text-muted-foreground mb-6 text-sm">Discuss your programme and progression options with admissions</p>
-        <Link to={`/tenant/${slug}/contact`}><Button size="lg" className="px-8">Enquire about study <ArrowRight className="w-4 h-4 ml-1" /></Button></Link>
+        <Button asChild size="lg" className="px-8"><Link to={`/tenant/${slug}/contact`}>Enquire about study <ArrowRight className="w-4 h-4 ml-1" /></Link></Button>
       </section>
       </main>
       <PublicFooter />

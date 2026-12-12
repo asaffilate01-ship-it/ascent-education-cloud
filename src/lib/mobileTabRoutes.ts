@@ -61,3 +61,14 @@ export function activeDashboardTab(role:string,paths:readonly string[],current:s
  const allowed=aliases[role]||{};
  return paths.find(p=>allowed[p]?.some(matches));
 }
+
+/** Highlight a known role-scoped service when it is outside the daily tabs.
+ * Exact/nested task aliases retain precedence. This is navigation context,
+ * never a permission check, and unknown or foreign routes are not selected. */
+export function activeWorkspaceTab(role:string,paths:readonly string[],current:string,servicePaths:readonly string[]){
+ const active=activeDashboardTab(role,paths,current);
+ if(active)return active;
+ const target=clean(current);
+ if(!isPublicMobilePath(target)&&paths.includes('/workspace')&&servicePaths.some(path=>clean(path)===target))return '/workspace';
+ return undefined;
+}
