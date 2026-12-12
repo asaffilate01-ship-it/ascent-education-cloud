@@ -89,7 +89,12 @@ WITH expected(step,kind,object_name) AS (VALUES
  ('franchise-evidence-vault','franchise_invoker_function','unipathway_franchise_private.document_current_plan(uuid,uuid)'),
  ('franchise-evidence-vault','franchise_invoker_function','public.get_uni_franchise_document_gate(uuid)'),
  ('franchise-evidence-vault','marker','franchise_vault_storage_boundary'),
- ('franchise-evidence-vault','marker','franchise_vault_reservation_trigger')
+ ('franchise-evidence-vault','marker','franchise_vault_reservation_trigger'),
+ ('franchise-scanner','scanner_private_function','unipathway_franchise_private.scan_queue(uuid,integer)'),
+ ('franchise-scanner','scanner_private_function','unipathway_franchise_private.record_scan(uuid,uuid,uuid,uuid,text,text,text,text)'),
+ ('franchise-scanner','scanner_invoker_function','public.get_uni_franchise_scan_queue(uuid,integer)'),
+ ('franchise-scanner','scanner_invoker_function','public.record_uni_franchise_scan(uuid,uuid,uuid,uuid,text,text,text,text)'),
+ ('franchise-scanner','marker','franchise_scan_attestation_boundary')
 ), checks AS (
  SELECT e.step,e.object_name,
  CASE WHEN c.oid IS NULL THEN 'missing'
@@ -106,12 +111,13 @@ WITH expected(step,kind,object_name) AS (VALUES
  CASE WHEN p.oid IS NULL THEN 'missing'
  WHEN e.kind IN ('franchise_private_function','franchise_invoker_function') AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE') OR p.prosecdef IS DISTINCT FROM (e.kind='franchise_private_function') OR NOT EXISTS(SELECT 1 FROM unnest(coalesce(p.proconfig,ARRAY[]::text[])) conf WHERE conf IN ('search_path=','search_path=""'))) THEN 'review_required'
  WHEN e.kind='auth_function' AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
+ WHEN e.kind IN ('scanner_private_function','scanner_invoker_function') AND (NOT has_function_privilege('service_role',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE') OR p.prosecdef IS DISTINCT FROM (e.kind='scanner_private_function') OR NOT EXISTS(SELECT 1 FROM unnest(coalesce(p.proconfig,ARRAY[]::text[])) conf WHERE conf IN ('search_path=','search_path=""'))) THEN 'review_required'
  WHEN e.kind='service_function' AND (NOT has_function_privilege('service_role',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  WHEN e.kind='auth_hook' AND (NOT has_function_privilege('supabase_auth_admin',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  WHEN e.kind='public_function' AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR NOT has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  ELSE 'present_metadata_only' END
- FROM expected e LEFT JOIN pg_proc p ON p.oid=to_regprocedure(CASE WHEN e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function') THEN e.object_name END)
- WHERE e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function')
+ FROM expected e LEFT JOIN pg_proc p ON p.oid=to_regprocedure(CASE WHEN e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function','scanner_private_function','scanner_invoker_function') THEN e.object_name END)
+ WHERE e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function','scanner_private_function','scanner_invoker_function')
  UNION ALL
  SELECT e.step,e.object_name,
  CASE WHEN e.object_name='institutional_mfa_overlay' AND EXISTS(SELECT 1 FROM pg_policies WHERE schemaname IN ('public','storage') AND policyname='unipathway_approved_mfa_session' AND permissive='RESTRICTIVE') THEN 'present_metadata_only'
@@ -119,8 +125,10 @@ WITH expected(step,kind,object_name) AS (VALUES
  WHEN e.object_name='franchise_vault_storage_boundary' AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='uni_franchise_documents' AND column_name='declared_sha256' AND is_nullable='NO' AND data_type='text') AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='uni_franchise_document_scans' AND column_name='content_sha256' AND is_nullable='NO' AND data_type='text') AND EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=to_regprocedure('unipathway_franchise_private.document_clean(uuid,uuid,uuid)') AND position('c.content_sha256=d.declared_sha256' IN p.prosrc)>0) AND EXISTS(SELECT 1 FROM storage.buckets b WHERE b.id='uni-franchise-evidence' AND b.public=false AND b.file_size_limit=10485760 AND b.allowed_mime_types=ARRAY['application/pdf']::text[]) AND (SELECT count(*) FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND permissive='RESTRICTIVE' AND policyname IN ('franchise_vault_upload_boundary','franchise_vault_download_boundary','franchise_vault_no_overwrite','franchise_vault_no_delete','franchise_vault_no_anon'))=5 AND EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects' AND policyname='franchise_vault_download_boundary' AND position('allow_any_operation' IN qual)>0 AND position('document_downloadable' IN qual)>0) THEN 'present_metadata_only'
  WHEN e.object_name='franchise_vault_storage_boundary' AND EXISTS(SELECT 1 FROM storage.buckets WHERE id='uni-franchise-evidence') THEN 'review_required'
  WHEN e.object_name='franchise_vault_reservation_trigger' AND EXISTS(SELECT 1 FROM pg_trigger t WHERE t.tgrelid=to_regclass('public.uni_franchise_documents') AND t.tgname='franchise_document_reservation_limit' AND t.tgenabled IN ('O','A') AND NOT t.tgisinternal AND t.tgfoid=to_regprocedure('unipathway_franchise_private.document_reservation_limit()')) THEN 'present_metadata_only'
+ WHEN e.object_name='franchise_scan_attestation_boundary' AND to_regclass('public.uni_franchise_document_scans') IS NOT NULL AND NOT has_table_privilege('service_role',to_regclass('public.uni_franchise_document_scans'),'INSERT,UPDATE,DELETE,TRUNCATE') AND NOT has_any_column_privilege('service_role',to_regclass('public.uni_franchise_document_scans'),'INSERT,UPDATE,REFERENCES') AND to_regprocedure('public.record_uni_franchise_scan(uuid,uuid,uuid,uuid,text,text,text,text)') IS NOT NULL THEN 'present_metadata_only'
+ WHEN e.object_name='franchise_scan_attestation_boundary' AND to_regclass('public.uni_franchise_document_scans') IS NOT NULL THEN 'review_required'
  WHEN e.object_name='franchise_vault_reservation_trigger' AND to_regclass('public.uni_franchise_documents') IS NOT NULL THEN 'review_required'
  ELSE 'missing' END
  FROM expected e WHERE e.kind='marker'
 )
-SELECT jsonb_build_object('version','unipathway-managed-release-v7','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
+SELECT jsonb_build_object('version','unipathway-managed-release-v8','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
