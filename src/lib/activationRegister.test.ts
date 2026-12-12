@@ -39,6 +39,12 @@ describe('production activation register',()=>{
    expect(status({[key]:'true',VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED:'true'},key).state).toBe('enabled_unverified');
   }
  });
+ it('requires both institutional identity and franchise workspace before document intake',()=>{
+  const key='VITE_UNIPATHWAY_FRANCHISE_DOCUMENTS_ENABLED';
+  expect(status({[key]:'true'},key)).toMatchObject({state:'blocked',blockers:['VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED','VITE_UNIPATHWAY_FRANCHISE_MANAGEMENT_ENABLED']});
+  expect(status({[key]:'true',VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED:'true'},key).state).toBe('blocked');
+  expect(status({[key]:'true',VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED:'true',VITE_UNIPATHWAY_FRANCHISE_MANAGEMENT_ENABLED:'true'},key).state).toBe('enabled_unverified');
+ });
  it('has unique reviewed keys, valid prerequisite references and default-off example declarations',()=>{
   const keys=activationDefinitions.map(d=>d.key);
   expect(new Set(keys).size).toBe(keys.length);

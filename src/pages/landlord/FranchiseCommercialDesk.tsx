@@ -7,6 +7,7 @@ import {monthlyFields,monthlyTotals,monthlyCsv,isClosedMonth,latestReturns,comme
 import {formatPkr,minor} from '@/lib/franchisePlanning';
 import {pagedRows} from '@/lib/pagedRows';
 import {downloadText} from '@/lib/downloadText';
+import FranchiseEvidenceVault from './FranchiseEvidenceVault';
 const field='mt-1 min-h-11 w-full rounded-md border bg-background px-3 py-2';
 const section='rounded-xl border bg-card p-4 sm:p-6 space-y-4';
 const reference=(v:string)=>/^[A-Za-z0-9._:-]{1,100}$/.test(v);
@@ -96,5 +97,6 @@ export function FranchiseCommercialDesk({plan,hq}:{plan:FranchisePlan;hq:boolean
    <div className="grid gap-3 sm:grid-cols-2">{current.map(row=>{const t=monthlyTotals(row);const r=reviews.find(v=>v.return_id===row.id);return <div className="rounded-lg border p-4 space-y-2" key={row.id}><p className="font-semibold">{row.month_start.slice(0,7)} · revision {row.revision}</p><p className="text-sm">HQ royalty: {formatPkr(t.royalty)} · Branch result: {formatPkr(t.branchResult)}</p><p className="text-sm">{r?r.decision.replaceAll('_',' '):'Awaiting independent review'} · Manual declaration</p><Button variant="outline" size="sm" disabled={!ready} onClick={()=>downloadText('franchise-draft-'+row.month_start+'-r'+row.revision+'.csv',monthlyCsv(row.month_start,row.revision,row),'text/csv;charset=utf-8')}>Export draft CSV</Button></div>})}</div>
    {hq&&<form className="rounded-lg border p-4 space-y-3" onSubmit={saveReview}><h3 className="font-semibold">Independent review of monthly declaration</h3><div className="grid gap-3 sm:grid-cols-3"><label className="text-sm font-medium">Declaration<select className={field} required value={chosen} onChange={e=>setChosen(e.target.value)}><option value="">Choose</option>{pending.map(r=><option key={r.id} value={r.id}>{r.month_start.slice(0,7)} · v{r.revision}</option>)}</select></label><label className="text-sm font-medium">Decision<select className={field} value={decision} onChange={e=>setDecision(e.target.value as typeof decision)}><option value="accepted_for_review">Accept manual declaration for review</option><option value="changes_requested">Request changes</option></select></label><label className="text-sm font-medium">Review reference<Input className="mt-1" required maxLength={100} value={reviewRef} onChange={e=>setReviewRef(e.target.value)}/></label></div><Button disabled={!ready||!pending.length} type="submit">Record review</Button></form>}
   </>}
+  {!loading&&!error&&<FranchiseEvidenceVault key={plan.id} plan={plan} hq={hq}/>}
  </section>;
 }

@@ -1,5 +1,6 @@
 /** Browser switches only. These values do not prove backend installation or provider health. */
 export const activationDefinitions=[
+ {key:'VITE_UNIPATHWAY_FRANCHISE_DOCUMENTS_ENABLED',label:'Private franchise evidence intake',area:'Security',requires:['VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED','VITE_UNIPATHWAY_FRANCHISE_MANAGEMENT_ENABLED'],evidence:'Reviewed private storage and document vault schema, actual trusted scanner attestation to the stored version, authenticated download, expiring centre gate, retention/withdrawal procedure and independent HQ acceptance. No public URLs, automatic identity clearance, contract signing or activation.'},
  {key:'VITE_UNIPATHWAY_CAMPAIGN_DRAFTS_ENABLED',label:'Campaign draft governance',area:'Marketing',requires:['VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED'],evidence:'Managed centre-scoped campaign drafts, immutable revisions, verified independent director review, consent/exclusion reference and hosted negative tests. No recipient list, actual consent grant, scheduling or delivery.'},
  {key:'VITE_UNIPATHWAY_FRANCHISE_MANAGEMENT_ENABLED',label:'Franchise management, receipt review and service delivery',area:'Operations',requires:['VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED'],evidence:'Reviewed foundation, restrictive institutional session policies on all franchise tables, read-only Stripe evidence RPC, scoped academic programme catalogue and independent service quotes, centre acceptance, completed-delivery evidence and charge review, exact tenant roles and hosted cross-centre tests; no live settlement or signing.'},
  {key:'VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED',label:'Institutional accounts and MFA',area:'Security',requires:[],evidence:'Reconciled approved accounts, hosted Auth token hook, restrictive RLS, all privileged RPCs and edges, TOTP enrollment/recovery, Resend SMTP and live session acceptance. Login audit additionally requires explicit reviewer assignment and a separate server gate.'},
@@ -37,6 +38,7 @@ export function describeActivationState(inputs:ActivationInputs){
 /** Explicit references preserve Vite's static replacement and never return public key values. */
 export function currentActivationInputs():ActivationInputs{
  return {
+  VITE_UNIPATHWAY_FRANCHISE_DOCUMENTS_ENABLED:import.meta.env.VITE_UNIPATHWAY_FRANCHISE_DOCUMENTS_ENABLED,
   VITE_UNIPATHWAY_CAMPAIGN_DRAFTS_ENABLED:import.meta.env.VITE_UNIPATHWAY_CAMPAIGN_DRAFTS_ENABLED,
   VITE_UNIPATHWAY_FRANCHISE_MANAGEMENT_ENABLED:import.meta.env.VITE_UNIPATHWAY_FRANCHISE_MANAGEMENT_ENABLED,
   VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED:import.meta.env.VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED,
