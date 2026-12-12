@@ -2,7 +2,7 @@ import {afterEach,describe,it,expect,vi} from 'vitest';
 import {cleanup,render,screen,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import MobileBottomNav,{BOTTOM_NAV,getBottomNavItems} from '@/components/MobileBottomNav';
-import {activeDashboardTab,isPublicMobilePath,isMobileTabActive} from '@/lib/mobileTabRoutes';
+import {activeWorkspaceTab,activeDashboardTab,isPublicMobilePath,isMobileTabActive} from '@/lib/mobileTabRoutes';
 import {combineWorkspaceGroups} from '@/lib/workspaceDirectory';
 import {workspaceCatalog} from '@/lib/workspaceCatalog';
 const state=vi.hoisted(()=>({user:{role:'student',roles:['student']} as {role:string;roles:string[]},loading:false}));
@@ -104,5 +104,22 @@ describe('responsive route and service navigation',()=>{
   const extra=[{title:'learn',items:[{label:'Other name',to:'/course',description:'Extra'},{label:'Labs',to:'/labs',description:'Lab tools'}]},{title:'Other',items:[{label:'Duplicate lab',to:'/labs',description:'Duplicate'}]}];
   expect(combineWorkspaceGroups(curated,extra)).toEqual([{title:'Learn',items:[...curated[0].items,extra[0].items[1]]}]);
   expect(curated[0].items).toHaveLength(1);
+ });
+});
+describe('known service navigation context',()=>{
+ it('selects Services for a known extra task but not a foreign, unknown or public route',()=>{
+  const tabs=getBottomNavItems('student','/workspace').map(i=>i.path);
+  const services=workspaceCatalog.student.flatMap(g=>g.items.map(i=>i.to));
+  expect(activeWorkspaceTab('student',tabs,'/student/finance',services)).toBe('/workspace');
+  expect(activeWorkspaceTab('student',tabs,'/student/assignments',services)).toBe('/student/assignments');
+  expect(activeWorkspaceTab('student',tabs,'/director/finance',services)).toBeUndefined();
+  expect(activeWorkspaceTab('student',tabs,'/not-a-route',services)).toBeUndefined();
+  expect(activeWorkspaceTab('student',tabs,'/study',['/study'])).toBeUndefined();
+ });
+ it('renders an additional recognised service with the mobile Services tab selected',()=>{
+  render(<MemoryRouter initialEntries={['/student/finance']}><MobileBottomNav/></MemoryRouter>);
+  const nav=screen.getByRole('navigation',{name:'Dashboard mobile tabs'});
+  expect(within(nav).getByRole('link',{name:'Services'})).toHaveAttribute('aria-current','location');
+  expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
  });
 });
