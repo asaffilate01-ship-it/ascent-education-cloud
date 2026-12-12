@@ -1,7 +1,7 @@
 // Server-only v1 formative receipt protocol. No issuer or HTTP handler is
 // installed by this module. Never import into the browser or trust a local export.
 const FIELDS=['schema','issuer','audience','keyId','eventId','tenantRef','subjectRef','assignmentRef','consentRef','reviewRef','evidenceDigest','issuedAt','expiresAt','purpose'];
-const PARTNERS=['skillfinch','unipathway','zakstrader-academy'];
+const PARTNERS=['skillfinch','unipathway','zakstrader-academy','traindirekt','stemcoach'];
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const HEX=/^[a-f0-9]{64}$/;
 const KEY=/^[a-zA-Z0-9_-]{1,64}$/;
