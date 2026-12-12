@@ -28,14 +28,15 @@
     "rehearse:fresh-staging": "node scripts/rehearse-unipathway-schema.mjs --fresh-staging",
     "test:fresh-schema": "node scripts/rehearse-unipathway-schema.mjs --fresh-staging --defer-provider-extensions",
     "build:fresh-staging": "node scripts/build-unipathway-fresh-staging.mjs",
-    "test:worker-operations": "node --test scripts/tests/worker-operations.test.mjs",
+    "test:worker-operations": "node --test scripts/tests/worker-operations.test.mjs scripts/tests/franchise-vault-scanner.test.mjs",
     "worker:microsoft-accounts": "node scripts/microsoft-account-worker.mjs",
     "test:microsoft-accounts": "node --test scripts/tests/microsoft-provisioning.test.mjs && node scripts/test-microsoft-provisioning-db.mjs",
     "worker:comms": "node scripts/comms-mail-worker.mjs",
     "worker:comms-hosted": "node scripts/comms-imap-worker.mjs",
     "worker:teams-calendar": "node scripts/teams-calendar-worker.mjs",
     "worker:teams-attendance": "node scripts/teams-attendance-worker.mjs",
-    "test:campaign-db": "node scripts/test-unipathway-campaign-db.mjs"
+    "test:campaign-db": "node scripts/test-unipathway-campaign-db.mjs",
+    "worker:franchise-scanner": "node scripts/franchise-vault-scan-worker.mjs --scan-once"
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "8.0.1",
