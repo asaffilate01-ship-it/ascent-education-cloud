@@ -31,7 +31,7 @@ async function main(){
    // required. Run in an isolated low-privilege host with restricted egress.
    // No application credential is inherited by the scanner subprocess.
    const options={timeout:120000,maxBuffer:64*1024,windowsHide:true,cwd:folder,env:{PATH:'/usr/bin:/bin',HOME:folder,TMPDIR:folder,LC_ALL:'C'}};
-   const args=['--no-summary','--scan-pdf=yes','--alert-encrypted=yes','--alert-exceeds-max=yes','--max-filesize=10M','--max-scansize=100M','--fail-if-cvd-older-than=2',file];
+   const args=['--no-summary','--official-db-only=yes','--bytecode-unsigned=no','--disable-cache','--scan-pdf=yes','--alert-encrypted=yes','--alert-exceeds-max=yes','--max-filesize=10M','--max-scansize=100M','--max-scantime=0','--fail-if-cvd-older-than=2','--tempdir='+folder,file];
    try{
     const {stdout,stderr}=await runProcess(UNI_FRANCHISE_CLAMSCAN,args,options);
     if(stderr.trim()||stdout.trim()!==file+': OK')throw Error('scanner_unverified');
@@ -50,7 +50,7 @@ async function main(){
    const response=await request('/storage/v1/object/authenticated/'+SCAN_BUCKET+'/'+item.object_path);
    bytes=await boundedPdfBytes(response,item.declared_bytes);
    const verdict=await inspectPdf(item,bytes,scan);
-   const receipt=await rpc('record_uni_franchise_scan',{p_tenant:tenant,p_plan:item.plan_id,p_document:item.document_id,p_submission:item.submission_id,p_version:item.object_version,p_digest:verdict.contentSha256,p_result:verdict.result,p_ref:'clamav:'+randomUUID()});
+   const receipt=await rpc('record_uni_franchise_scan',{p_tenant:tenant,p_plan:item.plan_id,p_document:item.document_id,p_submission:item.submission_id,p_version:item.object_version,p_digest:verdict.contentSha256,p_result:verdict.result,p_ref:(verdict.contentSha256===item.declared_sha256&&bytes.subarray(0,5).toString('ascii')==='%PDF-'?'clamav:':'content-mismatch:')+randomUUID()});
    if(!validScanReceipt(receipt,item,verdict.result))throw Error('scanner_receipt_unverified');
    if(verdict.result==='clean')clean++;else quarantined++;
   }catch{unconfirmed++}finally{bytes?.fill(0)}
