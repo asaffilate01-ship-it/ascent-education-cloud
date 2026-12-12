@@ -286,7 +286,7 @@ try {
   await db.exec(`create schema storage;
     create table storage.buckets(id text primary key,name text not null,public boolean not null,file_size_limit bigint,allowed_mime_types text[]);
     create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text not null,name text not null,version text,metadata jsonb,unique(bucket_id,name));
-    create function storage.allow_any_operation(p_ops text[]) returns boolean language sql stable as $select coalesce(current_setting('test.storage_op',true)=any(p_ops),false)$;
+    create function storage.allow_any_operation(p_ops text[]) returns boolean language sql stable as $storage_fixture$ select coalesce(current_setting('test.storage_op',true)=any(p_ops),false) $storage_fixture$;
     grant usage on schema storage to authenticated,anon,service_role;
     grant execute on function storage.allow_any_operation(text[]) to authenticated;
     grant all on storage.objects to authenticated,anon;
