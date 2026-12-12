@@ -18,6 +18,7 @@ import {
   Bus, Heart, Sparkles, CalendarDays, Activity, Brain, Mail, Trophy
 } from 'lucide-react';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 interface NavItem {
@@ -606,7 +607,7 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const asideRef = useRef<HTMLElement>(null);
+  const drawerRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -618,54 +619,43 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
   }, [location.key, user?.id, user?.tenantId, user?.role, user?.roles?.join(',')]);
 
   useLayoutEffect(() => {
-    if (!mobileOpen) return;
-    const previous=document.activeElement as HTMLElement|null;
+    const panel=drawerRef.current;
+    if (!mobileOpen||!panel) return;
+    const trigger=triggerRef.current;
     const overflow=document.body.style.overflow;
+    const background: Array<{node:HTMLElement;inert:boolean}>=[];
+    // The native dialog lives outside the application root. Its top layer
+    // handles modality even if a workspace dropdown is still tearing down.
+    // Explicit inert attributes also cover application-wide mobile tabs.
+    panel.showModal();
+    for(const node of Array.from(document.body.children)){
+      if(node===panel||!(node instanceof HTMLElement)||node.tagName==='SCRIPT'||node.tagName==='STYLE')continue;
+      background.push({node,inert:node.inert});node.inert=true;
+    }
     document.body.style.overflow='hidden';
     document.documentElement.dataset.workspaceDrawer='open';
-    const panel=asideRef.current;
-    // The app-wide mobile tabs live outside DashboardLayout. Mark background
-    // branches inert, restoring their prior values on route or role change.
-    const background: Array<{node:HTMLElement;inert:boolean}>=[];
-    if(panel){
-      let child:HTMLElement=panel;
-      while(child.parentElement&&child.parentElement!==document.body){
-        for(const sibling of Array.from(child.parentElement.children)){
-          if(sibling===child||!(sibling instanceof HTMLElement)||sibling.hasAttribute('data-workspace-drawer-overlay'))continue;
-          background.push({node:sibling,inert:sibling.inert});sibling.inert=true;
-        }
-        child=child.parentElement;
-      }
-    }
-    const controls=()=>Array.from(panel?.querySelectorAll<HTMLElement>('a[href],button,input,select,summary,[tabindex]:not([tabindex="-1"])')||[])
-      .filter(el=>el.getClientRects().length>0&&!el.hasAttribute('disabled')&&el.tabIndex>=0&&!el.closest('[inert]'));
-    // Visibility and transform can settle after the opening render. Focus only
-    // a visible control, and retry on the next frame if the initial focus was ignored.
-    const focusEntry=()=>{const target=closeRef.current||controls()[0]||panel;target?.focus({preventScroll:true});};
+    const controls=()=>Array.from(panel.querySelectorAll<HTMLElement>('a[href],button,input,select,summary,[tabindex]:not([tabindex="-1"])'))
+      .filter(el=>el.getClientRects().length>0&&getComputedStyle(el).visibility==='visible'&&!el.hasAttribute('disabled')&&el.tabIndex>=0&&!el.closest('[inert]'));
+    const focusEntry=()=>closeRef.current?.focus({preventScroll:true});
     focusEntry();
-    const frame=requestAnimationFrame(()=>{if(panel&&!panel.contains(document.activeElement))focusEntry();});
+    const frame=requestAnimationFrame(()=>{if(!panel.contains(document.activeElement)||document.activeElement===panel)focusEntry();});
     const onKey=(event:KeyboardEvent)=>{
-      if(event.key==='Escape'){event.preventDefault();setMobileOpen(false);return;}
       if(event.key!=='Tab')return;
       const items=controls(),first=items[0],last=items[items.length-1];
-      if(!first||!last){event.preventDefault();panel?.focus();return;}
-      if(!panel?.contains(document.activeElement)){event.preventDefault();(event.shiftKey?last:first).focus();}
+      if(!first||!last){event.preventDefault();return;}
+      if(!panel.contains(document.activeElement)){event.preventDefault();(event.shiftKey?last:first).focus();}
       else if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
       else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
     };
-    const onFocus=(event:FocusEvent)=>{
-      if(panel&&event.target instanceof Node&&!panel.contains(event.target))(closeRef.current||controls()[0]||panel).focus();
-    };
-    document.addEventListener('keydown',onKey);
-    document.addEventListener('focusin',onFocus);
+    panel.addEventListener('keydown',onKey);
     return ()=>{
       cancelAnimationFrame(frame);
-      document.removeEventListener('keydown',onKey);document.removeEventListener('focusin',onFocus);
+      panel.removeEventListener('keydown',onKey);
       background.forEach(({node,inert})=>{node.inert=inert});
-      document.body.style.overflow=overflow;delete document.documentElement.dataset.workspaceDrawer;
-      // On a route change the original trigger may have been unmounted.
-      if(previous?.isConnected&&previous.getClientRects().length)previous.focus();
-      else if(triggerRef.current?.getClientRects().length)triggerRef.current.focus();
+      if(panel.open)panel.close();
+      document.body.style.overflow=overflow;
+      delete document.documentElement.dataset.workspaceDrawer;
+      if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});
     };
   },[mobileOpen]);
 
@@ -682,7 +672,7 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
   // Only a predominantly horizontal left swipe on the drawer closes it.
   // Vertical list scrolling and gestures outside the panel stay unaffected.
   useEffect(()=>{
-    const panel=asideRef.current;if(!mobileOpen||!panel)return;
+    const panel=drawerRef.current;if(!mobileOpen||!panel)return;
     let start:{x:number;y:number}|null=null;
     const touchStart=(e:TouchEvent)=>{start=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null};
     const touchEnd=(e:TouchEvent)=>{if(!start)return;const t=e.changedTouches[0],dx=start.x-t.clientX,dy=Math.abs(start.y-t.clientY);start=null;if(dx>72&&dx>dy*1.5)setMobileOpen(false)};
@@ -818,23 +808,21 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
         <Menu className="size-[20px] text-foreground" />
       </button>
 
-      {/* Mobile overlay */}
-      {mobileOpen && (
-        <div
-          data-workspace-drawer-overlay aria-hidden="true" className="lg:hidden fixed inset-0 bg-foreground/50 backdrop-blur-sm z-[70] animate-fade-in"
-          onClick={() => setMobileOpen(false)}
-        />
+      {mobileOpen ? createPortal(
+        <dialog id="unipathway-dashboard-nav" ref={drawerRef} aria-label="Dashboard navigation" aria-modal="true"
+          onCancel={event=>{event.preventDefault();setMobileOpen(false);}}
+          onClick={event=>{if(event.target!==event.currentTarget)return;const rect=event.currentTarget.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)setMobileOpen(false);}}
+          className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(21rem,calc(100vw-1rem))] max-w-none overflow-hidden border-0 bg-sidebar p-0 text-sidebar-foreground shadow-2xl backdrop:bg-foreground/50 backdrop:backdrop-blur-sm">
+          <div className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
+            {sidebarContent}
+          </div>
+        </dialog>,document.body
+      ) : (
+        <aside id="unipathway-dashboard-nav" aria-label="Dashboard navigation"
+          className={`fixed left-0 top-0 hidden h-dvh flex-col bg-sidebar text-sidebar-foreground lg:z-50 lg:flex pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] transition-[width] duration-300 ease-in-out motion-reduce:transition-none ${collapsed?'w-16':'w-60'}`}>
+          {sidebarContent}
+        </aside>
       )}
-
-      {/* Sidebar */}
-      <aside id="unipathway-dashboard-nav" ref={asideRef} tabIndex={mobileOpen?-1:undefined} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined} aria-label="Dashboard navigation"
-        className={`fixed left-0 top-0 h-dvh bg-sidebar text-sidebar-foreground flex flex-col z-[71] lg:z-50 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] transition-[transform,width] duration-300 ease-in-out motion-reduce:transition-none
-          ${collapsed ? 'w-16' : 'w-[min(21rem,calc(100vw-1rem))] lg:w-60'}
-          ${mobileOpen ? 'translate-x-0 shadow-2xl visible' : '-translate-x-full invisible lg:translate-x-0 lg:visible'}
-        `}
-      >
-        {sidebarContent}
-      </aside>
     </>
   );
 }
