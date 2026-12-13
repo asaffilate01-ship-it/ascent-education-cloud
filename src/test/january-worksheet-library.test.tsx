@@ -48,4 +48,23 @@ describe('original January companion materials',()=>{
   expect(choice).toHaveValue('');
   expect(screen.queryByRole('article',{name:'Worksheet preparation'})).toBeNull();
  });
+ it('filters the expanded materials by topic and proposed week, clearing stale selection',()=>{
+  render(<JanuaryWorksheetLibrary/>);
+  fireEvent.click(screen.getByText(/Original practice worksheets/));
+  fireEvent.change(screen.getByLabelText('Worksheet study area'),{target:{value:'ielts'}});
+  fireEvent.change(screen.getByLabelText('Proposed intake week'),{target:{value:'4'}});
+  const select=screen.getByLabelText('Companion worksheet');
+  const values=within(select).getAllByRole('option').map(option=>option.getAttribute('value'));
+  expect(values).toContain('jan-ielts-task1-academic');
+  expect(values).toContain('jan-ielts-task1-general');
+  expect(values).not.toContain('ielts-listening');
+  fireEvent.change(select,{target:{value:'jan-ielts-task1-academic'}});
+  expect(screen.getByRole('article',{name:'Worksheet preparation'})).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Find practice by topic'),{target:{value:'zz-no-resource'}});
+  expect(screen.queryByRole('article',{name:'Worksheet preparation'})).toBeNull();
+  expect(select).toHaveValue('');
+  fireEvent.click(screen.getByRole('button',{name:'Clear worksheet filters'}));
+  expect(screen.getByLabelText('Proposed intake week')).toHaveValue('all');
+  expect(within(select).getAllByRole('option')).toHaveLength(28);
+ });
 });
