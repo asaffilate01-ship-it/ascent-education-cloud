@@ -18,3 +18,17 @@ SELECT tgname,tgenabled,tgfoid::regprocedure AS function FROM pg_trigger
 -- WHERE p.tenant_id='<confirmed Jhelum tenant UUID>'::uuid ORDER BY p.title,m.code;
 -- Before forward installation count existing pack references and reconcile if nonzero:
 -- SELECT count(*) FROM public.unipathway_lessons WHERE body LIKE '%January teaching pack reference:%';
+
+-- Verify effective client privileges for the private review and mapping evidence.
+-- Missing objects are reported as missing, never as a passing privilege check.
+WITH required(name) AS (VALUES ('targets'),('gates'),('reviews'),('module_approvals')),
+ objects AS (SELECT name,to_regclass('unipathway_january_pack.'||name) AS oid FROM required)
+SELECT o.name,o.oid IS NOT NULL AS present,
+ CASE WHEN o.oid IS NOT NULL THEN c.relrowsecurity END AS rls_enabled,
+ CASE WHEN o.oid IS NOT NULL THEN has_table_privilege('anon',o.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') OR has_any_column_privilege('anon',o.oid,'SELECT,INSERT,UPDATE,REFERENCES') END AS anonymous_access,
+ CASE WHEN o.oid IS NOT NULL THEN has_table_privilege('authenticated',o.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') OR has_any_column_privilege('authenticated',o.oid,'SELECT,INSERT,UPDATE,REFERENCES') END AS authenticated_access
+FROM objects o LEFT JOIN pg_class c ON c.oid=o.oid ORDER BY o.name;
+SELECT to_regprocedure('unipathway_january_pack.publication_destination(uuid,uuid,text)')::text AS approved_destination_predicate;
+-- After managed installation, the owner must record exact non-IELTS module
+-- mapping approvals with an evidence reference and expiry, separately from
+-- the centre publication gate. No client role can create or change them.
