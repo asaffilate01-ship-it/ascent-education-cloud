@@ -3,6 +3,8 @@ import {formatPakistanAcademicDate} from './assessment/courseworkQueue';
 import {parseAcademicInstant} from './academicTime';
 import {pagedRows, rowsByIds} from './pagedRows';
 import {learningResources} from './learningResources';
+import {chooseContinueLesson,continueLessonPath,currentLessonCompletion,type ContinueLesson} from './learning/continueLearning';
+import {verifyContinueLearningSnapshot,type OwnedLearningProgress} from './learning/verifiedContinueLearning';
 import {latestAttempt, nextLearningTask, type LearningPlan, type LearningTask, type LearningAttempt} from './tuitionLearning';
 export type OverviewItem = {id:string;title:string;detail:string;to:string};
 export type OverviewPanel = {title:string;summary:string;items:OverviewItem[];to:string;error?:boolean};
@@ -30,6 +32,15 @@ export async function loadModuleOverview(student:string,tenant:string,moduleId:s
   }
   const path=(p:string)=>modulePath(teacher,p,moduleId);
   const definitions = [
+    ...(!teacher?[{title:'Lesson progress',to:path('lessons'),load:async()=>{
+      const scope={studentId:student,tenantId:tenant,moduleIds:[moduleId]};
+      const raw=await pagedRows<ContinueLesson>(()=>db.from('unipathway_lessons').select('id,module_id,tenant_id,title,position,status,revision').eq('tenant_id',tenant).eq('module_id',moduleId).eq('status','published'),current);
+      const authorised=verifyContinueLearningSnapshot(raw,[],scope);
+      const progress=await rowsByIds<OwnedLearningProgress>(authorised.lessons.map(l=>l.id),ids=>()=>db.from('unipathway_lesson_progress').select('student_id,lesson_id,revision,position_seconds,completed,updated_at').eq('student_id',student).in('lesson_id',ids).order('revision'),current,'lesson_id');
+      const checked=verifyContinueLearningSnapshot(authorised.lessons,progress,scope);
+      const total=checked.lessons.length,completed=currentLessonCompletion(checked.lessons,checked.progress),target=chooseContinueLesson(checked.lessons,checked.progress);
+      return {summary:total?completed+' of '+total+' current published lessons completed · synced progress only; not a qualification result':'No published lessons available yet.',items:target?[{id:target.lesson.id,title:target.lesson.title,detail:target.reason==='updated'?'Updated lesson — review current revision':target.reason==='resume'?'Resume saved progress':target.reason==='review'?'Review completed lesson': 'Suggested next published lesson',to:continueLessonPath(target.lesson)}]:[]};
+    }}]:[]),
     {title:'Classes',to:path('classroom'),load:async()=>{
       const r=await db.from('live_class_sessions').select('id,title,starts_at,ends_at,status').eq('tenant_id',tenant).eq('module_id',moduleId).in('status',['scheduled','live']).gte('ends_at',new Date().toISOString()).order('starts_at').order('id').limit(5);
       if(r.error||!Array.isArray(r.data))throw Error('Unavailable');
