@@ -94,7 +94,17 @@ WITH expected(step,kind,object_name) AS (VALUES
  ('franchise-scanner','scanner_private_function','unipathway_franchise_private.record_scan(uuid,uuid,uuid,uuid,text,text,text,text)'),
  ('franchise-scanner','scanner_invoker_function','public.get_uni_franchise_scan_queue(uuid,integer)'),
  ('franchise-scanner','scanner_invoker_function','public.record_uni_franchise_scan(uuid,uuid,uuid,uuid,text,text,text,text)'),
- ('franchise-scanner','marker','franchise_scan_attestation_boundary')
+ ('franchise-scanner','marker','franchise_scan_attestation_boundary'),
+ ('january-pack-review','private_table','unipathway_january_pack.targets'),
+ ('january-pack-review','private_table','unipathway_january_pack.gates'),
+ ('january-pack-review','private_table','unipathway_january_pack.reviews'),
+ ('january-pack-review','private_table','unipathway_january_pack.module_approvals'),
+ ('january-pack-review','review_private_function','unipathway_january_pack.readiness(uuid,uuid)'),
+ ('january-pack-review','review_private_function','unipathway_january_pack.publish(uuid,uuid,uuid,integer,text)'),
+ ('january-pack-review','review_invoker_function','public.get_unipathway_january_pack_review(uuid,uuid)'),
+ ('january-pack-review','review_invoker_function','public.publish_unipathway_january_pack(uuid,uuid,uuid,integer,text)'),
+ ('january-pack-review','marker','january_pack_revision_boundary'),
+ ('january-pack-review','marker','january_pack_approved_session_boundary')
 ), checks AS (
  SELECT e.step,e.object_name,
  CASE WHEN c.oid IS NULL THEN 'missing'
@@ -102,22 +112,22 @@ WITH expected(step,kind,object_name) AS (VALUES
  WHEN e.kind IN ('franchise_append_table','franchise_append_mfa_table') AND (has_table_privilege('authenticated',c.oid,'INSERT') OR EXISTS(SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped AND a.attname IN ('id','created_by','created_at','reviewed_by','reviewed_at','charge_minor','royalty_minor','agent_minor','physical_eligible_minor','online_eligible_minor','object_path','scanned_at') AND has_column_privilege('authenticated',c.oid,a.attnum,'INSERT')) OR NOT has_table_privilege('authenticated',c.oid,'SELECT') OR NOT has_any_column_privilege('authenticated',c.oid,'INSERT') OR has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege('authenticated',c.oid,'UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('authenticated',c.oid,'UPDATE,REFERENCES')) THEN 'review_required'
  WHEN e.kind='franchise_read_mfa_table' AND (NOT has_table_privilege('authenticated',c.oid,'SELECT') OR has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_table_privilege('authenticated',c.oid,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('authenticated',c.oid,'INSERT,UPDATE,REFERENCES')) THEN 'review_required'
  WHEN e.kind IN ('franchise_mfa_table','franchise_read_mfa_table','franchise_append_mfa_table') AND NOT EXISTS(SELECT 1 FROM pg_policies pol JOIN pg_namespace n ON n.nspname=pol.schemaname WHERE n.oid=c.relnamespace AND pol.tablename=c.relname AND pol.policyname='unipathway_approved_mfa_session' AND pol.permissive='RESTRICTIVE' AND pol.cmd='ALL' AND 'authenticated'=ANY(pol.roles) AND position('unipathway_identity.session_approved' IN pol.qual)>0 AND position('unipathway_identity.session_approved' IN pol.with_check)>0) THEN 'review_required'
- WHEN e.kind='private_table' AND (has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')) THEN 'review_required'
+ WHEN e.kind='private_table' AND (has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,REFERENCES') OR has_any_column_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,REFERENCES')) THEN 'review_required'
  ELSE 'present_metadata_only' END AS status
  FROM expected e LEFT JOIN pg_class c ON c.oid=to_regclass(CASE WHEN e.kind IN ('private_table','rls_table','franchise_append_table','franchise_mfa_table','franchise_read_mfa_table','franchise_append_mfa_table') THEN e.object_name END)
  WHERE e.kind IN ('private_table','rls_table','franchise_append_table','franchise_mfa_table','franchise_read_mfa_table','franchise_append_mfa_table')
  UNION ALL
  SELECT e.step,e.object_name,
  CASE WHEN p.oid IS NULL THEN 'missing'
- WHEN e.kind IN ('franchise_private_function','franchise_invoker_function') AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE') OR p.prosecdef IS DISTINCT FROM (e.kind='franchise_private_function') OR NOT EXISTS(SELECT 1 FROM unnest(coalesce(p.proconfig,ARRAY[]::text[])) conf WHERE conf IN ('search_path=','search_path=""'))) THEN 'review_required'
+ WHEN e.kind IN ('franchise_private_function','franchise_invoker_function','review_private_function','review_invoker_function') AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE') OR p.prosecdef IS DISTINCT FROM (e.kind IN ('franchise_private_function','review_private_function')) OR NOT EXISTS(SELECT 1 FROM unnest(coalesce(p.proconfig,ARRAY[]::text[])) conf WHERE conf IN ('search_path=','search_path=""'))) THEN 'review_required'
  WHEN e.kind='auth_function' AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  WHEN e.kind IN ('scanner_private_function','scanner_invoker_function') AND (NOT has_function_privilege('service_role',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE') OR p.prosecdef IS DISTINCT FROM (e.kind='scanner_private_function') OR NOT EXISTS(SELECT 1 FROM unnest(coalesce(p.proconfig,ARRAY[]::text[])) conf WHERE conf IN ('search_path=','search_path=""'))) THEN 'review_required'
  WHEN e.kind='service_function' AND (NOT has_function_privilege('service_role',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  WHEN e.kind='auth_hook' AND (NOT has_function_privilege('supabase_auth_admin',p.oid,'EXECUTE') OR has_function_privilege('authenticated',p.oid,'EXECUTE') OR has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  WHEN e.kind='public_function' AND (NOT has_function_privilege('authenticated',p.oid,'EXECUTE') OR NOT has_function_privilege('anon',p.oid,'EXECUTE')) THEN 'review_required'
  ELSE 'present_metadata_only' END
- FROM expected e LEFT JOIN pg_proc p ON p.oid=to_regprocedure(CASE WHEN e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function','scanner_private_function','scanner_invoker_function') THEN e.object_name END)
- WHERE e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function','scanner_private_function','scanner_invoker_function')
+ FROM expected e LEFT JOIN pg_proc p ON p.oid=to_regprocedure(CASE WHEN e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function','scanner_private_function','scanner_invoker_function','review_private_function','review_invoker_function') THEN e.object_name END)
+ WHERE e.kind IN ('auth_function','service_function','auth_hook','public_function','franchise_private_function','franchise_invoker_function','scanner_private_function','scanner_invoker_function','review_private_function','review_invoker_function')
  UNION ALL
  SELECT e.step,e.object_name,
  CASE WHEN e.object_name='institutional_mfa_overlay' AND EXISTS(SELECT 1 FROM pg_policies WHERE schemaname IN ('public','storage') AND policyname='unipathway_approved_mfa_session' AND permissive='RESTRICTIVE') THEN 'present_metadata_only'
@@ -128,7 +138,17 @@ WITH expected(step,kind,object_name) AS (VALUES
  WHEN e.object_name='franchise_scan_attestation_boundary' AND to_regclass('public.uni_franchise_document_scans') IS NOT NULL AND NOT has_table_privilege('service_role',to_regclass('public.uni_franchise_document_scans'),'INSERT,UPDATE,DELETE,TRUNCATE') AND NOT has_any_column_privilege('service_role',to_regclass('public.uni_franchise_document_scans'),'INSERT,UPDATE,REFERENCES') AND to_regprocedure('public.record_uni_franchise_scan(uuid,uuid,uuid,uuid,text,text,text,text)') IS NOT NULL THEN 'present_metadata_only'
  WHEN e.object_name='franchise_scan_attestation_boundary' AND to_regclass('public.uni_franchise_document_scans') IS NOT NULL THEN 'review_required'
  WHEN e.object_name='franchise_vault_reservation_trigger' AND to_regclass('public.uni_franchise_documents') IS NOT NULL THEN 'review_required'
+ WHEN e.object_name='january_pack_revision_boundary' AND
+  (SELECT count(*) FROM pg_trigger t WHERE t.tgrelid=to_regclass('public.unipathway_lessons') AND NOT t.tgisinternal AND t.tgenabled IN ('O','A') AND ((t.tgname='january_pack_guard' AND t.tgfoid=to_regprocedure('unipathway_january_pack.guard()')) OR (t.tgname='lesson_revision' AND t.tgfoid=to_regprocedure('unipathway_acl.lesson_revision()')) OR (t.tgname='lesson_snapshot' AND t.tgfoid=to_regprocedure('unipathway_acl.lesson_snapshot()'))))=3
+  AND EXISTS(SELECT 1 FROM pg_index i WHERE i.indexrelid=to_regclass('public.january_pack_active_reference') AND i.indrelid=to_regclass('public.unipathway_lessons') AND i.indisunique AND i.indisvalid AND i.indpred IS NOT NULL)
+  THEN 'present_metadata_only'
+ WHEN e.object_name='january_pack_revision_boundary' AND to_regclass('unipathway_january_pack.targets') IS NOT NULL THEN 'review_required'
+ WHEN e.object_name='january_pack_approved_session_boundary' AND to_regprocedure('unipathway_identity.session_approved()') IS NOT NULL
+  AND (SELECT count(*) FROM pg_proc p WHERE p.oid IN (to_regprocedure('unipathway_january_pack.assigned_tutor(uuid,uuid)'),to_regprocedure('unipathway_january_pack.guard()'),to_regprocedure('unipathway_january_pack.readiness(uuid,uuid)')) AND position('unipathway_identity.session_approved()' IN p.prosrc)>0)=3
+  AND EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=to_regprocedure('unipathway_january_pack.publish(uuid,uuid,uuid,integer,text)') AND position('unipathway_january_pack.assigned_tutor' IN p.prosrc)>0)
+  THEN 'present_metadata_only'
+ WHEN e.object_name='january_pack_approved_session_boundary' AND to_regclass('unipathway_january_pack.targets') IS NOT NULL THEN 'review_required'
  ELSE 'missing' END
  FROM expected e WHERE e.kind='marker'
 )
-SELECT jsonb_build_object('version','unipathway-managed-release-v8','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
+SELECT jsonb_build_object('version','unipathway-managed-release-v9','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
