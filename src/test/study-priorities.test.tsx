@@ -97,3 +97,22 @@ describe('study priorities discovery', () => {
     }
   });
 });
+
+describe('planned course fee navigation',()=>{
+ it('links only the four explicit fee areas, preserving attribution without accepting a supplied price',()=>{
+  mount('/study?category=Phase+1+courses&channel=school&market=jhelum&mode=centre&utm_source=centre&price=1&option=other');
+  const directory=screen.getByRole('region',{name:'Find a study option'});
+  const links=within(directory).getAllByRole('link',{name:/Compare indicative fees:/});
+  expect(links).toHaveLength(4);
+  const paths=links.map(link=>new URL(link.getAttribute('href')!,'https://example.invalid'));
+  expect(paths.map(url=>url.searchParams.get('programme')).sort()).toEqual(['acca','ielts','technology','tuition']);
+  for(const url of paths){
+   expect(url.pathname).toBe('/fees');expect(url.searchParams.get('mode')).toBe('centre');
+   expect(url.searchParams.get('utm_source')).toBe('centre');
+   expect(url.searchParams.get('price')).toBeNull();expect(url.searchParams.get('category')).toBeNull();
+   expect(url.searchParams.get('option')).not.toBe('other');
+  }
+  fireEvent.click(screen.getByRole('button',{name:'Qualifications'}));
+  expect(within(directory).queryByRole('link',{name:/Compare indicative fees:/})).toBeNull();
+ });
+});

@@ -14,6 +14,20 @@ import LanguageAcademy from '@/components/tenant/LanguageAcademy';
 import LaunchPhaseBadge from '@/components/launch/LaunchPhaseBadge';
 import PhaseOneLaunch from '@/components/launch/PhaseOneLaunch';
 import { byLaunchPhase, priorityPhase } from '@/lib/launchPhases';
+import {feeProgramme,feeOptions,feeGuideSearchParams} from '@/lib/januaryFees';
+
+// Only explicit planned fee areas link to the fee guide; no pricing inferred from a title.
+export function studyFeeGuidePath(id:string,params:URLSearchParams){
+  const key:Record<string,string>={tuition:'tuition',ielts:'ielts',accountancy:'acca',it:'technology'};
+  const programme=feeProgramme(Object.hasOwn(key,id)?key[id]:undefined);
+  if(!programme||priorityPhase(id)!==1)return null;
+  const attribution=new URLSearchParams();
+  for(const k of ['channel','market','utm_source','utm_medium','utm_campaign','utm_content','utm_term']){
+    const v=params.get(k);if(v&&v.length<=120)attribution.set(k,v);
+  }
+  const next=feeGuideSearchParams(attribution,{programme,optionId:feeOptions[programme][0].id,mode:params.get('mode')==='centre'?'centre':'online',paperCode:''});
+  return '/fees?'+next.toString();
+}
 
 export default function StudyPriorities() {
   const guideRef = useRef<HTMLDetailsElement>(null);
@@ -61,11 +75,15 @@ export default function StudyPriorities() {
         </div>
         <details ref={launchRef} className="rounded-xl border bg-secondary/20 px-4 sm:px-5"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">First courses and launch phases<span className="mt-1 block text-sm font-normal text-muted-foreground">January preparation plans are listed first. Future qualifications require confirmed availability.</span></summary><div className="border-t pb-5 pt-5"><PhaseOneLaunch /></div></details>
         {!visible.length&&<div className="space-y-2 rounded-xl border bg-card p-5"><h2 className="font-semibold">No matching study options</h2><p className="text-sm text-muted-foreground">Try a broader subject or clear your filters. Admissions can help you compare the available routes.</p><Link className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" to="/contact">Ask an adviser</Link></div>}
-        <div className="grid gap-4 md:grid-cols-2">{visible.map(p=><article key={p.id} aria-labelledby={'study-option-'+p.id} className="flex min-w-0 flex-col rounded-2xl border bg-card p-4 sm:p-6">
+        <div className="grid gap-4 md:grid-cols-2">{visible.map(p=>{const fees=studyFeeGuidePath(p.id,params);return <article key={p.id} aria-labelledby={'study-option-'+p.id} className="flex min-w-0 flex-col rounded-2xl border bg-card p-4 sm:p-6">
           <div className="flex flex-wrap items-center gap-2"><p className="text-xs font-semibold text-muted-foreground">{categoryFor(p.id)}</p><LaunchPhaseBadge phase={priorityPhase(p.id)} /></div>
           <h2 id={'study-option-'+p.id} className="mt-3 text-lg font-bold sm:text-xl">{p.title}</h2><p className="mb-5 mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">{p.description}</p>
-          <Button asChild variant="outline" className="mt-auto min-h-11 w-full justify-between rounded-xl text-left sm:w-auto sm:self-start"><Link to={p.to} aria-label={'View course details: '+p.title}>View course details<ArrowRight aria-hidden="true" className="size-4"/></Link></Button>
-        </article>)}</div>
+          {fees&&<p className="mb-3 text-xs leading-relaxed text-muted-foreground">Online and Jhelum classroom fee guidance · confirm dates, entry requirements and availability.</p>}
+          <div className="mt-auto flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Button asChild variant="outline" className="min-h-11 w-full justify-between rounded-xl text-left sm:w-auto"><Link to={p.to} aria-label={'View course details: '+p.title}>View course details<ArrowRight aria-hidden="true" className="size-4 shrink-0"/></Link></Button>
+            {fees&&<Button asChild variant="ghost" className="min-h-11 w-full justify-start rounded-xl text-left sm:w-auto"><Link to={fees} aria-label={'Compare indicative fees: '+p.title}>Compare indicative fees</Link></Button>}
+          </div>
+        </article>})}</div>
       </section>
 <section className="flex flex-col justify-between gap-4 rounded-xl bg-primary p-6 text-primary-foreground sm:flex-row sm:items-center"><div><h2 className="text-xl font-bold">Need help choosing?</h2><p className="mt-2 text-sm text-primary-foreground/80">Tell us your goal and current level. Admissions can help you compare your options.</p></div><Button variant="secondary" asChild><Link to="/contact">Ask an adviser</Link></Button></section>
 <details ref={guideRef} onToggle={event => {if (event.currentTarget.open) setGuideVisited(true);}} className="group rounded-xl border bg-card p-5"><summary className="cursor-pointer rounded-lg py-2 text-lg font-bold focus-visible:outline focus-visible:outline-2">More about delivery, languages and progression <span className="mt-1 block text-sm font-normal text-muted-foreground">Open this guide for programme details, study costs and residential learning.</span></summary><div className="mt-6 space-y-8">
