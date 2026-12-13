@@ -76,3 +76,27 @@ it('requires verification for ambiguous, impossible or reversed submission dates
   {submission_cutoff:'2026-11-28T10:00:00Z'},
  ])expect(courseworkState({...brief,...change},[],Date.parse('2026-11-29T09:00:00Z'))).toMatch(/^Submission dates need verification/);
 });
+
+it('shows only verified current lesson revisions and a precise next lesson link',async()=>{
+ mock.tables.unipathway_lessons=[
+ {id:'l1',module_id:'m',tenant_id:'centre',status:'published',title:'Linear functions',position:1,revision:2},
+ {id:'l2',module_id:'m',tenant_id:'centre',status:'published',title:'Quadratic functions',position:2,revision:1},
+ {id:'l3',module_id:'m',tenant_id:'centre',status:'draft',title:'Private draft',position:3,revision:1},
+ ];
+ mock.tables.unipathway_lesson_progress=[
+ {student_id:'student',lesson_id:'l1',revision:1,position_seconds:0,completed:true,updated_at:'2026-12-01T09:00:00Z'},
+ {student_id:'student',lesson_id:'l2',revision:1,position_seconds:0,completed:true,updated_at:'2026-12-02T09:00:00Z'},
+ {student_id:'other',lesson_id:'l1',revision:2,position_seconds:0,completed:true,updated_at:'2026-12-03T09:00:00Z'},
+ ];
+ render(<MemoryRouter initialEntries={['/student/module?module=m']}><ModuleOverview/></MemoryRouter>);
+ const panel=await screen.findByRole('region',{name:'Lesson progress'});
+ expect(within(panel).getByText(/1 of 2 current published lessons completed/)).toBeInTheDocument();
+ expect(within(panel).getByText('Updated lesson — review current revision')).toBeInTheDocument();
+ expect(within(panel).getByRole('link',{name:'Linear functions'})).toHaveAttribute('href','/student/lessons?module=m&lesson=l1');
+ expect(within(panel).queryByText('Private draft')).toBeNull();
+ mock.tables.unipathway_lesson_progress.push({student_id:'student',lesson_id:'l1',revision:3,position_seconds:0,completed:true,updated_at:'2026-12-04T09:00:00Z'});
+ fireEvent.click(screen.getByRole('button',{name:'Refresh module'}));
+ const refreshed=await screen.findByRole('region',{name:'Lesson progress'});
+ expect(within(refreshed).getByRole('alert')).toHaveTextContent('Could not verify');
+ expect(within(refreshed).queryByText(/1 of 2 current/)).toBeNull();
+});

@@ -57,3 +57,22 @@ it('does not request programme or module lists without an active enrolment',()=>
 it('clears search and course content immediately when account scope changes',()=>{
  const view=mount();fireEvent.change(screen.getByLabelText('Find my course or module'),{target:{value:'Network'}});state.user={id:'other',tenantId:'another',role:'student'};view.rerender(<MemoryRouter><StudentCourses/></MemoryRouter>);expect(screen.queryByDisplayValue('Network')).toBeNull();expect(screen.queryByText('Network design')).toBeNull();expect(screen.getByText(/No active enrolments yet/)).toBeInTheDocument();
 });
+
+it('offers the IELTS shortcut only for explicitly coded independent IELTS programmes',()=>{
+ state.tables.programmes[0]={...state.tables.programmes[0],awarding_body:'INDEPENDENT_PREPARATION',course_number:'UP-PYTHON'};
+ state.tables.programmes[1]={...state.tables.programmes[1],awarding_body:'INDEPENDENT_PREPARATION',course_number:'UP-IELTS-GENERAL'};
+ mount();
+ expect(within(screen.getByRole('region',{name:'Enrolled programme Computing diploma'})).queryByRole('link',{name:'Open IELTS preparation academy'})).toBeNull();
+ expect(within(screen.getByRole('region',{name:'Enrolled programme Business diploma'})).getByRole('link',{name:'Open IELTS preparation academy'})).toHaveAttribute('href','/student/ielts');
+});
+it('switches between cards and compact list without losing search or module actions',()=>{
+ mount();
+ fireEvent.change(screen.getByLabelText('Find my course or module'),{target:{value:'NET101'}});
+ fireEvent.click(screen.getByRole('button',{name:'Compact list'}));
+ expect(screen.getByRole('button',{name:'Compact list'})).toHaveAttribute('aria-pressed','true');
+ expect(screen.getByLabelText('Find my course or module')).toHaveValue('NET101');
+ expect(screen.getByRole('link',{name:'Open module for Network design'})).toHaveAttribute('href','/student/module?module=m1');
+ expect(screen.queryByText('Business planning')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Cards'}));
+ expect(screen.getByRole('button',{name:'Cards'})).toHaveAttribute('aria-pressed','true');
+});
