@@ -3,11 +3,11 @@ import {verifyJanuaryReviewBoundary,publishJanuaryReviewedDraft} from '@/lib/lea
 import type {Lesson} from '@/lib/structuredLessons';
 const rpc=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/db',()=>({db:{rpc}}));
-const receipt={contract:'january-pack-review.v1',tenant_id:'centre',module_id:'module',draft_ready:true,publish_enabled:false};
+const receipt={contract:'january-pack-review.v2',tenant_id:'centre',module_id:'module',draft_ready:true,publish_enabled:false};
 describe('January pack server review boundary',()=>{
  beforeEach(()=>rpc.mockReset());
  it('fails closed for absent, unverified or foreign readiness receipts',async()=>{
-  for(const result of [{error:{message:'missing RPC'},data:null},{data:{...receipt,tenant_id:'other'}},{data:{...receipt,module_id:'other'}},{data:{...receipt,draft_ready:false}},{data:{...receipt,contract:'unknown'}}]){
+  for(const result of [{error:{message:'missing RPC'},data:null},{data:{...receipt,tenant_id:'other'}},{data:{...receipt,module_id:'other'}},{data:{...receipt,draft_ready:false}},{data:{...receipt,contract:'unknown'}},{data:{...receipt,contract:'january-pack-review.v1',publish_enabled:true}}]){
    rpc.mockResolvedValueOnce(result);
    await expect(verifyJanuaryReviewBoundary('centre','module',false)).rejects.toThrow(/not verified/);
   }

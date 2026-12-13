@@ -19,7 +19,8 @@ try{
  INSERT INTO enrolled VALUES('${id(3)}','${id(10)}',true),('${id(4)}','${id(11)}',true);`);
  await db.exec(readFileSync('supabase/migrations/20261025234519_structured_lessons.sql','utf8'));
  await db.exec(readFileSync('scripts/activation/unipathway-january-pack-review-forward.sql','utf8'));
- async function actor(n,sql,args=[]){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id(n)]);await db.exec('SET ROLE authenticated');try{return await db.query(sql,args)}finally{await db.exec('RESET ROLE')}}
+ let aal='aal2';
+ async function actor(n,sql,args=[]){await db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claims',$2,false)",[id(n),JSON.stringify({sub:id(n),aal,is_anonymous:false,email:'actor'+n+'@unipathway.pk',session_id:id(100+n)})]);await db.exec('SET ROLE authenticated');try{return await db.query(sql,args)}finally{await db.exec('RESET ROLE')}}
  const draft=await actor(5,"insert into unipathway_lessons(tenant_id,module_id,title,body) values($1,$2,'First lesson','Understand the learning objectives and try the activity.') returning *",[id(1),id(10)]);const lesson=draft.rows[0].id;checks++;
  assert.equal((await actor(3,'select * from unipathway_lessons')).rows.length,0);checks++;
  await assert.rejects(()=>actor(3,"insert into unipathway_lessons(tenant_id,module_id,title) values($1,$2,'Forged')",[id(1),id(10)]));checks++;
@@ -101,6 +102,85 @@ try{
  await db.exec('alter table unipathway_lessons enable trigger lesson_snapshot');
  await db.exec("update unipathway_january_pack.gates set enabled=false");
  await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
+
+ // Rehearse the actual institutional identity and overlay candidates against
+ // synthetic Auth tables, not a boolean replacement for the session predicate.
+ const correction=readFileSync('scripts/activation/unipathway-january-pack-session-forward.sql','utf8');
+ await assert.rejects(()=>db.exec(correction));checks++;
+ await db.exec('ROLLBACK');
+ await db.exec(`CREATE ROLE supabase_auth_admin; CREATE ROLE service_role;
+ ALTER TABLE public.tenants ADD COLUMN status text DEFAULT 'active';
+ ALTER TABLE public.tenants ADD COLUMN slug text;
+ UPDATE public.tenants SET slug='unipathway' WHERE id='${id(1)}';
+ CREATE TABLE public.profiles(user_id uuid PRIMARY KEY,tenant_id uuid);
+ CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,is_anonymous boolean DEFAULT false,deleted_at timestamptz,banned_until timestamptz,email_confirmed_at timestamptz);
+ CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid,aal text,not_after timestamptz,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now(),ip inet,user_agent text);
+ CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;
+ CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ INSERT INTO public.user_roles VALUES('${id(3)}','${id(1)}','student'),('${id(4)}','${id(2)}','student');`);
+ for(const n of [3,4,5,6]){
+  await db.query('insert into public.profiles values($1,$2)',[id(n),id(n===3||n===5?1:2)]);
+  await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id(n),'actor'+n+'@unipathway.pk']);
+ }
+ await db.exec(readFileSync('scripts/activation/unipathway-institutional-auth-forward.sql','utf8'));
+ await assert.rejects(()=>db.exec(correction));checks++;
+ await db.exec('ROLLBACK');
+ await db.exec(readFileSync('scripts/activation/unipathway-institutional-rls-forward.sql','utf8'));
+ for(const n of [3,4,5,6]){
+  await db.query("insert into unipathway_identity.approved_accounts(user_id,approved_email,approval_reference) values($1,$2,'Synthetic review')",[id(n),'actor'+n+'@unipathway.pk']);
+  await db.query("insert into auth.sessions(id,user_id,aal,not_after) values($1,$2,'aal2',now()+interval '1 day')",[id(100+n),id(n)]);
+ }
+ await db.exec("update unipathway_january_pack.gates set enabled=true");
+ await assert.rejects(()=>db.exec(correction));checks++;
+ await db.exec('ROLLBACK');
+ await db.exec("update unipathway_january_pack.gates set enabled=false");
+ await db.exec(correction);
+ const readiness=()=>actor(5,'select public.get_unipathway_january_pack_review($1,$2) as receipt',[id(1),id(10)]);
+ const installed=(await readiness()).rows[0].receipt;
+ assert.equal(installed.contract,'january-pack-review.v2');assert.equal(installed.draft_ready,true);assert.equal(installed.publish_enabled,false);checks+=3;
+ const preflight=readFileSync('scripts/activation/unipathway-managed-release-preflight.sql','utf8');
+ const metadata=async()=> (await db.query(preflight)).rows[0].report;
+ const present=await metadata();
+ assert.equal(present.version,'unipathway-managed-release-v9');assert.equal(present.checks.length,103);checks+=2;
+ const january=present.checks.filter(c=>c.step==='january-pack-review');
+ assert.equal(january.length,10);assert.ok(january.every(c=>c.status==='present_metadata_only'),JSON.stringify(january));checks+=2;
+ await db.exec("update unipathway_january_pack.gates set enabled=true");
+ aal='aal1';
+ await assert.rejects(()=>readiness());checks++;
+ await assert.rejects(()=>insertPack(5,1,10,clean.replace('jan-ielts-task1-academic','jan-ielts-academic-process')));checks++;
+ await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
+ await assert.rejects(()=>actor(5,'select unipathway_january_pack.publish($1,$2,$3,4,$4)',[id(1),id(10),item.id,'Synthetic direct private call']));checks++;
+ assert.equal((await actor(3,'select * from unipathway_lessons')).rows.length,0);checks++;
+ aal='aal2';
+ await db.query('update unipathway_identity.approved_accounts set revoked_at=now() where user_id=$1',[id(5)]);
+ await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
+ await db.query('update unipathway_identity.approved_accounts set revoked_at=null where user_id=$1',[id(5)]);
+ await db.query("update auth.sessions set not_after=now()-interval '1 second' where user_id=$1",[id(5)]);
+ await assert.rejects(()=>readiness());checks++;
+ await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
+ await db.query("update auth.sessions set not_after=now()+interval '1 day' where user_id=$1",[id(5)]);
+ await db.query("update public.user_roles set role='student' where user_id=$1",[id(5)]);
+ assert.equal((await readiness()).rows[0].receipt.publish_enabled,false);checks++;
+ await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
+ await db.query("update public.user_roles set role='lecturer' where user_id=$1",[id(5)]);
+ await db.exec('alter table unipathway_lessons disable trigger lesson_snapshot');
+ const incomplete=(await readiness()).rows[0].receipt;
+ assert.equal(incomplete.draft_ready,false);assert.equal(incomplete.publish_enabled,false);checks+=2;
+ await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
+ await db.exec('alter table unipathway_lessons enable trigger lesson_snapshot');
+ await db.exec('drop policy unipathway_approved_mfa_session on public.unipathway_lesson_progress');
+ const noOverlay=(await readiness()).rows[0].receipt;
+ assert.equal(noOverlay.draft_ready,false);assert.equal(noOverlay.publish_enabled,false);checks+=2;
+ await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
+ assert.equal((await metadata()).checks.find(c=>c.object_name==='january_pack_approved_session_boundary').status,'review_required');checks++;
+ await db.exec('CREATE POLICY unipathway_approved_mfa_session ON public.unipathway_lesson_progress AS RESTRICTIVE FOR ALL TO authenticated USING ((SELECT unipathway_identity.session_approved())) WITH CHECK ((SELECT unipathway_identity.session_approved()))');
+ assert.equal((await db.query('select status,revision from public.unipathway_lessons where id=$1',[item.id])).rows[0].status,'draft');checks++;
+ assert.equal((await db.query('select count(*)::int as n from unipathway_january_pack.reviews where lesson_id=$1',[item.id])).rows[0].n,1);checks++;
+ assert.equal((await readiness()).rows[0].receipt.publish_enabled,true);checks++;
+ const sessionReceipt=await pub(5,1,10,item.id,4);assert.equal(sessionReceipt.rows[0].receipt.revision,5);assert.equal(sessionReceipt.rows[0].receipt.status,'published');checks+=2;
+ assert.equal((await actor(3,'select * from unipathway_lessons where id=$1',[item.id])).rows.length,1);checks++;
+ assert.equal((await actor(4,'select * from unipathway_lessons where id=$1',[item.id])).rows.length,0);checks++;
+ await db.exec("update unipathway_january_pack.gates set enabled=false");
 
  await db.exec('SET ROLE anon');await assert.rejects(()=>db.exec('select * from unipathway_lessons'));checks++;
  await assert.rejects(()=>db.query('select public.get_unipathway_january_pack_review($1,$2)',[id(1),id(10)]));checks++;

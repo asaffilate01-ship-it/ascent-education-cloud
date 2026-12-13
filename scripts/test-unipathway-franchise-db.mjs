@@ -423,8 +423,10 @@ try {
   const preflight=readFileSync('scripts/activation/unipathway-managed-release-preflight.sql','utf8');
   const meta=async()=>{await db.exec('reset role');return (await db.query(preflight)).rows[0].report};
   const present=await meta();
-  assert.equal(present.version,'unipathway-managed-release-v8');
-  assert.equal(present.checks.length,93);
+  assert.equal(present.version,'unipathway-managed-release-v9');
+  assert.equal(present.checks.length,103);
+  assert.equal(present.checks.filter(c=>c.step==='january-pack-review').length,10);
+  assert.ok(present.checks.filter(c=>c.step==='january-pack-review').every(c=>c.status==='missing'));
   assert.equal(present.checks.filter(c=>c.step.startsWith('franchise-')).length,48);
   assert.ok(present.checks.filter(c=>c.step.startsWith('franchise-')).every(c=>c.status==='present_metadata_only'),JSON.stringify(present.checks.filter(c=>c.step.startsWith('franchise-'))));
   await db.exec(`grant update(city) on uni_franchise_plans to authenticated; grant select(id) on uni_franchise_evidence to anon; drop policy unipathway_approved_mfa_session on uni_franchise_reviews; grant insert(id) on uni_franchise_service_requests to authenticated; grant insert(created_by) on uni_franchise_service_deliveries to authenticated; update storage.buckets set public=true where id='uni-franchise-evidence'; grant insert(scan_ref) on uni_franchise_document_scans to service_role;`);

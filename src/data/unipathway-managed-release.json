@@ -1,5 +1,5 @@
 {
-  "version": "unipathway-managed-release-v8",
+  "version": "unipathway-managed-release-v9",
   "project": "UNIPATHWAY",
   "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
   "steps": [
@@ -739,6 +739,62 @@
         [
           "marker",
           "franchise_scan_attestation_boundary"
+        ]
+      ]
+    },
+    {
+      "id": "january-pack-review",
+      "priority": "P0",
+      "title": "January academic pack revision, mapping and institutional session boundary",
+      "requires": [
+        "identity-overlay"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-january-pack-review-forward.sql",
+        "scripts/activation/unipathway-january-pack-session-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify actual core lesson ACL and revision/snapshot triggers first. Install the reviewed foundation and session correction together with gates disabled, through the approved managed mechanism; never enable release between steps. Independently verify assigned tutor, approved live MFA session, exact reviewed revision, private mapping evidence, expiry, replay denial and learner isolation in two test centres. No course approval or publication from metadata alone.",
+      "probes": [
+        [
+          "private_table",
+          "unipathway_january_pack.targets"
+        ],
+        [
+          "private_table",
+          "unipathway_january_pack.gates"
+        ],
+        [
+          "private_table",
+          "unipathway_january_pack.reviews"
+        ],
+        [
+          "private_table",
+          "unipathway_january_pack.module_approvals"
+        ],
+        [
+          "review_private_function",
+          "unipathway_january_pack.readiness(uuid,uuid)"
+        ],
+        [
+          "review_private_function",
+          "unipathway_january_pack.publish(uuid,uuid,uuid,integer,text)"
+        ],
+        [
+          "review_invoker_function",
+          "public.get_unipathway_january_pack_review(uuid,uuid)"
+        ],
+        [
+          "review_invoker_function",
+          "public.publish_unipathway_january_pack(uuid,uuid,uuid,integer,text)"
+        ],
+        [
+          "marker",
+          "january_pack_revision_boundary"
+        ],
+        [
+          "marker",
+          "january_pack_approved_session_boundary"
         ]
       ]
     }
