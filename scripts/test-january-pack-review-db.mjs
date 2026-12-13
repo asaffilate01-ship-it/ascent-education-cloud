@@ -5,7 +5,7 @@ const db=new PGlite();let checks=0;
 const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
 try{
  await db.exec(`CREATE ROLE anon;CREATE ROLE authenticated;CREATE SCHEMA auth;CREATE SCHEMA unipathway_acl;
- CREATE TABLE tenants(id uuid primary key);CREATE TABLE programmes(id uuid primary key,tenant_id uuid,title text,course_number text,awarding_body text); CREATE TABLE modules(id uuid primary key,tenant_id uuid,lecturer_id uuid,programme_id uuid,code text); CREATE TABLE user_roles(user_id uuid,tenant_id uuid,role text); CREATE FUNCTION public.get_user_tenant_id(u uuid) RETURNS uuid LANGUAGE sql STABLE AS $SELECT tenant_id FROM public.user_roles WHERE user_id=u LIMIT 1$;
+ CREATE TABLE tenants(id uuid primary key);CREATE TABLE programmes(id uuid primary key,tenant_id uuid,title text,course_number text,awarding_body text); CREATE TABLE modules(id uuid primary key,tenant_id uuid,lecturer_id uuid,programme_id uuid,code text); CREATE TABLE user_roles(user_id uuid,tenant_id uuid,role text); CREATE FUNCTION public.get_user_tenant_id(u uuid) RETURNS uuid LANGUAGE sql STABLE AS $fixture$ SELECT tenant_id FROM public.user_roles WHERE user_id=u LIMIT 1 $fixture$;
  CREATE TABLE enrolled(student uuid,module uuid,active boolean default true);
  CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
  CREATE FUNCTION public.has_role(u uuid,r text) RETURNS boolean LANGUAGE sql STABLE AS $$SELECT r='student' AND u IN ('${id(3)}','${id(4)}')$$;
