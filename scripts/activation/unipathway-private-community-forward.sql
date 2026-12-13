@@ -38,6 +38,16 @@ DO $columns$ DECLARE c record; BEGIN
   EXECUTE format('REVOKE ALL (%I) ON public.%I FROM PUBLIC,anon,authenticated',c.column_name,c.table_name);
  END LOOP;
 END $columns$;
+-- Existing reply counter function uses a legacy unqualified table name.
+-- Retain trigger semantics, but bind the table and restrict direct execution.
+CREATE OR REPLACE FUNCTION public.update_thread_reply_count() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $counter$
+BEGIN
+ IF TG_OP='INSERT' THEN UPDATE public.forum_threads SET reply_count=coalesce(reply_count,0)+1,last_activity_at=now() WHERE id=NEW.thread_id;
+ ELSIF TG_OP='DELETE' THEN UPDATE public.forum_threads SET reply_count=greatest(0,coalesce(reply_count,0)-1) WHERE id=OLD.thread_id; END IF;
+ RETURN coalesce(NEW,OLD);
+END $counter$;
+REVOKE ALL ON FUNCTION public.update_thread_reply_count() FROM PUBLIC,anon,authenticated;
 CREATE INDEX community_thread_scope ON public.forum_threads(tenant_id,module_id,moderation_status,created_at DESC,id);
 CREATE INDEX community_reply_scope ON public.forum_replies(thread_id,moderation_status,created_at,id);
 -- Role is an explicitly requested verified membership, never a user metadata claim.
@@ -117,6 +127,7 @@ BEGIN
    IF NOT FOUND THEN RAISE EXCEPTION 'Reply unavailable' USING ERRCODE='42501'; END IF;
    IF op IN ('approve_reply','reject_reply') THEN
     status:=CASE WHEN op='approve_reply' THEN 'approved' ELSE 'rejected' END;
+    IF status='approved' AND comment.author_id=auth.uid() THEN RAISE EXCEPTION 'Independent staff review required' USING ERRCODE='42501'; END IF;
     -- Approval is from pending only. Rejection may withdraw approved content.
     IF comment.moderation_status=status THEN changed:=false;
     ELSIF comment.moderation_status='pending' OR (status='rejected' AND comment.moderation_status='approved') THEN
@@ -131,6 +142,7 @@ BEGIN
    IF NOT FOUND THEN RAISE EXCEPTION 'Topic unavailable' USING ERRCODE='42501'; END IF;
    IF op IN ('approve_thread','reject_thread') THEN
     status:=CASE WHEN op='approve_thread' THEN 'approved' ELSE 'rejected' END;
+    IF status='approved' AND topic.author_id=auth.uid() THEN RAISE EXCEPTION 'Independent staff review required' USING ERRCODE='42501'; END IF;
     IF topic.moderation_status=status THEN changed:=false;
     ELSIF topic.moderation_status='pending' OR (status='rejected' AND topic.moderation_status='approved') THEN
      UPDATE public.forum_threads SET moderation_status=status WHERE id=target;changed:=true;
