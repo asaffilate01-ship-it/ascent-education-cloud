@@ -1,5 +1,5 @@
 import {januaryPackLessons,januaryTarget} from './januaryTeachingPack';
-export type JanuaryWorksheet={lessonId:string;title:string;objective:string;reading:string;tasks:readonly string[];feedback:readonly string[]};
+export type JanuaryWorksheet={lessonId:string;title:string;objective:string;reading:string;tasks:readonly string[];feedback:readonly string[];tutorScript?:string};
 // Original supplementary practice; no third-party papers, private records or official scores.
 export const januaryWorksheets:readonly JanuaryWorksheet[]=[
   {
@@ -98,11 +98,12 @@ export const januaryWorksheets:readonly JanuaryWorksheet[]=[
   },
   {
     "lessonId": "ielts-listening",
+    "tutorScript": "The practice group was due at 9 on Monday. We have moved it to Tuesday at ten fifteen, in room eight. Bring a pencil and your registration note. The room will have paper. Read twice at a natural pace; do not display the script during the first attempt.",
     "title": "Listening: timetable corrections",
     "objective": "Practise distinguishing a superseded detail from the final arrangement.",
-    "reading": "Tutor reads aloud: 'The practice group was due at 9 on Monday. We have moved it to Tuesday at ten fifteen, in room eight. Bring a pencil and your registration note. The room will have paper.' For a second reading, ask learners to listen for correction words, not to memorise the script.",
+    "reading": "Listen to the tutor's original short announcement. Pay attention to corrected arrangements and distinguish details you hear first from the final instructions.",
     "tasks": [
-      "Tutor-only listening script is supplied in the introduction: cover it during the first listening practice.",
+      "Listen without seeing the transcript during the first attempt.",
       "Record the final day, time, room and two items to bring.",
       "Explain which earlier detail you rejected and why."
     ],
