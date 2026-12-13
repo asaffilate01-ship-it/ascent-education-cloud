@@ -208,8 +208,13 @@ test('student course navigation keeps module context and identifies only the cur
   await expect(journey.getByRole('link',{name:'Recordings',exact:true})).toHaveAttribute('aria-current','page');
   await expect(journey.getByRole('link',{name:'Resources',exact:true})).not.toHaveAttribute('aria-current','page');
   await smallCapture(page,info,'experience-module-recordings-390');
+  const mobileHome=page.getByRole('link',{name:'Return to Student dashboard',exact:true});
+  await expect(mobileHome).toBeVisible();
+  await expect(mobileHome).toHaveAttribute('href','/student');
+  await expect.poll(()=>mobileHome.evaluate(el=>el.getBoundingClientRect().height>=44)).toBe(true);
   await page.setViewportSize({width:1440,height:1000});
   const breadcrumb=page.getByRole('navigation',{name:'Breadcrumb',exact:true});
+  await expect(mobileHome).toHaveCount(0);
   await expect(breadcrumb.getByRole('link')).toHaveCount(1);
   await expect(breadcrumb.getByRole('link')).toHaveAttribute('href','/student');
   await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('My learning library');
