@@ -7,9 +7,11 @@ import {starterAreas} from '@/lib/learning/courseStarters';
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 describe('original January companion materials',()=>{
  it('preserves the verified teaching-pack identifiers and separates learner content from tutor guidance',()=>{
-  expect(januaryWorksheets).toHaveLength(24);
-  expect(new Set(januaryWorksheets.map(w=>w.lessonId)).size).toBe(24);
-  expect(starterAreas.map(a=>januaryWorksheets.filter(w=>januaryPackLessons.some(l=>l.id===w.lessonId&&l.area===a.id)).length)).toEqual([6,6,6,6]);
+  expect(januaryPackLessons).toHaveLength(62);
+  expect(januaryWorksheets).toHaveLength(januaryPackLessons.length);
+  expect(new Set(januaryWorksheets.map(w=>w.lessonId)).size).toBe(januaryPackLessons.length);
+  expect([...januaryWorksheets.map(w=>w.lessonId)].sort()).toEqual([...januaryPackLessons.map(l=>l.id)].sort());
+  expect(starterAreas.map(a=>januaryWorksheets.filter(w=>januaryPackLessons.some(l=>l.id===w.lessonId&&l.area===a.id)).length)).toEqual([13,27,8,14]);
   for(const w of januaryWorksheets){
    expect(januaryTarget(w.lessonId)).toBeDefined();
    expect(w.reading.length).toBeGreaterThan(100);
@@ -21,6 +23,10 @@ describe('original January companion materials',()=>{
    if(w.tutorScript)expect(handout).not.toContain(w.tutorScript);
   }
   expect(worksheetHandout('unknown')).toBeNull();
+  for(const id of ['ielts-listening','jan-ielts-listen-map','jan-ielts-listen-forms','jan-ielts-timed-listening']){
+   const w=januaryWorksheets.find(x=>x.lessonId===id)!;
+   expect(w.tutorScript).toBeTruthy();expect(worksheetHandout(id)).not.toContain(w.tutorScript!);
+  }
  });
  it('requires an explicit worksheet selection, separates guide and handout, resets on category changes and respects disabled controls',()=>{
   const view=render(<JanuaryWorksheetLibrary/>);
