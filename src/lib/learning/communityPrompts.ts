@@ -39,7 +39,7 @@ export const communityPrompts=[
   {
     "lessonId": "acca-cost-volume",
     "title": "Why break-even is not a forecast",
-    "prompt": "A fictional course kit costs PKR 600 to sell, with variable cost PKR 360 and fixed costs PKR 12,000. Calculate break-even, then discuss two assumptions that must hold before treating the calculation as a planning aid.",
+    "prompt": "A fictional course kit has a selling price of PKR 600, with variable cost PKR 360 and fixed costs PKR 12,000. Calculate break-even, then discuss two assumptions that must hold before treating the calculation as a planning aid.",
     "tutorReview": "Contribution 240; break-even 50. Constant prices/costs, relevant range, sufficient demand; distinguish forecast and capacity from algebra."
   },
   {
