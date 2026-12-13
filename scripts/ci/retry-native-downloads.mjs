@@ -6,6 +6,9 @@ import { pathToFileURL } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 
 const BACKOFF_MS = [10_000, 30_000];
+// An observed Maven 429 persisted through both short retries. Give that exact
+// classified rate-limit failure a longer cooldown without adding attempts.
+const MAVEN_RATE_LIMIT_BACKOFF_MS = [60_000, 120_000];
 const SWIFTPM_ERROR = 'xcodebuild: error: Could not resolve package dependencies:';
 const GRADLE_DISTRIBUTION = String.raw`https://(?:services\.gradle\.org/distributions/|github\.com/gradle/gradle-distributions/releases/download/v[\w.-]+/)gradle-[\w.-]+-(?:all|bin)\.zip`;
 const KOTLIN_ARTIFACT = String.raw`https://(?:repo\.maven\.apache\.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/[\w.-]+/|github\.com/JetBrains/kotlin/releases/download/v[\w.-]+/)kotlin-compiler-embeddable-[\w.-]+\.jar`;
@@ -170,7 +173,11 @@ export async function runNativeDownloads({
       || !classifyNativeDownloadFailure(mode, result)) {
       return { ...(result.signal ? signalResult(result.signal) : { code: result.code, signal: null }), attempts: attempt };
     }
-    const milliseconds = BACKOFF_MS[attempt - 1];
+    // Reached only after strict classification of this attempt. Mixed failures
+    // and missing artifacts without an explicit official 429 remain fatal.
+    const mavenLimited = mode === 'gradle' && logLines(result.output).some(line =>
+      /^> Could not GET 'https:\/\/repo\.maven\.apache\.org\/maven2\/[A-Za-z0-9_.+/-]+\.(?:pom|jar|module|aar)'\. Received status code 429 from server: Too Many Requests$/.test(line));
+    const milliseconds = (mavenLimited ? MAVEN_RATE_LIMIT_BACKOFF_MS : BACKOFF_MS)[attempt - 1];
     stderr(`[native downloads] ${mode} dependency download failed; retry ${attempt + 1}/3 in ${milliseconds / 1000}s.\n`);
     try {
       await sleep(milliseconds, signal);
