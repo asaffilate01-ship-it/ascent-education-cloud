@@ -10,6 +10,7 @@ import { useState, useMemo } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import AddStudentModal from '@/components/modals/AddStudentModal';
 import {invoiceMonths, attendanceWeeks, directorReport} from '@/lib/dashboardMetrics';
+import {centreEnrolmentCoverage} from '@/lib/learning/centreEnrolmentCoverage';
 import { useSupabaseQuery } from '@/hooks/useSupabaseQuery';
 import { DashboardSkeleton } from '@/components/ui/Skeletons';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -32,7 +33,7 @@ function DirectorWorkspace() {
   const { data: invoices, loading: invLoading, error: invError, refetch: invRefresh } = useSupabaseQuery('invoices', scope);
   const { data: attendance, loading: attLoading, error: attError, refetch: attRefresh } = useSupabaseQuery('attendance_records', scope);
 
-  const enrolments=useSupabaseQuery('student_enrolments',{...scope,filters:[...(scope.filters||[]),{column:'status',operator:'eq',value:'active'}]});
+  const enrolments=useSupabaseQuery('student_enrolments',{...scope,select:'id,tenant_id,programme_id,student_id,status',filters:[...(scope.filters||[]),{column:'status',operator:'eq',value:'active'}]});
   const revenueTrend = useMemo(() => invoiceMonths(invoices), [invoices]);
   const attendanceTrend = useMemo(() => attendanceWeeks(attendance), [attendance]);
   const exportReport = () => {
@@ -48,7 +49,7 @@ function DirectorWorkspace() {
   if (loading) return <DashboardLayout showShortcuts={false} title="Centre Director"><DashboardSkeleton /></DashboardLayout>;
   if (enrolments.error || progError || appError || invError || attError) return <DashboardLayout showShortcuts={false} title="Centre Director"><p role="alert">Dashboard data could not be loaded completely.</p><Button onClick={() => {void enrolments.refetch(); void progRefresh(); void appRefresh(); void invRefresh(); void attRefresh();}}>Retry dashboard</Button></DashboardLayout>;
 
-  const totalStudents = new Set(enrolments.data.map(e=>e.student_id)).size;
+  const coverage=centreEnrolmentCoverage(user.tenantId!,programmes,enrolments.data);
   const activeProgrammes = programmes.filter((p) => p.status === 'active');
 
   // Admissions funnel from real data
@@ -92,11 +93,12 @@ function DirectorWorkspace() {
         <Link to="/director/assessment-management" className="rounded-xl border bg-card p-5 hover:bg-accent"><h2 className="font-semibold">Review marking allocations</h2><p className="mt-2 text-sm text-muted-foreground">Check submitted work, marker assignments and independent quality approval.</p></Link>
       </section>
       <div className="grid min-w-0 grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <StatCard label="Total Students" value={String(totalStudents)} icon={GraduationCap} />
+        <StatCard label="Total Students" value={coverage?String(coverage.learners):"Unavailable"} change="Visible active learner records" changeType="neutral" icon={GraduationCap} />
         <StatCard label="Active Programmes" value={String(activeProgrammes.length)} icon={BookOpen} />
         <StatCard label="Paid on invoices" value={`Rs.${totalCollected.toLocaleString()}`} icon={CreditCard} />
         <StatCard label="Invoices" value={String(invoices.length)} icon={FileCheck} />
       </div>
+      <section aria-label="Centre enrolment verification" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"><p role="status" className="min-w-0 flex-1 text-muted-foreground">{coverage?coverage.enrolments+' visible active enrolment records. Each learner is counted once in the centre and once within each programme they attend. Counts are limited by authorised visibility and do not establish paid fees or course completion.':'Active learner and programme references could not be fully verified. Counts are unavailable; no stored counters have been substituted.'}</p><Button variant="outline" onClick={()=>{void enrolments.refetch();void progRefresh();}}>Recheck learner counts</Button></section>
       <ApplicationReviewQueue kind="student" />
       <ApplicationReviewQueue kind="lecturer" />
       <section aria-label="Academic quality and delivery readiness" className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{[
@@ -117,7 +119,7 @@ function DirectorWorkspace() {
               <div key={p.id} className="flex flex-wrap items-start justify-between gap-2 py-1.5 border-b border-border/30 last:border-0">
                 <div>
                   <p className="text-sm font-medium">{p.title}</p>
-                  <p className="text-xs text-muted-foreground">{p.awarding_body} · {new Set(enrolments.data.filter(e=>e.programme_id===p.id).map(e=>e.student_id)).size} students</p>
+                  <p className="text-xs text-muted-foreground">{p.awarding_body} · {coverage?.byProgramme.get(p.id)??'Unavailable'} active learners</p>
                 </div>
                 <StatusBadge status="Active" variant="success" />
               </div>
