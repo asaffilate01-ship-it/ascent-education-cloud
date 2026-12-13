@@ -11,7 +11,7 @@ import {useAuth} from '@/contexts/AuthContext';
 import {useSupabaseQuery} from '@/hooks/useSupabaseQuery';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import type {Tables} from '@/integrations/supabase/types';
-import {isIndependentPreparation,awardingBodyLabel} from '@/lib/ieltsProgrammeSetup';
+import {isIndependentPreparation,awardingBodyLabel,trackCode} from '@/lib/ieltsProgrammeSetup';
 
 const learningTools = [
   {label: 'Open the Tech Lab', to: '/labs/tech', Icon: Code2, detail: 'Coding and technology practice'},
@@ -29,6 +29,7 @@ function Courses() {
   const ready = !!user?.id && !!user?.tenantId;
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
+  const [view,setView]=useState<'cards'|'compact'>('cards');
   const search = useRef<HTMLInputElement>(null);
   const enrolments = useSupabaseQuery('student_enrolments', {filters: [{column: 'student_id', operator: 'eq', value: user?.id || ''}, {column: 'tenant_id', operator: 'eq', value: user?.tenantId || ''}, {column: 'status', operator: 'eq', value: 'active'}], enabled: ready});
   const ids = [...new Set(enrolments.data.map(e => e.programme_id))];
@@ -75,11 +76,12 @@ function Courses() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p id="my-courses-count" role="status" aria-atomic="true" className="text-sm text-muted-foreground">{matches.length} of {courses.length} enrolled programmes · {matches.reduce((sum, row) => sum + row.modules.length, 0)} matching modules</p>
               {query && <Button variant="ghost" onClick={clear}>Clear my course search</Button>}
+              <div role="group" aria-label="Course display" className="flex flex-wrap gap-1"><Button size="sm" className="min-h-11" variant={view==='cards'?'default':'outline'} aria-pressed={view==='cards'} onClick={()=>setView('cards')}>Cards</Button><Button size="sm" className="min-h-11" variant={view==='compact'?'default':'outline'} aria-pressed={view==='compact'} onClick={()=>setView('compact')}>Compact list</Button></div>
             </div>
           </section>
           {!matches.length && <p className="rounded-xl border bg-card p-4">No enrolled courses or modules match. Try another title or code, or clear the search.</p>}
           <div className="space-y-6">
-            {matches.slice(current * 5, current * 5 + 5).map(row => <CourseModules key={`${row.programme.id}:${term}`} programme={row.programme} modules={row.modules} total={row.total}/>)}
+            {matches.slice(current * 5, current * 5 + 5).map(row => <CourseModules key={`${row.programme.id}:${term}`} programme={row.programme} modules={row.modules} total={row.total} compact={view==='compact'}/>)}
           </div>
           {matches.length > 5 && <nav aria-label="My course pages" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-3">
             <Button variant="outline" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous courses</Button>
@@ -110,22 +112,23 @@ function Courses() {
   </DashboardLayout>;
 }
 
-function CourseModules({programme: p, modules, total}: {programme: Tables<'programmes'>; modules: Tables<'modules'>[]; total: number}) {
+function CourseModules({programme: p, modules, total,compact}: {programme: Tables<'programmes'>; modules: Tables<'modules'>[]; total: number;compact:boolean}) {
   const [page, setPage] = useState(0);
   const pages = Math.max(1, Math.ceil(modules.length / 6));
   const current = Math.min(page, pages - 1);
   const metadata = isIndependentPreparation(p.awarding_body)?awardingBodyLabel(p.awarding_body):[p.awarding_body, p.level ? `Level ${p.level}` : ''].filter(Boolean).join(' · ');
+  const ieltsPreparation=isIndependentPreparation(p.awarding_body)&&[trackCode('academic'),trackCode('general')].includes(p.course_number||'');
   return <section className="surface-card min-w-0 p-3 sm:p-5 [overflow-wrap:anywhere]" aria-label={`Enrolled programme ${p.title}`}>
     <div className="border-b pb-4">
       {metadata && <p className="mb-1 text-sm font-medium text-muted-foreground">{metadata}</p>}
       <h2 className="text-xl font-bold tracking-tight">{p.title}</h2>
-      {isIndependentPreparation(p.awarding_body)&&<Button className="mt-3" asChild variant="outline"><Link to="/student/ielts">Open IELTS preparation academy</Link></Button>}
+      {ieltsPreparation&&<Button className="mt-3" asChild variant="outline"><Link to="/student/ielts">Open IELTS preparation academy</Link></Button>}
       {total > 0 && <p className="mt-2 text-sm text-muted-foreground">Showing {modules.length ? current * 6 + 1 : 0}–{Math.min((current + 1) * 6, modules.length)} of {modules.length} matching modules · {total} in this programme</p>}
     </div>
-    <div className="mt-4 grid gap-3 2xl:grid-cols-2">{modules.slice(current * 6, current * 6 + 6).map(m => <article key={m.id} className="min-w-0 rounded-xl border bg-background/50 p-3 sm:p-4">
+    <div className={`mt-4 grid gap-3 ${compact?'grid-cols-1':'2xl:grid-cols-2'}`}>{modules.slice(current * 6, current * 6 + 6).map(m => <article key={m.id} className={`min-w-0 rounded-xl border bg-background/50 ${compact?'p-3 md:flex md:flex-wrap md:items-center md:gap-3':'p-3 sm:p-4'}`}>
       <p className="text-xs font-medium text-muted-foreground">{m.code ? `${m.code} · ` : ''}Module status: {m.status}</p>
       <h3 className="mt-1 text-lg font-semibold"><Link className="inline-flex min-h-11 items-center underline decoration-border underline-offset-4 hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" to={moduleJourneyUrl('/student/module', m.id)}>{m.title}</Link></h3>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-3">
+      <div className={`flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 ${compact?'mt-2 border-t pt-2 md:ml-auto md:mt-0 md:border-0 md:pt-0':'mt-3 border-t pt-3'}`}>
         <Button asChild className="w-full sm:w-auto"><Link to={moduleJourneyUrl('/student/module', m.id)}>Open module<span className="sr-only"> for {m.title}</span><ArrowRight aria-hidden="true"/></Link></Button>
         <nav aria-label={`Learning actions for ${m.title}`} className="flex min-w-0 flex-wrap gap-x-4 gap-y-1">
           {([['Lessons', '/student/lessons'], ['Coursework', '/student/assignments'], ['Feedback', '/student/grades']] as const).map(([label, path]) => <Link key={path} className="inline-flex min-h-11 min-w-0 items-center text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2" to={moduleJourneyUrl(path, m.id)}>{label}<span className="sr-only"> for {m.title}</span></Link>)}
