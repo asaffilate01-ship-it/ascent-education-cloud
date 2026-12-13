@@ -338,3 +338,15 @@ test('retries the observed official Maven classpath rate limit, not mixed or unk
  const harness=runner([failed(maven429),{code:0,signal:null,output:'BUILD SUCCESSFUL'}]);
  assert.deepEqual(await harness.run(),{code:0,signal:null,attempts:2});
 });
+
+test('gives consecutive official Maven 429s a bounded longer cooldown and preserves failure',async()=>{
+ const harness=runner([failed(maven429),failed(maven429),failed(maven429)]);
+ assert.deepEqual(await harness.run(),{code:1,signal:null,attempts:3});
+ assert.deepEqual(harness.delays,[60_000,120_000]);
+ const mixed=runner([failed(maven429),failed(maven429.replace('429 from server: Too Many Requests','404 from server: Not Found'))]);
+ assert.deepEqual(await mixed.run(),{code:1,signal:null,attempts:2});
+ assert.deepEqual(mixed.delays,[60_000]);
+ const missing=runner([failed(maven429.replace(/> Could not resolve org\.jetbrains\.kotlin:kotlin-stdlib:2\.2\.0\.[\s\S]*?\* Try:/,"> Could not find org.jetbrains.kotlin:kotlin-stdlib:2.2.0.\n* Try:"))]);
+ assert.deepEqual(await missing.run(),{code:1,signal:null,attempts:1});
+ assert.deepEqual(missing.delays,[]);
+});
