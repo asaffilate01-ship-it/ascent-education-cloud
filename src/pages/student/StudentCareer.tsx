@@ -1,3 +1,4 @@
+import XpertJobsDraftExport from "@/components/career/XpertJobsDraftExport";
 import {downloadText} from '@/lib/downloadText';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { Briefcase, FileText, GraduationCap, Globe, ChevronRight, ExternalLink, Download, Sparkles, MapPin, Calendar, Star, Loader2 } from 'lucide-react';
@@ -69,6 +70,7 @@ export default function StudentCareer() {
   return (
     <DashboardLayout title="Career & Progression" subtitle="Qualification pathways, university progression, CV builder, and job opportunities">
       <div className="mb-6"><PartnerCareerLinks compact /></div>
+      <div className="mb-6"><XpertJobsDraftExport /></div>
       {/* Career Tools */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <Dialog open={cvOpen} onOpenChange={setCvOpen}>
