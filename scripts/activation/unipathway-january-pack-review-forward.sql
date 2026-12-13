@@ -81,6 +81,18 @@ CREATE TABLE unipathway_january_pack.gates(
  enabled boolean NOT NULL DEFAULT false,
  release_note text NOT NULL CHECK(length(btrim(release_note)) BETWEEN 20 AND 500)
 );
+-- Non-IELTS module destinations have no verified template codes. A separate
+-- managed academic acceptance record binds the exact current programme and module.
+-- Never seed these from a title or from client-selected draft data.
+CREATE TABLE unipathway_january_pack.module_approvals(
+ tenant_id uuid NOT NULL REFERENCES public.tenants(id),
+ programme_id uuid NOT NULL REFERENCES public.programmes(id),
+ module_id uuid NOT NULL REFERENCES public.modules(id),
+ pack_id text NOT NULL REFERENCES unipathway_january_pack.targets(id),
+ approval_reference text NOT NULL CHECK(length(btrim(approval_reference)) BETWEEN 20 AND 500),
+ valid_until timestamptz NOT NULL,
+ PRIMARY KEY(tenant_id,module_id,pack_id)
+);
 CREATE TABLE unipathway_january_pack.reviews(
  lesson_id uuid NOT NULL REFERENCES public.unipathway_lessons(id),
  revision integer NOT NULL,
@@ -96,6 +108,7 @@ CREATE TABLE unipathway_january_pack.reviews(
 ALTER TABLE unipathway_january_pack.targets ENABLE ROW LEVEL SECURITY;
 ALTER TABLE unipathway_january_pack.gates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE unipathway_january_pack.reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE unipathway_january_pack.module_approvals ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON ALL TABLES IN SCHEMA unipathway_january_pack FROM PUBLIC,anon,authenticated;
 CREATE FUNCTION unipathway_january_pack.refs(body text) RETURNS text[] LANGUAGE sql IMMUTABLE SET search_path='' AS $$
  SELECT coalesce(array_agg(btrim(substr(ltrim(line,E' \t'),length('January teaching pack reference:')+1),E' \t\r') ORDER BY n),ARRAY[]::text[])
@@ -119,6 +132,15 @@ CREATE FUNCTION unipathway_january_pack.destination(t uuid,m uuid,k text) RETURN
   x.code=ANY(a.codes) AND p.awarding_body::text='INDEPENDENT_PREPARATION' AND p.course_number=left(x.code,length(x.code)-4)
  ELSE coalesce(x.code,'') NOT LIKE 'UP-IELTS-%' AND coalesce(p.course_number,'') NOT LIKE 'UP-IELTS-%' END)
 $$;
+CREATE FUNCTION unipathway_january_pack.publication_destination(t uuid,m uuid,k text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT coalesce(unipathway_january_pack.destination(t,m,k),false) AND EXISTS(
+ SELECT 1 FROM unipathway_january_pack.targets a WHERE a.id=k AND
+ (cardinality(a.codes)>0 OR EXISTS(
+ SELECT 1 FROM unipathway_january_pack.module_approvals v
+ JOIN public.modules x ON x.id=v.module_id AND x.tenant_id=v.tenant_id AND x.programme_id=v.programme_id
+ JOIN public.programmes p ON p.id=x.programme_id AND p.tenant_id=x.tenant_id
+ WHERE v.tenant_id=t AND v.module_id=m AND v.pack_id=k AND v.valid_until>now())))
+$$;
 CREATE FUNCTION unipathway_january_pack.assigned_tutor(t uuid,m uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT auth.uid() IS NOT NULL AND t=public.get_user_tenant_id(auth.uid())
  AND unipathway_acl.module_access(m,t,true)
@@ -140,6 +162,7 @@ BEGIN
   IF TG_OP<>'UPDATE' THEN RAISE EXCEPTION 'Save and review a January draft first' USING ERRCODE='42501'; END IF;
   IF OLD.status<>'draft' OR cardinality(old_refs)<>1 OR strpos(NEW.body,'[TUTOR PREPARATION REQUIRED]')>0
    OR ROW(NEW.title,NEW.body,NEW.position,NEW.video_url,NEW.transcript,NEW.resource_url) IS DISTINCT FROM ROW(OLD.title,OLD.body,OLD.position,OLD.video_url,OLD.transcript,OLD.resource_url)
+   OR NOT coalesce(unipathway_january_pack.publication_destination(OLD.tenant_id,OLD.module_id,k),false)
    OR NOT coalesce(unipathway_january_pack.assigned_tutor(OLD.tenant_id,OLD.module_id),false)
    OR NOT EXISTS(SELECT 1 FROM unipathway_january_pack.gates g WHERE g.tenant_id=OLD.tenant_id AND g.enabled)
    OR NOT EXISTS(SELECT 1 FROM unipathway_january_pack.reviews r WHERE r.lesson_id=OLD.id AND r.revision=OLD.revision AND r.tenant_id=OLD.tenant_id AND r.module_id=OLD.module_id AND r.pack_id=k AND r.reviewer_id=auth.uid()) THEN
@@ -173,6 +196,8 @@ BEGIN
  rr:=unipathway_january_pack.refs(l.body);
  IF cardinality(rr)<>1 OR NOT unipathway_january_pack.destination(t,m,rr[1]) THEN RAISE EXCEPTION 'January pack destination mismatch' USING ERRCODE='42501'; END IF;
  k:=rr[1];
+ IF NOT coalesce(unipathway_january_pack.publication_destination(t,m,k),false) THEN
+  RAISE EXCEPTION 'Current academic module mapping required for this January pack lesson' USING ERRCODE='42501'; END IF;
  INSERT INTO unipathway_january_pack.reviews(lesson_id,revision,tenant_id,module_id,pack_id,reviewer_id,review_note)
  VALUES(l.id,l.revision,t,m,k,auth.uid(),btrim(note));
  UPDATE public.unipathway_lessons x SET status='published' WHERE x.id=l.id AND x.revision=expected_revision RETURNING * INTO l;
