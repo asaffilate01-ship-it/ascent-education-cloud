@@ -423,8 +423,10 @@ try {
   const preflight=readFileSync('scripts/activation/unipathway-managed-release-preflight.sql','utf8');
   const meta=async()=>{await db.exec('reset role');return (await db.query(preflight)).rows[0].report};
   const present=await meta();
-  assert.equal(present.version,'unipathway-managed-release-v9');
-  assert.equal(present.checks.length,103);
+  assert.equal(present.version,'unipathway-managed-release-v10');
+  assert.equal(present.checks.length,112);
+  assert.equal(present.checks.filter(c=>c.step==='private-community').length,9);
+  assert.ok(present.checks.filter(c=>c.step==='private-community').every(c=>c.status==='missing'));
   assert.equal(present.checks.filter(c=>c.step==='january-pack-review').length,10);
   assert.ok(present.checks.filter(c=>c.step==='january-pack-review').every(c=>c.status==='missing'));
   assert.equal(present.checks.filter(c=>c.step.startsWith('franchise-')).length,48);
