@@ -62,6 +62,7 @@ function LessonEditor(){
   if(!allowed||!module||writeLock.current||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError)return;
   const refs=packReferenceLines(draft.body);
   if(!draft.body.includes(lessonPreparationMarker)||refs.length!==1)return;
+  if((lessons.data||[]).some(l=>l.tenant_id===user?.tenantId&&l.module_id===module&&l.status!=='archived'&&packReferenceLines(l.body).includes(refs[0]))){setMessage('This pack reference is already recorded in this module. Open the existing lesson for review instead.');return;}
   if((editing||form.title.trim()||form.body.trim())&&!window.confirm('Replace the current editor with a new starter draft? Saved lessons will not be changed.'))return;
   setReviewNote('');preparedPack.current=refs[0];setSource(null);setEditing(null);setForm({...empty,...draft,position:Math.max(0,...(lessons.data||[]).map(x=>x.position))+1});setPreview(true);
   setMessage('Original starter prepared in the editor. Review it for this module and save as a draft. Save a draft to a verified destination first. Publication requires tutor review of the exact saved content.');
@@ -115,7 +116,14 @@ function LessonEditor(){
  {!module?<p>Select a teaching module first.</p>:<div className="grid gap-6 lg:grid-cols-[16rem_1fr]"><aside><Button disabled={busy||lessons.isLoading||lessons.isFetching||lessons.isError} onClick={()=>choose(null)}>New lesson</Button>
  {lessons.isError?<p role="alert">Lessons failed to load. <button className="underline" onClick={()=>lessons.refetch()}>Retry</button></p>:lessons.isLoading?<p role="status">Loading…</p>:<ol className="mt-4 space-y-2">{lessons.data?.map(l=><li key={l.id}><button disabled={busy} onClick={()=>choose(l)} className="w-full rounded-lg border p-3 text-left"><span className="block font-semibold">{l.position}. {l.title}</span><span className="text-xs text-muted-foreground">{l.status} · version {l.revision}</span></button></li>)}</ol>}</aside>
  <section className="min-w-0 space-y-4">
- <CourseStarterPicker disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError} onApply={prepareStarter}/>
+ <CourseStarterPicker disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError} existing={(lessons.data||[]).filter(l=>l.tenant_id===user?.tenantId&&l.module_id===module)} onApply={prepareStarter} onOpenExisting={id=>{
+   if(!allowed||writeLock.current||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError)return;
+   const match=(lessons.data||[]).find(l=>l.id===id&&l.tenant_id===user?.tenantId&&l.module_id===module&&l.status!=='archived');
+   if(!match)return;
+   if(editing?.id===match.id){setMessage('This lesson is already open in the editor.');return;}
+   if((editing||form.title.trim()||form.body.trim())&&!window.confirm('Open the recorded lesson? Unsaved editor changes will be lost.'))return;
+   choose(match);setPreview(true);setMessage('Recorded lesson opened for review. Nothing was saved or published.');
+ }}/>
  <JanuaryWorksheetLibrary disabled={busy||uncertain}/>
  <ReviewedObjectivePicker moduleId={module} mode="group" initialObjective={params.get('objective')||''} disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError} onApply={prepareGroup}/>
  {source&&<section className="rounded-xl border p-3 space-y-2" aria-label="Shared teaching follow-up"><p className="font-semibold text-sm">Shared teaching objective: {source.objective.objective_code}</p><p className="text-sm text-muted-foreground">After the group teaching and diagnostic check, select this same reviewed objective in each learner’s plan and prepare differentiated practice.</p><Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to={'/lecturer/learning-plans?'+new URLSearchParams({module,objective:source.objective.id})} onClick={e=>{if(writeLock.current||((form.title.trim()||form.body.trim())&&!window.confirm('Open individual plans? Unsaved lesson edits will not be transferred.')))e.preventDefault();}}>Prepare individual follow-up</Link></section>}

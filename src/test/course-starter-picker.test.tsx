@@ -56,3 +56,37 @@ describe('original course starter library',()=>{
   expect(apply).toHaveBeenCalledExactlyOnceWith(januaryDraft('jan-ielts-task1-general'));
  });
 });
+
+it('filters proposed weeks and opens an existing reference instead of creating another draft',()=>{
+ const apply=vi.fn(),open=vi.fn();
+ const draft=januaryDraft('jan-ielts-task1-academic')!;
+ render(<CourseStarterPicker disabled={false} onApply={apply} onOpenExisting={open} existing={[{id:'stored',title:'Reviewed academic example',body:draft.body,status:'draft',revision:3}]}/>);
+ fireEvent.change(screen.getByLabelText('Starter study area'),{target:{value:'ielts'}});
+ fireEvent.change(screen.getByLabelText('Proposed teaching week'),{target:{value:'4'}});
+ const select=screen.getByLabelText('Starter lesson');
+ expect(within(select).getAllByRole('option')).toHaveLength(7);
+ fireEvent.change(select,{target:{value:'jan-ielts-task1-academic'}});
+ const preview=screen.getByRole('article',{name:'Starter preview'});
+ expect(within(preview).queryByRole('button',{name:'Prepare editable draft'})).toBeNull();
+ expect(within(preview).getByText(/Reviewed academic example · draft · version 3/)).toBeInTheDocument();
+ fireEvent.click(within(preview).getByRole('button',{name:/Open existing lesson/}));
+ expect(open).toHaveBeenCalledExactlyOnceWith('stored');expect(apply).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByLabelText('Hide starters already recorded in this module'));
+ expect(select).toHaveValue('');expect(within(select).queryByRole('option',{name:draft.title})).toBeNull();
+ fireEvent.change(screen.getByLabelText('Search lesson starters'),{target:{value:'no matching starter'}});
+ expect(screen.getByText('No starter matches these filters. Change the area, week or search.')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Clear starter filters'}));
+ expect(screen.getByLabelText('Proposed teaching week')).toHaveValue('all');
+ expect(screen.getByLabelText('Hide starters already recorded in this module')).not.toBeChecked();
+});
+it('does not hide an archived reference, but blocks another draft when two live references are visible',()=>{
+ const apply=vi.fn(),draft=januaryDraft('school-linear')!;
+ const old={id:'old',title:'Archived version',body:draft.body,status:'archived' as const,revision:4};
+ const live={id:'current',title:'Current draft',body:draft.body,status:'draft' as const,revision:1};
+ const v=render(<CourseStarterPicker disabled={false} onApply={apply} existing={[old]}/>);
+ fireEvent.change(screen.getByLabelText('Starter lesson'),{target:{value:'school-linear'}});
+ expect(screen.getByRole('button',{name:'Prepare editable draft'})).toBeEnabled();
+ v.rerender(<CourseStarterPicker disabled={false} onApply={apply} existing={[old,live,{...live,id:'duplicate'}]}/>);
+ expect(screen.queryByRole('button',{name:'Prepare editable draft'})).toBeNull();
+ expect(screen.getByText(/Multiple active lessons use this reference/)).toBeInTheDocument();
+});
