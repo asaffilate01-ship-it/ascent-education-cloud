@@ -2,6 +2,7 @@ import { franchiseManagementEnabled } from '@/lib/franchiseRelease';
 import ApplicationReviewQueue from '@/components/admissions/ApplicationReviewQueue';
 import {Link} from 'react-router-dom';
 import {invoiceMonths, directorReport} from '@/lib/dashboardMetrics';
+import {ownerEnrolmentCoverage} from '@/lib/learning/ownerEnrolmentCoverage';
 import {downloadText} from '@/lib/downloadText';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StatCard from '@/components/ui/StatCard';
@@ -32,6 +33,8 @@ export default function LandlordDashboard() {
   const { data: invoices, loading: iLoading, error: iError, refetch: refreshInvoices } = useSupabaseQuery('invoices',{enabled:verified});
   const { data: applications, loading: aLoading, error: aError, refetch: refreshApplications } = useSupabaseQuery('applications',{enabled:verified});
 
+  const enrolments=useSupabaseQuery('student_enrolments',{enabled:verified,select:'id,tenant_id,student_id,status',filters:[{column:'status',operator:'eq',value:'active'}]});
+  const learnerCoverage=useMemo(()=>!verified||tLoading||tError||enrolments.loading||enrolments.error?null:ownerEnrolmentCoverage(tenants,enrolments.data),[verified,tLoading,tError,tenants,enrolments.loading,enrolments.error,enrolments.data]);
   const invoiceTrend = useMemo(() => invoiceMonths(invoices), [invoices]);
   const enrolmentTrend = useMemo(() => {
     const months = [...new Set(applications.map(a => a.created_at.slice(0, 7)))].sort();
@@ -43,11 +46,10 @@ export default function LandlordDashboard() {
 
   const loading = tLoading || iLoading || aLoading;
   if(!verified)return <DashboardLayout title="Platform overview"><p role="alert">An active, globally verified Platform Owner role is required. No centre data was requested.</p></DashboardLayout>;
-  if (loading) return <main tabIndex={-1}><DashboardSkeleton /></main>;
-  if (tError || iError || aError) return <DashboardLayout title="Platform overview"><p role="alert">Platform records could not be loaded completely.</p><Button onClick={() => {void refetch(); void refreshInvoices(); void refreshApplications();}}>Retry platform records</Button></DashboardLayout>;
+  if (loading) return <DashboardLayout title="Platform overview"><DashboardSkeleton /></DashboardLayout>;
+  if (tError || iError || aError) return <DashboardLayout title="Platform overview"><p role="alert">Platform records could not be loaded completely.</p><Button onClick={() => {void refetch(); void refreshInvoices(); void refreshApplications(); void enrolments.refetch();}}>Retry platform records</Button></DashboardLayout>;
 
   const totalMRR = tenants.reduce((s, t) => s + Number(t.monthly_revenue || 0), 0);
-  const totalStudents = tenants.reduce((s, t) => s + (t.students_count || 0), 0);
   const activeTenants = tenants.filter(t => t.status === 'active').length;
 
   const columns = [
@@ -65,8 +67,8 @@ export default function LandlordDashboard() {
       }`}>{t.plan}</span>
     )},
     { key: 'status', label: 'Status', render: (t: any) => <StatusBadge status={t.status} variant={statusVariant(t.status)} /> },
-    { key: 'students_count', label: 'Students', render: (t: any) => <span className="font-medium">{(t.students_count || 0).toLocaleString()}</span> },
-    { key: 'monthly_revenue', label: 'MRR', render: (t: any) => <span className="font-medium text-primary">Rs.{Number(t.monthly_revenue || 0).toLocaleString()}</span> },
+    { key: 'students_count', label: 'Visible active learners', render: (t: any) => <span className="font-medium">{learnerCoverage?.byCentre.get(t.id)?.activeLearners.toLocaleString()??'Unavailable'}</span> },
+    { key: 'monthly_revenue', label: 'Recorded MRR', render: (t: any) => <span className="font-medium text-primary">Rs.{Number(t.monthly_revenue || 0).toLocaleString()}</span> },
     { key: 'created_at', label: 'Joined', render: (t: any) => new Date(t.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) },
   ];
 
@@ -82,7 +84,8 @@ export default function LandlordDashboard() {
       title="UniPathway — Platform Owner"
       subtitle="All centres, recorded operations and verified platform controls"
       actions={
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={()=>{void refetch();void refreshInvoices();void refreshApplications();void enrolments.refetch();}}>Refresh platform records</Button>
           <Button variant="outline" size="sm" onClick={() => downloadText('platform-invoice-summary.csv', directorReport(invoices), 'text/csv;charset=utf-8')}><FileText className="w-3.5 h-3.5 mr-1.5" />Export invoice summary</Button>
           <Button asChild size="sm"><Link to="/landlord/centres">Manage centres</Link></Button>
           {franchiseManagementEnabled() && <Button asChild variant="outline" size="sm"><Link to="/landlord/franchises">Franchise planning</Link></Button>}
@@ -99,14 +102,15 @@ export default function LandlordDashboard() {
       </section>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard label="Total Centres" value={tenants.length} change={`${activeTenants} active`} changeType="positive" icon={Building2} />
-        <StatCard label="Recorded centre student counts" value={totalStudents.toLocaleString()} icon={GraduationCap} />
-        <StatCard label="Recorded current monthly revenue" value={`Rs.${totalMRR.toLocaleString()}`} changeType="positive" icon={CreditCard} />
+        <StatCard label="Visible active learner–centre memberships" value={learnerCoverage?.activeCentreLearners.toLocaleString()??'Unavailable'} icon={GraduationCap} />
+        <StatCard label="Recorded monthly revenue (unreconciled)" value={`Rs.${totalMRR.toLocaleString()}`} icon={CreditCard} />
         <StatCard label="Platform Health" value="Unverified" change="Monitoring not connected" changeType="neutral" icon={Shield} />
       </div>
 
+      <section aria-label="Learner count verification" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"><p role="status" className="min-w-0 flex-1 text-muted-foreground">{enrolments.loading?'Checking active enrolment references…':learnerCoverage?`${learnerCoverage.activeEnrolments} visible active enrolment records. Each learner is counted once per centre, not once globally. ${learnerCoverage.differentCounters} stored centre counters differ from the visible counts; ${learnerCoverage.unknownCounters} counters are unavailable. RLS may limit visibility; this is not a complete census or paid-seat reconciliation.`:'Active learner records could not be verified. Counts are unavailable; cached centre counters are not substituted.'}</p><Button variant="outline" disabled={enrolments.loading} onClick={()=>{void refetch();void enrolments.refetch();}}>Recheck learner counts</Button></section>
       <div className="grid lg:grid-cols-3 gap-4 mb-6">
         <div className="surface-card p-5">
-          <h3 className="text-sm font-semibold mb-3">Revenue by Plan</h3>
+          <h3 className="text-sm font-semibold mb-3">Recorded revenue by plan (not reconciled)</h3>
           <div className="space-y-3">
             {planBreakdown.map((p) => (
               <div key={p.plan}>
@@ -205,7 +209,7 @@ export default function LandlordDashboard() {
       <div className="grid lg:grid-cols-2 gap-4 mt-6">
         <div className="surface-card p-5">
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <Zap className="w-4 h-4 text-primary" /> Subscription Plans
+            <Zap className="w-4 h-4 text-primary" /> Subscription plan reference (not confirmed offers)
           </h3>
           <div className="space-y-3">
             {[
