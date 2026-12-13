@@ -37,6 +37,7 @@ function TeachingHome(){
       ['Schedule a class','/lecturer/class-scheduler'],
       ['Open classroom','/lecturer/classroom'],
       ['Share materials','/lecturer/materials'],
+      ['Module discussions','/lecturer/forums'],
       ['Check delivery readiness','/lecturer/delivery-readiness'],
       ['Attendance','/lecturer/attendance'],
     ].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 items-center justify-between gap-2 rounded-lg border bg-background px-3 py-3 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>{label}</span><ArrowRight className="size-4 shrink-0" aria-hidden="true"/></Link>)}
