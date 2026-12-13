@@ -15,7 +15,7 @@ END $require$;
 -- The overlay is installed before the January pack. Verify the actual learning
 -- surfaces, not just a policy marker on an unrelated table.
 CREATE FUNCTION unipathway_january_pack.overlay_ready() RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  SELECT count(*)=3 FROM pg_catalog.pg_policies p
  JOIN pg_catalog.pg_namespace n ON n.nspname=p.schemaname
  JOIN pg_catalog.pg_class c ON c.relnamespace=n.oid AND c.relname=p.tablename
@@ -24,7 +24,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $
  AND p.permissive='RESTRICTIVE' AND p.cmd='ALL' AND 'authenticated'=ANY(p.roles)
  AND position('unipathway_identity.session_approved' IN p.qual)>0
  AND position('unipathway_identity.session_approved' IN p.with_check)>0
-$;
+$$;
 REVOKE ALL ON FUNCTION unipathway_january_pack.overlay_ready() FROM PUBLIC,anon,authenticated;
 DO $overlay$
 BEGIN
@@ -65,7 +65,7 @@ BEGIN
  END IF;
  RETURN NEW;
 END $$;
-CREATE OR REPLACE FUNCTION unipathway_january_pack.readiness(t uuid,m uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $
+CREATE OR REPLACE FUNCTION unipathway_january_pack.readiness(t uuid,m uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
 DECLARE boundary_ready boolean;
 BEGIN
  IF auth.uid() IS NULL OR unipathway_identity.session_approved() IS NOT TRUE OR NOT coalesce(unipathway_acl.module_access(m,t,true),false) THEN RAISE EXCEPTION 'Module assignment required' USING ERRCODE='42501'; END IF;
