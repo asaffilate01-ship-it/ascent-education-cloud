@@ -11,6 +11,7 @@ import {db} from '@/lib/db';
 import {lessonUrl,type Lesson} from '@/lib/structuredLessons';
 import ReviewedObjectivePicker from '@/components/learning/ReviewedObjectivePicker';
 import CourseStarterPicker from '@/components/learning/CourseStarterPicker';
+import {januaryReference,januaryReviewProblem} from '@/lib/learning/januaryTeachingPack';
 import {confirmReviewedObjective} from '@/lib/learning/reviewedObjectiveQueries';
 import {sharedLessonDraft,objectiveSource,lessonPreparationMarker,type TeachingObjective} from '@/lib/learning/sharedTeachingObjectives';
 import {canUseActiveRole} from '@/lib/roleMembership';
@@ -66,12 +67,15 @@ function LessonEditor(){
   let dispatched=false;
   try{
    if(!form.title.trim()||form.title.trim().length>200||!Number.isSafeInteger(form.position)||form.position<1||form.body.length>100000)throw Error('Give this lesson a valid title, order and content length.');
+   const packReviewProblem=januaryReviewProblem(form.body,editing?.body,status==='published');
+   if(packReviewProblem)throw Error(packReviewProblem);
    if(status==='published'&&(form.body.includes(lessonPreparationMarker)||form.body.trim().length<20||(form.video_url&&form.transcript.trim().length<20)))throw Error('Complete the tutor preparation prompts, remove the preparation marker and add actual lesson instructions and any required transcript before publishing.');
    if(source){
     if(!form.body.includes(objectiveSource(source)))throw Error('Keep the reviewed curriculum reference in the lesson text, or prepare a separate manual lesson.');
     await confirmReviewedObjective(user,module,source,()=>alive.current);
     if(!alive.current)return;
    }
+   if(status==='published'&&form.body.includes(januaryReference)&&!window.confirm('Confirm you are the authorised reviewing tutor: the exact module and learner level are correct, the teaching and answers are checked, rights and safety are reviewed, and the formative feedback is suitable for learner view. Do not publish secure answer keys or imply external approval.'))return;
    if(status==='published'&&form.body.includes('Shared curriculum reference:')&&!window.confirm('Confirm that the lesson contains subject-specific teaching content, resources and success criteria, and that all preparation prompts and source evidence have been reviewed.'))return;
    const fields={title:form.title.trim(),body:form.body,position:form.position,video_url:lessonUrl(form.video_url),transcript:form.transcript,resource_url:lessonUrl(form.resource_url),status};
    const id=editing?.id||crypto.randomUUID(),revision=editing?editing.revision+1:1;

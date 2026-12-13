@@ -84,7 +84,7 @@ function ContentWorkspace({programme}:{programme:string}){
      <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="max-w-3xl">
        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Curriculum &amp; materials</p>
-       <h2 id="content-library-intro" className="mt-2 text-xl font-bold">One content workflow across all awarding bodies</h2>
+       <h2 id="content-library-intro" className="mt-2 text-xl font-bold">One content workflow across independent preparation and awarding bodies</h2>
        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Choose the body and qualification, verify its current specification and subject, select an authorised module, upload a private draft, and publish only material that you have permission to distribute. Board listings are planning categories, not claims of centre approval.</p>
       </div>
       <Button variant="outline" disabled={loading} onClick={reload}>Refresh inventory</Button>
@@ -97,15 +97,15 @@ function ContentWorkspace({programme}:{programme:string}){
     <section className="rounded-xl border bg-card p-5" aria-labelledby="content-workflow">
      <h2 id="content-workflow" className="flex items-center gap-2 font-semibold"><ClipboardCheck className="size-4"/>Before uploading any board material</h2>
      <p className="mt-2 text-sm text-muted-foreground">Record the exact qualification and syllabus/unit code, edition or examination series, source/rights, intended audience and release decision. Upload centre-authored or properly licensed copies only. Link to an official publisher portal when redistribution is not authorised; do not copy its protected question bank into the LMS.</p>
-     <p className="mt-2 text-xs text-muted-foreground">The qualification-version and redistribution-rights registry is built but remains inactive until an independently verified UniPathway schema rollout. These are not yet permanent records of copyright permission or external awarding-body approval.</p>
+     <p className="mt-2 text-xs text-muted-foreground">The qualification-version and redistribution-rights registry is built but remains inactive until an independently verified UniPathway schema rollout. These are not yet permanent records of copyright permission or external awarding-body approval. Independent preparation is not an external awarding body.</p>
     </section>
     {!loading&&!error&&user&&<ModuleDeliveryDesk actor={{id:user.id,tenantId:tenant,role:user.role}} programmes={programmes} modules={modules} initialProgramme={programme}/>}
     <FormativeQuestionLibrary/>
     <section className="rounded-xl border bg-card p-5 space-y-3" aria-label="Filter learning bodies">
      <div className="grid gap-3 sm:grid-cols-2">
-      <label className="text-sm font-medium">Awarding body or examination board
+      <label className="text-sm font-medium">Awarding body, examination board or independent preparation
        <select value={board} onChange={e=>setBoard(e.target.value)} className="mt-2 block min-h-11 w-full rounded-lg border bg-background px-3">
-        <option value="all">All awarding bodies and boards</option>{COURSE_BOARDS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}
+        <option value="all">All curriculum groups</option>{COURSE_BOARDS.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}
        </select>
       </label>
       <label className="text-sm font-medium">Find programmes or subjects
@@ -131,7 +131,7 @@ function ContentWorkspace({programme}:{programme:string}){
         <span>{totals.drafts} drafts</span><span>{totals.published} published</span>
        </div>
        {courses.length===0?<p className="mt-4 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-        Not configured as a programme in this centre. This board cannot be assigned an official enrolment or material library until its programme and specification are configured and verified.
+        {authority.id==='independent-preparation'?'No independent preparation programme is configured for this centre and visible role. Configure and review the actual programme and modules before delivery.':'Not configured as a programme in this centre. This board cannot be assigned an official enrolment or material library until its programme and specification are configured and verified.'}
        </p>:<div className="mt-4 space-y-3">
         {courses.map(p=><div key={p.id} className="rounded-lg border p-3">
          <div className="flex flex-wrap items-start justify-between gap-2">

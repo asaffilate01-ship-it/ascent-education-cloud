@@ -4,10 +4,11 @@
  * comes exclusively from the live centre programme/module records.
  */
 export type CourseBoard={
- id:string;label:string;family:'UK diplomas'|'International schools'|'Pakistan school boards'|'Pakistan vocational';
+ id:string;label:string;family:'UK diplomas'|'International schools'|'Pakistan school boards'|'Pakistan vocational'|'Independent preparation';
  databaseLabels:readonly string[];examples:string;planningNote:string;
 };
 export const COURSE_BOARDS:readonly CourseBoard[]=[
+ {id:'independent-preparation',label:'UniPathway independent preparation',family:'Independent preparation',databaseLabels:['INDEPENDENT_PREPARATION'],examples:'Independent IELTS, academic, accountancy and technology preparation where configured by the centre',planningNote:'No external award or exam-entry authority is conferred. Record the actual reviewed teaching objectives, course scope and rights; official exam bookings and certification remain separate.'},
  {id:'othm',label:'OTHM',family:'UK diplomas',databaseLabels:['OTHM'],examples:'Level 3–7 diplomas, subject to approved qualification and centre scope',planningNote:'Match the current unit specification, learning outcomes and assessment guidance.'},
  {id:'qualifi',label:'Qualifi',family:'UK diplomas',databaseLabels:['QUALIFI'],examples:'Level 3–7 diplomas and regulated or non-regulated pathways as applicable',planningNote:'Track qualification number, approved unit version and required evidence.'},
  {id:'athe',label:'ATHE',family:'UK diplomas',databaseLabels:['ATHE'],examples:'Business, computing and other available qualification pathways',planningNote:'Centre and qualification approval must be verified independently.'},

@@ -130,3 +130,19 @@ it('does not use a foreign programme URL preference to load foreign modules',asy
  expect(screen.getByLabelText('Delivery programme')).toHaveValue('');
  expect(screen.queryByRole('article',{name:'Delivery: Cross-centre'})).toBeNull();
 });
+
+it('shows independent preparation through its actual programme code, not as an external award or an inferred title match',async()=>{
+ state.tables.programmes.push({id:'p3',tenant_id:'centre-a',title:'IELTS Academic Preparation (Independent)',level:'Preparation',awarding_body:'INDEPENDENT_PREPARATION',status:'draft'});
+ state.tables.programmes.push({id:'p4',tenant_id:'centre-a',title:'Unmapped IELTS programme',level:'Preparation',awarding_body:'UNKNOWN',status:'draft'});
+ state.tables.modules.push({id:'m4',tenant_id:'centre-a',programme_id:'p3',title:'Speaking foundations',lecturer_id:'teacher'});
+ page();
+ const section=await screen.findByRole('region',{name:'UniPathway independent preparation'});
+ await within(section).findByText('IELTS Academic Preparation (Independent)');
+ expect(within(section).getByText('Speaking foundations')).toBeInTheDocument();
+ expect(within(section).getByRole('link',{name:'Lessons'})).toHaveAttribute('href','/lecturer/lessons?module=m4');
+ expect(within(section).getByText(/No external award or exam-entry authority/)).toBeInTheDocument();
+ expect(within(section).queryByText('Unmapped IELTS programme')).toBeNull();
+ fireEvent.change(screen.getByLabelText('Awarding body, examination board or independent preparation'),{target:{value:'independent-preparation'}});
+ expect(screen.queryByRole('heading',{name:'OTHM'})).toBeNull();
+ expect(screen.getByRole('region',{name:'UniPathway independent preparation'})).toBeInTheDocument();
+});
