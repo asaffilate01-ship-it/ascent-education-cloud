@@ -199,7 +199,7 @@
 }
 
 @media (max-width: 1023px) {
-  #root { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+  #root { padding-bottom: var(--mobile-tab-bar-height, calc(4.5rem + env(safe-area-inset-bottom))); }
 }
 
 @layer utilities {
@@ -422,3 +422,14 @@
    intrinsic minimum preserves complete labels without a breakpoint query. */
 .mobile-tab-items { display: flex; flex-wrap: wrap; }
 .mobile-tab-items > * { flex: 1 1 3.5rem; min-inline-size: max-content; }
+
+/* Shared native/PWA safe-area and navigation layout; measured tab height accounts for text zoom. */
+@media (max-width: 1023px) {
+  .workspace-topbar { padding-top: calc(.375rem + env(safe-area-inset-top, 0px)); }
+  .workspace-topbar, #dashboard-content { padding-left: max(.75rem, env(safe-area-inset-left)); padding-right: max(.75rem, env(safe-area-inset-right)); }
+  #dashboard-content .action-panel { bottom: calc(var(--mobile-tab-bar-height, 4.5rem) + .75rem); }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  #dashboard-content { padding-left: max(1.5rem, env(safe-area-inset-left)); padding-right: max(1.5rem, env(safe-area-inset-right)); }
+}
+.mobile-tab-items > a { flex-basis: 3rem; }

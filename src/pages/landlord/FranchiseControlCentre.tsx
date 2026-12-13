@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Calculator, ClipboardCheck, ShieldCheck } from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
+import {WorkspaceSectionSwitcher,WorkspaceSectionPanel,type WorkspaceSectionOption} from '@/components/layout/WorkspaceSectionSwitcher';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
@@ -72,8 +73,11 @@ function LecturerPlanner(){
   </section>;
 }
 export default function FranchiseControlCentre() {
+  const {user,loading}=useAuth();
   if(!franchiseManagementEnabled())return <DashboardLayout title="Franchise management"><p role="status" className="rounded-xl border bg-card p-4">Franchise workspace is not released. Database, role isolation and operational acceptance are required before enablement.</p></DashboardLayout>;
-  return <FranchiseWorkspace/>;
+  if(loading)return <DashboardLayout title="Franchise management"><p role="status">Verifying workspace membership…</p></DashboardLayout>;
+  if(!user?.id||!user.roles?.includes(user.role)||(user.role!=='superadmin'&&(user.role!=='centre_director'||!user.tenantId)))return <DashboardLayout title="Franchise management"><p role="alert">Verified platform owner or centre director access is required.</p></DashboardLayout>;
+  return <FranchiseWorkspace key={[user.id,user.tenantId||'global',user.role,user.roles.join(',')].join(':')}/>;
 }
 function FranchiseWorkspace() {
   const { user } = useAuth();
@@ -83,6 +87,8 @@ function FranchiseWorkspace() {
   const [selected,setSelected]=useState(''),[revision,setRevision]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState('');
   const [feedback,setFeedback]=useState(''),[busy,setBusy]=useState(false),[details,setDetails]=useState(initialDetails),[amounts,setAmounts]=useState(emptyAmounts);
   const lock=useRef(false);
+  const [activeSection,setActiveSection]=useState('overview');
+  const [baseRevision,setBaseRevision]=useState(0);
   const tenantId = hq ? selected : user?.tenantId || '';
   useEffect(()=>{
     let current=true; setLoading(true);setError('');setPlans([]);setCentres([]);
@@ -92,7 +98,7 @@ function FranchiseWorkspace() {
         const rows=await pagedRows<FranchisePlan>(()=>hq ? franchiseClient.from('uni_franchise_plans').select('*') : franchiseClient.from('uni_franchise_plans').select('*').eq('tenant_id',user!.tenantId!),()=>current);
         const records=hq?await pagedRows<Centre>(()=>franchiseClient.from('tenants').select('id,name,status'),()=>current):[];
         if (!current) return;
-        if (new Set(rows.map(r=>r.id)).size!==rows.length || new Set(records.map(c=>c.id)).size!==records.length) throw Error('Duplicate records');
+        if (new Set(rows.map(r=>r.id)).size!==rows.length || new Set(records.map(c=>c.id)).size!==records.length || (!hq&&rows.some(r=>r.tenant_id!==user?.tenantId)) || (hq&&rows.some(r=>!records.some(c=>c.id===r.tenant_id)))) throw Error('Unverified centre or duplicate records');
         setPlans(rows);setCentres(records.sort((a,b)=>a.name.localeCompare(b.name)));
       } catch { if(current){setPlans([]);setCentres([]);setError('Franchise planning records could not be verified. The database foundation may not have been installed yet. No draft can be saved or reported as live.');} }
       finally { if(current)setLoading(false); }
@@ -100,9 +106,14 @@ function FranchiseWorkspace() {
     return()=>{current=false;};
   },[hq,branch,user?.id,user?.tenantId,revision]);
   const latest = plans.filter(p=>p.tenant_id===tenantId).sort((a,b)=>b.revision-a.revision)[0];
+  const availableSections:WorkspaceSectionOption[]=[{id:'overview',label:'Overview',description:'Network and centre portfolio, commercial terms and the latest recorded plan.'},...(hq?[{id:'proposal',label:'Proposal',description:'Prepare a new commercial proposal revision.'}]:[]),...(!loading&&!error&&latest?[{id:'readiness',label:'Readiness',description:'Review legal, academic and operational evidence.'},{id:'commercial',label:'Commercial',description:'Versioned commercial records and monthly declarations.'},{id:'receipts',label:'Receipts',description:'Matched payment evidence and draft revenue reconciliation.'},{id:'services',label:'Services',description:'Central lecturer and HR service requests.'},{id:'delivery',label:'Delivery',description:'Acceptance, completed service and independent billing review.'}]:[]),{id:'calculator',label:'Cost planner',description:'Illustrative allocation; not a booking, invoice or payable.'}];
+  const visibleSection=availableSections.some(item=>item.id===activeSection)?activeSection:'overview';
+  const panel=(id:string,children:React.ReactNode)=><WorkspaceSectionPanel key={id==='overview'||id==='proposal'||id==='calculator'?id:[id,tenantId,latest?.id||'none'].join(':')} id={'franchise-'+id} active={visibleSection===id}>{children}</WorkspaceSectionPanel>;
   function choose(id:string) {
+    if(lock.current)return;
     setSelected(id);setDetails(initialDetails);setAmounts(emptyAmounts());setFeedback('');
     const record=plans.filter(p=>p.tenant_id===id).sort((a,b)=>b.revision-a.revision)[0];
+    setBaseRevision(record?.revision||0);
     if(record){
       setDetails({city:record.city,jurisdiction:record.jurisdiction,package:record.package,operator_name:record.operator_name,property_model:record.property_model,
         head_start:record.head_start||'',head_end:record.head_end||'',sub_start:record.sub_start||'',sub_end:record.sub_end||'',legal_ref:record.legal_ref,
@@ -114,6 +125,7 @@ function FranchiseWorkspace() {
   try { const a=Object.fromEntries(moneyFields.map(([key])=>[key,minor(amounts[key])])) as Record<MoneyKey,number>; economics(a); parsed=a; } catch { /* Invalid forecast is not displayed or saved. */ }
   async function save(e:React.FormEvent){
     e.preventDefault();if(!hq||!tenantId||!parsed||loading||error||lock.current)return;
+    if((latest?.revision||0)!==baseRevision){setFeedback('The saved proposal revision changed. Reload the latest proposal before saving. Your current edits have not been submitted.');return;}
     const d=details;
     if(!d.city.trim()||!d.operator_name.trim()){setFeedback('Enter city and operator name.');return;}
     const datePair=(start:string,end:string)=>!start&&!end||!!start&&!!end&&end>start;
@@ -124,21 +136,24 @@ function FranchiseWorkspace() {
     try{
       const {data,error:e}=await franchiseClient.from('uni_franchise_plans').insert(input).select('id,tenant_id,revision').single();
       if(e||!data||data.tenant_id!==tenantId||data.revision!==input.revision)throw Error();
-      setFeedback('Draft revision saved. No lease, franchise, payment or enrolment has been activated.');setRevision(v=>v+1);
+      setBaseRevision(input.revision);setFeedback('Draft revision saved. No lease, franchise, payment or enrolment has been activated.');setRevision(v=>v+1);
     }catch{setFeedback('Save was not confirmed. Refresh records before retrying; an existing revision may already have been saved.');setRevision(v=>v+1);}
     finally{lock.current=false;setBusy(false);}
   }
   if(!hq&&!branch)return <DashboardLayout title="Franchise management"><p role="alert">Verified platform owner or centre director access is required.</p></DashboardLayout>;
   return <DashboardLayout title={hq?'Franchise control centre':'My franchise centre'} subtitle="Property, commercial terms and academic delivery planning — draft only" actions={<Button variant="outline" disabled={loading||busy} onClick={()=>setRevision(v=>v+1)}>Refresh records</Button>}>
     <div className="space-y-5">
+      {loading&&<p role="status">Verifying centre and planning records…</p>}
+      {error&&<p role="alert" className="rounded-lg border p-4">{error}</p>}
+      {feedback&&<p role="status" className="rounded-lg border p-4">{feedback}</p>}
+      {tenantId&&<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Current centre</p><p className="font-semibold break-words">{hq?(centres.find(c=>c.id===tenantId)?.name||'Selected centre'):(latest?.city||'Your centre')}</p><p className="text-sm text-muted-foreground">{latest?'Plan revision '+latest.revision:'No saved plan'}</p></div>{hq&&<Button type="button" variant="outline" disabled={busy} onClick={()=>setActiveSection('overview')}>Choose centre</Button>}</div>}
+      <WorkspaceSectionSwitcher id="franchise" label="Franchise workflow" items={availableSections} active={visibleSection} onChange={setActiveSection}/>
+      {panel('overview',<>
       <section className={section}><h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="size-5"/>Commercial boundaries</h2>
         <p className="text-sm">UniPathway retains brand, technology, LMS, marketing and academic standards. Franchisee funds setup, rent, local staff and utilities. Core fee is 20% of eligible centre and consultancy gross income; online referrals use the separate proposed 5% agent commission. Central lecturer and additional HR charges are separate.</p>
         <p className="rounded-lg border p-3 text-sm">Planning only: no payments, automatic deductions, legal approval, tenancy creation, activation or access changes. For Mirpur and other AJK locations, record local legal and landlord evidence before review.</p>
         <div className="flex flex-wrap gap-2">{hq?<><Button asChild variant="outline"><Link to="/landlord/centres">Existing centres</Link></Button><Button asChild variant="outline"><Link to="/landlord/finance">Existing finance</Link></Button><Button asChild variant="outline"><Link to="/landlord/compliance">Compliance</Link></Button></>:<><Button asChild variant="outline"><Link to="/director/finance">Centre finance</Link></Button><Button asChild variant="outline"><Link to="/director/agents">Agent workspace</Link></Button></>}</div>
       </section>
-      {loading&&<p role="status">Verifying centre and planning records…</p>}
-      {error&&<p role="alert" className="rounded-lg border p-4">{error}</p>}
-      {feedback&&<p role="status" className="rounded-lg border p-4">{feedback}</p>}
       {hq&&!loading&&!error&&<section className={section}><h2 className="flex items-center gap-2 text-lg font-semibold"><Building2 className="size-5"/>Centre portfolio</h2>
         <p className="text-sm text-muted-foreground">{new Set(plans.map(p=>p.tenant_id)).size} centre(s) with saved draft plans. Existing tenants are reused; no new centre is created here.</p>
         <label className="block text-sm font-medium">Existing centre<select className={control} value={selected} disabled={busy} onChange={e=>choose(e.target.value)}><option value="">Select centre</option>{centres.map(c=><option key={c.id} value={c.id}>{c.name} ({c.status})</option>)}</select></label>
@@ -153,7 +168,10 @@ function FranchiseWorkspace() {
           <details><summary className="cursor-pointer text-sm font-medium">Draft revision history</summary><ul className="mt-2 space-y-1 text-sm">{plans.filter(p=>p.tenant_id===tenantId).sort((a,b)=>b.revision-a.revision).map(p=><li key={p.id}>Revision {p.revision} · {titles[p.review_status]} · {new Date(p.created_at).toLocaleDateString('en-GB')}</li>)}</ul></details>
         </>:<p>No franchise plan has been recorded for this centre.</p>}
       </section>}
-      {hq&&<section className={section}><h2 className="text-lg font-semibold">Prepare franchise proposal</h2><p className="text-sm text-muted-foreground">Amounts are monthly PKR forecasts except setup investment and deposit. Do not enter identity documents, account details or confidential legal material into evidence references.</p>
+      </>)}
+      {hq&&panel('proposal',<section className={section}><h2 className="text-lg font-semibold">Prepare franchise proposal</h2><p className="text-sm text-muted-foreground">Amounts are monthly PKR forecasts except setup investment and deposit. Do not enter identity documents, account details or confidential legal material into evidence references.</p>
+        {!tenantId&&<p className="rounded-lg border p-3 text-sm">Choose an existing centre in Overview before preparing a proposal.</p>}
+        {tenantId&&!loading&&!error&&(latest?.revision||0)!==baseRevision&&<div role="alert" className="space-y-2 rounded-lg border p-3 text-sm"><p>The saved revision changed. Saving is blocked until you reload the latest proposal. Reloading discards the current unsaved edits.</p><Button type="button" variant="outline" disabled={busy} onClick={()=>choose(tenantId)}>Reload saved proposal</Button></div>}
         <form className="space-y-5" onSubmit={save}>
           <fieldset className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" disabled={busy}>
             <label className="text-sm font-medium">City<Input className="mt-1" required maxLength={120} value={details.city} onChange={e=>setDetails(d=>({...d,city:e.target.value}))}/></label>
@@ -169,17 +187,18 @@ function FranchiseWorkspace() {
             {moneyFields.map(([key,label])=><label key={key} className="text-sm font-medium">{label} (PKR)<Input className="mt-1" inputMode="decimal" value={amounts[key]} onChange={e=>setAmounts(a=>({...a,[key]:e.target.value}))}/></label>)}
           </fieldset>
           {parsed?<Forecast amounts={parsed}/>:<p role="alert">Check non-negative amounts and ensure adjustments do not exceed eligible revenue.</p>}
-          <Button type="submit" disabled={!tenantId||!parsed||loading||!!error||busy}>{busy?'Saving…':'Save new draft revision'}</Button>
+          <Button type="submit" disabled={!tenantId||!parsed||loading||!!error||busy||(latest?.revision||0)!==baseRevision}>{busy?'Saving…':'Save new draft revision'}</Button>
           <p className="text-sm text-muted-foreground">A saved proposal is not a signed franchise agreement or a settlement statement.</p>
         </form>
-      </section>}
-      {!loading&&!error&&latest&&<FranchiseOperatingReview key={latest.id} plan={latest} hq={hq}/>}
-      {!loading&&!error&&latest&&<FranchiseCommercialDesk key={latest.id} plan={latest} hq={hq}/>}
-      {!loading&&!error&&latest&&<FranchiseReceiptReview key={latest.id} plan={latest} hq={hq}/>}
-      <FranchiseSettlementPreview key={tenantId||'draft'}/>
-      {!loading&&!error&&latest&&<FranchiseServiceDesk key={latest.id} plan={latest} hq={hq}/>}
-      {!loading&&!error&&latest&&<FranchiseDeliveryDesk key={latest.id} plan={latest} hq={hq}/>}
-      <LecturerPlanner/>
+      </section>)}
+      {!loading&&!error&&latest&&<>
+        {panel('readiness',<FranchiseOperatingReview key={latest.id} plan={latest} hq={hq}/>)}
+        {panel('commercial',<FranchiseCommercialDesk key={latest.id} plan={latest} hq={hq}/>)}
+        {panel('receipts',<><FranchiseReceiptReview key={latest.id} plan={latest} hq={hq}/><FranchiseSettlementPreview key={tenantId||'draft'}/></>)}
+        {panel('services',<FranchiseServiceDesk key={latest.id} plan={latest} hq={hq}/>)}
+        {panel('delivery',<FranchiseDeliveryDesk key={latest.id} plan={latest} hq={hq}/>)}
+      </>}
+      {panel('calculator',<><LecturerPlanner/>{(!latest||loading||!!error)&&<FranchiseSettlementPreview key={tenantId||'draft'}/>}</>)}
     </div>
   </DashboardLayout>;
 }

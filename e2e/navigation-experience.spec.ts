@@ -128,6 +128,9 @@ async function workspaceControls(page:Page,role:string,info:TestInfo){
   await opener.click();
   const drawer=page.getByRole('dialog',{name:'Dashboard navigation',exact:true});
   await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole('button',{name:'Close navigation',exact:true})).toBeFocused();
+  await expect.poll(()=>page.locator('#dashboard-content').evaluate(el=>!!el.closest('[inert]'))).toBe(true);
+  await expect.poll(()=>page.locator('nav[aria-label="Dashboard mobile tabs"]').evaluate(el=>!!el.closest('[inert]'))).toBe(true);
   const pageSearch=drawer.getByRole('searchbox',{name:'Find a page',exact:true});
   await pageSearch.fill('zz-no-synthetic-page');
   await expect(drawer.getByText('No matching pages. Try another name.',{exact:true})).toBeVisible();
@@ -141,6 +144,7 @@ async function workspaceControls(page:Page,role:string,info:TestInfo){
   await page.setViewportSize({width:390,height:1000});
   await expect(page.getByRole('dialog',{name:'Dashboard navigation',exact:true})).toHaveCount(0);
   await opener.click();await page.keyboard.press('Escape');await expect(opener).toBeFocused();
+  await expect.poll(()=>page.locator('#dashboard-content').evaluate(el=>!!el.closest('[inert]'))).toBe(false);
   const mobileTabs=page.getByRole('navigation',{name:'Dashboard mobile tabs',exact:true});
   await expect(mobileTabs.locator('[aria-current="page"]')).toHaveCount(1);
   await expect(mobileTabs.getByRole('link',{name:'Home',exact:true})).toHaveAttribute('aria-current','page');

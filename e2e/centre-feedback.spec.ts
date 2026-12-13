@@ -28,7 +28,12 @@ test('centre wording requires independent approval and is rechecked before inser
    await route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify(data)});
   });
   const page=await context.newPage();page.setDefaultTimeout(15_000);page.on('pageerror',e=>errors.push(e.message));await page.goto(role==='assessor'?'/assessor/queue?attempt=attempt':'/qa/assessment-approval');
-  const consent=page.getByRole('dialog',{name:'Cookie preferences'});if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+  const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+  // Each workspace starts with fresh storage; wait for consent hydration rather than racing the effect.
+  await expect(consent).toBeVisible();
+  await consent.getByRole('button',{name:'Reject all',exact:true}).click();
+  await expect(consent).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>{const raw=localStorage.getItem('cookie_consent_v2');if(!raw)return null;const {essential,analytics,marketing}=JSON.parse(raw);return {essential,analytics,marketing};})).toEqual({essential:true,analytics:false,marketing:false});
   await page.getByText('Centre feedback catalogue',{exact:true}).click();await expect(page.getByText(/matching centre phrases/)).toBeVisible();return page;
  }
  try{

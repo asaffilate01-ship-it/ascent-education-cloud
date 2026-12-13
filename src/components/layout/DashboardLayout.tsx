@@ -45,7 +45,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
       <DashboardSidebar collapsed={navCollapsed} onCollapsedChange={setNavCollapsed} />
       <div className={`min-w-0 pl-0 transition-[padding] duration-300 motion-reduce:transition-none ${navCollapsed ? 'lg:pl-16' : 'lg:pl-60'}`}>
         {/* Premium Top Bar */}
-        <header className="sticky top-0 z-40 min-h-14 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-x-3 py-1.5 sm:py-2 px-3 sm:px-4 lg:px-6 border-b border-border/40 bg-card/95 backdrop-blur-xl shadow-sm">
+        <header className="sticky top-0 z-40 min-h-14 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-x-3 py-1.5 sm:py-2 px-3 sm:px-4 lg:px-6 border-b border-border/40 bg-card/95 backdrop-blur-xl shadow-sm workspace-topbar">
           <div className="ml-[48px] flex min-h-[44px] min-w-0 flex-[1_1_4rem] flex-col justify-center lg:ml-0">
             {showBreadcrumb && (
               <nav aria-label="Breadcrumb" className="mb-0.5 hidden min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground md:flex">
@@ -81,7 +81,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
           initial={reduceMotion ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-          className="min-w-0 px-3 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8 pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:pb-10"
+          className="min-w-0 px-3 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8 pb-8 lg:pb-10"
         >
           <div className="page-shell min-w-0 [overflow-wrap:anywhere]"><div className="mb-5 sm:mb-7 flex flex-wrap items-start justify-between gap-3 sm:gap-4 rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5 lg:p-6"><div className="min-w-0 flex-[1_1_24rem]">{verified && <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">{roleLabel} workspace</p>}<h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl [overflow-wrap:anywhere]">{title}</h1>{subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{subtitle}</p>}</div>{actions && <div className="flex min-w-0 max-w-full flex-wrap gap-2">{actions}</div>}</div><ClassroomDashboardEntry />{showShortcuts && <WorkspaceShortcuts />}{!!workspaceLinks.length && <nav aria-label="Learning workspace" className="mb-5 flex flex-wrap gap-2">{workspaceLinks.map(([label,to])=><Link key={to} to={workspacePath(to,location.search)} aria-current={location.pathname===to?'page':undefined} className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-medium ${location.pathname===to?'bg-primary text-primary-foreground':'bg-card hover:bg-accent'}`}>{label}</Link>)}</nav>}
             {children}</div>

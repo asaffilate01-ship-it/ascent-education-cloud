@@ -1,0 +1,12 @@
+# UniPathway navigation and private inbox audit follow-up
+
+The exact main source-inventory artifact for b69a7a2ba03b399460284275d341fd91e325929b (run 48615711170) was inspected. It reported 246 pages, 376 literal routes, 55 Edge Function directories, 27 with literal frontend callers, zero unmatched literal references and two dynamic references. The two dynamic references resolve to the three existing Omniqora intelligence functions and the existing secure/legacy public-contact handlers. The 29 button candidates include real dialog triggers, preview controls, nested link/button markup, legacy unmounted screens and genuinely incomplete features.
+
+Changes:
+- Public navigation now uses a single accessible interactive link for the audited CTAs in NotFound, TenantLandingPage and TenantCoursesPage; preview-only branding controls are noninteractive.
+- Private inbox stays behind the existing release switch. Verified centre/role identity remounts the workspace; membership and message queries reject mismatched scope and show errors instead of fabricated empty data. Realtime events are buffered during history load and deduplicated; stale responses and foreign attachment paths are rejected. Drafts and file selection remain conversation-scoped. Mobile list-to-chat navigation and keyboard-operable conversation buttons replace the desktop-only fixed sidebar pattern. The inactive star/archive controls are replaced with a real refresh action. Presence is no longer represented as an unrelated global online indicator.
+- No new provider credentials, migration, user records, external messages or hosted settings were used. Existing private messaging storage, read receipts, authenticated RLS, actual account/device and provider acceptance remain necessary. A transport error does not prove a write failed; review unreferenced attachments through a separate authorised retention process.
+- The legacy VirtualClassroom, StudentLabWorkspace and LecturerMarking controls flagged by the scanner are not mounted in the reviewed App.tsx routes. Do not activate obsolete workspaces just to clear scanner findings.
+- EmailCampaigns remains draft export only; campaign persistence, consent/opt-out, segmentation, actual email delivery, scheduling and analytics are outstanding. Its existing inert campaign-list edit/view action cannot be relied on for production operations. No bulk email should be enabled until these are accepted.
+
+This source review does not assert hosted security or functional acceptance. Do not enable the messaging gate from a source-only merge.

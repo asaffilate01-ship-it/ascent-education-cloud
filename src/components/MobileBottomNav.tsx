@@ -1,4 +1,5 @@
 import {workspacePath} from '@/lib/workspaceContext';
+import {useMobileBarHeight} from '@/hooks/useMobileBarHeight';
 import {activeRoleVerified} from '@/lib/roleMembership';
 import { useAuth, ROLE_HOME } from '@/contexts/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
@@ -6,9 +7,10 @@ import {
   Home, BookOpen, ClipboardList, BarChart3, MessageSquare,
   UserPlus, CreditCard, Building2, Users, Briefcase, ShieldCheck,
   FileText, Megaphone, GraduationCap, Bell, Video, Globe2,
-  Mail, HeartHandshake, CalendarDays, ClipboardCheck,
+  Mail, HeartHandshake, CalendarDays, ClipboardCheck, Grid2X2,
 } from 'lucide-react';
-import { activeDashboardTab, isPublicMobilePath } from '@/lib/mobileTabRoutes';
+import { activeWorkspaceTab, isPublicMobilePath } from '@/lib/mobileTabRoutes';
+import {workspaceCatalog} from '@/lib/workspaceCatalog';
 import type { UserRole } from '@/types/platform';
 import type { LucideIcon } from 'lucide-react';
 
@@ -165,20 +167,26 @@ export { isMobileTabActive, isPublicMobilePath } from '@/lib/mobileTabRoutes';
 
 export function getBottomNavItems(role: UserRole | null, path: string): BottomNavItem[] {
   if (!role || isPublicMobilePath(path)) return PUBLIC_BOTTOM_NAV;
-  return BOTTOM_NAV[role] || [{ label: 'Home', icon: Home, path: ROLE_HOME[role] }];
+  const primary=BOTTOM_NAV[role] || [{label:'Home',icon:Home,path:ROLE_HOME[role]}];
+  // Preserve daily destinations (including wellbeing) and offer the complete
+  // verified service directory from every role. At enlarged text tabs wrap.
+  return primary.some(item=>item.path==='/workspace')?primary:[...primary,{label:'Services',icon:Grid2X2,path:'/workspace'}];
 }
 
 export default function MobileBottomNav() {
   const { user, loading } = useAuth();
   const { pathname, search } = useLocation();
   // Public pages use Lovable's newer PublicBottomNav. Never render two fixed bars.
-  if (loading || !user || !activeRoleVerified(user) || isPublicMobilePath(pathname)) return null;
-  const items = BOTTOM_NAV[user.role] || [{ label: 'Home', icon: Home, path: ROLE_HOME[user.role] }];
+  const visible=!loading&&!!user&&activeRoleVerified(user)&&!isPublicMobilePath(pathname);
+  const bar=useMobileBarHeight(visible);
+  if (!visible||!user) return null;
+  const items=getBottomNavItems(user.role,pathname);
 
-  const active=activeDashboardTab(user.role,items.map(item=>item.path),pathname);
+  const services=(workspaceCatalog[user.role]||[]).flatMap(group=>group.items.map(item=>item.to));
+  const active=activeWorkspaceTab(user.role,items.map(item=>item.path),pathname,services);
   return (
-    <nav aria-label="Dashboard mobile tabs" className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-white/95 shadow-[0_-8px_28px_rgba(11,45,91,0.08)] backdrop-blur-xl dark:bg-card/95 lg:hidden">
-      <div className="mobile-tab-items mx-auto max-w-2xl items-stretch gap-[2px] px-[4px] pt-[4px] pb-[max(6px,env(safe-area-inset-bottom))]">
+    <nav ref={bar} aria-label="Dashboard mobile tabs" className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-white/95 shadow-[0_-8px_28px_rgba(11,45,91,0.08)] backdrop-blur-xl dark:bg-card/95 lg:hidden">
+      <div className="mobile-tab-items mx-auto max-w-2xl items-stretch gap-[2px] pl-[max(4px,env(safe-area-inset-left))] pr-[max(4px,env(safe-area-inset-right))] pt-[4px] pb-[max(6px,env(safe-area-inset-bottom))]">
         {items.map(({ label, shortLabel, icon: Icon, path }) => (
           <Link key={path} to={workspacePath(path,search)} aria-current={active===path?(pathname===path?'page':'location'):undefined} aria-label={label} className={`flex min-h-[55px] min-w-0 flex-1 flex-col items-center justify-center gap-[2px] rounded-xl px-[2px] py-[4px] text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active===path ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary'}`}>
             <Icon aria-hidden={true} className="size-[21px] shrink-0" />

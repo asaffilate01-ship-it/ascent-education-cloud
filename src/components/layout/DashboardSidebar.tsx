@@ -17,7 +17,8 @@ import {
   Handshake, Monitor, Clock, Cloud, Menu, X,
   Bus, Heart, Sparkles, CalendarDays, Activity, Brain, Mail, Trophy
 } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 interface NavItem {
@@ -606,8 +607,10 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const asideRef = useRef<HTMLElement>(null);
+  const drawerRef = useRef<HTMLDialogElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
   // Same-URL role switches (e.g. /office shared by secretary and HR) must not
   // preserve a previous role's search, open drawer or keyboard focus.
@@ -615,23 +618,46 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
     setMobileOpen(false); setNavSearch('');
   }, [location.key, user?.id, user?.tenantId, user?.role, user?.roles?.join(',')]);
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const controls = () => Array.from(asideRef.current?.querySelectorAll<HTMLElement>('a,button,input,select,summary') || []).filter(el => el.offsetParent !== null && !el.hasAttribute('disabled'));
-    controls()[0]?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setMobileOpen(false); return; }
-      if (event.key !== 'Tab') return;
-      const items = controls(), first = items[0], last = items[items.length-1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  useLayoutEffect(() => {
+    const panel=drawerRef.current;
+    if (!mobileOpen||!panel) return;
+    const trigger=triggerRef.current;
+    const overflow=document.body.style.overflow;
+    const background: Array<{node:HTMLElement;inert:boolean}>=[];
+    // The native dialog lives outside the application root. Its top layer
+    // handles modality even if a workspace dropdown is still tearing down.
+    // Explicit inert attributes also cover application-wide mobile tabs.
+    panel.showModal();
+    for(const node of Array.from(document.body.children)){
+      if(node===panel||!(node instanceof HTMLElement)||node.tagName==='SCRIPT'||node.tagName==='STYLE')continue;
+      background.push({node,inert:node.inert});node.inert=true;
+    }
+    document.body.style.overflow='hidden';
+    document.documentElement.dataset.workspaceDrawer='open';
+    const controls=()=>Array.from(panel.querySelectorAll<HTMLElement>('a[href],button,input,select,summary,[tabindex]:not([tabindex="-1"])'))
+      .filter(el=>el.getClientRects().length>0&&getComputedStyle(el).visibility==='visible'&&!el.hasAttribute('disabled')&&el.tabIndex>=0&&!el.closest('[inert]'));
+    const focusEntry=()=>closeRef.current?.focus({preventScroll:true});
+    focusEntry();
+    const frame=requestAnimationFrame(()=>{if(!panel.contains(document.activeElement)||document.activeElement===panel)focusEntry();});
+    const onKey=(event:KeyboardEvent)=>{
+      if(event.key!=='Tab')return;
+      const items=controls(),first=items[0],last=items[items.length-1];
+      if(!first||!last){event.preventDefault();return;}
+      if(!panel.contains(document.activeElement)){event.preventDefault();(event.shiftKey?last:first).focus();}
+      else if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
     };
-    document.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', onKey); previous?.focus(); };
-  }, [mobileOpen]);
+    panel.addEventListener('keydown',onKey);
+    return ()=>{
+      cancelAnimationFrame(frame);
+      panel.removeEventListener('keydown',onKey);
+      background.forEach(({node,inert})=>{node.inert=inert});
+      if(panel.open)panel.close();
+      document.body.style.overflow=overflow;
+      delete document.documentElement.dataset.workspaceDrawer;
+      if(trigger?.isConnected&&trigger.getClientRects().length)trigger.focus({preventScroll:true});
+    };
+  },[mobileOpen]);
 
   // A tablet rotation or enlarged desktop window must release the drawer's
   // scroll lock and focus trap as soon as the persistent sidebar is visible.
@@ -643,22 +669,17 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
     return () => desktop.removeEventListener('change', closeOnDesktop);
   }, []);
 
-  // Swipe to close on mobile
-  useEffect(() => {
-    if (!mobileOpen) return;
-    let startX = 0;
-    const onTouchStart = (e: TouchEvent) => { startX = e.touches[0].clientX; };
-    const onTouchEnd = (e: TouchEvent) => {
-      const diff = startX - e.changedTouches[0].clientX;
-      if (diff > 60) setMobileOpen(false);
-    };
-    document.addEventListener('touchstart', onTouchStart, { passive: true });
-    document.addEventListener('touchend', onTouchEnd, { passive: true });
-    return () => {
-      document.removeEventListener('touchstart', onTouchStart);
-      document.removeEventListener('touchend', onTouchEnd);
-    };
-  }, [mobileOpen]);
+  // Only a predominantly horizontal left swipe on the drawer closes it.
+  // Vertical list scrolling and gestures outside the panel stay unaffected.
+  useEffect(()=>{
+    const panel=drawerRef.current;if(!mobileOpen||!panel)return;
+    let start:{x:number;y:number}|null=null;
+    const touchStart=(e:TouchEvent)=>{start=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null};
+    const touchEnd=(e:TouchEvent)=>{if(!start)return;const t=e.changedTouches[0],dx=start.x-t.clientX,dy=Math.abs(start.y-t.clientY);start=null;if(dx>72&&dx>dy*1.5)setMobileOpen(false)};
+    const cancel=()=>{start=null};
+    panel.addEventListener('touchstart',touchStart,{passive:true});panel.addEventListener('touchend',touchEnd,{passive:true});panel.addEventListener('touchcancel',cancel,{passive:true});
+    return()=>{panel.removeEventListener('touchstart',touchStart);panel.removeEventListener('touchend',touchEnd);panel.removeEventListener('touchcancel',cancel)};
+  },[mobileOpen]);
 
   if (!user || !Array.isArray(user.roles) || !user.roles.includes(user.role)) return null;
 
@@ -677,6 +698,7 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
         </div>
         {/* Mobile close */}
         <button
+          ref={closeRef} type="button"
           onClick={() => setMobileOpen(false)}
           aria-label="Close navigation"
           className="lg:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-sidebar-accent text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
@@ -776,32 +798,31 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
     <>
       {/* Mobile hamburger button */}
       <button
+        ref={triggerRef} type="button"
         aria-label="Open navigation"
         aria-expanded={mobileOpen}
         aria-controls="unipathway-dashboard-nav"
         onClick={() => { setCollapsed(false); setMobileOpen(true); }}
-        className="lg:hidden fixed top-[12px] left-[12px] z-50 inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-[8px] rounded-lg bg-card/90 backdrop-blur-sm shadow-surface-md border border-border/50 hover:bg-card transition-default"
+        className="lg:hidden fixed top-[calc(12px+env(safe-area-inset-top,0px))] left-[max(12px,env(safe-area-inset-left))] z-50 inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-[8px] rounded-lg bg-card/90 backdrop-blur-sm shadow-surface-md border border-border/50 hover:bg-card transition-default"
       >
         <Menu className="size-[20px] text-foreground" />
       </button>
 
-      {/* Mobile overlay */}
-      {mobileOpen && (
-        <div
-          className="lg:hidden fixed inset-0 bg-foreground/40 backdrop-blur-sm z-50 animate-fade-in"
-          onClick={() => setMobileOpen(false)}
-        />
+      {mobileOpen ? createPortal(
+        <dialog id="unipathway-dashboard-nav" ref={drawerRef} aria-label="Dashboard navigation" aria-modal="true"
+          onCancel={event=>{event.preventDefault();setMobileOpen(false);}}
+          onClick={event=>{if(event.target!==event.currentTarget)return;const rect=event.currentTarget.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)setMobileOpen(false);}}
+          className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(21rem,calc(100vw-1rem))] max-w-none overflow-hidden border-0 bg-sidebar p-0 text-sidebar-foreground shadow-2xl backdrop:bg-foreground/50 backdrop:backdrop-blur-sm">
+          <div className="flex h-full min-h-0 flex-col pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
+            {sidebarContent}
+          </div>
+        </dialog>,document.body
+      ) : (
+        <aside id="unipathway-dashboard-nav" aria-label="Dashboard navigation"
+          className={`fixed left-0 top-0 hidden h-dvh flex-col bg-sidebar text-sidebar-foreground lg:z-50 lg:flex pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] transition-[width] duration-300 ease-in-out motion-reduce:transition-none ${collapsed?'w-16':'w-60'}`}>
+          {sidebarContent}
+        </aside>
       )}
-
-      {/* Sidebar */}
-      <aside id="unipathway-dashboard-nav" ref={asideRef} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined} aria-label="Dashboard navigation"
-        className={`fixed left-0 top-0 h-dvh bg-sidebar text-sidebar-foreground flex flex-col z-50 transition-all duration-300 ease-in-out motion-reduce:transition-none
-          ${collapsed ? 'w-16' : 'w-60 max-w-[calc(100vw-1rem)]'}
-          ${mobileOpen ? 'translate-x-0 shadow-2xl visible' : '-translate-x-full invisible lg:translate-x-0 lg:visible'}
-        `}
-      >
-        {sidebarContent}
-      </aside>
     </>
   );
 }

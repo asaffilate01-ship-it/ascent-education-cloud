@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import {useMobileBarHeight} from '@/hooks/useMobileBarHeight';
 import { BookOpen, Globe2, Home, LogIn, Send } from 'lucide-react';
 import { isMobileTabActive } from '@/lib/mobileTabRoutes';
 
@@ -13,9 +14,10 @@ const items = [
 /** Public task navigation, with the same readable targets on phones and tablets. */
 export default function PublicBottomNav() {
   const { pathname } = useLocation();
+  const bar=useMobileBarHeight(true);
   return (
-    <nav aria-label="Quick navigation" className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 backdrop-blur-xl lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <ul className="mobile-tab-items mx-auto min-h-[64px] max-w-2xl items-stretch gap-[4px] px-[8px] py-[4px]">
+    <nav ref={bar} aria-label="Quick navigation" className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 backdrop-blur-xl lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <ul className="mobile-tab-items mx-auto min-h-[64px] max-w-2xl items-stretch gap-[4px] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] py-[4px]">
         {items.map(({ label, to, icon: Icon }) => {
           const active = isMobileTabActive(to, pathname);
           return (

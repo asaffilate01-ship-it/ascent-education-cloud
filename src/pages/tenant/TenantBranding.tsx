@@ -204,12 +204,12 @@ export default function TenantBranding() {
               </h1>
               <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">{theme.heroSubtitle}</p>
               <div className="flex justify-center gap-3">
-                <button className="px-4 py-2 rounded-lg text-sm font-medium text-primary-foreground" style={{ backgroundColor: theme.primaryColor }}>
+                <span className="px-4 py-2 rounded-lg text-sm font-medium text-primary-foreground" style={{ backgroundColor: theme.primaryColor }}>
                   Apply Now
-                </button>
-                <button className="px-4 py-2 rounded-lg text-sm font-medium border" style={{ borderColor: theme.primaryColor, color: theme.primaryColor }}>
+                </span>
+                <span className="px-4 py-2 rounded-lg text-sm font-medium border" style={{ borderColor: theme.primaryColor, color: theme.primaryColor }}>
                   View Courses
-                </button>
+                </span>
               </div>
             </div>
 
