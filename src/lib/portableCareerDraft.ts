@@ -10,7 +10,7 @@ const contact=/(?:\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|\+?\d[\d ().-]{7,}\d
 export function parseCareerDraft(input:unknown):CareerDraftFile|null{
  if(!exact(input,["format","source","draft"])||input.format!==CAREER_DRAFT_FORMAT||!CAREER_DRAFT_SOURCES.some(s=>s===input.source)||!exact(input.draft,Object.keys(CV_FIELDS)))return null;
  const draft=input.draft as Record<string,unknown>;
- for(const [key,max] of Object.entries(CV_FIELDS)){const value=draft[key];if(typeof value!=="string"||value.length>max||contact.test(value)||/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value))return null;}
+ for(const [key,max] of Object.entries(CV_FIELDS)){const value=draft[key];if(typeof value!=="string"||value.length>max||contact.test(value)||Array.from(value).some(ch=>{const code=ch.charCodeAt(0);return code<32&&code!==9&&code!==10&&code!==13;}))return null;}
  if(!(draft.role as string).trim())return null;
  const result={format:CAREER_DRAFT_FORMAT,source:input.source,draft:Object.fromEntries(Object.keys(CV_FIELDS).map(k=>[k,draft[k]]))} as CareerDraftFile;
  return new TextEncoder().encode(JSON.stringify(result)).length<=CAREER_DRAFT_MAX_BYTES?result:null;
