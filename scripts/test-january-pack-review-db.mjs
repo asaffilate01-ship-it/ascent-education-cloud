@@ -141,7 +141,8 @@ try{
  const preflight=readFileSync('scripts/activation/unipathway-managed-release-preflight.sql','utf8');
  const metadata=async()=> (await db.query(preflight)).rows[0].report;
  const present=await metadata();
- assert.equal(present.version,'unipathway-managed-release-v9');assert.equal(present.checks.length,103);checks+=2;
+ assert.equal(present.version,'unipathway-managed-release-v10');assert.equal(present.checks.length,112);checks+=2;
+ const community=present.checks.filter(c=>c.step==='private-community');assert.equal(community.length,9);assert.ok(community.every(c=>c.status==='missing'));checks+=2;
  const january=present.checks.filter(c=>c.step==='january-pack-review');
  assert.equal(january.length,10);assert.ok(january.every(c=>c.status==='present_metadata_only'),JSON.stringify(january));checks+=2;
  await db.exec("update unipathway_january_pack.gates set enabled=true");
