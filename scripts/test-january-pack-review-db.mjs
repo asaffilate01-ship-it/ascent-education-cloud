@@ -102,6 +102,24 @@ try{
  await db.exec("update unipathway_january_pack.gates set enabled=false");
  await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
 
+ // Synthetic composition test: the actual institutional session helper is
+ // separately exercised by the institutional account/MFA regression suite.
+ await assert.rejects(()=>db.exec(readFileSync('scripts/activation/unipathway-january-pack-session-forward.sql','utf8')));checks++;
+ await db.exec('ROLLBACK');
+ await db.exec("CREATE SCHEMA unipathway_identity; CREATE FUNCTION unipathway_identity.session_approved() RETURNS boolean LANGUAGE sql STABLE AS $fixture$ SELECT coalesce(current_setting('test.approved_session',true),'')='yes' $fixture$;");
+ await db.exec(readFileSync('scripts/activation/unipathway-january-pack-session-forward.sql','utf8'));
+ await db.exec("update unipathway_january_pack.gates set enabled=true");
+ await db.query("select set_config('test.approved_session','no',false)");
+ await assert.rejects(()=>actor(5,'select public.get_unipathway_january_pack_review($1,$2)',[id(1),id(10)]));checks++;
+ await assert.rejects(()=>insertPack(5,1,10,clean.replace('jan-ielts-task1-academic','jan-ielts-academic-process')));checks++;
+ await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
+ assert.equal((await db.query('select status,revision from public.unipathway_lessons where id=$1',[item.id])).rows[0].status,'draft');checks++;
+ assert.equal((await db.query('select count(*)::int as n from unipathway_january_pack.reviews where lesson_id=$1',[item.id])).rows[0].n,1);checks++;
+ await db.query("select set_config('test.approved_session','yes',false)");
+ const sessionReady=await actor(5,'select public.get_unipathway_january_pack_review($1,$2) as receipt',[id(1),id(10)]);assert.equal(sessionReady.rows[0].receipt.publish_enabled,true);checks++;
+ const sessionReceipt=await pub(5,1,10,item.id,4);assert.equal(sessionReceipt.rows[0].receipt.revision,5);assert.equal(sessionReceipt.rows[0].receipt.status,'published');checks+=2;
+ await db.exec("update unipathway_january_pack.gates set enabled=false");
+
  await db.exec('SET ROLE anon');await assert.rejects(()=>db.exec('select * from unipathway_lessons'));checks++;
  await assert.rejects(()=>db.query('select public.get_unipathway_january_pack_review($1,$2)',[id(1),id(10)]));checks++;
  await assert.rejects(()=>db.query('select public.publish_unipathway_january_pack($1,$2,$3,4,$4)',[id(1),id(10),item.id,'Forged anonymous review note']));checks++;
