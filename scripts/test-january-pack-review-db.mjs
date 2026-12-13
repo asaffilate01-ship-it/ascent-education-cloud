@@ -79,6 +79,22 @@ try{
  await assert.rejects(()=>actor(5,"update unipathway_lessons set title='Unreviewed edit' where id=$1",[item.id]));checks++;
  await actor(5,"update unipathway_lessons set status='draft' where id=$1",[item.id]);checks++;
  await assert.rejects(()=>actor(5,"update unipathway_lessons set status='published' where id=$1",[item.id]));checks++;
+ // Non-IELTS starters have no verified template destination. Drafting remains
+ // possible, but a centre gate alone must never authorise an arbitrary module.
+ await db.query("insert into programmes values($1,$2,'Independent computing','UP-COMPUTING','INDEPENDENT_PREPARATION'),($3,$2,'Other preparation','UP-OTHER','INDEPENDENT_PREPARATION')",[id(22),id(1),id(23)]);
+ await db.query("insert into modules values($1,$2,$3,$4,'UP-COMPUTING-01')",[id(12),id(1),id(5),id(22)]);
+ const techBody=clean.replace('jan-ielts-task1-academic','tech-python');
+ const tech=(await insertPack(5,1,12,techBody)).rows[0];
+ await assert.rejects(()=>pub(5,1,12,tech.id,1));checks++;
+ await assert.rejects(()=>actor(5,"insert into unipathway_january_pack.module_approvals(tenant_id,programme_id,module_id,pack_id,approval_reference,valid_until) values($1,$2,$3,'tech-python','Forged direct mapping approval',now()+interval '1 day')",[id(1),id(22),id(12)]));checks++;
+ await db.query("insert into unipathway_january_pack.module_approvals(tenant_id,programme_id,module_id,pack_id,approval_reference,valid_until) values($1,$2,$3,'tech-python','Synthetic approved mapping only',now()-interval '1 day')",[id(1),id(22),id(12)]);
+ await assert.rejects(()=>pub(5,1,12,tech.id,1));checks++;
+ await db.query("update unipathway_january_pack.module_approvals set programme_id=$1,valid_until=now()+interval '1 day' where module_id=$2",[id(23),id(12)]);
+ await assert.rejects(()=>pub(5,1,12,tech.id,1));checks++;
+ await db.query("update unipathway_january_pack.module_approvals set programme_id=$1 where module_id=$2",[id(22),id(12)]);
+ const techReceipt=await pub(5,1,12,tech.id,1);
+ assert.equal(techReceipt.rows[0].receipt.status,'published');assert.equal(techReceipt.rows[0].receipt.revision,2);checks+=2;
+ assert.equal((await db.query('select count(*)::int as n from unipathway_january_pack.reviews where lesson_id=$1',[tech.id])).rows[0].n,1);checks++;
  await db.exec('alter table unipathway_lessons disable trigger lesson_snapshot');
  const blocked=await actor(5,'select public.get_unipathway_january_pack_review($1,$2) as receipt',[id(1),id(10)]);assert.equal(blocked.rows[0].receipt.draft_ready,false);checks++;
  await assert.rejects(()=>pub(5,1,10,item.id,4));checks++;
