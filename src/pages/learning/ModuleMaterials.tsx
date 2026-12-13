@@ -2,6 +2,7 @@ import {downloadPrivateMaterial} from '@/lib/learning/offlineSync';
 import {Link,useSearchParams} from 'react-router-dom';
 import ModuleJourney from '@/components/assessment/ModuleJourney';
 import MaterialRightsPanel from '@/components/learning/MaterialRightsPanel';
+import JanuaryWorksheetLibrary from '@/components/learning/JanuaryWorksheetLibrary';
 import { useEffect, useRef, useState } from 'react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
@@ -157,6 +158,7 @@ function MaterialsWorkspace({moduleFilter,materialFilter}:{moduleFilter:string;m
    </section>
    <div className="mb-5 rounded-xl border bg-primary/5 p-4"><h2 className="flex gap-2 font-semibold"><ShieldCheck className="size-5"/>Protected academic materials</h2>
     <p className="mt-2 text-sm text-muted-foreground">Unpublished resources are visible only to authorised teaching staff. Released material appears only for students actively enrolled in the module's programme. Lessons, reading notes, slides and homework are grouped by your enrolled module. PDFs, images and supported videos can open in the browser; Office files may download for opening locally. Files are private with expiring access links.</p></div>
+   {staff&&uid&&user?.tenantId&&<div className="mb-6"><JanuaryWorksheetLibrary disabled={busy}/><p className="mt-2 text-xs text-muted-foreground">Draft downloads are preparation resources only. Use the existing secure upload and academic review process below once the material service is accepted.</p></div>}
    {staff&&<section className="mb-6 space-y-3 rounded-xl border p-5"><h2 className="font-semibold"><Upload className="mr-2 inline size-4"/>Upload teaching material</h2>
     {rightsGateEnabled&&<p className="text-sm text-muted-foreground">Qualification-source and redistribution-rights evidence requires independent manager review. A staff acknowledgement alone is not authorisation.</p>}
     <div className="grid gap-3 sm:grid-cols-2">
