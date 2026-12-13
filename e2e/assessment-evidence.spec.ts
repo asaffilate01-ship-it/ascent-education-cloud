@@ -62,7 +62,8 @@ test('reviewers can search original evidence and private PDF and DOCX text at mo
  await attachment.getByLabel('Search document text').fill('page two');
  await attachment.getByRole('button',{name:'Find matching pages',exact:true}).click();
  await attachment.getByRole('button',{name:/Open page 2/}).click();
- await expect(attachment.getByText('Synthetic assessment page two',{exact:true})).toBeVisible();
+ await expect(attachment.getByRole('img',{name:'Document page 2',exact:true})).toBeVisible();
+ await expect(attachment.getByLabel('Extracted PDF page text',{exact:true}).getByText('Synthetic assessment page two',{exact:true})).toBeVisible();
  await expect(attachment.getByLabel('Find in this page text')).toHaveValue('');
  await attachment.getByLabel('Find in this page text').fill('zz-no-evidence');
  await expect(attachment.getByRole('status').filter({hasText:'No matching lines'})).toBeVisible();
