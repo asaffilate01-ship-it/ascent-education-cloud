@@ -1,0 +1,34 @@
+import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
+import {afterEach,expect,it} from 'vitest';
+import LessonTranscript from '@/components/learning/LessonTranscript';
+afterEach(cleanup);
+it('searches only the current transcript using flexible local terms, and restores focus on clear',()=>{
+ const value='Introduction to chemistry.\n\nAtoms and ionic bonds.\n\nReview covalent bonds.';
+ render(<LessonTranscript transcript={value}/>);
+ fireEvent.click(screen.getByText('Read video transcript'));
+ const search=screen.getByRole('searchbox',{name:'Find in transcript'});
+ fireEvent.change(search,{target:{value:'bonds ionic'}});
+ const sections=screen.getByRole('list',{name:'Transcript sections'});
+ expect(within(sections).getByText('Atoms and ionic bonds.')).toBeInTheDocument();
+ expect(within(sections).queryByText('Review covalent bonds.')).toBeNull();
+ expect(screen.getByRole('status')).toHaveTextContent('1 of 3 transcript sections');
+ fireEvent.change(search,{target:{value:'not in text'}});
+ expect(screen.getByText('No transcript sections match. Try another search.')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Clear transcript search'}));
+ expect(search).toHaveFocus();expect(within(screen.getByRole('list',{name:'Transcript sections'})).getAllByRole('listitem')).toHaveLength(3);
+});
+it('opens saved transcripts offline, paginates and never invents timestamps',()=>{
+ const text=Array.from({length:10},(_,i)=>'Example paragraph '+(i+1)).join('\n\n');
+ const view=render(<LessonTranscript key="a:1" transcript={text} offline/>);
+ expect(screen.getByText('Read video transcript').closest('details')).toHaveAttribute('open');
+ expect(screen.getByText('Example paragraph 8')).toBeInTheDocument();
+ expect(screen.queryByText('Example paragraph 9')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Next sections'}));
+ expect(screen.getByText('Example paragraph 9')).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Next sections'})).toBeDisabled();
+ fireEvent.change(screen.getByRole('searchbox',{name:'Find in transcript'}),{target:{value:'paragraph 9'}});
+ view.rerender(<LessonTranscript key="a:2" transcript="Revised content" offline/>);
+ expect(screen.getByRole('searchbox',{name:'Find in transcript'})).toHaveValue('');
+ expect(screen.getByText('Revised content')).toBeInTheDocument();
+ expect(screen.getByText(/not automatically synchronised/)).toBeInTheDocument();
+});

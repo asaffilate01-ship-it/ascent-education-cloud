@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import ModuleJourney from '@/components/assessment/ModuleJourney';
+import LessonTranscript from '@/components/learning/LessonTranscript';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/lib/db';
@@ -140,16 +141,16 @@ function LearningWorkspace() {
    <nav aria-label="Lesson sequence" className="hidden min-w-0 max-h-[min(50dvh,28rem)] flex-[1_1_16rem] space-y-2 overflow-y-auto lg:block">{lessons.map((l, i) => <button key={l.id} aria-current={l.id === selected.id ? 'step' : undefined} onClick={() => chooseLesson(l.id)} className={`block min-h-12 w-full rounded-lg border p-3 text-left ${l.id === selected.id ? 'border-primary bg-primary/5' : ''}`}>
     <span className="break-words text-sm">{i + 1}. {l.title}</span><span className="block text-xs text-muted-foreground">{progress.some(p => p.lesson_id === l.id && p.revision === l.revision && p.completed) ? 'Completed' : 'To study'}</span>
    </button>)}</nav>
-   <article className="min-w-0 flex-[3_1_28rem] space-y-5"><h2 className="break-words text-2xl font-bold">{selected.title}</h2>
+   <article className="min-w-0 flex-[3_1_28rem] space-y-5"><div className="rounded-xl border bg-card p-3 sm:p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">Lesson {lessons.indexOf(selected)+1} of {lessons.length}</p><p className="text-xs text-muted-foreground">{completed} of {lessons.length} current lessons completed</p></div><progress aria-label="Current module lesson completion" className="mt-2 block h-2 w-full accent-primary" max={lessons.length} value={completed}/><p className="mt-1 text-xs text-muted-foreground">{online?'Includes this device’s saved progress where available.':'Offline progress may still need syncing.'} Not an assessment result.</p></div><h2 className="break-words text-2xl font-bold">{selected.title}</h2>
     {selected.video_url && online && <video ref={video} key={`${selected.id}:${selected.revision}`} controls preload="metadata" playsInline className="w-full rounded-xl bg-black" src={selected.video_url} aria-label={selected.title}
      onLoadedMetadata={e => { if (saved?.position_seconds) e.currentTarget.currentTime = Math.min(saved.position_seconds, e.currentTarget.duration || 0); }}
      onTimeUpdate={e => { if (Date.now() - last.current > 15000) { last.current = Date.now(); void save(e.currentTarget.currentTime); } }}
      onPause={e => void save(e.currentTarget.currentTime)} />}
     {selected.video_url && online && <p className="text-sm text-muted-foreground">Playback position saves every 15 seconds and when paused. If video fails to load, use the transcript below.</p>}
     <div className="whitespace-pre-wrap break-words text-base leading-7">{selected.body}</div>
-    {selected.transcript && <details className="rounded-lg border p-4" open={!online}><summary className="cursor-pointer text-sm font-semibold">Read video transcript</summary><p className="mt-4 whitespace-pre-wrap text-sm">{selected.transcript}</p></details>}
+    {selected.transcript && <LessonTranscript key={`${selected.id}:${selected.revision}`} transcript={selected.transcript} offline={!online}/>}
     {selected.resource_url && online && <a href={selected.resource_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">Open lesson resource (new tab)</a>}
-    <div className="flex flex-wrap gap-3 border-t pt-5"><Button onClick={() => void save(video.current?.currentTime || saved?.position_seconds || 0, true)} disabled={busy || saved?.completed}>{saved?.completed ? 'Completed' : 'Mark as completed'}</Button>
+    <div className="flex flex-wrap gap-3 border-t pt-5"><Button variant="outline" disabled={busy||lessons.indexOf(selected)===0} onClick={()=>chooseLesson(lessons[lessons.indexOf(selected)-1]?.id)}>Previous lesson</Button><Button onClick={() => void save(video.current?.currentTime || saved?.position_seconds || 0, true)} disabled={busy || saved?.completed}>{saved?.completed ? 'Completed' : 'Mark as completed'}</Button>
      {lessons[lessons.indexOf(selected) + 1] ? <Button variant="outline" onClick={() => chooseLesson(lessons[lessons.indexOf(selected) + 1].id)}>Next lesson</Button> : <Button variant="outline" asChild><Link to={`/student/assignments?module=${encodeURIComponent(module)}`}>Continue to assignments</Link></Button>}</div>
     <p className="text-xs text-muted-foreground">Completion records your own study progress. Assessments are marked separately.</p>
    </article></div>}
