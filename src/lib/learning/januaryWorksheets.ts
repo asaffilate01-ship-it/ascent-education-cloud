@@ -1,7 +1,8 @@
+import {remainingJanuaryWorksheets} from './januaryRemainingWorksheets';
 import {januaryPackLessons,januaryTarget} from './januaryTeachingPack';
 export type JanuaryWorksheet={lessonId:string;title:string;objective:string;reading:string;tasks:readonly string[];feedback:readonly string[];tutorScript?:string};
 // Original supplementary practice; no third-party papers, private records or official scores.
-export const januaryWorksheets:readonly JanuaryWorksheet[]=[
+const firstJanuaryWorksheets:readonly JanuaryWorksheet[]=[
   {
     "lessonId": "school-linear",
     "title": "Equations: compare two mobile study plans",
@@ -370,6 +371,7 @@ export const januaryWorksheets:readonly JanuaryWorksheet[]=[
     ]
   }
 ];
+export const januaryWorksheets:readonly JanuaryWorksheet[]=[...firstJanuaryWorksheets,...remainingJanuaryWorksheets];
 export function worksheetFor(id:string){return januaryWorksheets.find(w=>w.lessonId===id);}
 export function worksheetHandout(id:string):string|null{
  const w=worksheetFor(id),lesson=januaryPackLessons.find(l=>l.id===id),target=januaryTarget(id);

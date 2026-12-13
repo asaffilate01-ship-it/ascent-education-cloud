@@ -4,8 +4,10 @@ import {januaryWorksheets,worksheetHandout,worksheetFor} from '@/lib/learning/ja
 import {januaryPackLessons,januaryTarget} from '@/lib/learning/januaryTeachingPack';
 import {starterAreas,type StarterArea} from '@/lib/learning/courseStarters';
 export default function JanuaryWorksheetLibrary({disabled=false}:{disabled?:boolean}){
- const [area,setArea]=useState<StarterArea>('school'),[selected,setSelected]=useState(''),[status,setStatus]=useState('');
- const options=januaryWorksheets.filter(w=>januaryPackLessons.some(l=>l.id===w.lessonId&&l.area===area));
+ const [area,setArea]=useState<StarterArea>('school'),[selected,setSelected]=useState(''),[status,setStatus]=useState(''),[week,setWeek]=useState('all'),[search,setSearch]=useState('');
+ const areaItems=januaryWorksheets.filter(w=>januaryPackLessons.some(l=>l.id===w.lessonId&&l.area===area));
+ const words=search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+ const options=areaItems.filter(w=>(week==='all'||String(januaryTarget(w.lessonId)?.week)===week)&&words.every(word=>(w.title+' '+w.objective+' '+(januaryTarget(w.lessonId)?.moduleHint||'')).toLocaleLowerCase().includes(word)));
  const current=options.some(w=>w.lessonId===selected)?worksheetFor(selected):undefined;
  const handout=current?worksheetHandout(current.lessonId):null;
  const target=current?januaryTarget(current.lessonId):undefined;
@@ -28,6 +30,12 @@ export default function JanuaryWorksheetLibrary({disabled=false}:{disabled?:bool
    <label className="min-w-0 text-sm font-medium">Worksheet study area<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-2" value={area} disabled={disabled} onChange={e=>{const a=starterAreas.find(x=>x.id===e.target.value);if(a){setArea(a.id);setSelected('');setStatus('');}}}>{starterAreas.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
    <label className="min-w-0 text-sm font-medium">Companion worksheet<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-2" value={selected} disabled={disabled} onChange={e=>{setSelected(e.target.value);setStatus('');}}><option value="">Choose a worksheet</option>{options.map(w=><option key={w.lessonId} value={w.lessonId}>{w.title}</option>)}</select></label>
   </div>
+  <div className="grid gap-3 sm:grid-cols-2">
+   <label className="min-w-0 text-sm font-medium">Find practice by topic<input type="search" maxLength={120} value={search} disabled={disabled} onChange={e=>{setSearch(e.target.value);setSelected('');setStatus('');}} className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3"/></label>
+   <label className="min-w-0 text-sm font-medium">Proposed intake week<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-2" value={week} disabled={disabled} onChange={e=>{setWeek(e.target.value);setSelected('');setStatus('');}}><option value="all">All proposed weeks</option>{Array.from({length:8},(_,i)=>i+1).map(n=><option key={n} value={n}>Week {n}</option>)}</select></label>
+  </div>
+  <p role="status" className="text-sm text-muted-foreground">{options.length} of {areaItems.length} resources in this area. {januaryWorksheets.length} companion drafts across {januaryPackLessons.length} lesson starters; counts do not confirm academic approval or publication.</p>
+  {(week!=='all'||search)&&<Button type="button" variant="ghost" disabled={disabled} onClick={()=>{setWeek('all');setSearch('');setSelected('');setStatus('');}}>Clear worksheet filters</Button>}
   {current&&handout&&target&&<article className="min-w-0 space-y-3 rounded-xl border p-3 [overflow-wrap:anywhere]" aria-label="Worksheet preparation">
    <h3 className="font-semibold">{current.title}</h3><p className="text-sm text-muted-foreground">Proposed module: {target.moduleHint}. Verify actual module, learner level, content rights and scope before distribution.</p>
    <details><summary className="min-h-11 cursor-pointer font-medium text-sm">Learner handout preview</summary><pre className="whitespace-pre-wrap break-words font-sans text-sm">{handout}</pre></details>
