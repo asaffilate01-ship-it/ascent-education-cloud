@@ -58,16 +58,29 @@ for(const row of homeRows){
    await page.setViewportSize({width,height:900});
    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
    await expect(main).toBeVisible();
-   if(width<1024)await expect(page.getByRole('navigation',{name:'Dashboard mobile tabs',exact:true})).toBeVisible();
+   if(width<1024){
+    const tabs=page.getByRole('navigation',{name:'Dashboard mobile tabs',exact:true});
+    await expect(tabs).toBeVisible();
+    const bounds=await tabs.getByRole('link').evaluateAll(links=>links.map(el=>({height:el.getBoundingClientRect().height,visible:el.getBoundingClientRect().width>0,label:el.getAttribute('aria-label')})));
+    expect(bounds.length).toBeGreaterThan(0);
+    expect(bounds.every(b=>b.height>=44&&b.visible&&!!b.label)).toBe(true);
+   }
+   await expect(page.getByRole('button',{name:'Search workspace',exact:true})).toBeVisible();
+   await expect(page.getByRole('button',{name:'Workspace options',exact:true})).toBeVisible();
   }
   const opener=page.getByRole('button',{name:'Open navigation',exact:true});
   await opener.click();
   const drawer=page.getByRole('dialog',{name:'Dashboard navigation',exact:true});
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole('link',{name:'UniPathway dashboard home'})).toHaveAttribute('href',row.home);
+  await expect(drawer.getByRole('button',{name:'Close navigation',exact:true})).toBeFocused();
+  await expect.poll(()=>main.evaluate(el=>!!el.closest('[inert]'))).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect.poll(()=>drawer.evaluate(el=>el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(drawer).toHaveCount(0);
   await expect(opener).toBeFocused();
+  await expect.poll(()=>main.evaluate(el=>!!el.closest('[inert]'))).toBe(false);
   expect(fixture.requests.some(r=>r.name==='user_roles')).toBe(true);
   expect(fixture.requests.some(r=>r.name==='profiles')).toBe(true);
   // A test transport must never carry an attempted table mutation through to a
