@@ -46,3 +46,23 @@ export function savedTeachingPlanForPakistanDate<T extends {id:string;module_id:
    &&teachingHours([slot])>0)
   .sort((a,b)=>a.start_time.localeCompare(b.start_time)||a.module_id.localeCompare(b.module_id)||a.id.localeCompare(b.id));
 }
+
+/** Pakistan-local Monday-to-Sunday planning projection. Dates use UTC noon as
+ * an arithmetic anchor for the local calendar, not the browser's timezone.
+ * Never expand a recurring slot into a confirmed class or actual attendance.
+ */
+export function savedTeachingWeek<T extends Parameters<typeof savedTeachingPlanForPakistanDate>[0][number]>(slots:readonly T[],at=new Date(),offset=0){
+ if(!Number.isInteger(offset)||Math.abs(offset)>4||!Number.isFinite(at.getTime()))throw Error('Invalid teaching week');
+ const localDate=pakistanTeachingDate(at),monday=new Date(localDate+'T12:00:00Z');
+ monday.setUTCDate(monday.getUTCDate()-pakistanTeachingDayOfWeek(at)+1+offset*7);
+ const ids=new Set<string>();
+ for(const slot of slots){
+  if(!slot.id||ids.has(slot.id))throw Error('Duplicate teaching-plan reference');
+  ids.add(slot.id);
+ }
+ return Array.from({length:7},(_,i)=>{
+  const date=new Date(monday);date.setUTCDate(date.getUTCDate()+i);
+  const rows=savedTeachingPlanForPakistanDate(slots,date) as T[];
+  return {date:pakistanTeachingDate(date),day:i+1,slots:rows,hours:teachingHours(rows)};
+ });
+}
