@@ -1,5 +1,5 @@
 {
-  "version": "unipathway-managed-release-v9",
+  "version": "unipathway-managed-release-v10",
   "project": "UNIPATHWAY",
   "projectId": "2c97a03a-f146-4ff5-a22b-3765cf2f538f",
   "steps": [
@@ -795,6 +795,57 @@
         [
           "marker",
           "january_pack_approved_session_boundary"
+        ]
+      ]
+    },
+    {
+      "id": "private-community",
+      "priority": "P0",
+      "title": "Private module community and independent moderation",
+      "requires": [
+        "identity-overlay"
+      ],
+      "sources": [
+        "scripts/activation/unipathway-private-community-forward.sql"
+      ],
+      "referenceOnly": false,
+      "acceptance": "Verify exact existing forum schema, trigger and all consumers before managed installation. Preserve records; legacy contributions remain pending. Deny all direct anon/authenticated table access and column grants. Verify active enrolled programme or assigned lecturer, same-centre academic manager, institutional approved session, disabled gate, bounded mediated RPC, idempotent creation, independent human moderation, withdrawal and locked-topic denial. Independently accept safeguarding, staff cover, incident response, retention and two-centre tests before recording any gate approval. No directory of people, open DMs or automatic publication.",
+      "probes": [
+        [
+          "private_table",
+          "unipathway_community.gates"
+        ],
+        [
+          "private_table",
+          "unipathway_community.moderation"
+        ],
+        [
+          "private_table",
+          "public.forum_threads"
+        ],
+        [
+          "private_table",
+          "public.forum_replies"
+        ],
+        [
+          "review_private_function",
+          "unipathway_community.read_space(uuid,text,uuid,uuid)"
+        ],
+        [
+          "review_private_function",
+          "unipathway_community.act(uuid,text,uuid,text,uuid,uuid,text,text)"
+        ],
+        [
+          "review_invoker_function",
+          "public.get_uni_community_space(uuid,text,uuid,uuid)"
+        ],
+        [
+          "review_invoker_function",
+          "public.act_uni_community_space(uuid,text,uuid,text,uuid,uuid,text,text)"
+        ],
+        [
+          "marker",
+          "private_community_scope_boundary"
         ]
       ]
     }

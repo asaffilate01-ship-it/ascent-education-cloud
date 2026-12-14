@@ -104,7 +104,16 @@ WITH expected(step,kind,object_name) AS (VALUES
  ('january-pack-review','review_invoker_function','public.get_unipathway_january_pack_review(uuid,uuid)'),
  ('january-pack-review','review_invoker_function','public.publish_unipathway_january_pack(uuid,uuid,uuid,integer,text)'),
  ('january-pack-review','marker','january_pack_revision_boundary'),
- ('january-pack-review','marker','january_pack_approved_session_boundary')
+ ('january-pack-review','marker','january_pack_approved_session_boundary'),
+ ('private-community','private_table','unipathway_community.gates'),
+ ('private-community','private_table','unipathway_community.moderation'),
+ ('private-community','private_table','public.forum_threads'),
+ ('private-community','private_table','public.forum_replies'),
+ ('private-community','review_private_function','unipathway_community.read_space(uuid,text,uuid,uuid)'),
+ ('private-community','review_private_function','unipathway_community.act(uuid,text,uuid,text,uuid,uuid,text,text)'),
+ ('private-community','review_invoker_function','public.get_uni_community_space(uuid,text,uuid,uuid)'),
+ ('private-community','review_invoker_function','public.act_uni_community_space(uuid,text,uuid,text,uuid,uuid,text,text)'),
+ ('private-community','marker','private_community_scope_boundary')
 ), checks AS (
  SELECT e.step,e.object_name,
  CASE WHEN c.oid IS NULL THEN 'missing'
@@ -151,7 +160,15 @@ WITH expected(step,kind,object_name) AS (VALUES
   AND (SELECT count(*) FROM pg_policies pol JOIN pg_namespace n ON n.nspname=pol.schemaname JOIN pg_class c ON c.relnamespace=n.oid AND c.relname=pol.tablename WHERE pol.schemaname='public' AND pol.tablename IN ('unipathway_lessons','unipathway_lesson_revisions','unipathway_lesson_progress') AND c.relrowsecurity AND pol.policyname='unipathway_approved_mfa_session' AND pol.permissive='RESTRICTIVE' AND pol.cmd='ALL' AND 'authenticated'=ANY(pol.roles) AND position('unipathway_identity.session_approved' IN pol.qual)>0 AND position('unipathway_identity.session_approved' IN pol.with_check)>0)=3
   THEN 'present_metadata_only'
  WHEN e.object_name='january_pack_approved_session_boundary' AND to_regclass('unipathway_january_pack.targets') IS NOT NULL THEN 'review_required'
+ WHEN e.object_name='private_community_scope_boundary' AND
+  (SELECT count(*) FROM pg_policies WHERE schemaname='public' AND tablename IN ('forum_threads','forum_replies') AND policyname='community_direct_access_closed' AND permissive='RESTRICTIVE' AND cmd='ALL' AND 'authenticated'=ANY(roles) AND 'anon'=ANY(roles) AND qual='false' AND with_check='false')=2
+  AND (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('forum_threads','forum_replies') AND column_name='moderation_status' AND is_nullable='NO' AND data_type='text')=2
+  AND EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=to_regprocedure('unipathway_community.actor(uuid,text)') AND p.prosecdef AND NOT has_function_privilege('anon',p.oid,'EXECUTE') AND NOT has_function_privilege('authenticated',p.oid,'EXECUTE') AND position('unipathway_identity.session_approved()' IN p.prosrc)>0)
+  AND EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=to_regprocedure('unipathway_community.module_allowed(uuid,text,uuid)') AND p.prosecdef AND NOT has_function_privilege('anon',p.oid,'EXECUTE') AND NOT has_function_privilege('authenticated',p.oid,'EXECUTE') AND position('student_enrolments' IN p.prosrc)>0)
+  AND EXISTS(SELECT 1 FROM pg_proc p WHERE p.oid=to_regprocedure('unipathway_community.act(uuid,text,uuid,text,uuid,uuid,text,text)') AND position('unipathway_community.module_allowed' IN p.prosrc)>0 AND position('Independent staff review required' IN p.prosrc)>0)
+  THEN 'present_metadata_only'
+ WHEN e.object_name='private_community_scope_boundary' AND to_regclass('unipathway_community.gates') IS NOT NULL THEN 'review_required'
  ELSE 'missing' END
  FROM expected e WHERE e.kind='marker'
 )
-SELECT jsonb_build_object('version','unipathway-managed-release-v9','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;
+SELECT jsonb_build_object('version','unipathway-managed-release-v10','checked_at',statement_timestamp(),'tenant_slug_count',(SELECT count(*)::int FROM public.tenants WHERE slug='unipathway'),'checks',coalesce(jsonb_agg(to_jsonb(checks) ORDER BY step,object_name),'[]'::jsonb)) AS report FROM checks;

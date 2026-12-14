@@ -1,284 +1,97 @@
-import { useState, useEffect } from 'react';
+import {useRef,useState} from 'react';
+import {Link,useSearchParams} from 'react-router-dom';
+import {useQuery} from '@tanstack/react-query';
+import {MessageSquare,ShieldCheck,BookOpen,CalendarDays,FolderOpen,ArrowRight} from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { MessageSquare, Plus, Pin, Lock, ArrowLeft, ThumbsUp, CheckCircle2, Search } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
-
-interface Thread {
-  id: string;
-  title: string;
-  content: string;
-  author_id: string;
-  author_name: string;
-  module_id: string | null;
-  is_pinned: boolean;
-  is_locked: boolean;
-  reply_count: number;
-  last_activity_at: string;
-  created_at: string;
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {Textarea} from '@/components/ui/textarea';
+import {useAuth} from '@/contexts/AuthContext';
+import {db} from '@/lib/db';
+import CommunityPromptPicker from '@/components/learning/CommunityPromptPicker';
+import {canUseActiveRole} from '@/lib/roleMembership';
+import {matchesLocalSearch} from '@/lib/localSearch';
+import {readCommunitySnapshot,verifyCommunityAction,type CommunityScope,type CommunityRole,type CommunityAction,type Topic,type Reply} from '@/lib/learning/communitySpace';
+const roles=['student','lecturer','programme_leader','centre_director'] as const;
+const uuid=(value:string|null)=>value===null||/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
+export default function ForumPage(){
+ const {user,loading}=useAuth(),[params]=useSearchParams();
+ const m=params.get('module'),thread=params.get('thread');
+ const permitted=!loading&&!!user?.id&&!!user.tenantId&&canUseActiveRole(user,roles);
+ if(!permitted||!uuid(m)||!uuid(thread)||(!m&&thread))return <DashboardLayout title="Learning community"><section className="rounded-xl border bg-card p-5"><p role={loading?'status':'alert'}>{loading?'Checking community membership…':'A verified teaching or student role, centre and valid module reference are required. No discussions have been loaded.'}</p><Button asChild variant="outline" className="mt-3"><Link to="/workspace">Open my services</Link></Button></section></DashboardLayout>;
+ const scope:CommunityScope={tenantId:user!.tenantId!,actorId:user!.id,role:user!.role as CommunityRole};
+ return <CommunityWorkspace key={JSON.stringify([scope,user!.roles,m,thread])} scope={scope} moduleId={m} threadId={thread}/>;
 }
-
-interface Reply {
-  id: string;
-  thread_id: string;
-  author_id: string;
-  author_name: string;
-  content: string;
-  is_solution: boolean;
-  upvotes: number;
-  created_at: string;
-}
-
-export default function ForumPage() {
-  const { user } = useAuth();
-  const isStaff = ['lecturer', 'centre_director', 'programme_leader', 'superadmin'].includes(user?.role || '');
-
-  const [threads, setThreads] = useState<Thread[]>([]);
-  const [modules, setModules] = useState<any[]>([]);
-  const [activeThread, setActiveThread] = useState<Thread | null>(null);
-  const [replies, setReplies] = useState<Reply[]>([]);
-  const [showCreate, setShowCreate] = useState(false);
-  const [replyContent, setReplyContent] = useState('');
-  const [search, setSearch] = useState('');
-  const [filterModule, setFilterModule] = useState('all');
-
-  const [form, setForm] = useState({ title: '', content: '', module_id: '' });
-
-  useEffect(() => {
-    fetchThreads();
-    supabase.from('modules').select('*').order('title').then(({ data }) => { if (data) setModules(data); });
-  }, [user]);
-
-  const fetchThreads = async () => {
-    const { data } = await supabase.from('forum_threads').select('*').order('is_pinned', { ascending: false }).order('last_activity_at', { ascending: false });
-    if (data) setThreads(data as any);
-  };
-
-  const createThread = async () => {
-    if (!form.title || !form.content) { toast.error('Title and content required'); return; }
-    const profile = await supabase.from('profiles').select('tenant_id').eq('user_id', user!.id).single();
-    const { error } = await supabase.from('forum_threads').insert({
-      title: form.title,
-      content: form.content,
-      module_id: form.module_id || null,
-      author_id: user!.id,
-      author_name: user!.name,
-      tenant_id: profile.data?.tenant_id,
-    } as any);
-    if (error) { toast.error(error.message); return; }
-    toast.success('Thread created');
-    setShowCreate(false);
-    setForm({ title: '', content: '', module_id: '' });
-    fetchThreads();
-  };
-
-  const openThread = async (thread: Thread) => {
-    setActiveThread(thread);
-    const { data } = await supabase.from('forum_replies').select('*').eq('thread_id', thread.id).order('created_at');
-    setReplies((data as any) || []);
-  };
-
-  const postReply = async () => {
-    if (!replyContent.trim() || !activeThread) return;
-    const { error } = await supabase.from('forum_replies').insert({
-      thread_id: activeThread.id,
-      author_id: user!.id,
-      author_name: user!.name,
-      content: replyContent,
-    } as any);
-    if (error) { toast.error(error.message); return; }
-    setReplyContent('');
-    openThread(activeThread);
-  };
-
-  const togglePin = async (thread: Thread) => {
-    await supabase.from('forum_threads').update({ is_pinned: !thread.is_pinned } as any).eq('id', thread.id);
-    fetchThreads();
-  };
-
-  const toggleLock = async (thread: Thread) => {
-    await supabase.from('forum_threads').update({ is_locked: !thread.is_locked } as any).eq('id', thread.id);
-    setActiveThread({ ...thread, is_locked: !thread.is_locked });
-    fetchThreads();
-  };
-
-  const markSolution = async (reply: Reply) => {
-    await supabase.from('forum_replies').update({ is_solution: !reply.is_solution } as any).eq('id', reply.id);
-    if (activeThread) openThread(activeThread);
-  };
-
-  const modMap: Record<string, any> = {};
-  modules.forEach(m => { modMap[m.id] = m; });
-
-  const filtered = threads.filter(t => {
-    if (filterModule !== 'all' && t.module_id !== filterModule) return false;
-    if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
-
-  const timeAgo = (d: string) => {
-    const diff = Date.now() - new Date(d).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    return `${Math.floor(hrs / 24)}d ago`;
-  };
-
-  // Thread detail view
-  if (activeThread) {
-    return (
-      <DashboardLayout title="Discussion" subtitle={activeThread.title}>
-        <div className="max-w-3xl mx-auto space-y-4">
-          <Button variant="outline" size="sm" onClick={() => setActiveThread(null)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
-
-          <div className="surface-card p-5">
-            <div className="flex items-center gap-2 mb-2">
-              {activeThread.is_pinned && <Pin className="w-3.5 h-3.5 text-primary" />}
-              {activeThread.is_locked && <Lock className="w-3.5 h-3.5 text-warning" />}
-              {activeThread.module_id && (
-                <span className="text-[10px] font-bold uppercase bg-primary/10 text-primary px-2 py-0.5 rounded">
-                  {modMap[activeThread.module_id]?.title || ''}
-                </span>
-              )}
-            </div>
-            <h2 className="text-lg font-bold mb-2">{activeThread.title}</h2>
-            <p className="text-sm text-foreground whitespace-pre-wrap">{activeThread.content}</p>
-            <div className="flex items-center justify-between mt-4 pt-3 border-t border-border">
-              <p className="text-xs text-muted-foreground">{activeThread.author_name} · {timeAgo(activeThread.created_at)}</p>
-              {isStaff && (
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="sm" onClick={() => togglePin(activeThread)}>
-                    <Pin className="w-3.5 h-3.5 mr-1" /> {activeThread.is_pinned ? 'Unpin' : 'Pin'}
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => toggleLock(activeThread)}>
-                    <Lock className="w-3.5 h-3.5 mr-1" /> {activeThread.is_locked ? 'Unlock' : 'Lock'}
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <h3 className="text-sm font-semibold">{replies.length} Replies</h3>
-
-          {replies.map(r => (
-            <div key={r.id} className={`surface-card p-4 ${r.is_solution ? 'border-success/30 bg-success/5' : ''}`}>
-              {r.is_solution && (
-                <div className="flex items-center gap-1 text-success text-xs font-medium mb-2">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Marked as solution
-                </div>
-              )}
-              <p className="text-sm whitespace-pre-wrap">{r.content}</p>
-              <div className="flex items-center justify-between mt-3 pt-2 border-t border-border">
-                <p className="text-xs text-muted-foreground">{r.author_name} · {timeAgo(r.created_at)}</p>
-                {isStaff && (
-                  <Button variant="ghost" size="sm" onClick={() => markSolution(r)}>
-                    <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {r.is_solution ? 'Unmark' : 'Solution'}
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
-
-          {!activeThread.is_locked ? (
-            <div className="surface-card p-4 space-y-3">
-              <Textarea value={replyContent} onChange={e => setReplyContent(e.target.value)} placeholder="Write your reply..." rows={3} />
-              <Button onClick={postReply} disabled={!replyContent.trim()}>Post Reply</Button>
-            </div>
-          ) : (
-            <div className="surface-card p-4 text-center text-muted-foreground text-sm">
-              <Lock className="w-4 h-4 inline mr-1" /> This thread is locked
-            </div>
-          )}
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  return (
-    <DashboardLayout title="Discussion Forums" subtitle="Ask questions and collaborate with peers">
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-          <div className="flex gap-2 flex-1 w-full sm:w-auto">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search threads..." className="pl-9" />
-            </div>
-            <Select value={filterModule} onValueChange={setFilterModule}>
-              <SelectTrigger className="w-[180px]"><SelectValue placeholder="All modules" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Modules</SelectItem>
-                {modules.map(m => <SelectItem key={m.id} value={m.id}>{m.title}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button onClick={() => setShowCreate(true)}><Plus className="w-4 h-4 mr-1" /> New Thread</Button>
-        </div>
-
-        {filtered.length === 0 ? (
-          <div className="surface-card p-12 text-center">
-            <MessageSquare className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
-            <p className="text-sm font-semibold mb-1">No discussions yet</p>
-            <p className="text-xs text-muted-foreground">Start the first discussion thread</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {filtered.map(thread => (
-              <div key={thread.id} onClick={() => openThread(thread)}
-                className="surface-card p-4 hover:shadow-md transition-all cursor-pointer flex items-center gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    {thread.is_pinned && <Pin className="w-3 h-3 text-primary shrink-0" />}
-                    {thread.is_locked && <Lock className="w-3 h-3 text-warning shrink-0" />}
-                    <h3 className="text-sm font-semibold truncate">{thread.title}</h3>
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>{thread.author_name}</span>
-                    <span>·</span>
-                    {thread.module_id && <span className="text-primary">{modMap[thread.module_id]?.title}</span>}
-                    {thread.module_id && <span>·</span>}
-                    <span>{timeAgo(thread.last_activity_at)}</span>
-                  </div>
-                </div>
-                <div className="text-center shrink-0">
-                  <p className="text-sm font-bold">{thread.reply_count}</p>
-                  <p className="text-[10px] text-muted-foreground">replies</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>New Discussion Thread</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div><Label>Title *</Label><Input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="What's your question?" /></div>
-            <div>
-              <Label>Module (optional)</Label>
-              <Select value={form.module_id} onValueChange={v => setForm(p => ({ ...p, module_id: v }))}>
-                <SelectTrigger><SelectValue placeholder="General discussion" /></SelectTrigger>
-                <SelectContent>
-                  {modules.map(m => <SelectItem key={m.id} value={m.id}>{m.title}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div><Label>Content *</Label><Textarea value={form.content} onChange={e => setForm(p => ({ ...p, content: e.target.value }))} rows={5} placeholder="Describe your question or topic..." /></div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
-            <Button onClick={createThread}>Create Thread</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </DashboardLayout>
-  );
+function CommunityWorkspace({scope,moduleId,threadId}:{scope:CommunityScope;moduleId:string|null;threadId:string|null}){
+ const [,setParams]=useSearchParams();
+ const [search,setSearch]=useState(''),[spaceSearch,setSpaceSearch]=useState(''),[filter,setFilter]=useState('all'),[title,setTitle]=useState(''),[body,setBody]=useState(''),[reply,setReply]=useState(''),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
+ const lock=useRef(false),request=useRef<{key:string;id:string}|null>(null);
+ const state=useQuery({queryKey:['community-space',scope.tenantId,scope.actorId,scope.role,moduleId,threadId],retry:false,staleTime:0,gcTime:0,refetchOnMount:'always',queryFn:async()=>{
+  const r=await db.rpc('get_uni_community_space',{t:scope.tenantId,r:scope.role,m:moduleId,thread:threadId});
+  if(r.error)throw Error('Community access could not be verified. Your centre must accept the managed service first.');
+  return readCommunitySnapshot(r.data,scope,moduleId,threadId);
+ }});
+ const snapshot=!state.isFetching&&!state.isError?state.data:null;
+ const student=scope.role==='student',teacher=scope.role==='lecturer';
+ const choose=(m:string|null,topic:string|null=null)=>{if(lock.current)return;const params=new URLSearchParams();if(m)params.set('module',m);if(topic)params.set('thread',topic);setParams(params);};
+ const home=student?'/student/courses':teacher?'/lecturer/teaching':scope.role==='programme_leader'?'/programme/modules':'/director/programmes';
+ const support=student?'/student/support':teacher?'/lecturer/messages':'/communications';
+ const scoped=(path:string)=>path+'?'+new URLSearchParams({module:moduleId||''});
+ const refresh=()=>void state.refetch();
+ async function act(action:CommunityAction,target:string|null,subject='',message=''){
+  if(!moduleId||!snapshot?.enabled||lock.current)return;
+  const post=action==='post'||action==='reply';
+  const key=JSON.stringify([action,target,subject.trim(),message.trim()]);
+  if(post&&request.current?.key!==key)request.current={key,id:crypto.randomUUID()};
+  const requestId=post?request.current!.id:null,expected=requestId||target;
+  if(!expected)return;
+  lock.current=true;setBusy(true);setNotice('');
+  try{
+   const response=await db.rpc('act_uni_community_space',{t:scope.tenantId,r:scope.role,m:moduleId,op:action,target,request_id:requestId,title:subject.trim(),body:message.trim()});
+   if(response.error)throw Error('Action not confirmed. Check your access and retry the same draft or refresh.');
+   const status=verifyCommunityAction(response.data,scope,moduleId,action,expected);
+   request.current=null;
+   if(action==='post'){setTitle('');setBody('');}
+   if(action==='reply')setReply('');
+   setNotice(post?'Received by the community service · '+status+'. Posts and replies need staff review before other learners can see them.':'Moderation action confirmed. Refreshing current records.');
+   await state.refetch();
+  }catch{setNotice('Action not confirmed. Refresh before trying again. Retrying the unchanged draft reuses its request reference.');}
+  finally{lock.current=false;setBusy(false);}
+ }
+ const controls=(item:Topic|Reply,kind:'thread'|'reply')=>snapshot?.can_moderate?<div className="mt-3 flex flex-wrap gap-2">
+ {item.moderation_status==='pending'&&!item.mine&&<Button type="button" size="sm" className="min-h-11" disabled={busy} onClick={()=>void act(kind==='thread'?'approve_thread':'approve_reply',item.id)}>Approve {kind==='thread'?'topic':'reply'}</Button>}
+ {item.moderation_status==='pending'&&item.mine&&<p className="w-full text-xs text-muted-foreground">Another assigned staff reviewer must approve your own contribution.</p>}
+ {item.moderation_status!=='rejected'&&<Button type="button" size="sm" variant="outline" className="min-h-11" disabled={busy} onClick={()=>{if(window.confirm('Reject or withdraw this content from other learners? The review record is retained.'))void act(kind==='thread'?'reject_thread':'reject_reply',item.id);}}>Reject / withdraw</Button>}
+ {kind==='thread'&&item.moderation_status==='approved'&&<><Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void act((item as Topic).is_pinned?'unpin':'pin',item.id)}>{(item as Topic).is_pinned?'Unpin':'Pin'} topic</Button><Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void act((item as Topic).is_locked?'unlock':'lock',item.id)}>{(item as Topic).is_locked?'Unlock':'Lock'} replies</Button></>}
+ {kind==='reply'&&item.moderation_status==='approved'&&<Button type="button" variant="outline" disabled={busy} onClick={()=>void act((item as Reply).is_solution?'unsolution':'solution',item.id)}>{(item as Reply).is_solution?'Remove solution marker':'Mark as solution'}</Button>}
+ </div>:null;
+ const spaces=(snapshot?.spaces||[]).filter(s=>matchesLocalSearch(s.title+' '+(s.code||''),spaceSearch));
+ const topics=(snapshot?.topics||[]).filter(t=>(filter==='all'||filter===t.moderation_status)&&matchesLocalSearch(t.title+' '+t.content,search));
+ const current=snapshot?.spaces.find(s=>s.id===moduleId);
+ return <DashboardLayout title="Learning community" subtitle="Private module spaces · questions, discussion and tutor review">
+  <div className="min-w-0 space-y-5">
+   <section className="rounded-2xl border bg-card p-4 sm:p-6">
+    <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-wide text-primary">Study together</p><h2 className="mt-1 text-xl font-bold">Your learning spaces</h2><p className="mt-2 text-sm text-muted-foreground">Participate only in authorised modules. New contributions require human review; no public profile directory or open peer messaging.</p></div><Button type="button" variant="outline" disabled={busy||state.isFetching} onClick={refresh}>Refresh community</Button></div>
+    <div className="mt-3 flex flex-wrap gap-2"><Button asChild variant="outline"><Link to={home}>{student?'My courses':'My teaching or programmes'}</Link></Button><Button asChild variant="outline"><Link to={support}>Contact the centre privately</Link></Button>{student&&<Button asChild variant="outline"><Link to="/student/wellbeing">Welfare and safeguarding</Link></Button>}</div>
+    <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground"><ShieldCheck className="size-4 shrink-0" aria-hidden="true"/>Do not share contact details, confidential records, passwords or assessment answers. Use private centre support to raise concerns; this forum does not provide emergency support.</p>
+   </section>
+   {state.isFetching?<p role="status">Verifying your learning spaces…</p>:state.isError?<section role="alert" className="rounded-xl border bg-card p-5"><h2 className="font-semibold">Community service unavailable</h2><p className="mt-2 text-sm">The managed module access and moderation service could not be verified. No legacy forum records or unreviewed content are loaded.</p><Button type="button" variant="outline" className="mt-3" onClick={()=>choose(null)}>Return to learning spaces</Button></section>:snapshot&&<>
+    {!snapshot.enabled&&<p role="status" className="rounded-xl border bg-card p-4 text-sm">Module discussion is not enabled by your centre. Continue using existing lessons, classes and private support.</p>}
+    <section aria-label="Authorised module spaces" className="grid gap-4 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+     <aside className="min-w-0 rounded-xl border bg-card p-3 sm:p-4"><label className="block text-sm font-medium">Find a learning space<Input className="mt-2 min-h-11" type="search" maxLength={120} value={spaceSearch} onChange={e=>setSpaceSearch(e.target.value)}/></label><p className="mt-2 text-xs text-muted-foreground">{spaces.length} matching visible modules (up to 200 listed)</p><nav aria-label="Learning spaces" className="mt-3 max-h-[28rem] space-y-1 overflow-y-auto">{spaces.map(space=><button key={space.id} type="button" disabled={busy} aria-current={space.id===moduleId?'page':undefined} className={`block min-h-12 w-full rounded-lg border p-2 text-left text-sm [overflow-wrap:anywhere] ${space.id===moduleId?'border-primary bg-primary/5':'hover:bg-accent'}`} onClick={()=>choose(space.id)}><span className="block font-medium">{space.title}</span><span className="text-xs text-muted-foreground">{space.code||'Module'}</span></button>)}</nav>{!spaces.length&&<p className="mt-3 text-sm">No matching authorised modules.</p>}</aside>
+     <div className="min-w-0 space-y-4">
+      {!current?<section className="rounded-xl border bg-card p-5"><h2 className="font-semibold">Choose a module space</h2><p className="mt-2 text-sm text-muted-foreground">Each space is connected to its existing learning and teaching tools.</p></section>:<>
+       <section className="min-w-0 rounded-xl border bg-card p-4 [overflow-wrap:anywhere]"><h2 className="text-lg font-semibold">{current.title}</h2>{(student||teacher)&&<nav aria-label="Module space tools" className="mt-3 grid gap-2 sm:grid-cols-3">{[[BookOpen,'Lessons',student?'/student/lessons':'/lecturer/lessons'],[CalendarDays,'Classes',student?'/student/classroom':'/lecturer/classroom'],[FolderOpen,'Materials',student?'/student/materials':'/lecturer/materials']].map(([Icon,label,path])=>{const ToolIcon=Icon as typeof BookOpen;return <Link key={String(path)} className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border p-2 text-sm font-semibold hover:bg-accent" to={scoped(String(path))}><ToolIcon className="size-4 shrink-0" aria-hidden="true"/>{String(label)}<ArrowRight className="ml-auto size-4 shrink-0" aria-hidden="true"/></Link>})}</nav>}</section>
+       {snapshot.enabled&&(snapshot.selected?<section className="min-w-0 space-y-4 rounded-xl border bg-card p-4 sm:p-5 [overflow-wrap:anywhere]"><Button type="button" variant="outline" disabled={busy} onClick={()=>choose(moduleId)}>Back to topics</Button><article><p className="text-xs text-muted-foreground">{snapshot.selected.moderation_status} · {snapshot.selected.mine?'Your topic':'Community topic'}{snapshot.selected.is_pinned?' · Pinned':''}</p><h2 className="mt-2 text-xl font-semibold">{snapshot.selected.title}</h2><p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{snapshot.selected.content}</p>{controls(snapshot.selected,'thread')}</article>
+        <h3 className="border-t pt-3 font-semibold">Visible replies (up to 100)</h3>{snapshot.replies.map(item=><article key={item.id} className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">{item.mine?'Your reply':'Community reply'} · {item.moderation_status}{item.is_solution?' · Reviewed solution':''}</p><p className="mt-2 whitespace-pre-wrap text-sm">{item.content}</p>{controls(item,'reply')}</article>)}
+        {snapshot.selected.moderation_status==='approved'&&!snapshot.selected.is_locked?<div className="space-y-2"><label className="block text-sm font-medium">Draft a reply<Textarea className="mt-2" rows={4} maxLength={4000} value={reply} disabled={busy} onChange={e=>setReply(e.target.value)}/></label><Button type="button" disabled={busy||reply.trim().length<3} onClick={()=>void act('reply',threadId,'',reply)}>Submit reply for review</Button></div>:<p className="text-sm text-muted-foreground">Replies require an approved, unlocked topic.</p>}
+       </section>:<><section className="rounded-xl border bg-card p-4"><h3 className="font-semibold">Ask a study question</h3><p className="mt-1 text-xs text-muted-foreground">Your submission is private to you and the authorised review team until approved.</p>{snapshot.can_moderate&&<CommunityPromptPicker disabled={busy} onUse={(nextTitle,nextBody)=>{if((title.trim()||body.trim())&&!window.confirm('Replace your current unsent topic draft?'))return;setTitle(nextTitle);setBody(nextBody);setNotice('Original prompt prepared for module-specific review. Nothing has been submitted.');}}/>}<label className="mt-3 block text-sm font-medium">Topic title<Input className="mt-2" maxLength={160} value={title} disabled={busy} onChange={e=>setTitle(e.target.value)}/></label><label className="mt-3 block text-sm font-medium">Topic content<Textarea className="mt-2" rows={4} maxLength={4000} value={body} disabled={busy} onChange={e=>setBody(e.target.value)}/></label><Button type="button" className="mt-3 min-h-11" disabled={busy||title.trim().length<3||body.trim().length<3} onClick={()=>void act('post',null,title,body)}>Submit topic for review</Button></section>
+       <section className="space-y-3 rounded-xl border bg-card p-4" aria-label="Module discussion topics"><h3 className="flex items-center gap-2 font-semibold"><MessageSquare className="size-4" aria-hidden="true"/>Discussion topics</h3><div className="grid gap-2 sm:grid-cols-2"><label className="text-sm font-medium">Search topics<Input type="search" className="mt-1" maxLength={120} value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="text-sm font-medium">Topic status<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-2" value={filter} onChange={e=>setFilter(e.target.value)}>{['all','pending','approved','rejected'].map(value=><option key={value}>{value}</option>)}</select></label></div><p role="status" className="text-sm text-muted-foreground">{topics.length} matching topics from up to 50 visible records</p>{topics.map(item=><article key={item.id} className="rounded-lg border p-3 [overflow-wrap:anywhere]"><p className="text-xs text-muted-foreground">{item.moderation_status}{item.is_pinned?' · Pinned':''}{item.mine?' · Yours':''} · {item.reply_count} visible replies</p><button type="button" disabled={busy} className="mt-1 block min-h-11 text-left font-semibold underline underline-offset-4" onClick={()=>choose(moduleId,item.id)}>{item.title}</button><p className="line-clamp-2 whitespace-pre-wrap text-sm text-muted-foreground">{item.content}</p></article>)}{!topics.length&&<p className="text-sm">No matching visible topics. Pending content is not shared with other learners.</p>}</section></>)}
+      </>}
+     </div>
+    </section>
+   </>}
+   <p role="status" className="text-sm">{notice}</p>
+  </div>
+ </DashboardLayout>;
 }

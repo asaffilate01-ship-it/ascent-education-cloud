@@ -13,6 +13,7 @@ const resources: readonly Destination[] = [
   ['Practical labs', '/student/labs'],
   ['Recordings', '/student/library', 'recording'],
   ['Learning plan', '/student/learning-plan'],
+  ['Module discussions', '/student/forums'],
 ];
 const teaching: readonly Destination[] = [
   ['Module', '/lecturer/module'],
@@ -24,6 +25,7 @@ const teachingTools: readonly Destination[] = [
   ['Learning plans', '/lecturer/learning-plans'],
   ['Materials', '/lecturer/materials'],
   ['Recordings', '/lecturer/lesson-archive'],
+  ['Module discussions', '/lecturer/forums'],
 ];
 
 export function moduleJourneyUrl(path: string, moduleId: string, kind?: string) {
