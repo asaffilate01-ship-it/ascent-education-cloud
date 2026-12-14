@@ -1,5 +1,7 @@
 import {useState} from 'react';
 import {Button} from '@/components/ui/button';
+import {communityPromptFor,communityPrompts} from '@/lib/learning/communityPrompts';
+import {downloadText} from '@/lib/downloadText';
 import JanuaryPresentationPreview from './JanuaryPresentationPreview';
 import ClassroomDeliveryGuide from './ClassroomDeliveryGuide';
 import JanuaryScenarioPreview from './JanuaryScenarioPreview';
@@ -11,13 +13,14 @@ import {januaryPackLessons,januaryTarget} from '@/lib/learning/januaryTeachingPa
 import {starterAreas,type StarterArea} from '@/lib/learning/courseStarters';
 export default function JanuaryWorksheetLibrary({disabled=false,initialLessonId}:{disabled?:boolean;initialLessonId?:string}){
  const initial=januaryPackLessons.find(l=>l.id===initialLessonId&&worksheetFor(l.id));
- const [area,setArea]=useState<StarterArea>(initial?.area||'school'),[selected,setSelected]=useState(initial?.id||''),[status,setStatus]=useState(''),[week,setWeek]=useState('all'),[search,setSearch]=useState(''),[slidesOnly,setSlidesOnly]=useState(false),[guideOnly,setGuideOnly]=useState(false),[scenarioOnly,setScenarioOnly]=useState(false);
+ const [area,setArea]=useState<StarterArea>(initial?.area||'school'),[selected,setSelected]=useState(initial?.id||''),[status,setStatus]=useState(''),[week,setWeek]=useState('all'),[search,setSearch]=useState(''),[slidesOnly,setSlidesOnly]=useState(false),[guideOnly,setGuideOnly]=useState(false),[scenarioOnly,setScenarioOnly]=useState(false),[discussionOnly,setDiscussionOnly]=useState(false);
  const areaItems=januaryWorksheets.filter(w=>januaryPackLessons.some(l=>l.id===w.lessonId&&l.area===area));
  const words=search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
- const options=areaItems.filter(w=>(!slidesOnly||!!presentationFor(w.lessonId))&&(!guideOnly||!!classroomDeliveryGuideFor(w.lessonId))&&(!scenarioOnly||!!scenarioFor(w.lessonId))&&(week==='all'||String(januaryTarget(w.lessonId)?.week)===week)&&words.every(word=>(w.title+' '+w.objective+' '+(januaryTarget(w.lessonId)?.moduleHint||'')).toLocaleLowerCase().includes(word)));
+ const options=areaItems.filter(w=>(!slidesOnly||!!presentationFor(w.lessonId))&&(!guideOnly||!!classroomDeliveryGuideFor(w.lessonId))&&(!scenarioOnly||!!scenarioFor(w.lessonId))&&(!discussionOnly||!!communityPromptFor(w.lessonId))&&(week==='all'||String(januaryTarget(w.lessonId)?.week)===week)&&words.every(word=>(w.title+' '+w.objective+' '+(januaryTarget(w.lessonId)?.moduleHint||'')).toLocaleLowerCase().includes(word)));
  const current=options.some(w=>w.lessonId===selected)?worksheetFor(selected):undefined;
  const handout=current?worksheetHandout(current.lessonId):null;
  const target=current?januaryTarget(current.lessonId):undefined;
+ const discussion=current?communityPromptFor(current.lessonId):undefined;
  function download(){
   if(disabled||!current||!handout)return;
   let url:string|undefined;
@@ -44,8 +47,9 @@ export default function JanuaryWorksheetLibrary({disabled=false,initialLessonId}
   <label className="flex min-h-11 items-center gap-2 text-sm font-medium"><input type="checkbox" checked={slidesOnly} disabled={disabled} onChange={e=>{setSlidesOnly(e.target.checked);setSelected('');setStatus('');}}/>Only resources with presentation drafts ({januaryPresentations.length} in library)</label>
   <label className="flex min-h-11 items-center gap-2 text-sm font-medium"><input type="checkbox" checked={guideOnly} disabled={disabled} onChange={e=>{setGuideOnly(e.target.checked);setSelected('');setStatus('');}}/>Only resources with tutor delivery guides ({classroomDeliveryGuides.length} in library)</label>
   <label className="flex min-h-11 items-center gap-2 text-sm font-medium"><input type="checkbox" checked={scenarioOnly} disabled={disabled} onChange={e=>{setScenarioOnly(e.target.checked);setSelected('');setStatus('');}}/>Only resources with interactive scenarios ({januaryScenarios.length} in library)</label>
+  <label className="flex min-h-11 items-center gap-2 text-sm font-medium"><input type="checkbox" checked={discussionOnly} disabled={disabled} onChange={e=>{setDiscussionOnly(e.target.checked);setSelected('');setStatus('');}}/>Only resources with discussion drafts ({communityPrompts.length} in library)</label>
   <p role="status" className="text-sm text-muted-foreground">{options.length} of {areaItems.length} resources in this area. {januaryWorksheets.length} companion drafts across {januaryPackLessons.length} lesson starters; counts do not confirm academic approval or publication.</p>
-  {(week!=='all'||search||slidesOnly||guideOnly||scenarioOnly)&&<Button type="button" variant="ghost" disabled={disabled} onClick={()=>{setWeek('all');setSearch('');setSlidesOnly(false);setGuideOnly(false);setScenarioOnly(false);setSelected('');setStatus('');}}>Clear worksheet filters</Button>}
+  {(week!=='all'||search||slidesOnly||guideOnly||scenarioOnly||discussionOnly)&&<Button type="button" variant="ghost" disabled={disabled} onClick={()=>{setWeek('all');setSearch('');setSlidesOnly(false);setGuideOnly(false);setScenarioOnly(false);setDiscussionOnly(false);setSelected('');setStatus('');}}>Clear worksheet filters</Button>}
   {current&&handout&&target&&<article className="min-w-0 space-y-3 rounded-xl border p-3 [overflow-wrap:anywhere]" aria-label="Worksheet preparation">
    <h3 className="font-semibold">{current.title}</h3><p className="text-sm text-muted-foreground">Proposed module: {target.moduleHint}. Verify actual module, learner level, content rights and scope before distribution.</p>
    <details><summary className="min-h-11 cursor-pointer font-medium text-sm">Learner handout preview</summary><pre className="whitespace-pre-wrap break-words font-sans text-sm">{handout}</pre></details>
@@ -54,6 +58,7 @@ export default function JanuaryWorksheetLibrary({disabled=false,initialLessonId}
    <JanuaryPresentationPreview key={current.lessonId} lessonId={current.lessonId} disabled={disabled}/>
    <ClassroomDeliveryGuide key={'guide-'+current.lessonId} lessonId={current.lessonId} disabled={disabled}/>
    <JanuaryScenarioPreview key={'scenario-'+current.lessonId} lessonId={current.lessonId} disabled={disabled}/>
+   {discussion&&<details className="rounded-xl border p-3 space-y-3"><summary className="min-h-11 cursor-pointer font-semibold text-sm">Original discussion activity</summary><h4 className="font-semibold">{discussion.title}</h4><p className="text-sm whitespace-pre-wrap">{discussion.prompt}</p><p className="text-xs text-muted-foreground">Review the exact module before distribution. This is a formative discussion draft, not an assessment. Posting through the community requires independent staff moderation.</p><details className="rounded-lg border p-2"><summary className="min-h-11 cursor-pointer text-sm font-medium">Separate discussion tutor guidance</summary><p className="text-sm">{discussion.tutorReview}</p></details><Button type="button" variant="outline" className="min-h-11 w-full sm:w-auto" disabled={disabled} onClick={()=>{try{downloadText('unipathway-'+current.lessonId+'-discussion-draft.txt',['UNIPATHWAY — DISCUSSION REVIEW DRAFT',discussion.title,'Original formative practice. Tutor must verify the actual module before distribution.',discussion.prompt].join('\n\n'));setStatus('Discussion draft download requested; tutor guidance excluded.');}catch{setStatus('Download unavailable. Copy the discussion prompt text instead.');}}}>Download discussion prompt draft</Button></details>}
    <p role="status" className="text-sm text-muted-foreground">{status}</p>
   </article>}
  </details>;
