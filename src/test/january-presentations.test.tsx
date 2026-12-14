@@ -9,8 +9,10 @@ vi.mock('@/lib/downloadText',()=>({downloadText:download}));
 afterEach(()=>{cleanup();vi.clearAllMocks();});
 describe('January presentation drafts',()=>{
  it('maps every original presentation to one existing lesson and worksheet, with separate tutor notes',()=>{
-  expect(januaryPresentations).toHaveLength(24);
-  expect(new Set(januaryPresentations.map(p=>p.lessonId)).size).toBe(24);
+  expect(januaryPackLessons).toHaveLength(62);
+  expect(januaryPresentations).toHaveLength(januaryPackLessons.length);
+  expect(new Set(januaryPresentations.map(p=>p.lessonId)).size).toBe(januaryPackLessons.length);
+  expect(januaryPresentations.map(p=>p.lessonId).sort()).toEqual(januaryPackLessons.map(l=>l.id).sort());
   for(const p of januaryPresentations){
    expect(januaryPackLessons.some(l=>l.id===p.lessonId)).toBe(true);
    expect(januaryWorksheets.some(w=>w.lessonId===p.lessonId)).toBe(true);
@@ -19,6 +21,10 @@ describe('January presentation drafts',()=>{
    for(const s of p.slides){expect(text).toContain(s.body);expect(text).not.toContain(s.tutorNote);}
   }
   expect(learnerPresentationText('unknown')).toBeNull();
+  for(const id of ['jan-ielts-listen-map','jan-ielts-listen-forms','jan-ielts-timed-listening']){
+   const script=januaryPresentations.find(p=>p.lessonId===id)!.slides[1].tutorNote;
+   expect(script).toContain('Original');expect(learnerPresentationText(id)).not.toContain(script);
+  }
   expect(learnerPresentationText('ielts-listening')).not.toContain('Thursday at eleven thirty');
   expect(januaryPresentations.find(p=>p.lessonId==='ielts-listening')?.slides[1].tutorNote).toContain('Thursday at eleven thirty');
  });
@@ -27,7 +33,7 @@ describe('January presentation drafts',()=>{
   fireEvent.click(screen.getByText(/Original practice worksheets/));
   fireEvent.click(screen.getByLabelText(/Only resources with presentation drafts/));
   const select=screen.getByLabelText('Companion worksheet');
-  expect(within(select).getAllByRole('option')).toHaveLength(8);
+  expect(within(select).getAllByRole('option')).toHaveLength(14);
   fireEvent.change(select,{target:{value:'school-linear'}});
   const preview=screen.getByRole('region',{name:'Original teaching presentation'});
   expect(within(preview).getByRole('button',{name:'Previous slide'})).toBeDisabled();
