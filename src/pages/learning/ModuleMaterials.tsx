@@ -132,6 +132,7 @@ function MaterialsWorkspace({moduleFilter,materialFilter}:{moduleFilter:string;m
   }else if(!preparatoryOnly){
    toast.error('Choose the linked class or explicitly confirm this is separate preparatory material, not class content.');return;
   }
+  if(!validMaterialClassSelection(module.id,classSessionId,preparatoryOnly,classes)){toast.error('Confirm the current module and class classification.');return;}
   if(!validMaterialDraftFile(file,accepted)){toast.error('Choose a supported, non-empty file up to 25 MB.');return;}
   const draftId=crypto.randomUUID();
   const path=`${tenant}/${module.id}/${draftId}-${safeName(file.name)}`;
