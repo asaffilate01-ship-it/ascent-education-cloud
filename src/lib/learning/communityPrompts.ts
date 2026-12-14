@@ -1,5 +1,7 @@
+import {additionalCommunityPrompts} from './communityPromptsAdditional';
+export type CommunityPrompt={lessonId:string;title:string;prompt:string;tutorReview:string};
 /** Original module discussion starters for staff review, not graded assessments. */
-export const communityPrompts=[
+const initialCommunityPrompts:readonly CommunityPrompt[]=[
   {
     "lessonId": "school-linear",
     "title": "Why do both sides matter?",
@@ -72,4 +74,6 @@ export const communityPrompts=[
     "prompt": "A fictional teaching assistant proposes publishing a revised lesson. Discuss why approval should name the exact lesson revision, why a repeated request should not publish twice, and what to do when the module assignment changes.",
     "tutorReview": "Server-side current membership and exact revision review, idempotent request receipt, deny stale/foreign scope. No real publication or provider calls."
   }
-] as const;
+];
+export const communityPrompts:readonly CommunityPrompt[]=[...initialCommunityPrompts,...additionalCommunityPrompts];
+export const communityPromptFor=(id:string)=>communityPrompts.find(p=>p.lessonId===id);
