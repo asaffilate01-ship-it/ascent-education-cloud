@@ -1,9 +1,11 @@
+import {additionalJanuaryScenarios} from './januaryScenarioDraftsAdditional';
+import {remainingJanuaryScenarios} from './januaryScenarioDraftsRemaining';
 /** Original bounded decision paths for staff formative review. No grades or provider calls. */
 export type ScenarioStepId='start'|'support'|'challenge';
 export type ScenarioDestination=ScenarioStepId|'review'|'complete';
 export type ScenarioChoice={text:string;feedback:string;next:ScenarioDestination};
 export type PracticeScenario={lessonId:string;title:string;objective:string;context:string;remedy:string;reflection:string;steps:readonly {id:ScenarioStepId;prompt:string;choices:readonly ScenarioChoice[]}[]};
-export const januaryScenarios:readonly PracticeScenario[]=[
+const initialJanuaryScenarios:readonly PracticeScenario[]=[
   {
     "lessonId": "school-linear",
     "title": "Balance clinic",
@@ -701,5 +703,6 @@ export const januaryScenarios:readonly PracticeScenario[]=[
     ]
   }
 ];
+export const januaryScenarios:readonly PracticeScenario[]=[...initialJanuaryScenarios,...additionalJanuaryScenarios,...remainingJanuaryScenarios];
 export const scenarioFor=(lessonId:string)=>januaryScenarios.find(s=>s.lessonId===lessonId);
 export function scenarioStep(s:PracticeScenario,id:ScenarioStepId){return s.steps.find(step=>step.id===id);}
