@@ -2,7 +2,7 @@ import {afterEach,describe,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import JanuaryFeeGuide from '@/pages/promo/JanuaryFeeGuide';
-import {feeOptions,feeQuote,feeEnquiryNote,feeProgramme} from '@/lib/januaryFees';
+import {feeOptions,feeQuote,feeEnquiryNote,feeProgramme,academyFeeLinks,readFeeGuideSelection} from '@/lib/januaryFees';
 vi.mock('@/components/PublicNav',()=>({default:()=>null}));
 vi.mock('@/components/PublicFooter',()=>({default:()=>null}));
 vi.mock('@/components/Seo',()=>({default:()=>null}));
@@ -47,4 +47,35 @@ it('preserves an individual ACCA paper and rejects a mismatched paper in the fee
  expect(feeEnquiryNote(wrong)).not.toContain('Strategic Business Leader');
  fireEvent.change(screen.getByLabelText('Course or class'),{target:{value:'knowledge'}});
  expect(link().has('fee_paper')).toBe(false);
+});
+
+it('maps only explicit related academy fees and retains indicative prices and scope caveats',()=>{
+ const expected=[['tech','python',['python']],['tech','web',['web','fullstack']],['tech','cert-aws',['aws']],['tech','ai',['ai']],['tech','generative-ai',['genai']],['tech','cloud',['cloud','aws']],['finance','acca-prep',['knowledge']]] as const;
+ for(const [kind,track,ids] of expected){
+  const links=academyFeeLinks(kind,track);
+  expect(links.map(link=>new URL(link.to,'https://unipathway.pk').searchParams.get('option'))).toEqual(ids);
+  for(const link of links){
+   const url=new URL(link.to,'https://unipathway.pk'),selection=readFeeGuideSelection(url.searchParams);
+   expect(url.pathname).toBe('/fees');expect(url.searchParams.has('price')).toBe(false);
+   expect(feeQuote(selection.programme,selection.optionId,selection.mode)).not.toBeNull();
+  }
+ }
+ expect(academyFeeLinks('tech','cert-cisco')).toEqual([]);
+ expect(academyFeeLinks('tech','constructor')).toEqual([]);
+ expect(academyFeeLinks('finance','python')).toEqual([]);
+ expect(feeQuote('technology','python','online')?.amount).toBe(8000);
+ expect(feeQuote('technology','web','centre')?.amount).toBe(12000);
+ expect(feeQuote('technology','python','online')?.option.availability).toContain('confirm the specific course scope');
+ expect(feeQuote('technology','web','online')?.option.availability).toContain('confirm the specific web course scope');
+ expect(feeQuote('technology','fullstack','online')?.option.availability).toContain('Later launch');
+});
+it('shows the proposed Python course fee and keeps confirmation separate from enrolment',()=>{
+ render(<MemoryRouter initialEntries={['/fees?programme=technology&option=python&mode=online']}><JanuaryFeeGuide/></MemoryRouter>);
+ expect(screen.getAllByText('PKR 8,000').length).toBeGreaterThan(0);
+ expect(screen.getByText(/January planning priority; confirm the specific course scope/)).toBeInTheDocument();
+ expect(screen.getByText(/Django or extended projects may require separate arrangements/)).toBeInTheDocument();
+ const href=screen.getByRole('link',{name:/Enquire about this fee/}).getAttribute('href')!;
+ const url=new URL(href,'https://unipathway.pk');
+ expect(url.searchParams.get('fee_option')).toBe('python');
+ expect(url.searchParams.has('price')).toBe(false);
 });
