@@ -6,9 +6,11 @@ import {januaryScenarios,scenarioFor,scenarioStep,type ScenarioDestination} from
 import {januaryPackLessons} from '@/lib/learning/januaryTeachingPack';
 import {worksheetFor} from '@/lib/learning/januaryWorksheets';
 afterEach(cleanup);
-it('maps 12 distinct original scenarios to exact existing lesson and worksheet references, with bounded reachable paths',()=>{
- expect(januaryScenarios).toHaveLength(12);
- expect(new Set(januaryScenarios.map(s=>s.lessonId)).size).toBe(12);
+it('maps all 62 distinct original scenarios to exact existing lesson and worksheet references, with bounded reachable paths',()=>{
+ expect(januaryPackLessons).toHaveLength(62);
+ expect(januaryScenarios).toHaveLength(januaryPackLessons.length);
+ expect(new Set(januaryScenarios.map(s=>s.lessonId)).size).toBe(januaryPackLessons.length);
+ expect(januaryScenarios.map(s=>s.lessonId).sort()).toEqual(januaryPackLessons.map(l=>l.id).sort());
  for(const s of januaryScenarios){
   expect(januaryPackLessons.some(l=>l.id===s.lessonId)).toBe(true);
   expect(worksheetFor(s.lessonId)).toBeDefined();
@@ -49,7 +51,7 @@ it('integrates scenario filter with the existing worksheet selector and clears s
  fireEvent.click(screen.getByText(/Original practice worksheets/));
  fireEvent.click(screen.getByLabelText(/Only resources with interactive scenarios/));
  const select=screen.getByLabelText('Companion worksheet');
- expect(within(select).getAllByRole('option')).toHaveLength(5);
+ expect(within(select).getAllByRole('option')).toHaveLength(14);
  fireEvent.change(select,{target:{value:'school-linear'}});
  const region=screen.getByRole('region',{name:'Interactive practice scenario'});
  fireEvent.click(within(region).getByRole('button',{name:'Preview interactive practice'}));
