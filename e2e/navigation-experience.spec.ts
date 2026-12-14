@@ -355,7 +355,9 @@ test('public course discovery hands off to the scoped indicative fee guide acros
  for(const width of [360,768,1440]){
   await page.setViewportSize({width,height:900});
   await page.goto('/study?category=Phase+1+courses&mode=centre&utm_source=browser-fixture&price=1');
-  await dismissConsent(page);
+  // The first visit must display consent; subsequent viewport visits must retain rejection.
+  if(width===360)await dismissConsent(page);
+  else await expect(page.getByRole('dialog',{name:'Cookie preferences'})).toHaveCount(0);
   const link=page.getByRole('link',{name:'Compare indicative fees: IELTS training'});
   await expect(link).toBeVisible();
   await link.click();
