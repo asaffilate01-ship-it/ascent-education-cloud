@@ -1,5 +1,6 @@
 import FormativeQuestionLibrary from '@/components/learning/FormativeQuestionLibrary';
 import JanuaryPreparationDesk from '@/components/learning/JanuaryPreparationDesk';
+import PythonFoundationDesk from '@/components/learning/PythonFoundationDesk';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {BookOpen,ClipboardCheck,FileText,Layers,Search,ShieldCheck,Upload} from 'lucide-react';
@@ -102,6 +103,7 @@ function ContentWorkspace({programme}:{programme:string}){
     </section>
     {!loading&&!error&&user&&<ModuleDeliveryDesk actor={{id:user.id,tenantId:tenant,role:user.role}} programmes={programmes} modules={modules} initialProgramme={programme}/>}
     <JanuaryPreparationDesk/>
+    <PythonFoundationDesk/>
     <FormativeQuestionLibrary/>
     <section className="rounded-xl border bg-card p-5 space-y-3" aria-label="Filter learning bodies">
      <div className="grid gap-3 sm:grid-cols-2">
