@@ -44,8 +44,10 @@ it('fails closed on missing RPC and does not display legacy content or writes',a
  expect(screen.getByRole('link',{name:'Contact the centre privately'})).toHaveAttribute('href','/student/support');
 });
 it('keeps staff prompt notes separate from the editable topic body',()=>{
- expect(communityPrompts).toHaveLength(12);
- expect(new Set(communityPrompts.map(p=>p.lessonId)).size).toBe(12);
+ expect(januaryPackLessons).toHaveLength(62);
+ expect(communityPrompts).toHaveLength(januaryPackLessons.length);
+ expect(new Set(communityPrompts.map(p=>p.lessonId)).size).toBe(januaryPackLessons.length);
+ expect(communityPrompts.map(p=>p.lessonId).sort()).toEqual(januaryPackLessons.map(l=>l.id).sort());
  for(const p of communityPrompts){expect(januaryPackLessons.some(l=>l.id===p.lessonId)).toBe(true);expect(p.prompt).not.toContain(p.tutorReview);}
  const use=vi.fn();render(<CommunityPromptPicker onUse={use}/>);
  fireEvent.click(screen.getByText(/Original tutor discussion starters/));
@@ -55,4 +57,22 @@ it('keeps staff prompt notes separate from the editable topic body',()=>{
  expect(use).not.toHaveBeenCalled();
  fireEvent.click(within(preview).getByRole('button',{name:'Use as editable topic draft'}));
  expect(use).toHaveBeenCalledExactlyOnceWith(p.title,p.prompt);
+});
+
+it('filters discussion drafts by area and proposed week and clears a stale selection',()=>{
+ const use=vi.fn();render(<CommunityPromptPicker onUse={use}/>);
+ fireEvent.click(screen.getByText(/Original tutor discussion starters/));
+ fireEvent.change(screen.getByLabelText('Discussion study area'),{target:{value:'ielts'}});
+ fireEvent.change(screen.getByLabelText('Discussion teaching week'),{target:{value:'4'}});
+ fireEvent.change(screen.getByLabelText('Find discussion activities'),{target:{value:'jan-ielts-task1-general'}});
+ const select=screen.getByLabelText('Discussion starter');
+ expect(within(select).getAllByRole('option')).toHaveLength(2);
+ fireEvent.change(select,{target:{value:'jan-ielts-task1-general'}});
+ expect(screen.getByRole('article',{name:'Discussion starter preview'})).toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText('Discussion teaching week'),{target:{value:'5'}});
+ expect(select).toHaveValue('');expect(screen.queryByRole('article',{name:'Discussion starter preview'})).toBeNull();
+ expect(screen.getByText('No discussion matches these filters. Try another topic or week.')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Clear discussion filters'}));
+ expect(within(select).getAllByRole('option')).toHaveLength(63);
+ expect(use).not.toHaveBeenCalled();
 });
