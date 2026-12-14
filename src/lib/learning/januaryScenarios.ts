@@ -240,7 +240,7 @@ export const januaryScenarios:readonly PracticeScenario[]=[
     "lessonId": "ielts-reading",
     "title": "Evidence detective",
     "objective": "Distinguish supported, contradicted and missing claims.",
-    "context": "Original notice: The study room opened every Wednesday in May. Visits rose from 12 to 19. Staff did not collect exam results.",
+    "context": "Original notice: The study room opened only on Wednesdays in May. Visits rose from 12 to 19. Staff did not collect exam results.",
     "remedy": "Read the actual direction of the numbers, not your expectation.",
     "reflection": "Write another claim whose answer is genuinely not stated.",
     "steps": [
@@ -282,12 +282,12 @@ export const januaryScenarios:readonly PracticeScenario[]=[
         "choices": [
           {
             "text": "Contradicted",
-            "feedback": "The notice specifies every Wednesday; as an assertion about the stated regular opening day, Thursday conflicts with it. It does not establish other extra openings.",
+            "feedback": "The notice explicitly limits opening to Wednesdays in May, so Thursday opening is contradicted.",
             "next": "complete"
           },
           {
             "text": "Not established",
-            "feedback": "The notice specifies every Wednesday; as an assertion about the stated regular opening day, Thursday conflicts with it. It does not establish other extra openings.",
+            "feedback": "The notice explicitly limits opening to Wednesdays in May, so Thursday opening is contradicted.",
             "next": "review"
           }
         ]
