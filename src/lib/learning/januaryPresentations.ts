@@ -1,3 +1,4 @@
+import {remainingJanuaryPresentations} from './januaryRemainingPresentations';
 import {additionalJanuaryPresentations} from './januaryAdditionalPresentations';
 /** Original slide-ready formative teaching sequences. Not an official syllabus or exam bank. */
 export type JanuaryPresentation={lessonId:string;title:string;slides:readonly {heading:string;body:string;tutorNote:string}[]};
@@ -315,6 +316,6 @@ const initialJanuaryPresentations:readonly JanuaryPresentation[]=[
     ]
   }
 ];
-export const januaryPresentations:readonly JanuaryPresentation[]=[...initialJanuaryPresentations,...additionalJanuaryPresentations];
+export const januaryPresentations:readonly JanuaryPresentation[]=[...initialJanuaryPresentations,...additionalJanuaryPresentations,...remainingJanuaryPresentations];
 export function presentationFor(id:string){return januaryPresentations.find(p=>p.lessonId===id);}
 export function learnerPresentationText(id:string){const p=presentationFor(id);return p?['UNIPATHWAY — ORIGINAL PRESENTATION REVIEW DRAFT',p.title,'Independent teaching preparation. Tutor review and module approval required before distribution.',...p.slides.map((s,i)=>(i+1)+'. '+s.heading+'\n'+s.body)].join('\n\n'):null;}
