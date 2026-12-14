@@ -33,7 +33,7 @@ export function buildPreparationCoverage(
   for(const r of resources[k.id]){if(!ids.has(r.lessonId)||refs.has(r.lessonId))throw Error('Invalid resource reference');refs.add(r.lessonId);}
   sets[k.id]=refs;
  }
- return lessons.map(l=>{const t=byTarget.get(l.id)!;return {...l,week:t.week,moduleHint:t.moduleHint,scope:t.scope,resources:Object.fromEntries(preparationKinds.map(k=>[k.id,sets[k.id].has(l.id)])) as Record<PreparationKind,boolean>};});
+ return lessons.map(l=>{const t=byTarget.get(l.id)!;return {id:l.id,title:l.title,area:l.area,week:t.week,moduleHint:t.moduleHint,scope:t.scope,resources:Object.fromEntries(preparationKinds.map(k=>[k.id,sets[k.id].has(l.id)])) as Record<PreparationKind,boolean>};});
 }
 export const januaryPreparationRows=()=>buildPreparationCoverage(januaryPackLessons,januaryTargets,{
  worksheet:januaryWorksheets,presentation:januaryPresentations,delivery:classroomDeliveryGuides,discussion:communityPrompts,scenario:januaryScenarios,
