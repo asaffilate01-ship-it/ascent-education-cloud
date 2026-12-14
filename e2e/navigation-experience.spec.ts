@@ -370,3 +370,30 @@ test('public course discovery hands off to the scoped indicative fee guide acros
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
 });
+
+test('Python foundation draft pathway is usable across devices without academic writes',async({context,page},info)=>{
+ test.setTimeout(90_000);
+ const fixture=await workspaceRecords(context,'lecturer');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('/lecturer/course-content');
+ await dismissConsent(page);
+ await page.getByRole('button',{name:'Open Python pathway',exact:true}).click();
+ const pathway=page.getByRole('region',{name:'Python foundation preparation'});
+ const weeks=pathway.getByRole('group',{name:'Python proposed weeks'});
+ await weeks.getByRole('button',{name:/Week 6/}).click();
+ await pathway.getByRole('button',{name:'Preview session: CSV records in memory'}).click();
+ const selected=pathway.getByRole('article',{name:'Selected Python lesson draft'});
+ await expect(selected.getByRole('heading',{name:'CSV records in memory'})).toBeFocused();
+ await selected.getByRole('button',{name:'Reveal worked output'}).click();
+ await expect(selected.getByLabel('Worked example output')).toHaveText('2 35');
+ for(const width of [360,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect(selected.getByRole('button',{name:'Download Python learner draft'})).toBeVisible();
+  await page.screenshot({path:info.outputPath('python-foundation-'+width+'.png'),fullPage:true,animations:'disabled'});
+ }
+ await weeks.getByRole('button',{name:/Week 8/}).click();
+ await expect(selected).toHaveCount(0);
+ expectReadOnly(fixture);
+});
