@@ -2,16 +2,19 @@ import {useState} from 'react';
 import {Button} from '@/components/ui/button';
 import JanuaryPresentationPreview from './JanuaryPresentationPreview';
 import ClassroomDeliveryGuide from './ClassroomDeliveryGuide';
+import JanuaryScenarioPreview from './JanuaryScenarioPreview';
+import {januaryScenarios,scenarioFor} from '@/lib/learning/januaryScenarios';
 import {classroomDeliveryGuides,classroomDeliveryGuideFor} from '@/lib/learning/classroomDeliveryGuides';
 import {januaryPresentations,presentationFor} from '@/lib/learning/januaryPresentations';
 import {januaryWorksheets,worksheetHandout,worksheetFor} from '@/lib/learning/januaryWorksheets';
 import {januaryPackLessons,januaryTarget} from '@/lib/learning/januaryTeachingPack';
 import {starterAreas,type StarterArea} from '@/lib/learning/courseStarters';
-export default function JanuaryWorksheetLibrary({disabled=false}:{disabled?:boolean}){
- const [area,setArea]=useState<StarterArea>('school'),[selected,setSelected]=useState(''),[status,setStatus]=useState(''),[week,setWeek]=useState('all'),[search,setSearch]=useState(''),[slidesOnly,setSlidesOnly]=useState(false),[guideOnly,setGuideOnly]=useState(false);
+export default function JanuaryWorksheetLibrary({disabled=false,initialLessonId}:{disabled?:boolean;initialLessonId?:string}){
+ const initial=januaryPackLessons.find(l=>l.id===initialLessonId&&worksheetFor(l.id));
+ const [area,setArea]=useState<StarterArea>(initial?.area||'school'),[selected,setSelected]=useState(initial?.id||''),[status,setStatus]=useState(''),[week,setWeek]=useState('all'),[search,setSearch]=useState(''),[slidesOnly,setSlidesOnly]=useState(false),[guideOnly,setGuideOnly]=useState(false),[scenarioOnly,setScenarioOnly]=useState(false);
  const areaItems=januaryWorksheets.filter(w=>januaryPackLessons.some(l=>l.id===w.lessonId&&l.area===area));
  const words=search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
- const options=areaItems.filter(w=>(!slidesOnly||!!presentationFor(w.lessonId))&&(!guideOnly||!!classroomDeliveryGuideFor(w.lessonId))&&(week==='all'||String(januaryTarget(w.lessonId)?.week)===week)&&words.every(word=>(w.title+' '+w.objective+' '+(januaryTarget(w.lessonId)?.moduleHint||'')).toLocaleLowerCase().includes(word)));
+ const options=areaItems.filter(w=>(!slidesOnly||!!presentationFor(w.lessonId))&&(!guideOnly||!!classroomDeliveryGuideFor(w.lessonId))&&(!scenarioOnly||!!scenarioFor(w.lessonId))&&(week==='all'||String(januaryTarget(w.lessonId)?.week)===week)&&words.every(word=>(w.title+' '+w.objective+' '+(januaryTarget(w.lessonId)?.moduleHint||'')).toLocaleLowerCase().includes(word)));
  const current=options.some(w=>w.lessonId===selected)?worksheetFor(selected):undefined;
  const handout=current?worksheetHandout(current.lessonId):null;
  const target=current?januaryTarget(current.lessonId):undefined;
@@ -27,7 +30,7 @@ export default function JanuaryWorksheetLibrary({disabled=false}:{disabled?:bool
    setStatus('Learner draft download requested. Review it before using the secure material upload workflow.');
   }catch{if(url)URL.revokeObjectURL(url);setStatus('Download unavailable on this device. Select and copy the learner preview instead.');}
  }
- return <details className="rounded-xl border bg-card p-3 sm:p-4 space-y-3">
+ return <details open={initial?true:undefined} className="rounded-xl border bg-card p-3 sm:p-4 space-y-3">
   <summary className="min-h-11 cursor-pointer font-semibold">Original practice worksheets · {januaryWorksheets.length} companion resources</summary>
   <p className="text-sm leading-relaxed text-muted-foreground">Prepare original supplementary practice for tutor review. The learner handout excludes the separate feedback guide and any tutor-only listening script. These are formative exercises, not secure examination papers or official syllabuses. No file is automatically saved, uploaded or released.</p>
   <div className="grid gap-3 sm:grid-cols-2">
@@ -40,8 +43,9 @@ export default function JanuaryWorksheetLibrary({disabled=false}:{disabled?:bool
   </div>
   <label className="flex min-h-11 items-center gap-2 text-sm font-medium"><input type="checkbox" checked={slidesOnly} disabled={disabled} onChange={e=>{setSlidesOnly(e.target.checked);setSelected('');setStatus('');}}/>Only resources with presentation drafts ({januaryPresentations.length} in library)</label>
   <label className="flex min-h-11 items-center gap-2 text-sm font-medium"><input type="checkbox" checked={guideOnly} disabled={disabled} onChange={e=>{setGuideOnly(e.target.checked);setSelected('');setStatus('');}}/>Only resources with tutor delivery guides ({classroomDeliveryGuides.length} in library)</label>
+  <label className="flex min-h-11 items-center gap-2 text-sm font-medium"><input type="checkbox" checked={scenarioOnly} disabled={disabled} onChange={e=>{setScenarioOnly(e.target.checked);setSelected('');setStatus('');}}/>Only resources with interactive scenarios ({januaryScenarios.length} in library)</label>
   <p role="status" className="text-sm text-muted-foreground">{options.length} of {areaItems.length} resources in this area. {januaryWorksheets.length} companion drafts across {januaryPackLessons.length} lesson starters; counts do not confirm academic approval or publication.</p>
-  {(week!=='all'||search||slidesOnly||guideOnly)&&<Button type="button" variant="ghost" disabled={disabled} onClick={()=>{setWeek('all');setSearch('');setSlidesOnly(false);setGuideOnly(false);setSelected('');setStatus('');}}>Clear worksheet filters</Button>}
+  {(week!=='all'||search||slidesOnly||guideOnly||scenarioOnly)&&<Button type="button" variant="ghost" disabled={disabled} onClick={()=>{setWeek('all');setSearch('');setSlidesOnly(false);setGuideOnly(false);setScenarioOnly(false);setSelected('');setStatus('');}}>Clear worksheet filters</Button>}
   {current&&handout&&target&&<article className="min-w-0 space-y-3 rounded-xl border p-3 [overflow-wrap:anywhere]" aria-label="Worksheet preparation">
    <h3 className="font-semibold">{current.title}</h3><p className="text-sm text-muted-foreground">Proposed module: {target.moduleHint}. Verify actual module, learner level, content rights and scope before distribution.</p>
    <details><summary className="min-h-11 cursor-pointer font-medium text-sm">Learner handout preview</summary><pre className="whitespace-pre-wrap break-words font-sans text-sm">{handout}</pre></details>
@@ -49,6 +53,7 @@ export default function JanuaryWorksheetLibrary({disabled=false}:{disabled?:bool
    <details className="rounded-lg border p-3"><summary className="min-h-11 cursor-pointer font-medium text-sm">Separate tutor feedback guide</summary>{current.tutorScript&&<p className="my-2 whitespace-pre-wrap text-sm"><strong>Tutor reading script:</strong> {current.tutorScript}</p>}<ol className="list-decimal space-y-2 pl-5 text-sm">{current.feedback.map((line,i)=><li key={i}>{line}</li>)}</ol><p className="mt-2 text-xs text-muted-foreground">Review before use. The guide is not included in the learner download. This public-source formative material is not a secure assessment answer bank.</p></details>
    <JanuaryPresentationPreview key={current.lessonId} lessonId={current.lessonId} disabled={disabled}/>
    <ClassroomDeliveryGuide key={'guide-'+current.lessonId} lessonId={current.lessonId} disabled={disabled}/>
+   <JanuaryScenarioPreview key={'scenario-'+current.lessonId} lessonId={current.lessonId} disabled={disabled}/>
    <p role="status" className="text-sm text-muted-foreground">{status}</p>
   </article>}
  </details>;

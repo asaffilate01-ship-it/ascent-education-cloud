@@ -320,3 +320,53 @@ test('source-backed study workspace is usable on phone, tablet and desktop',asyn
   await page.screenshot({path:info.outputPath('source-backed-study-'+width+'.png'),fullPage:true,animations:'disabled'});
  }
 });
+
+test('staff January preparation planner and branching preview remain usable across devices without writes',async({context,page},info)=>{
+ test.setTimeout(90_000);
+ const fixture=await workspaceRecords(context,'lecturer');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('/lecturer/course-content');
+ await dismissConsent(page);
+ await page.getByRole('button',{name:'Open resource planner',exact:true}).click();
+ await page.getByRole('combobox',{name:'Preparation study area'}).selectOption('school');
+ await page.getByRole('searchbox',{name:'Find a lesson reference'}).fill('school-linear');
+ const card=page.getByRole('article',{name:/Preparation: Mathematics: linear equations/});
+ await card.getByRole('button',{name:/Preview companion resources/}).click();
+ const selected=page.getByRole('region',{name:'Selected resource preparation'});
+ await expect(selected.getByRole('combobox',{name:'Companion worksheet'})).toHaveValue('school-linear');
+ await expect(selected.getByRole('heading',{name:'Prepare selected lesson resources'})).toBeFocused();
+ const scenario=selected.getByRole('region',{name:'Interactive practice scenario'});
+ await scenario.getByRole('button',{name:'Preview interactive practice'}).click();
+ await scenario.getByRole('radio',{name:'55x = 115',exact:true}).check();
+ await scenario.getByRole('button',{name:'Check decision',exact:true}).click();
+ await scenario.getByRole('button',{name:'Continue practice',exact:true}).click();
+ await expect(scenario.getByRole('heading',{name:'Review the concept'})).toBeVisible();
+ for(const width of [360,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect(scenario.getByRole('button',{name:'Restart scenario'})).toBeVisible();
+  await page.screenshot({path:info.outputPath('january-preparation-'+width+'.png'),fullPage:true,animations:'disabled'});
+ }
+ expectReadOnly(fixture);
+});
+
+test('public course discovery hands off to the scoped indicative fee guide across devices',async({page})=>{
+ for(const width of [360,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/study?category=Phase+1+courses&mode=centre&utm_source=browser-fixture&price=1');
+  // The first visit must display consent; subsequent viewport visits must retain rejection.
+  if(width===360)await dismissConsent(page);
+  else await expect(page.getByRole('dialog',{name:'Cookie preferences'})).toHaveCount(0);
+  const link=page.getByRole('link',{name:'Compare indicative fees: IELTS training'});
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page.getByRole('heading',{name:'Plan your learning budget'})).toBeVisible();
+  const url=new URL(page.url());
+  expect(url.pathname).toBe('/fees');expect(url.searchParams.get('programme')).toBe('ielts');
+  expect(url.searchParams.get('mode')).toBe('centre');
+  expect(url.searchParams.get('utm_source')).toBe('browser-fixture');
+  expect(url.searchParams.has('price')).toBe(false);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ }
+});
