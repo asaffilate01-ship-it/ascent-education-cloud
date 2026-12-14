@@ -260,7 +260,7 @@
       "code": "def eligible(count):\n    return type(count) is int and 1 <= count <= 5\n\nassert eligible(1)\nassert eligible(5)\nassert not eligible(0)\nassert not eligible(6)\nassert not eligible(True)\nprint('5 checks passed')",
       "output": "5 checks passed",
       "practice": [
-        "Add tests for '3', 4.5 and 3.",
+        "Add independent tests for '3', 4.5 and 3, predicting each expected boolean before running.",
         "Introduce the toy defect count < 5 and identify which test fails."
       ],
       "tutorReview": "String and decimal reject, 3 passes. The upper boundary test for 5 detects the strict inequality. Do not use assertions as runtime validation of untrusted input.",
@@ -292,7 +292,7 @@
       "code": "from statistics import mean\n\nvalues = [10, 20, 30]\nif values:\n    print(f'{mean(values):.1f}')\nelse:\n    print('No values')",
       "output": "20.0",
       "practice": [
-        "Repeat for [5, 10, 15, 20].",
+        "Repeat for [5, 10, 15, 20] and verify the mean independently using the sum and count.",
         "Replace the list with an empty list and explain the guard."
       ],
       "tutorReview": "Mean 12.5, empty prints No values. Explain why mean cannot be computed for an empty list; no extra packages or network calls.",
