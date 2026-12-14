@@ -1,14 +1,16 @@
-import {afterEach,expect,it} from 'vitest';
+import {afterEach,expect,it,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import JanuaryPreparationDesk from '@/components/learning/JanuaryPreparationDesk';
-import {buildPreparationCoverage,januaryPreparationRows,preparationTotals} from '@/lib/learning/januaryPreparationCoverage';
+import {buildPreparationCoverage,januaryPreparationRows,preparationTotals,preparationTrackRows,preparationWeekOutline,preparationOutlineText} from '@/lib/learning/januaryPreparationCoverage';
 import {januaryPackLessons,januaryTargets} from '@/lib/learning/januaryTeachingPack';
 import {januaryWorksheets} from '@/lib/learning/januaryWorksheets';
 import {januaryPresentations} from '@/lib/learning/januaryPresentations';
 import {classroomDeliveryGuides} from '@/lib/learning/classroomDeliveryGuides';
 import {communityPrompts} from '@/lib/learning/communityPrompts';
 import {januaryScenarios} from '@/lib/learning/januaryScenarios';
-afterEach(cleanup);
+const download=vi.hoisted(()=>vi.fn());
+vi.mock('@/lib/downloadText',()=>({downloadText:download}));
+afterEach(()=>{cleanup();vi.clearAllMocks();});
 const resources={worksheet:januaryWorksheets,presentation:januaryPresentations,delivery:classroomDeliveryGuides,discussion:communityPrompts,scenario:januaryScenarios};
 it('counts exact unique source references only and rejects duplicate, foreign and missing mappings',()=>{
  const rows=januaryPreparationRows();expect(rows).toHaveLength(62);
@@ -36,4 +38,42 @@ it('filters by proposed week and study area, selects the exact existing resource
  expect(screen.getByText('No lesson matches these preparation filters.')).toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Clear preparation filters'}));
  expect(area).toHaveValue('all');expect(week).toHaveValue('all');expect(gap).toHaveValue('all');
+});
+
+it('maps each IELTS track to 24 distinct draft sessions, three per week, sharing 21 only',()=>{
+ const rows=januaryPreparationRows(),academic=preparationTrackRows(rows,'academic'),general=preparationTrackRows(rows,'general');
+ expect(academic).toHaveLength(24);expect(general).toHaveLength(24);
+ expect(academic.filter(a=>general.some(g=>g.id===a.id))).toHaveLength(21);
+ for(const track of [academic,general])expect(preparationWeekOutline(track).map(w=>w.items.length)).toEqual(Array(8).fill(3));
+ expect(academic.some(r=>r.scope==='general')).toBe(false);
+ expect(general.some(r=>r.scope==='academic')).toBe(false);
+ const outline=preparationOutlineText(general,'ielts','general');
+ expect(outline).toContain('IELTS track: General Training');
+ expect(outline).toContain('Selected lesson references: 24');
+ expect(outline).toContain('Not a timetable, course approval');
+ expect(outline).not.toContain('jan-ielts-task1-academic');
+ expect(outline).not.toContain(januaryPackLessons[0].teaching);
+});
+it('keeps Academic and General draft resources separate, offers week selection and exports the filtered source metadata',()=>{
+ render(<JanuaryPreparationDesk/>);
+ fireEvent.click(screen.getByRole('button',{name:'Open resource planner'}));
+ const area=screen.getByLabelText('Preparation study area'),week=screen.getByLabelText('Preparation week');
+ fireEvent.change(area,{target:{value:'ielts'}});
+ const track=screen.getByLabelText('IELTS preparation track');
+ fireEvent.change(track,{target:{value:'academic'}});
+ expect(screen.getByText(/24 proposed lesson references for this track/)).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Week 4 3 drafts'}));
+ expect(week).toHaveValue('4');
+ expect(screen.getByRole('article',{name:"Preparation: IELTS Academic preparation: visual summary"})).toBeInTheDocument();
+ expect(screen.queryByRole('article',{name:/Preparation: IELTS General Training preparation: purpose and tone in a letter/})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Download filtered preparation outline'}));
+ expect(download).toHaveBeenCalledTimes(1);
+ expect(download.mock.calls[0][1]).toContain('Selected lesson references: 3');
+ expect(download.mock.calls[0][1]).not.toContain('jan-ielts-task1-general');
+ fireEvent.change(track,{target:{value:'general'}});
+ expect(week).toHaveValue('all');
+ fireEvent.change(week,{target:{value:'4'}});
+ expect(screen.getByRole('article',{name:/Preparation: IELTS General Training preparation: purpose and tone in a letter/})).toBeInTheDocument();
+ fireEvent.change(area,{target:{value:'school'}});
+ expect(screen.queryByLabelText('IELTS preparation track')).toBeNull();
 });
