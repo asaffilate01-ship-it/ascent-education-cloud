@@ -13,7 +13,7 @@ const resources={worksheet:januaryWorksheets,presentation:januaryPresentations,d
 it('counts exact unique source references only and rejects duplicate, foreign and missing mappings',()=>{
  const rows=januaryPreparationRows();expect(rows).toHaveLength(62);
  expect(rows.map(r=>r.id).sort()).toEqual(januaryPackLessons.map(l=>l.id).sort());
- expect(preparationTotals(rows)).toEqual({worksheet:62,presentation:januaryPresentations.length,delivery:12,discussion:12,scenario:12});
+ expect(preparationTotals(rows)).toEqual({worksheet:62,presentation:januaryPresentations.length,delivery:classroomDeliveryGuides.length,discussion:communityPrompts.length,scenario:januaryScenarios.length});
  expect(rows[0]).not.toHaveProperty('teaching');
  expect(()=>buildPreparationCoverage(januaryPackLessons,januaryTargets.slice(1),resources)).toThrow();
  expect(()=>buildPreparationCoverage(januaryPackLessons,[...januaryTargets,januaryTargets[0]],resources)).toThrow();
