@@ -1,0 +1,430 @@
+{
+  "id": "UP-PY-FND-DRAFT",
+  "title": "Python foundation — independent preparation",
+  "version": 1,
+  "status": "draft_review_required",
+  "notice": "Proposed course-specific preparation, not a confirmed intake, approved syllabus, qualification or live learner content. Use local Python 3.12 and synthetic examples; no external packages or real records.",
+  "references": [
+    "https://docs.python.org/3.12/tutorial/"
+  ],
+  "weeks": [
+    {
+      "week": 1,
+      "title": "Foundations and text"
+    },
+    {
+      "week": 2,
+      "title": "Decisions and loops"
+    },
+    {
+      "week": 3,
+      "title": "Functions and bounded control"
+    },
+    {
+      "week": 4,
+      "title": "Collections and summaries"
+    },
+    {
+      "week": 5,
+      "title": "Validation and testing"
+    },
+    {
+      "week": 6,
+      "title": "Standard library and data formats"
+    },
+    {
+      "week": 7,
+      "title": "Project design and implementation"
+    },
+    {
+      "week": 8,
+      "title": "Capstone and review"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "UP-PY-FND-W01-S1",
+      "week": 1,
+      "session": 1,
+      "title": "Values, names and types",
+      "objective": "Use variables to name numeric and text values.",
+      "teaching": "Python names refer to values. Integers represent whole numbers, strings represent text, and assignment binds a name to a value. Use print to inspect a result; changing a variable does not change an earlier calculated value.",
+      "code": "quantity = 4\nprice = 125\ntotal = quantity * price\nprint(total)\nprint(type(quantity).__name__)",
+      "output": "500\nint",
+      "practice": [
+        "Predict the result before running. Change quantity to 6 and explain what changes.",
+        "Create a fictional stock calculation with two named integer values and print a labelled total."
+      ],
+      "tutorReview": "Quantity 6 gives 750. Look for meaningful names, integer arithmetic and a total computed after assignment. Ask the learner to explain each name.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W01-S2",
+      "week": 1,
+      "session": 2,
+      "title": "Arithmetic and conversion",
+      "objective": "Distinguish true division, floor division and remainder.",
+      "teaching": "Use / for true division, // for floor division and % for the remainder. In this session use non-negative integers. Text containing digits is not automatically a number; explicitly convert validated text with int.",
+      "code": "items = int('17')\nboxes = items // 5\nleft = items % 5\nprint(boxes, left)\nprint(items / 5)",
+      "output": "3 2\n3.4",
+      "practice": [
+        "For 29 practice cards placed in groups of 6, calculate full groups and leftover cards.",
+        "Explain why int('29') differs from the string '29'; identify what would happen with int('abc') without requiring unsafe input."
+      ],
+      "tutorReview": "29 // 6 = 4 and 29 % 6 = 5. int('abc') raises ValueError. Keep units and note division by zero is invalid.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W01-S3",
+      "week": 1,
+      "session": 3,
+      "title": "Text, formatting and input contracts",
+      "objective": "Normalize fictional text and form readable output.",
+      "teaching": "Strings are immutable sequences. strip removes surrounding whitespace, lower supports a simple case-insensitive comparison, and an f-string formats values into readable text. Do not rely on trimming as proof of authorization or validity.",
+      "code": "topic = '  Python  '\nclean = topic.strip().lower()\nminutes = 25\nprint(f'{clean}: {minutes} minutes')\nprint(len(clean))",
+      "output": "python: 25 minutes\n6",
+      "practice": [
+        "Normalize the fictional topic '  SQL  ' and print a line with 40 minutes.",
+        "Compare len('  SQL  ') with len('SQL'); explain why whitespace can affect comparisons."
+      ],
+      "tutorReview": "Expected sql: 40 minutes; raw length 7 and trimmed length 3. Review no real names or secret input.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W02-S1",
+      "week": 2,
+      "session": 1,
+      "title": "Conditional decisions",
+      "objective": "Use if, elif and else for mutually exclusive categories.",
+      "teaching": "Conditions are evaluated in order. Python uses indentation to define the statements belonging to a branch. In a toy classification rule, check the more specific or higher threshold before a lower overlapping threshold.",
+      "code": "minutes = 35\nif minutes >= 45:\n    label = 'long'\nelif minutes >= 20:\n    label = 'medium'\nelse:\n    label = 'short'\nprint(label)",
+      "output": "medium",
+      "practice": [
+        "Predict results for 19, 20, 44 and 45 minutes.",
+        "Build a new three-category rule for fictional stock counts and test both boundaries."
+      ],
+      "tutorReview": "Expected short, medium, medium, long. Check branch order and equality, not only typical values.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W02-S2",
+      "week": 2,
+      "session": 2,
+      "title": "Boolean logic and validation",
+      "objective": "Combine type and boundary checks safely.",
+      "teaching": "A valid fictional count is an integer from 1 to 5 inclusive. AND requires all conditions. For this explicit contract, type(value) is int excludes booleans. Short-circuit evaluation prevents comparing a non-integer with numeric bounds.",
+      "code": "values = [0, 1, 5, 6, True, '3']\nfor value in values:\n    valid = type(value) is int and 1 <= value <= 5\n    print(valid)",
+      "output": "False\nTrue\nTrue\nFalse\nFalse\nFalse",
+      "practice": [
+        "Add -1, 2 and 4.5 to the list and predict which pass.",
+        "Explain why OR between the lower and upper checks is not equivalent to AND."
+      ],
+      "tutorReview": "Among the added values only integer 2 passes; -1 and 4.5 fail. Existing accepted values are 1 and 5. Check short-circuit and bool behavior.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W02-S3",
+      "week": 2,
+      "session": 3,
+      "title": "For loops and accumulators",
+      "objective": "Trace a loop and calculate a total.",
+      "teaching": "A for loop visits each element in order. Initialise an accumulator before the loop; updating it within the loop incorporates one value at a time. An empty input should produce the stated neutral result.",
+      "code": "counts = [3, 5, 2]\ntotal = 0\nfor count in counts:\n    total += count\nprint(total)\nprint(len(counts))",
+      "output": "10\n3",
+      "practice": [
+        "Trace total after each iteration for [4, 0, 7].",
+        "Write a loop that counts values greater than or equal to 4, then test an empty list."
+      ],
+      "tutorReview": "Intermediate totals 4,4,11; for the original list [3,5,2] count is 1; for [4,0,7] count 2; empty returns zero. Require clear initialization.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W03-S1",
+      "week": 3,
+      "session": 1,
+      "title": "While loops and bounded retries",
+      "objective": "Use a terminating condition and explain a loop invariant.",
+      "teaching": "A while loop repeats as long as its condition is true. Design an explicit upper bound and update the state each iteration. This is a toy counter, not a real service retry mechanism.",
+      "code": "attempt = 0\nwhile attempt < 3:\n    attempt += 1\n    print(f'Try {attempt}')\nprint('Finished')",
+      "output": "Try 1\nTry 2\nTry 3\nFinished",
+      "practice": [
+        "Change the limit to 2 and predict the output.",
+        "Explain why removing the increment can prevent termination; describe a safe stopping condition."
+      ],
+      "tutorReview": "Two attempts then Finished. Check the condition changes toward termination. Avoid actual network or account retry actions.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W03-S2",
+      "week": 3,
+      "session": 2,
+      "title": "Functions and return values",
+      "objective": "Extract a reusable function with a clear input/output contract.",
+      "teaching": "A function separates a named calculation from its callers. Parameters receive inputs; return sends a value back. Printing a value is different from returning it. Use simple integer quantities and prices here.",
+      "code": "def line_total(quantity, price):\n    return quantity * price\n\nfirst = line_total(3, 120)\nsecond = line_total(2, 150)\nprint(first, second, first + second)",
+      "output": "360 300 660",
+      "practice": [
+        "Add a third fictional line of 5 items at 40 each.",
+        "Write a function converting total minutes into hours and remainder, using non-negative integers."
+      ],
+      "tutorReview": "Third line 200, combined 860. For minutes 125, hours=2 remainder=5. Review use of return, parameters and no hidden global dependency.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W03-S3",
+      "week": 3,
+      "session": 3,
+      "title": "Validate inside a function",
+      "objective": "Reject invalid values rather than silently changing the contract.",
+      "teaching": "Separate validation from computation. A function may raise ValueError for an invalid quantity or price. Use exact non-negative integer validation for this simple model; bool is excluded.",
+      "code": "def line_total(quantity, price):\n    if type(quantity) is not int or quantity < 0:\n        raise ValueError('Invalid quantity')\n    if type(price) is not int or price < 0:\n        raise ValueError('Invalid price')\n    return quantity * price\n\nprint(line_total(0, 120))\ntry:\n    line_total(True, 120)\nexcept ValueError as exc:\n    print(exc)",
+      "output": "0\nInvalid quantity",
+      "practice": [
+        "Test negative, boolean, text and valid zero quantities.",
+        "Explain why accepting a numeric string silently would change this function's stated contract."
+      ],
+      "tutorReview": "Reject negatives, bool and text; allow zero. Verify both price and quantity. Accept alternatives only with an explicit different contract, not implicit coercion.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W04-S1",
+      "week": 4,
+      "session": 1,
+      "title": "Lists and indexing",
+      "objective": "Use list order, indexing and append without losing data.",
+      "teaching": "Lists retain order and may be changed. Zero-based indexing selects an element. A slice creates a new list of the selected elements; the list may still contain references to shared objects. Avoid indexing an empty list.",
+      "code": "topics = ['maths', 'python', 'sql']\ntopics.append('web')\nprint(topics[0])\nprint(topics[-1])\nprint(', '.join(topics[1:3]))",
+      "output": "maths\nweb\npython, sql",
+      "practice": [
+        "Predict the first and last entries after appending 'ai'.",
+        "Create a new list, select its first two items with a slice and check the empty-list case before indexing."
+      ],
+      "tutorReview": "First maths, last ai; slice indices 0:2. Explain IndexError on empty indexing and use a guard.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W04-S2",
+      "week": 4,
+      "session": 2,
+      "title": "Dictionaries and missing values",
+      "objective": "Use keys and explicit defaults for a synthetic lookup.",
+      "teaching": "Dictionaries associate unique keys with values. Looking up a missing key using brackets raises KeyError. get can return a specified default, but a default is not evidence that a record exists. Keep identifiers fictional.",
+      "code": "minutes = {'python': 30, 'sql': 20}\nprint(minutes['python'])\nprint(minutes.get('web', 0))\nprint('web' in minutes)",
+      "output": "30\n0\nFalse",
+      "practice": [
+        "Add a fictional web practice value of 15 and repeat the lookup.",
+        "Explain the difference between an existing key with zero and a missing key returning zero."
+      ],
+      "tutorReview": "After adding web, get returns 15 and membership True. A zero default alone cannot distinguish absent from present; check membership where important.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W04-S3",
+      "week": 4,
+      "session": 3,
+      "title": "Records and aggregate summaries",
+      "objective": "Aggregate a list of dictionaries using named fields.",
+      "teaching": "A list of dictionaries can represent synthetic records. Keep a clear field contract. Group totals by a key with an accumulator and use a stable sort for output. Do not use real student or financial records.",
+      "code": "rows = [{'topic': 'python', 'minutes': 25}, {'topic': 'sql', 'minutes': 15}, {'topic': 'python', 'minutes': 10}]\ntotals = {}\nfor row in rows:\n    key = row['topic']\n    totals[key] = totals.get(key, 0) + row['minutes']\nfor key in sorted(totals):\n    print(key, totals[key])",
+      "output": "python 35\nsql 15",
+      "practice": [
+        "Add a second SQL row of 20 minutes and recalculate.",
+        "Explain why a missing minutes field or invalid type needs a defined validation rule before aggregation."
+      ],
+      "tutorReview": "Python 35 and SQL 35. Missing field should reject or be explicitly handled per contract; do not silently report verified totals from malformed data.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W05-S1",
+      "week": 5,
+      "session": 1,
+      "title": "Exceptions and recovery",
+      "objective": "Catch a specific expected error and keep invalid input separate.",
+      "teaching": "Exceptions signal errors. Catch the expected exception close to the operation that may raise it. A broad catch can conceal programmer defects. This example parses fictional integer text and reports invalid input without inventing a number.",
+      "code": "def parse_count(text):\n    try:\n        value = int(text)\n    except ValueError:\n        return None\n    return value if value >= 0 else None\n\nfor text in ['12', 'bad', '-3', '0']:\n    print(parse_count(text))",
+      "output": "12\nNone\nNone\n0",
+      "practice": [
+        "Add ' 5 ' and '2.5'; predict results.",
+        "Design a caller that distinguishes None (invalid) from valid zero."
+      ],
+      "tutorReview": "Whitespace-surrounded 5 converts, 2.5 text fails int; None distinct from 0. Check precise error handling and clarify that this accepts Python int syntax for strings.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W05-S2",
+      "week": 5,
+      "session": 2,
+      "title": "Assertions and boundary tests",
+      "objective": "Write independent checks for a pure function.",
+      "teaching": "An assertion is useful in a development test, not a production authorization or validation boundary. Test ordinary inputs, both limits, invalid types and empty data. Expected values should be derived independently.",
+      "code": "def eligible(count):\n    return type(count) is int and 1 <= count <= 5\n\nassert eligible(1)\nassert eligible(5)\nassert not eligible(0)\nassert not eligible(6)\nassert not eligible(True)\nprint('5 checks passed')",
+      "output": "5 checks passed",
+      "practice": [
+        "Add tests for '3', 4.5 and 3.",
+        "Introduce the toy defect count < 5 and identify which test fails."
+      ],
+      "tutorReview": "String and decimal reject, 3 passes. The upper boundary test for 5 detects the strict inequality. Do not use assertions as runtime validation of untrusted input.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W05-S3",
+      "week": 5,
+      "session": 3,
+      "title": "Debug a failing contract",
+      "objective": "Use an expected/actual comparison to isolate a bug.",
+      "teaching": "A reproducible failing test describes the input and expected result. Change the smallest responsible logic, then rerun other tests. The example deliberately compares a strict condition with an inclusive specification.",
+      "code": "def count_at_least(values, limit):\n    return sum(1 for value in values if value >= limit)\n\nvalues = [2, 3, 3, 4]\nexpected = 3\nactual = count_at_least(values, 3)\nprint(f'expected={expected}; actual={actual}')\nassert actual == expected\nprint('boundary check passed')",
+      "output": "expected=3; actual=3\nboundary check passed",
+      "practice": [
+        "Temporarily replace >= with > in a local copy and predict the failing result.",
+        "Test another threshold and an empty list after restoring the correct comparison."
+      ],
+      "tutorReview": "Strict > gives 1 instead of 3; empty input returns 0. Require test reproduction and restoration of correct behavior; no live repository changes.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W06-S1",
+      "week": 6,
+      "session": 1,
+      "title": "Modules and standard-library tools",
+      "objective": "Import a standard-library function and explain its purpose.",
+      "teaching": "A module groups related definitions. Import only what the program needs and choose a descriptive name. The statistics module provides mean for suitable numeric collections; validate an empty collection before calculating.",
+      "code": "from statistics import mean\n\nvalues = [10, 20, 30]\nif values:\n    print(f'{mean(values):.1f}')\nelse:\n    print('No values')",
+      "output": "20.0",
+      "practice": [
+        "Repeat for [5, 10, 15, 20].",
+        "Replace the list with an empty list and explain the guard."
+      ],
+      "tutorReview": "Mean 12.5, empty prints No values. Explain why mean cannot be computed for an empty list; no extra packages or network calls.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W06-S2",
+      "week": 6,
+      "session": 2,
+      "title": "CSV records in memory",
+      "objective": "Read a fictional table with standard-library CSV parsing.",
+      "teaching": "CSV records contain fields as text. Use DictReader to interpret the header, then convert numeric fields under a known contract. StringIO provides a memory-only stream; no files, network or real records are accessed.",
+      "code": "import csv\nfrom io import StringIO\n\nsource = 'topic,minutes\\npython,15\\nsql,20\\n'\nrows = list(csv.DictReader(StringIO(source)))\ntotal = sum(int(row['minutes']) for row in rows)\nprint(len(rows), total)",
+      "output": "2 35",
+      "practice": [
+        "Add web,25 and predict the new count and total.",
+        "Explain how to reject a missing header, negative minutes or malformed numeric field before reporting totals."
+      ],
+      "tutorReview": "3 rows and 60 minutes. Check exact required headers, row shape and nonnegative integer conversion; malformed batch should not be presented as complete.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W06-S3",
+      "week": 6,
+      "session": 3,
+      "title": "JSON serialization and verification",
+      "objective": "Round-trip synthetic structured data and check its shape.",
+      "teaching": "JSON represents structured values as text. dumps serializes supported Python values; loads parses JSON. Parsing is not schema validation. This example checks the expected list and fields after decoding.",
+      "code": "import json\n\nrecords = [{'topic': 'python', 'minutes': 20}]\nencoded = json.dumps(records, sort_keys=True)\ndecoded = json.loads(encoded)\nprint(decoded == records)\nprint(decoded[0]['topic'])",
+      "output": "True\npython",
+      "practice": [
+        "Encode and decode a second synthetic record; verify equality.",
+        "Explain why valid JSON such as {'minutes': 'twenty'} (as JSON with double quotes) could still violate the record contract."
+      ],
+      "tutorReview": "Round-trip equality for valid examples; parsed text type is not valid minutes under integer contract. Do not use eval for decoding or paste private data.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W07-S1",
+      "week": 7,
+      "session": 1,
+      "title": "Design a small programme",
+      "objective": "Specify a synthetic study-log contract and separate input, processing and display.",
+      "teaching": "Plan a toy study-log summary with records containing topic and positive integer minutes. Decide what invalid means and ensure a calculation can be tested independently. Avoid names, real accounts and network calls.",
+      "code": "def valid_record(row):\n    return (type(row) is dict and set(row) == {'topic', 'minutes'}\n            and type(row['topic']) is str and bool(row['topic'].strip())\n            and type(row['minutes']) is int and row['minutes'] > 0)\n\nprint(valid_record({'topic': 'python', 'minutes': 20}))\nprint(valid_record({'topic': '', 'minutes': 20}))",
+      "output": "True\nFalse",
+      "practice": [
+        "Write five record examples including missing field, boolean minutes and blank topic.",
+        "Draw the flow from validation to aggregation to display, including rejection of an invalid batch."
+      ],
+      "tutorReview": "Valid nonblank topic and positive int only, exact keys. Missing key, bool or blank reject. Require no partial summary after invalid batch, clear error.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W07-S2",
+      "week": 7,
+      "session": 2,
+      "title": "Build a pure summary",
+      "objective": "Validate a complete fictional batch then group minutes by topic.",
+      "teaching": "Keep the summary function independent from display, input devices and persistent storage. A batch with invalid records raises an error before any result is returned. No external side effects are needed.",
+      "code": "def summarize(rows):\n    totals = {}\n    for row in rows:\n        if type(row) is not dict or set(row) != {'topic', 'minutes'}:\n            raise ValueError('Invalid record')\n        topic, minutes = row['topic'], row['minutes']\n        if type(topic) is not str or not topic.strip() or type(minutes) is not int or minutes <= 0:\n            raise ValueError('Invalid record')\n        key = topic.strip().lower()\n        totals[key] = totals.get(key, 0) + minutes\n    return totals\n\nprint(summarize([{'topic':'Python','minutes':20},{'topic':' python ','minutes':15},{'topic':'SQL','minutes':10}]))",
+      "output": "{'python': 35, 'sql': 10}",
+      "practice": [
+        "Add an extra SQL record of 5 minutes and check the result.",
+        "Add a record with minutes=True and explain why no verified summary should be shown."
+      ],
+      "tutorReview": "Python 35, SQL 15; bool rejected by explicit type check. Test empty batch returns {}, verify grouping normalization and that no partial result is returned.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W07-S3",
+      "week": 7,
+      "session": 3,
+      "title": "Readable reports and tests",
+      "objective": "Render a deterministic report and test it independently.",
+      "teaching": "Sort keys for repeatable output. A display function takes an already validated summary and returns a text report; it does not change the summary or transmit data. Use independent expected output in tests.",
+      "code": "def report(totals):\n    if not totals:\n        return 'No practice records'\n    lines = [f'{topic}: {totals[topic]} min' for topic in sorted(totals)]\n    return '\\n'.join(lines)\n\ntext = report({'sql': 10, 'python': 35})\nassert text == 'python: 35 min\\nsql: 10 min'\nprint(text)\nprint(report({}))",
+      "output": "python: 35 min\nsql: 10 min\nNo practice records",
+      "practice": [
+        "Add web: 12 and verify stable alphabetical order.",
+        "Test empty and one-topic reports; explain what report assumes about its input."
+      ],
+      "tutorReview": "Order python,sql,web; empty message exactly No practice records. Report assumes validated mapping; never use display formatting to conceal invalid inputs.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W08-S1",
+      "week": 8,
+      "session": 1,
+      "title": "Capstone requirements and evidence",
+      "objective": "Write a short specification for the independent synthetic study-log project.",
+      "teaching": "Define a list of fictional practice records with topic and positive integer minutes, normalization, exact validation, grouped totals, deterministic report and test cases. Use a paper plan or local Python environment, with no actual learner records. Separate what is in scope from future integration.",
+      "code": "requirements = ['validate batch', 'normalize topic', 'sum minutes', 'sort report', 'test invalid input']\nfor number, requirement in enumerate(requirements, start=1):\n    print(f'{number}. {requirement}')",
+      "output": "1. validate batch\n2. normalize topic\n3. sum minutes\n4. sort report\n5. test invalid input",
+      "practice": [
+        "Draft a one-page specification with at least four expected examples and two invalid cases.",
+        "State what this toy project does not do: no real authentication, grades, billing or cloud deployment."
+      ],
+      "tutorReview": "Review explicit input/output contract and failure behavior. Require clear valid/invalid test expectations and privacy boundary; no production readiness claim.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W08-S2",
+      "week": 8,
+      "session": 2,
+      "title": "Capstone implementation",
+      "objective": "Combine validation, grouping and deterministic reporting in a local toy project.",
+      "teaching": "Implement a small pure function returning a text report from a validated batch. Normalize topic only under the stated contract and reject invalid minutes; empty batch has an explicit result. Use fictional inputs and no persistence.",
+      "code": "def study_report(rows):\n    totals = {}\n    for row in rows:\n        if type(row) is not dict or set(row) != {'topic', 'minutes'}:\n            raise ValueError('Invalid record')\n        topic, minutes = row['topic'], row['minutes']\n        if type(topic) is not str or not topic.strip() or type(minutes) is not int or minutes <= 0:\n            raise ValueError('Invalid record')\n        topic = topic.strip().lower()\n        totals[topic] = totals.get(topic, 0) + minutes\n    return '\\n'.join(f'{key}: {totals[key]} min' for key in sorted(totals)) or 'No practice records'\n\nsample = [{'topic':'SQL','minutes':15},{'topic':'Python','minutes':25},{'topic':'python','minutes':5}]\nprint(study_report(sample))",
+      "output": "python: 30 min\nsql: 15 min",
+      "practice": [
+        "Write your own implementation without copying the worked version verbatim; compare its output for the sample.",
+        "Add a valid third topic, an empty batch and invalid records; retain the test outputs separately."
+      ],
+      "tutorReview": "Sample output python 30, sql 15, sorted; invalid records raise without returning a partial report. Review clarity, functions, no private data, and evidence of independent work.",
+      "proposedMinutes": 60
+    },
+    {
+      "id": "UP-PY-FND-W08-S3",
+      "week": 8,
+      "session": 3,
+      "title": "Capstone review and next steps",
+      "objective": "Review evidence, test failures and limitations; plan the next learning activity.",
+      "teaching": "A project review compares the result with the agreed specification and uses repeatable tests. Distinguish a passing example from broad correctness or qualification attainment. Document limitations and one next improvement.",
+      "code": "def summarize_minutes(values):\n    if any(type(value) is not int or value <= 0 for value in values):\n        raise ValueError('Invalid minutes')\n    return sum(values)\n\nassert summarize_minutes([10, 20]) == 30\nassert summarize_minutes([]) == 0\ntry:\n    summarize_minutes([True])\nexcept ValueError:\n    print('invalid input rejected')\nelse:\n    raise AssertionError('expected rejection')\nprint('review examples passed')",
+      "output": "invalid input rejected\nreview examples passed",
+      "practice": [
+        "Demonstrate your study-report implementation to a tutor with ordinary, boundary and invalid inputs.",
+        "Write a short review naming one observed strength, one verified issue or limitation and a specific next task."
+      ],
+      "tutorReview": "Require expected/actual test evidence, explain reasoning and limitation; review each learner's own work, no automatic course completion or vendor certification claim.",
+      "proposedMinutes": 60
+    }
+  ]
+}
