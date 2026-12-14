@@ -1,4 +1,4 @@
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {matchesLocalSearch} from '@/lib/localSearch';
 import {starterAreas} from '@/lib/learning/courseStarters';
@@ -15,10 +15,12 @@ export default function JanuaryPreparationDesk(){
 function Planner(){
  const rows=useMemo(()=>{try{return januaryPreparationRows();}catch{return null;}},[]);
  const [area,setArea]=useState('all'),[week,setWeek]=useState('all'),[query,setQuery]=useState(''),[gap,setGap]=useState('all'),[page,setPage]=useState(0),[selected,setSelected]=useState('');
+ const selectedHeading=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{if(selected)selectedHeading.current?.focus();},[selected]);
  if(!rows)return <p role="alert" className="mt-4 text-sm">The source reference inventory could not be verified. No resource counts are shown.</p>;
  const scoped=rows.filter(row=>(area==='all'||row.area===area)&&(week==='all'||String(row.week)===week));
  const totals=preparationTotals(scoped);
- const matches=scoped.filter(row=>matchesLocalSearch([row.title,row.moduleHint,row.scope,row.id].join(' '),query)&&(gap==='all'||gap==='any'?gap==='all'||preparationKinds.some(k=>!row.resources[k.id]):!row.resources[gap as PreparationKind]));
+ const matches=scoped.filter(row=>matchesLocalSearch([row.title,row.moduleHint,row.scope,row.id].join(' '),query)&&(gap==='all'||(gap==='any'?preparationKinds.some(k=>!row.resources[k.id]):!row.resources[gap as PreparationKind])));
  const pages=Math.max(1,Math.ceil(matches.length/8)),current=Math.min(page,pages-1);
  const reset=()=>{setPage(0);setSelected('');};
  return <div className="mt-4 space-y-4">
@@ -33,6 +35,6 @@ function Planner(){
   <div className="flex flex-wrap items-center justify-between gap-2"><p role="status" className="text-sm text-muted-foreground">{matches.length} matching lessons · {scoped.length} in selected area and week</p>{(area!=='all'||week!=='all'||query||gap!=='all')&&<Button type="button" variant="ghost" onClick={()=>{setArea('all');setWeek('all');setQuery('');setGap('all');reset();}}>Clear preparation filters</Button>}</div>
   {!matches.length?<p className="rounded-lg border p-3 text-sm">No lesson matches these preparation filters.</p>:<div className="grid gap-3 lg:grid-cols-2">{matches.slice(current*8,current*8+8).map(row=><article key={row.id} className="min-w-0 rounded-xl border bg-background p-3 sm:p-4 [overflow-wrap:anywhere]" aria-label={'Preparation: '+row.title}><p className="text-xs text-muted-foreground">Proposed week {row.week} · {row.moduleHint}</p><h3 className="mt-1 font-semibold text-sm">{row.title}</h3><p className="mt-1 text-xs text-muted-foreground">{row.scope}</p><dl className="mt-3 grid grid-cols-2 gap-2 text-xs">{preparationKinds.map(k=><div key={k.id} className="rounded-lg bg-muted/40 p-2"><dt>{k.label}</dt><dd className="mt-1 font-medium">{row.resources[k.id]?'Draft available':'Not authored'}</dd></div>)}</dl><Button type="button" variant="outline" className="mt-3 min-h-11 w-full sm:w-auto" disabled={!row.resources.worksheet} onClick={()=>setSelected(row.id)} aria-pressed={selected===row.id}>Preview companion resources<span className="sr-only"> for {row.title}</span></Button></article>)}</div>}
   {pages>1&&<nav aria-label="Preparation planner pages" className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" disabled={current===0} onClick={()=>{setPage(current-1);setSelected('');}}>Previous lessons</Button><span className="text-sm">Page {current+1} of {pages}</span><Button type="button" variant="outline" disabled={current+1>=pages} onClick={()=>{setPage(current+1);setSelected('');}}>Next lessons</Button></nav>}
-  {selected&&<section aria-label="Selected resource preparation" className="min-w-0 space-y-2 rounded-xl border p-3 sm:p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Prepare selected lesson resources</h3><Button type="button" variant="outline" onClick={()=>setSelected('')}>Close selected resources</Button></div><JanuaryWorksheetLibrary key={selected} initialLessonId={selected}/></section>}
+  {selected&&<section aria-label="Selected resource preparation" className="min-w-0 space-y-2 rounded-xl border p-3 sm:p-4"><div className="flex flex-wrap items-center justify-between gap-2"><h3 ref={selectedHeading} tabIndex={-1} className="font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">Prepare selected lesson resources</h3><Button type="button" variant="outline" onClick={()=>setSelected('')}>Close selected resources</Button></div><JanuaryWorksheetLibrary key={selected} initialLessonId={selected}/></section>}
  </div>;
 }
