@@ -9,8 +9,9 @@ import {januaryPresentations,presentationFor} from '@/lib/learning/januaryPresen
 import {januaryWorksheets,worksheetHandout,worksheetFor} from '@/lib/learning/januaryWorksheets';
 import {januaryPackLessons,januaryTarget} from '@/lib/learning/januaryTeachingPack';
 import {starterAreas,type StarterArea} from '@/lib/learning/courseStarters';
-export default function JanuaryWorksheetLibrary({disabled=false}:{disabled?:boolean}){
- const [area,setArea]=useState<StarterArea>('school'),[selected,setSelected]=useState(''),[status,setStatus]=useState(''),[week,setWeek]=useState('all'),[search,setSearch]=useState(''),[slidesOnly,setSlidesOnly]=useState(false),[guideOnly,setGuideOnly]=useState(false),[scenarioOnly,setScenarioOnly]=useState(false);
+export default function JanuaryWorksheetLibrary({disabled=false,initialLessonId}:{disabled?:boolean;initialLessonId?:string}){
+ const initial=januaryPackLessons.find(l=>l.id===initialLessonId&&worksheetFor(l.id));
+ const [area,setArea]=useState<StarterArea>(initial?.area||'school'),[selected,setSelected]=useState(initial?.id||''),[status,setStatus]=useState(''),[week,setWeek]=useState('all'),[search,setSearch]=useState(''),[slidesOnly,setSlidesOnly]=useState(false),[guideOnly,setGuideOnly]=useState(false),[scenarioOnly,setScenarioOnly]=useState(false);
  const areaItems=januaryWorksheets.filter(w=>januaryPackLessons.some(l=>l.id===w.lessonId&&l.area===area));
  const words=search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
  const options=areaItems.filter(w=>(!slidesOnly||!!presentationFor(w.lessonId))&&(!guideOnly||!!classroomDeliveryGuideFor(w.lessonId))&&(!scenarioOnly||!!scenarioFor(w.lessonId))&&(week==='all'||String(januaryTarget(w.lessonId)?.week)===week)&&words.every(word=>(w.title+' '+w.objective+' '+(januaryTarget(w.lessonId)?.moduleHint||'')).toLocaleLowerCase().includes(word)));
@@ -29,7 +30,7 @@ export default function JanuaryWorksheetLibrary({disabled=false}:{disabled?:bool
    setStatus('Learner draft download requested. Review it before using the secure material upload workflow.');
   }catch{if(url)URL.revokeObjectURL(url);setStatus('Download unavailable on this device. Select and copy the learner preview instead.');}
  }
- return <details className="rounded-xl border bg-card p-3 sm:p-4 space-y-3">
+ return <details open={initial?true:undefined} className="rounded-xl border bg-card p-3 sm:p-4 space-y-3">
   <summary className="min-h-11 cursor-pointer font-semibold">Original practice worksheets · {januaryWorksheets.length} companion resources</summary>
   <p className="text-sm leading-relaxed text-muted-foreground">Prepare original supplementary practice for tutor review. The learner handout excludes the separate feedback guide and any tutor-only listening script. These are formative exercises, not secure examination papers or official syllabuses. No file is automatically saved, uploaded or released.</p>
   <div className="grid gap-3 sm:grid-cols-2">
