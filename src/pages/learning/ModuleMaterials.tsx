@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { BookOpen, Download, ShieldCheck, Upload } from 'lucide-react';
 import {POST_CLASS_EXPLANATION,ACCOMMODATION_EXPLANATION} from '@/lib/learning/classRelease';
+import {materialDraftFields,matchesMaterialDraftReceipt,validMaterialDraftFile,validMaterialClassSelection,type MaterialDraftIntent} from '@/lib/learning/materialDraftIntent';
 
 type Material={id:string;module_id:string;title:string;kind:string;object_path:string;publication_status:string;available_at:string|null;created_at:string;class_session_id:string|null};
 type ClassOption={id:string;module_id:string;title:string;ends_at:string;status:string};
@@ -34,13 +35,22 @@ function MaterialsWorkspace({moduleFilter,materialFilter}:{moduleFilter:string;m
  const [title,setTitle]=useState(''),[file,setFile]=useState<File|null>(null),[rightsAcknowledged,setRightsAcknowledged]=useState(false);
  const [classSessionId,setClassSessionId]=useState(''),[preparatoryOnly,setPreparatoryOnly]=useState(false);
  const [rightsDraftId,setRightsDraftId]=useState<string|null>(null);
+ const [uncertainDraft,setUncertainDraft]=useState<MaterialDraftIntent|null>(null);
+ const fileInput=useRef<HTMLInputElement>(null);
  const [refresh,setRefresh]=useState(0),[search,setSearch]=useState(''),[page,setPage]=useState(0);
  const mounted=useRef(true),operation=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
  const staff=!!user?.role&&!!user.roles?.includes(user.role)&&['lecturer','programme_leader','centre_director','superadmin'].includes(user.role);
  const manager=!!user?.role&&!!user.roles?.includes(user.role)&&['centre_director','programme_leader','superadmin'].includes(user.role);
  const uid=user?.id;
- const reload=()=>{setItems([]);setModules([]);setClasses([]);setRightsDraftId(null);setLoading(true);setError('');setPage(0);setRefresh(x=>x+1);};
+ const clearClassification=()=>{setClassSessionId('');setPreparatoryOnly(false);setRightsAcknowledged(false);};
+ const clearDraft=()=>{setTitle('');setFile(null);if(fileInput.current)fileInput.current.value='';clearClassification();};
+ const chooseModule=(next:string)=>{
+  if(operation.current||uncertainDraft||next===moduleId)return;
+  if((title.trim()||file)&&!window.confirm('Change the destination module and clear this unsaved material draft?'))return;
+  clearDraft();setModuleId(next);setRightsDraftId(null);
+ };
+ const reload=()=>{setItems([]);setModules([]);setClasses([]);setRightsDraftId(null);clearClassification();setLoading(true);setError('');setPage(0);setRefresh(x=>x+1);};
  useEffect(()=>{
   let active=true;setItems([]);setModules([]);setClasses([]);setLoading(true);setError('');setPage(0);
   void (async()=>{try{
@@ -99,8 +109,21 @@ function MaterialsWorkspace({moduleFilter,materialFilter}:{moduleFilter:string;m
   catch(e){if(mounted.current)toast.error(e instanceof Error?e.message:'Download failed. Retry when connected.');}
   finally{operation.current=false;if(mounted.current)setBusy(false);}
  };
+ const reconcileDraft=async()=>{
+  if(operation.current||loading||!uncertainDraft||!classReleaseEnabled||!staff||!uid||!tenant)return;
+  const intent=uncertainDraft;
+  if(intent.tenant_id!==tenant||intent.created_by!==uid)return;
+  operation.current=true;setBusy(true);
+  try{
+   const result=await db.from('unipathway_module_materials').select(materialDraftFields).eq('id',intent.id).eq('tenant_id',tenant).eq('module_id',intent.module_id).limit(2);
+   if(!mounted.current)return;
+   if(result.error||!Array.isArray(result.data)||result.data.length!==1||!matchesMaterialDraftReceipt(result.data[0],intent))throw Error('Draft not verified');
+   setUncertainDraft(null);clearDraft();toast.success('The existing private draft was verified. No duplicate was uploaded.');reload();
+  }catch{if(mounted.current)toast.error('The prior save is still unconfirmed. Do not upload another copy; ask your academic manager to reconcile the draft reference and private file.');}
+  finally{operation.current=false;if(mounted.current)setBusy(false);}
+ };
  const upload=async()=>{
-  if(operation.current||loading||error||!classReleaseEnabled)return;
+  if(operation.current||loading||error||uncertainDraft||!classReleaseEnabled)return;
   const module=modules.find(m=>m.id===moduleId);
   if(!staff||!tenant||!user||!module||!file||!title.trim()||!rightsAcknowledged){toast.error('Choose an assigned module, title and file, then confirm you have distribution rights.');return;}
   if(classSessionId){
@@ -109,18 +132,23 @@ function MaterialsWorkspace({moduleFilter,materialFilter}:{moduleFilter:string;m
   }else if(!preparatoryOnly){
    toast.error('Choose the linked class or explicitly confirm this is separate preparatory material, not class content.');return;
   }
-  if(!file.size||file.size>25*1024*1024||!accepted.includes(file.type)){toast.error('Choose a supported, non-empty file up to 25 MB.');return;}
-  const path=`${tenant}/${module.id}/${crypto.randomUUID()}-${safeName(file.name)}`;
+  if(!validMaterialDraftFile(file,accepted)){toast.error('Choose a supported, non-empty file up to 25 MB.');return;}
+  const draftId=crypto.randomUUID();
+  const path=`${tenant}/${module.id}/${draftId}-${safeName(file.name)}`;
+  const intent:MaterialDraftIntent={id:draftId,tenant_id:tenant,module_id:module.id,created_by:user.id,title:title.trim(),kind,object_path:path,class_session_id:classSessionId||null,publication_status:'draft'};
   operation.current=true;setBusy(true);
   try{
    const result=await supabase.storage.from('unipathway-module-materials').upload(path,file,{contentType:file.type,upsert:false});
    if(result.error)throw result.error;
    if(!mounted.current){await supabase.storage.from('unipathway-module-materials').remove([path]);return;}
-   const saved=await db.from('unipathway_module_materials').insert({tenant_id:tenant,module_id:module.id,created_by:user.id,title:title.trim(),kind,object_path:path,class_session_id:classSessionId||null,publication_status:'draft'}).select('id').single();
-   if(saved.error||!saved.data?.id){await supabase.storage.from('unipathway-module-materials').remove([path]);throw Error('Save unconfirmed');}
+   // Once the row insert is attempted, a lost response is not proof of rollback.
+   // Never delete its file automatically; a committed row may reference it.
+   setUncertainDraft(intent);
+   const saved=await db.from('unipathway_module_materials').insert(intent).select(materialDraftFields).single();
+   if(saved.error||!matchesMaterialDraftReceipt(saved.data,intent))throw Error('Save unconfirmed');
    if(!mounted.current)return;
-   setFile(null);setTitle('');setClassSessionId('');setPreparatoryOnly(false);setRightsAcknowledged(false);toast.success('Private draft saved. Class-linked files remain embargoed after publication.');reload();
-  }catch{if(mounted.current){toast.error('Draft save could not be confirmed. Refresh and check your drafts before retrying.');reload();}}
+   setUncertainDraft(null);clearDraft();toast.success('Private draft saved. Class-linked files remain embargoed after publication.');reload();
+  }catch{if(mounted.current){toast.error('Draft save could not be confirmed. Check the prior save and ask your academic manager to reconcile any unreferenced file.');reload();}}
   finally{operation.current=false;if(mounted.current)setBusy(false);}
  };
  const publish=async(m:Material)=>{
@@ -162,26 +190,28 @@ function MaterialsWorkspace({moduleFilter,materialFilter}:{moduleFilter:string;m
    {staff&&<section className="mb-6 space-y-3 rounded-xl border p-5"><h2 className="font-semibold"><Upload className="mr-2 inline size-4"/>Upload teaching material</h2>
     {rightsGateEnabled&&<p className="text-sm text-muted-foreground">Qualification-source and redistribution-rights evidence requires independent manager review. A staff acknowledgement alone is not authorisation.</p>}
     <div className="grid gap-3 sm:grid-cols-2">
-     <label className="text-sm font-medium">Your module<select disabled={busy||loading||!!error} value={moduleId} onChange={e=>setModuleId(e.target.value)} className="mt-1 w-full rounded-md border bg-background p-2"><option value="">Choose module</option>{modules.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
+     <label className="text-sm font-medium">Your module<select disabled={busy||loading||!!error||!!uncertainDraft} value={moduleId} onChange={e=>chooseModule(e.target.value)} className="mt-1 min-h-11 w-full rounded-md border bg-background p-2"><option value="">Choose module</option>{modules.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
      <label className="text-sm font-medium">Link to an individual class
       <select className="mt-1 min-h-11 w-full rounded-md border bg-background px-3"
-       value={classSessionId} onChange={e=>{setClassSessionId(e.target.value);setPreparatoryOnly(false);}} disabled={busy||loading||!moduleId}>
+       value={classSessionId} onChange={e=>{setClassSessionId(e.target.value);setPreparatoryOnly(false);setRightsAcknowledged(false);}} disabled={busy||loading||!!error||!!uncertainDraft||!moduleId}>
        <option value="">No class — preparatory resource only</option>
        {classes.filter(c=>c.module_id===moduleId).map(c=><option key={c.id} value={c.id}>{c.title} · {new Date(c.ends_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'})}</option>)}
       </select>
      </label>
      {!classSessionId&&<label className="flex items-start gap-2 text-sm"><input type="checkbox"
-      checked={preparatoryOnly} onChange={e=>setPreparatoryOnly(e.target.checked)}/>
+      checked={preparatoryOnly} disabled={busy||loading||!!error||!!uncertainDraft||!moduleId} onChange={e=>{setPreparatoryOnly(e.target.checked);setRightsAcknowledged(false);}}/>
       This is an independent preparatory/accessibility resource, not notes, slides, whiteboards or recordings from a particular class.</label>}
-     <label className="text-sm font-medium">Material type<select disabled={busy||loading||!!error} value={kind} onChange={e=>setKind(e.target.value as (typeof kinds)[number])} className="mt-1 w-full rounded-md border bg-background p-2">{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
-     <label className="text-sm font-medium">Title<Input disabled={busy||loading||!!error} className="mt-1" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160}/></label>
-     <label className="text-sm font-medium">Private file (25 MB maximum)<Input disabled={busy||loading||!!error} className="mt-1" type="file" accept=".pdf,.pptx,.docx,.xlsx,.jpg,.png,.mp4,.txt" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+     <label className="text-sm font-medium">Material type<select disabled={busy||loading||!!error||!!uncertainDraft} value={kind} onChange={e=>{setKind(e.target.value as (typeof kinds)[number]);setRightsAcknowledged(false);}} className="mt-1 w-full rounded-md border bg-background p-2">{kinds.map(k=><option key={k}>{k}</option>)}</select></label>
+     <label className="text-sm font-medium">Title<Input disabled={busy||loading||!!error||!!uncertainDraft} className="mt-1" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160}/></label>
+     <label className="text-sm font-medium">Private file (25 MB maximum)<Input ref={fileInput} disabled={busy||loading||!!error||!!uncertainDraft} className="mt-1" type="file" accept=".pdf,.pptx,.docx,.xlsx,.jpg,.png,.mp4,.txt" onChange={e=>{setFile(e.target.files?.[0]||null);setRightsAcknowledged(false);setPreparatoryOnly(false);}}/></label>
     </div>
     <label className="flex items-start gap-3 rounded-lg border bg-secondary/30 p-3 text-sm">
-     <input className="mt-1 size-4 shrink-0" type="checkbox" checked={rightsAcknowledged} disabled={busy||loading} onChange={e=>setRightsAcknowledged(e.target.checked)} aria-label="Confirm teaching material distribution rights"/>
+     <input className="mt-1 size-4 shrink-0" type="checkbox" checked={rightsAcknowledged} disabled={busy||loading||!!uncertainDraft} onChange={e=>setRightsAcknowledged(e.target.checked)} aria-label="Confirm teaching material distribution rights"/>
      <span>I confirm this is original UniPathway teaching content or material I am permitted to distribute privately to enrolled students. Official question papers, mark schemes, publisher textbooks or licensed materials require the rights holder's terms to permit this upload. This acknowledgement is not a recorded licence or an approval by the awarding body.</span>
     </label>
-    <Button disabled={busy||loading||!!error||!tenant||!modules.length||!rightsAcknowledged||!classReleaseEnabled||(!classSessionId&&!preparatoryOnly)} onClick={upload}>Save secure draft</Button>
+    <p className="text-xs text-muted-foreground">Changing the destination clears the unsaved draft after confirmation. Changing the file or class requires fresh distribution-rights confirmation. A refresh clears class and rights selections.</p>
+    {uncertainDraft&&<section role="alert" className="min-w-0 rounded-lg border p-3 text-sm [overflow-wrap:anywhere]"><h3 className="font-semibold">Previous draft save is unconfirmed</h3><p className="mt-1">Do not upload another copy. Check the exact recorded draft before retrying. If it is not visible, ask your academic manager to reconcile this reference and its private file.</p><p className="mt-2 font-mono text-xs">{uncertainDraft.id}</p><Button type="button" variant="outline" disabled={busy||loading} className="mt-3 min-h-11" onClick={()=>void reconcileDraft()}>Verify previous draft save</Button></section>}
+    <Button disabled={busy||loading||!!error||!!uncertainDraft||!tenant||!modules.some(m=>m.id===moduleId)||!title.trim()||!validMaterialDraftFile(file,accepted)||!rightsAcknowledged||!classReleaseEnabled||(!classSessionId&&!preparatoryOnly)||!validMaterialClassSelection(moduleId,classSessionId,preparatoryOnly,classes)} onClick={upload}>Save secure draft</Button>
    </section>}
    {materialFilter&&<div className="mb-4 rounded-lg border p-3 text-sm"><p>Showing the material selected in search.</p><Link className="underline" to={`?${new URLSearchParams(moduleFilter?{module:moduleFilter}:{})}`}>Show all module materials</Link>{!loading&&!error&&!items.some(m=>m.id===materialFilter)&&<p role="status">This material is no longer available to your account. It may have been withdrawn or your assignment may have changed.</p>}</div>}
    <div className="mb-4 flex flex-wrap items-end gap-3"><label className="text-sm font-medium">Search materials<Input value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}} placeholder="Title, module, type or status"/></label><Button variant="outline" disabled={busy||loading} onClick={reload}>Refresh materials</Button></div>
