@@ -1,6 +1,8 @@
+import {additionalClassroomDeliveryGuides} from './classroomDeliveryGuidesAdditional';
+import {remainingClassroomDeliveryGuides} from './classroomDeliveryGuidesRemaining';
 /** Original tutor review drafts. No student data or official examination material. */
 export type ClassroomDeliveryGuide={lessonId:string;title:string;before:string;during:string;after:string;review:string};
-export const classroomDeliveryGuides:readonly ClassroomDeliveryGuide[]=[
+const initialClassroomDeliveryGuides:readonly ClassroomDeliveryGuide[]=[
   {
     "lessonId": "school-linear",
     "title": "Equation clinic: balance, solve, verify",
@@ -98,4 +100,5 @@ export const classroomDeliveryGuides:readonly ClassroomDeliveryGuide[]=[
     "review": "Net movement from 18 to 2 initially, about 10 per compartment if equal volume. Particle movement continues. Active transport uses energy to move against a gradient. Paper model only."
   }
 ];
+export const classroomDeliveryGuides:readonly ClassroomDeliveryGuide[]=[...initialClassroomDeliveryGuides,...additionalClassroomDeliveryGuides,...remainingClassroomDeliveryGuides];
 export const classroomDeliveryGuideFor=(id:string)=>classroomDeliveryGuides.find(item=>item.lessonId===id);
