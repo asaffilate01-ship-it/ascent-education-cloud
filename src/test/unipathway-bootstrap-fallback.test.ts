@@ -5,7 +5,7 @@ describe('UniPathway bootstrap offline fallbacks',()=>{
   const main=readFileSync('src/main.tsx','utf8');
   expect(main).toContain('loadApp();');
   expect(main).not.toContain('if(!navigator.onLine)showOffline();');
-  expect(main).toContain('if(!navigator.onLine){showOffline();return;}');
+  expect(main).toContain("if(appLoadFailureMode(navigator.onLine)==='offline'){showOffline();return;}");
   expect(main).toContain("import('./App.tsx')");
  });
 });

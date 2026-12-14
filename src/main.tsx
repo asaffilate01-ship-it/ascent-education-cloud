@@ -10,6 +10,7 @@ import '@fontsource/manrope/600.css';
 import '@fontsource/manrope/700.css';
 import "./index.css";
 import { initialiseAppWorker } from './lib/appServiceWorker';
+import { appLoadFailureMode } from './lib/appLoadRecovery';
 
 const root = document.getElementById('root');
 if (root) {
@@ -32,9 +33,9 @@ if (root) {
  }else{
  void initialiseAppWorker();
  const RELOAD_KEY='unipathway:app-load-retry';
- let showingOffline=false;
+ let needsRecovery=false;
  const showOffline=()=>{
-  showingOffline=true;
+  needsRecovery=true;
   if(demoHost){renderer.render(<main className="min-h-dvh grid place-items-center p-5"><section className="max-w-md space-y-3"><h1 className="text-xl font-bold">Demo connection unavailable</h1><p>The demonstration requires an online connection. Reconnect and reload to continue.</p></section></main>);return;}
   renderer.render(<OfflineReader/>);
  };
@@ -42,15 +43,16 @@ if (root) {
  // module load while online (e.g. preview/dev server restarting or a new
  // deploy) must retry instead of trapping the visitor on the offline page.
  const loadApp=(attempt=0):void=>{
-  import('./App.tsx').then(({default:App})=>{showingOffline=false;sessionStorage.removeItem(RELOAD_KEY);renderer.render(<App/>);}).catch((error)=>{
+  import('./App.tsx').then(({default:App})=>{needsRecovery=false;sessionStorage.removeItem(RELOAD_KEY);renderer.render(<App/>);}).catch((error)=>{
    if(import.meta.env.DEV)console.error('UniPathway app module load failed:',error);
-   if(!navigator.onLine){showOffline();return;}
+   if(appLoadFailureMode(navigator.onLine)==='offline'){showOffline();return;}
    if(attempt<3){setTimeout(()=>loadApp(attempt+1),1000*(attempt+1));return;}
    if(!sessionStorage.getItem(RELOAD_KEY)){sessionStorage.setItem(RELOAD_KEY,'1');window.location.reload();return;}
-   showOffline();
+   needsRecovery=true;
+   renderer.render(<main className="min-h-dvh grid place-items-center bg-background p-5 text-foreground"><section className="w-full max-w-md space-y-4 rounded-xl border bg-card p-6"><h1 className="text-2xl font-bold">UniPathway could not load</h1><p role="alert">The website could not finish opening. Please retry. Your saved lessons have not been removed.</p><button className="min-h-11 rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground" onClick={()=>window.location.reload()}>Retry opening UniPathway</button></section></main>);
   });
  };
- window.addEventListener('online',()=>{if(showingOffline)loadApp();});
+ window.addEventListener('online',()=>{if(needsRecovery)loadApp();});
  // A loaded first-party app entry proves the origin can serve modules even when
  // navigator.onLine is a false negative (restricted networks, CI or captive portals).
  // Attempt the app first; show the saved-learning reader only if loading fails.
