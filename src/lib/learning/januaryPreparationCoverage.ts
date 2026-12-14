@@ -41,3 +41,33 @@ export const januaryPreparationRows=()=>buildPreparationCoverage(januaryPackLess
 export function preparationTotals(rows:readonly PreparationRow[]){
  return Object.fromEntries(preparationKinds.map(k=>[k.id,rows.filter(row=>row.resources[k.id]).length])) as Record<PreparationKind,number>;
 }
+
+export type PreparationTrack='all'|'academic'|'general';
+/** Distinct source-only pathways. The 21 shared drafts can be used in either
+ * track, but the three track-specific drafts never count toward the other. */
+export function preparationTrackRows(rows:readonly PreparationRow[],track:PreparationTrack){
+ if(track==='all')return [...rows];
+ if(track!=='academic'&&track!=='general')throw Error('Unknown preparation track');
+ return rows.filter(row=>row.area==='ielts'&&(row.scope==='both'||row.scope===track));
+}
+export function preparationWeekOutline(rows:readonly PreparationRow[]){
+ return Array.from({length:8},(_,i)=>{
+  const week=i+1,items=rows.filter(row=>row.week===week);
+  return {week,items,complete:items.filter(row=>preparationKinds.every(k=>row.resources[k.id])).length};
+ });
+}
+export function preparationOutlineText(rows:readonly PreparationRow[],area:string,track:PreparationTrack){
+ const label=area==='all'?'All study areas':starterAreas.find(a=>a.id===area)?.label;
+ if(!label||!['all','academic','general'].includes(track)||track!=='all'&&area!=='ielts')throw Error('Unknown preparation selection');
+ const lines=['UNIPATHWAY — ORIGINAL RESOURCE PREPARATION OUTLINE','Study area: '+label,'IELTS track: '+(track==='academic'?'Academic':track==='general'?'General Training':'Combined / not selected'),'Source drafts only. Not a timetable, course approval, secure assessment or live learner record. Verify actual module, syllabus, learner level, rights and tutor review before distribution.','Selected lesson references: '+rows.length,''];
+ for(const week of preparationWeekOutline(rows)){
+  if(!week.items.length)continue;
+  lines.push('PROPOSED WEEK '+week.week);
+  for(const row of week.items){
+   lines.push(row.title+' ('+row.id+')','Proposed module: '+row.moduleHint+' · scope: '+row.scope);
+   for(const kind of preparationKinds)lines.push('  '+kind.label+': '+(row.resources[kind.id]?'Draft available':'Not authored'));
+   lines.push('  Tutor review: pending independent confirmation','');
+  }
+ }
+ return lines.join('\n');
+}
