@@ -1,4 +1,5 @@
 import FormativeQuestionLibrary from '@/components/learning/FormativeQuestionLibrary';
+import WebFoundationDesk from '@/components/learning/WebFoundationDesk';
 import JanuaryPreparationDesk from '@/components/learning/JanuaryPreparationDesk';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -103,6 +104,7 @@ function ContentWorkspace({programme}:{programme:string}){
     {!loading&&!error&&user&&<ModuleDeliveryDesk actor={{id:user.id,tenantId:tenant,role:user.role}} programmes={programmes} modules={modules} initialProgramme={programme}/>}
     <JanuaryPreparationDesk/>
     <FormativeQuestionLibrary/>
+    <WebFoundationDesk/>
     <section className="rounded-xl border bg-card p-5 space-y-3" aria-label="Filter learning bodies">
      <div className="grid gap-3 sm:grid-cols-2">
       <label className="text-sm font-medium">Awarding body, examination board or independent preparation

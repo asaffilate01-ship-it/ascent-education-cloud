@@ -370,3 +370,36 @@ test('public course discovery hands off to the scoped indicative fee guide acros
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
 });
+
+test('web foundation draft preparation remains usable across device widths without academic writes',async({context,page},info)=>{
+ test.setTimeout(90_000);
+ const fixture=await workspaceRecords(context,'lecturer');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('/lecturer/course-content');
+ await dismissConsent(page);
+ await page.getByRole('button',{name:'Open web pathway',exact:true}).click();
+ const pathway=page.getByRole('region',{name:'Web foundation preparation'});
+ const week=pathway.getByLabel('Proposed web teaching week');
+ await week.selectOption('6');
+ const trigger=pathway.getByRole('button',{name:'Preview web session: DOM selection and safe text',exact:true});
+ await trigger.click();
+ const selected=pathway.getByRole('article',{name:'Selected web lesson draft'});
+ await expect(selected.getByRole('heading',{name:'DOM selection and safe text'})).toBeFocused();
+ await expect(selected.locator('script')).toHaveCount(0);
+ await selected.getByRole('button',{name:'Reveal expected observation'}).click();
+ await expect(selected.getByLabel('Expected web observation')).toContainText('literal text');
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:900});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await expect(selected.getByRole('button',{name:'Download web learner draft'})).toBeVisible();
+  await page.screenshot({path:info.outputPath('web-foundation-'+width+'.png'),fullPage:true,animations:'disabled'});
+ }
+ await selected.getByRole('button',{name:'Close web session'}).click();
+ await expect(trigger).toBeFocused();
+ await trigger.click();
+ await week.selectOption('8');
+ await expect(selected).toHaveCount(0);
+ await expect(pathway.getByRole('button',{name:'Preview web session: Capstone implementation and integration'})).toBeVisible();
+ expectReadOnly(fixture);
+});
