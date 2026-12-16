@@ -1,5 +1,6 @@
 import type { Lesson, LessonProgress } from '@/lib/structuredLessons';
 import {parseAcademicInstant} from '@/lib/academicTime';
+import {verifyCurrentModuleLessons} from './verifiedModuleLessonSnapshot';
 
 export const PACK_TTL = 24 * 60 * 60 * 1000;
 export const PACK_LIMIT = 10;
@@ -103,7 +104,8 @@ export async function getLessonPack(account: LearningAccount, module: string, in
  });
 }
 export async function saveLessonPack(account: LearningAccount, module: string, lessons: Lesson[], progress: LessonProgress[]) {
- if (!lessons.length || lessons.some(l => l.module_id !== module || l.tenant_id !== account.tenantId || l.status !== 'published')) throw Error('Only your published module lessons can be saved.');
+ if(!lessons.length)throw Error('Only your published module lessons can be saved.');
+ lessons=verifyCurrentModuleLessons(account,module,lessons);
  // Text only: no credential-bearing external links, provider media or signed resource URLs persisted.
  const textLessons = lessons.map(l => ({ ...l, video_url: null, resource_url: null }));
  const bytes = new TextEncoder().encode(JSON.stringify({ lessons: textLessons, progress })).byteLength;
@@ -149,12 +151,14 @@ export async function acknowledgeProgress(account: LearningAccount, module: stri
 }
 // Called only after a successful, caller-scoped server read, never after a timeout.
 export async function reconcileLessonPack(account: LearningAccount, module: string, lessons: Lesson[]) {
+ const verified=verifyCurrentModuleLessons(account,module,lessons);
  return offlineTransaction<number>(accountKey(account), (store, done) => {
   const request = store.get(packKey(account, module));
   request.onsuccess = () => {
    const pack = request.result as LessonPack | undefined;
    if (!pack) { done(0); return; }
-   const allowed = (p: { lesson_id: string; revision: number }) => lessons.some(l => l.id === p.lesson_id && l.revision === p.revision);
+   if(pack.owner!==accountKey(account)||pack.key!==packKey(account,module)||pack.module!==module){store.transaction.abort();return;}
+   const allowed = (p: { lesson_id: string; revision: number }) => verified.some(l => l.id === p.lesson_id && l.revision === p.revision);
    const discarded = pack.pending.filter(p => !allowed(p)).length;
    pack.lessons = pack.lessons.filter(l => allowed({ lesson_id: l.id, revision: l.revision }));
    pack.progress = pack.progress.filter(allowed); pack.pending = pack.pending.filter(allowed);

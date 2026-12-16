@@ -1,6 +1,6 @@
 import {db} from '@/lib/db';
 import {supabase} from '@/integrations/supabase/client';
-import {pagedRows} from '@/lib/pagedRows';
+import {readCompleteLearningRows,verifyCurrentModuleLessons} from './verifiedModuleLessonSnapshot';
 import type {Lesson} from '@/lib/structuredLessons';
 import {acknowledgeProgress,getLessonPack,isLearningAccount,listLessonPacks,reconcileLessonPack,type LearningAccount} from './offlineLessons';
 import {MATERIAL_BYTES,OFFLINE_MIME_TYPES,listOfflineMaterials,removeOfflineMaterial,saveOfflineMaterial} from './offlineMaterials';
@@ -41,7 +41,8 @@ async function sync(account:LearningAccount):Promise<SyncReport>{
  for(const pack of await listLessonPacks(account)){
   if(!current())throw Error('Sync paused because your account or connection changed.');
   try{
-   const lessons=await pagedRows<Lesson>(()=>db.from('unipathway_lessons').select('*').eq('tenant_id',account.tenantId).eq('module_id',pack.module).eq('status','published'),current);
+   const raw=await readCompleteLearningRows<Lesson>((from,to)=>db.from('unipathway_lessons').select('*').eq('tenant_id',account.tenantId).eq('module_id',pack.module).eq('status','published').order('id').range(from,to),current);
+   const lessons=verifyCurrentModuleLessons(account,pack.module,raw);
    report.discarded+=await reconcileLessonPack(account,pack.module,lessons);
    const latest=await getLessonPack(account,pack.module,true);
    for(const item of latest?.pending||[]){
@@ -73,7 +74,7 @@ async function sync(account:LearningAccount):Promise<SyncReport>{
 
 export async function readBoundedPrivateFile(address:string,current:()=>boolean){
  const url=new URL(address),base=new URL(import.meta.env.VITE_SUPABASE_URL);
- if(url.origin!==base.origin||!url.pathname.startsWith('/storage/v1/object/sign/unipathway-module-materials/'))throw Error('Unrecognised download location.');
+ if(url.protocol!=='https:'||url.username||url.password||url.origin!==base.origin||!url.pathname.startsWith('/storage/v1/object/sign/unipathway-module-materials/'))throw Error('Unrecognised download location.');
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),60000);
  try{
   const response=await fetch(url,{signal:controller.signal,redirect:'error',cache:'no-store',credentials:'omit'});
