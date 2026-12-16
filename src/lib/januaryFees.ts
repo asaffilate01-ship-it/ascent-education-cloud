@@ -23,8 +23,8 @@ export const feeOptions:Record<FeeProgramme,readonly FeeOption[]>={
  ],
  technology:[
   {id:'intro',label:'Introduction to Coding',online:6000,centre:8000,unit:'8-week course',availability:'Later launch; register interest.'},
-  {id:'python',label:'Python',online:8000,centre:10000,unit:'8-week course',availability:'Later launch; register interest.'},
-  {id:'web',label:'Web Development',online:10000,centre:12000,unit:'8-week course',availability:'Later launch; register interest.'},
+  {id:'python',label:'Python',online:8000,centre:10000,unit:'8-week course',availability:'January planning priority; confirm the specific course scope, tutor capacity and intake with admissions. Django or extended projects may require separate arrangements.'},
+  {id:'web',label:'Web Development',online:10000,centre:12000,unit:'8-week course',availability:'January planning priority; confirm the specific web course scope, tutor capacity and intake with admissions. Full-stack and mobile extensions may require separate arrangements.'},
   {id:'fullstack',label:'Full-Stack Fundamentals',online:12000,centre:15000,unit:'8-week course',availability:'Later launch; register interest.'},
   {id:'ai',label:'Artificial Intelligence',online:15000,centre:18000,unit:'8-week course'},
   {id:'genai',label:'Generative AI',online:18000,centre:20000,unit:'8-week course'},
@@ -103,4 +103,24 @@ export function feeGuideSearchParams(params:URLSearchParams,selection:FeeGuideSe
  if(selection.programme==='acca'&&accaPaperForBand(selection.optionId,selection.paperCode))next.set('paper',selection.paperCode);
  else next.delete('paper');
  return next;
+}
+
+/** Explicit public comparison links only. A wider academy pathway is not
+ * automatically the priced short course, a confirmed offer or exam entry. */
+export function academyFeeLinks(kind:'tech'|'finance',trackId:string){
+ const mapping:Readonly<Record<string,readonly {programme:FeeProgramme;option:string;label:string}[]>>={
+  'tech:cert-aws':[{programme:'technology',option:'aws',label:'Compare AWS course fees'}],
+  'tech:python':[{programme:'technology',option:'python',label:'Compare indicative Python course fees'}],
+  'tech:web':[{programme:'technology',option:'web',label:'Compare indicative Web Development fees'},{programme:'technology',option:'fullstack',label:'Compare indicative Full-Stack Fundamentals fees'}],
+  'tech:ai':[{programme:'technology',option:'ai',label:'Compare indicative AI course fees'}],
+  'tech:generative-ai':[{programme:'technology',option:'genai',label:'Compare indicative Generative AI fees'}],
+  'tech:cloud':[{programme:'technology',option:'cloud',label:'Compare indicative Azure / Google Cloud fees'},{programme:'technology',option:'aws',label:'Compare AWS course fees'}],
+  'finance:acca-prep':[{programme:'acca',option:'knowledge',label:'Compare indicative ACCA paper fees'}],
+ };
+ const key=kind+':'+trackId;
+ const rows=Object.hasOwn(mapping,key)?mapping[key]:[];
+ return rows.map(row=>{
+  if(!feeOptions[row.programme].some(o=>o.id===row.option))throw Error('Invalid fee comparison mapping');
+  return {label:row.label,to:'/fees?'+new URLSearchParams({programme:row.programme,option:row.option}).toString()};
+ });
 }
