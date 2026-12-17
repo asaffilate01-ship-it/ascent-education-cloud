@@ -1,0 +1,7 @@
+{
+  "name": "unipathway-campus-runtime",
+  "private": true,
+  "dependencies": {
+    "postgres": "3.4.9"
+  }
+}

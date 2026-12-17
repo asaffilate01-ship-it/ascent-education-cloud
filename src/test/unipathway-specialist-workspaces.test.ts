@@ -13,8 +13,13 @@ describe('UniPathway director and office workflow separation',()=>{
  it('does not allow old management memberships to bypass CCTV centre isolation',()=>{
   const camera=src('src/pages/security/SecurityWorkspace.tsx');
   expect(camera).toContain('user.roles?.includes(user.role)');
-  expect(camera).toContain(".eq('tenant_id',user!.tenantId!).order('name')");
-  expect(camera).toContain(".eq('id',c.id).eq('tenant_id',user!.tenantId!)");
+  expect(camera).toContain("db.rpc('get_unipathway_security_camera_inventory',{p_tenant:tenant,p_role:role})");
+  expect(camera).toContain("row.tenant_id!==tenant");
+  expect(camera).toContain("db.rpc('campus_camera',{p_tenant:user!.tenantId,p_camera:c.id");
+  expect(camera).not.toContain(".from('unipathway_cctv_cameras')");
+  const edge=src('supabase/functions/cctv-access/index.ts');
+  expect(edge).toContain("scoped.rpc('campus_view_allowed',{p_tenant:tenant,p_camera:camera.id,p_role:role,p_mode:body.mode})");
+  expect(edge.match(/if\(!await permitted\(\)\)/g)).toHaveLength(2);
   expect(camera).toContain("to-from>86_400_000");
   expect(camera).toContain("stream.protocol!=='https:'");
   expect(camera).not.toContain("user?.roles.some(r=>['superadmin'");

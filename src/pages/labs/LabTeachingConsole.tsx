@@ -1,3 +1,4 @@
+import PaperFloor from '@/components/labs/interactive/PaperFloor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {useAuth} from '@/contexts/AuthContext';
 import {activeRoleVerified} from '@/lib/roleMembership';
@@ -63,6 +64,7 @@ function SessionList({tenant}:{tenant:string}) {
   return (
     <DashboardLayout title="Run a live lab" subtitle="Open a tech or language lab for your class. Students join with a code from the classroom or from home, and you see everyone’s progress here."
       actions={<Button asChild variant="outline" className="min-h-11"><Link to="/classroom-screen"><MonitorSmartphone className="mr-2 size-4" />Classroom screen setup</Link></Button>}>
+      <PaperFloor tutor/>
       <section className="mb-6 rounded-xl border bg-card p-4 sm:p-5" aria-label="Open a new session">
         <h2 className="font-semibold">Open a new session</h2>
         <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void open(); }}>

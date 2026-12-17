@@ -1,0 +1,29 @@
+name: Python foundation worked examples
+on:
+  pull_request:
+    paths:
+      - 'src/data/python-foundation-drafts.json'
+      - 'src/lib/learning/pythonFoundation.ts'
+      - 'src/components/learning/PythonFoundationDesk.tsx'
+      - 'scripts/test-python-foundation-examples.py'
+      - '.github/workflows/python-foundation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/data/python-foundation-drafts.json'
+      - 'scripts/test-python-foundation-examples.py'
+      - '.github/workflows/python-foundation.yml'
+permissions:
+  contents: read
+jobs:
+  original-examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -I scripts/test-python-foundation-examples.py
