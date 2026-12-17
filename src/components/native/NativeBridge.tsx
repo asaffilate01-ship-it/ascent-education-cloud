@@ -7,16 +7,20 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ROLE_HOME, useAuth } from '@/contexts/AuthContext';
-import { isNativeApp, nativeAuthCode } from '@/lib/native';
+import { isNativeApp, nativeAuthCode, nativeLearningPath } from '@/lib/native';
 export default function NativeBridge() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [destination, setDestination] = useState<'home' | 'recovery' | null>(null);
+  const go = useRef(navigate);
+  useEffect(() => { go.current = navigate; }, [navigate]);
   const seen = useRef(new Set<string>());
   useEffect(() => {
     if (!isNativeApp()) return;
     let disposed = false;
     async function handle(url: string) {
+      const path = nativeLearningPath(url);
+      if (path) { if(!disposed)go.current(path); return; }
       const callback = nativeAuthCode(url);
       if (!callback || seen.current.has(callback.code)) return;
       seen.current.add(callback.code);

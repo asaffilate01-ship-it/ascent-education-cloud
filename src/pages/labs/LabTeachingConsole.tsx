@@ -1,3 +1,4 @@
+import LabPlanner from '@/components/labs/interactive/LabPlanner';
 import PaperFloor from '@/components/labs/interactive/PaperFloor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {useAuth} from '@/contexts/AuthContext';
@@ -76,6 +77,7 @@ function SessionList({tenant}:{tenant:string}) {
           </label>
           <Button type="submit" className="min-h-11" disabled={busy || title.trim().length < 3}><Radio className="mr-2 size-4" />{busy ? 'Opening…' : 'Open session'}</Button>
         </form>
+        <LabPlanner key={kind} kind={kind} apply={setTitle}/>
       </section>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {!sessions && !error && <p role="status">Loading sessions…</p>}
@@ -124,8 +126,8 @@ function SessionMonitor({ sessionId,tenant }: { sessionId: string;tenant:string 
     finally{if(current())loading.current=false;}
   }, [sessionId,tenant]);
   useEffect(()=>{
-    active.current=true;epoch.current++;loading.current=false;void load();
-    const t=setInterval(load,4000);return()=>{active.current=false;epoch.current++;clearInterval(t);};
+    active.current=true;const generation=++epoch.current;loading.current=false;void load();
+    const t=setInterval(load,4000);return()=>{active.current=false;epoch.current=generation+1;clearInterval(t);};
   },[load]);
   useEffect(()=>{
     let current=true;

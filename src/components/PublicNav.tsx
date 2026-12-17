@@ -78,6 +78,8 @@ export default function PublicNav() {
   const [destinationsOpen, setDestinationsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { pathname, key: locationKey } = useLocation();
+  // Campaign pages already have dedicated contact actions. Keep admissions off tutor forms.
+  const directContact = /^\/(?:teach-with-us|(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
   const courseSection = isMobileTabActive('/study', pathname);
   const abroadSection = isMobileTabActive('/international-study', pathname);
   // Selecting a link to this same path still completes the navigation task.
@@ -121,7 +123,7 @@ export default function PublicNav() {
     document.addEventListener('keydown', containFocus);
     return () => document.removeEventListener('keydown', containFocus);
   }, [open]);
-  return <>{!open && <WhatsAppWidget />}{!open && <PublicBottomNav />}<header ref={headerRef} className={cn('sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-shadow', scrolled ? 'border-border shadow-surface-lg' : 'border-transparent')}>
+  return <>{!open && !directContact && <WhatsAppWidget />}{!open && <PublicBottomNav />}<header ref={headerRef} className={cn('sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-shadow', scrolled ? 'border-border shadow-surface-lg' : 'border-transparent')}>
     <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8">
       <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-14" /></Link>
       <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-1 lg:flex">

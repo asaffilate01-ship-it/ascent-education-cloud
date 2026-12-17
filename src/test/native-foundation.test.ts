@@ -15,3 +15,11 @@ it('stores native sessions without cloud sync or plaintext fallback',async()=>{
  expect(localStorage.getItem('key')).toBeNull();
 });
 it('rejects corrupt native sessions',async()=>{storage.get.mockResolvedValue({invalid:true});await expect(nativeAuthStorage.getItem('key')).rejects.toThrow('invalid');});
+
+import {nativeLearningPath} from '@/lib/native';
+it('accepts only public course or teaching links from the learning scheme',()=>{
+ for(const p of ['/jhelum/open-day','/online/technology?channel=facebook','/teach-with-us?channel=google','/jhelum/tuition'])
+ expect(nativeLearningPath('unipathway://learn'+p)).toBe(p);
+ for(const p of ['/security','/online?next=/security','/online?code=abc','/auth/callback','/online#access_token=a','/online/../security','/online?channel=google&channel=flyer'])
+ expect(nativeLearningPath('unipathway://learn'+p)).toBeNull();
+});

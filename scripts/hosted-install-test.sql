@@ -21,6 +21,10 @@ alter table public.unipathway_cctv_cameras enable row level security;
 grant all on public.unipathway_cctv_cameras to anon, authenticated;
 \ir activation/hosted-install.sql
 \ir activation/camera-permissions.sql
+\ir activation/institutional-session-check.sql
+set role authenticated;
+do $$ begin if public.unipathway_institutional_access() is distinct from false then raise exception 'Missing session was accepted'; end if; end $$;
+reset role;
 do $check$
 begin
  if unipathway_identity.session_approved() or exists(select from campus_access.connectors) or exists(select from campus_access.owners) or exists(select from unipathway_site_ops.gate where writes_enabled or owner_reads_enabled) then raise exception 'Campus activated'; end if;

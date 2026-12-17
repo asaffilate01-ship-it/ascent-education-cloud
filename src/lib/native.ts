@@ -12,3 +12,9 @@ export function nativeAuthCode(raw: string): { code: string; recovery: boolean }
     return { code, recovery: url.searchParams.get('flow') === 'recovery' };
   } catch { return null; }
 }
+
+// Public destinations only. No auth state, redirect parameters or arbitrary routes.
+export function nativeLearningPath(raw:string):string|null{
+ const match=/^unipathway:\/\/learn(\/(?:teach-with-us|fees|free-trial|jhelum\/open-day|(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?))(?:\?channel=(google|facebook|instagram|youtube|flyer|whatsapp|tiktok))?$/.exec(raw);
+ return match&&match[0]===raw ? match[1]+(match[2]?'?channel='+match[2]:''):null;
+}

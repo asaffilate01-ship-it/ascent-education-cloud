@@ -6,7 +6,7 @@ import SavedLearning from '@/components/learning/SavedLearning';
 import {savedLearningView,removeExpiredSavedCopy} from '@/lib/learning/savedLearningView';
 const m=vi.hoisted(()=>({packs:[] as any[],files:[] as any[],deleted:vi.fn(),sync:vi.fn(),readError:false,row:null as any}));
 vi.mock('@/lib/learning/offlineLessons',()=>({accountKey:()=> 't:u',isLearningAccount:()=>true,listLessonPacks:async()=>{if(m.readError)throw Error('storage unavailable');return m.packs;},getLessonPack:vi.fn(),queueLessonProgress:vi.fn(),removeLessonPack:vi.fn(),setLearningAccount:vi.fn(),offlineTransaction:async(_:any,work:any)=>{let result;const store={get:()=>{const r:any={result:m.row};queueMicrotask(()=>r.onsuccess());return r;},delete:m.deleted};work(store,(v:any)=>{result=v;});await Promise.resolve();return result;}}));
-vi.mock('@/lib/learning/offlineMaterials',()=>({listOfflineMaterials:async()=>m.files,materialCurrent:(f:any,n=Date.now())=>f.savedAt<=n&&f.expiresAt>n,removeOfflineMaterial:vi.fn(),saveMaterialPosition:vi.fn()}));
+vi.mock('@/lib/learning/offlineMaterials',()=>({TOTAL_MATERIAL_BYTES:100*1024*1024,listOfflineMaterials:async()=>m.files,materialCurrent:(f:any,n=Date.now())=>f.savedAt<=n&&f.expiresAt>n,removeOfflineMaterial:vi.fn(),saveMaterialPosition:vi.fn()}));
 vi.mock('@/lib/learning/offlineSync',()=>({syncSavedLearning:m.sync}));
 const a={id:'u',tenantId:'t'};
 const pack=(id:string,pending:any[]=[]):LessonPack=>({key:`t:u:${id}`,owner:'t:u',module:id,savedAt:1,expiresAt:2,bytes:100,pending,progress:[],lessons:[{id,module_id:id,tenant_id:'t',video_url:null,resource_url:null,transcript:null,status:'published',title:`Lesson ${id}`,body:'Photosynthesis and sunlight',position:1,revision:1}]});
@@ -34,4 +34,10 @@ it('does not present empty local storage as verified when reading fails',async()
  expect(screen.queryByText(/No saved learning yet/)).toBeNull();
  m.readError=false;fireEvent.click(screen.getByRole('button',{name:'Retry reading saved learning'}));
  await screen.findByText(/No saved learning yet/);
+});
+it('shows remaining file space and the next unexpired copy after verified storage reads', async()=>{
+ m.files=[{...file(1),bytes:1048576,expiresAt:Date.now()+60000}];
+ render(<SavedLearning account={a}/>);
+ expect(await screen.findByText(/99.0 MiB remaining/)).toBeInTheDocument();
+ expect(screen.getByText(/Next copy expires/)).toBeInTheDocument();
 });
