@@ -150,6 +150,7 @@ export default function ProgrammePreview({
               market,
               mode,
               channel,
+              fee.id,
             )}
           >
             Request a trial lesson

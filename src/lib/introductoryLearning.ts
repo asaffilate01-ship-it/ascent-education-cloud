@@ -1,15 +1,20 @@
 import {acquisitionChannels,acquisitionContext,campaignEnquiryUrl,type AcquisitionMarket,type AcquisitionChannel} from './januaryCampaign';
-import {feeProgrammes,feeProgramme,type FeeProgramme} from './januaryFees';
+import {feeOptions,feeProgrammes,feeProgramme,type FeeProgramme} from './januaryFees';
 import {normaliseConsultationDate} from './consultationRequest';
 export const introductoryWindows=[{id:'flexible',label:'Flexible'},{id:'morning',label:'Morning (Pakistan time)'},{id:'afternoon',label:'Afternoon (Pakistan time)'},{id:'evening',label:'Evening (Pakistan time)'}] as const;
 export type IntroductoryKind='trial'|'visit';
 export type IntroductoryWindow=typeof introductoryWindows[number]['id'];
-export function introductoryEnquiryUrl(kind:IntroductoryKind,programme:FeeProgramme,market:AcquisitionMarket,mode:'online'|'centre',window:IntroductoryWindow,channel?:AcquisitionChannel){
+export function introductoryCourseOption(programme:FeeProgramme,optionId:unknown){
+ return feeOptions[programme].find(option=>option.id===optionId);
+}
+export function introductoryEnquiryUrl(kind:IntroductoryKind,programme:FeeProgramme,market:AcquisitionMarket,mode:'online'|'centre',window:IntroductoryWindow,channel?:AcquisitionChannel,optionId?:string){
  const area=feeProgrammes.find(p=>p.id===programme)?.area;
  const local=kind==='visit'||market==='jhelum'||mode==='centre';
  const delivery=kind==='visit'?'centre':mode;
  const url=new URL(campaignEnquiryUrl(area,local?'jhelum':'pakistan',delivery,channel),'https://unipathway.pk');
  url.searchParams.set('intro',kind);
+ const course=kind==='trial'?introductoryCourseOption(programme,optionId):undefined;
+ if(course)url.searchParams.set('intro_course',course.id);
  url.searchParams.set('window',introductoryWindows.find(w=>w.id===window)?.id||'flexible');
  return url.pathname+url.search+url.hash;
 }
@@ -26,20 +31,23 @@ export function introductoryPrefill(params:URLSearchParams,state?:unknown,now=ne
  if(!context||!programme||!window||!kind||(kind==='visit'&&(context.market!=='jhelum'||context.delivery!=='centre')))return null;
  const title=kind==='visit'?'Jhelum centre visit request':'Introductory lesson request';
  const preferredDate=introductoryDatePreference(state,now);
- const note='\nRequest: '+title+'.\nProgramme: '+programme.label+'.\nPreferred time window: '+window.label+'.\n'+(preferredDate?'Preferred introductory date (Pakistan time): '+preferredDate+'.\n':'')+(kind==='trial'?'Please confirm whether a free introductory lesson is available.':'Please confirm whether a centre visit or open day is available.')+' No appointment or place has been booked.';
- return {title,note,kind,preferredDate,window:window.id};
+ const course=kind==='trial'?introductoryCourseOption(programme.id,params.get('intro_course')):undefined;
+ const note='\nRequest: '+title+'.\nProgramme: '+programme.label+'.\n'+(course?'Course interest: '+course.label+'.\n':'')+'Preferred time window: '+window.label+'.\n'+(preferredDate?'Preferred introductory date (Pakistan time): '+preferredDate+'.\n':'')+(kind==='trial'?'Please confirm whether a free introductory lesson is available.':'Please confirm whether a centre visit or open day is available.')+' No appointment or place has been booked.';
+ return {title,note,kind,preferredDate,window:window.id,...(course?{courseId:course.id}:{})};
 }
-export function introductoryLandingUrl(kind:IntroductoryKind,programme?:FeeProgramme,market?:AcquisitionMarket,mode?:'online'|'centre',channel?:AcquisitionChannel){
+export function introductoryLandingUrl(kind:IntroductoryKind,programme?:FeeProgramme,market?:AcquisitionMarket,mode?:'online'|'centre',channel?:AcquisitionChannel,optionId?:string){
  const p=new URLSearchParams();
  const selected=feeProgramme(programme);
  if(selected)p.set('programme',selected);
+ const course=kind==='trial'&&selected?introductoryCourseOption(selected,optionId):undefined;
+ if(course)p.set('intro_course',course.id);
  if(kind==='trial'&&market==='jhelum')p.set('market','jhelum');
  if(kind==='trial'&&(mode==='online'||mode==='centre'))p.set('mode',mode);
  if(channel&&acquisitionChannels.includes(channel))p.set('channel',channel);
  return (kind==='visit'?'/jhelum/open-day':'/free-trial')+(p.toString()?'?'+p.toString():'');
 }
 
-/** Only public programme/delivery context is placed in shareable links.
+/** Only public programme/course/delivery context is placed in shareable links.
  * Date and time preferences are held in the current browser history entry,
  * not persisted to localStorage or added to the landing page URL.
  */

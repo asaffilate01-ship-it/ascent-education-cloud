@@ -1,4 +1,4 @@
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
@@ -80,6 +80,63 @@ try {
       await sample.screenshot({
         path: process.env.REVIEW_DIR + '/preview-' + width + '.png',
       });
+    for (const [label, id, mode] of [
+      ['Python', 'python', 'online'],
+      ['AWS Cloud', 'aws', 'centre'],
+    ]) {
+      await page.goto(
+        'https://preview.invalid/jhelum/technology?channel=google',
+      );
+      await page
+        .getByRole('button', {
+          name: mode === 'online' ? 'Online' : 'In class',
+          exact: true,
+        })
+        .click();
+      await sample.getByLabel('Fee example').selectOption({ label });
+      await sample
+        .getByRole('link', { name: 'Request a trial lesson' })
+        .click();
+      const trial = new URL(page.url());
+      assert.equal(trial.searchParams.get('intro_course'), id);
+      assert.equal(trial.searchParams.get('mode'), mode);
+      assert.equal(trial.searchParams.get('channel'), 'google');
+      assert.equal(
+        await page.getByLabel('Course interest (optional)').inputValue(),
+        id,
+      );
+      await page.getByLabel('Preferred time window').selectOption('evening');
+      await page.getByRole('link', { name: 'Review enquiry' }).click();
+      const review = new URL(page.url());
+      assert.equal(review.searchParams.get('intro_course'), id);
+      assert.equal(review.searchParams.get('mode'), mode);
+      await expect(page.getByLabel('Message *')).toHaveValue(
+        /Course interest:/,
+      );
+      const message = await page.getByLabel('Message *').inputValue();
+      assert(message.includes('Course interest: ' + label + '.'));
+      assert(message.includes('Evening (Pakistan time)'));
+      await page
+        .getByRole('link', { name: 'Change request preferences' })
+        .click();
+      assert.equal(
+        await page.getByLabel('Course interest (optional)').inputValue(),
+        id,
+      );
+      assert.equal(
+        await page.getByLabel('Preferred time window').inputValue(),
+        'evening',
+      );
+      await page.getByLabel('Programme', { exact: true }).selectOption('ielts');
+      await expect(page.getByLabel('Course interest (optional)')).toHaveValue(
+        '',
+      );
+      await expect(
+        page.locator('#intro-course option[value="python"]'),
+      ).toHaveCount(0);
+      assert.equal(new URL(page.url()).searchParams.get('programme'), 'ielts');
+      assert.equal(new URL(page.url()).searchParams.has('intro_course'), false);
+    }
     await page.goto('https://preview.invalid/teach-with-us?channel=google');
     await page.getByText(/Prepare your teaching enquiry/).click();
     await page.getByText(/List the subjects and levels/).click();
