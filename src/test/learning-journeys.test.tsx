@@ -101,6 +101,30 @@ it('offers a sample without transmitting answers and keeps channel and mode for 
     ]);
     expect(query.get('programme')).toBe(programme);
     expect(query.get('mode')).toBe('online');
+    if (programme === 'technology') {
+      const choice = screen.getByLabelText('Fee example') as HTMLSelectElement;
+      const python = Array.from(choice.options).find(
+        (o) => o.label === 'Python',
+      )!;
+      const getQuery = () =>
+        new URL(
+          screen
+            .getByRole('link', { name: 'Request a trial lesson' })
+            .getAttribute('href')!,
+          'https://unipathway.pk',
+        ).searchParams;
+      fireEvent.change(choice, { target: { value: python.value } });
+      expect(getQuery().get('intro_course')).toBe('python');
+      expect([...getQuery().keys()].sort()).toEqual([
+        'channel',
+        'intro_course',
+        'market',
+        'mode',
+        'programme',
+      ]);
+      fireEvent.change(choice, { target: { value: '-1' } });
+      expect(getQuery().has('intro_course')).toBe(false);
+    }
     cleanup();
   }
 });

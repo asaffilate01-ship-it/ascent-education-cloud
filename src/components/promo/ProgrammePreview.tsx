@@ -55,7 +55,7 @@ export default function ProgrammePreview({
   channel,
 }: Props) {
   const [pick, choose] = useState<number | null>(null);
-  const [index, select] = useState(0);
+  const [index, select] = useState(-1);
   const options = feeOptions[programme];
   const fee = options[index] || options[0];
   const sample = samples[programme];
@@ -108,6 +108,7 @@ export default function ProgrammePreview({
               value={index}
               onChange={(e) => select(Number(e.target.value))}
             >
+              <option value={-1}>Example only · {options[0].label}</option>
               {options.map((o, i) => (
                 <option key={o.id} value={i}>
                   {o.label}
@@ -150,6 +151,7 @@ export default function ProgrammePreview({
               market,
               mode,
               channel,
+              options[index]?.id,
             )}
           >
             Request a trial lesson

@@ -5,8 +5,8 @@ import PublicFooter from '@/components/PublicFooter';
 import Seo from '@/components/Seo';
 import {Button} from '@/components/ui/button';
 import {acquisitionChannels} from '@/lib/januaryCampaign';
-import {feeProgramme,feeProgrammes,type FeeProgramme} from '@/lib/januaryFees';
-import {introductoryEnquiryUrl,introductoryWindows,introductoryLandingUrl,introductoryDraft,type IntroductoryKind,type IntroductoryDraft} from '@/lib/introductoryLearning';
+import {feeOptions,feeProgramme,feeProgrammes,type FeeProgramme} from '@/lib/januaryFees';
+import {introductoryCourseOption,introductoryEnquiryUrl,introductoryWindows,introductoryLandingUrl,introductoryDraft,type IntroductoryKind,type IntroductoryDraft} from '@/lib/introductoryLearning';
 import {consultationDateBounds,normaliseConsultationDate} from '@/lib/consultationRequest';
 export default function IntroductoryLearning({kind}:{kind:IntroductoryKind}){
  return <RequestForm key={kind} kind={kind}/>;
@@ -16,6 +16,7 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
  const [params]=useSearchParams();
  const location=useLocation(),navigate=useNavigate();
  const programme=feeProgramme(params.get('programme'))||'tuition';
+ const course=visit?undefined:introductoryCourseOption(programme,params.get('intro_course'));
  const mode=visit||params.get('mode')==='centre'?'centre':'online';
  const draft=introductoryDraft(location.state);
  const {introductoryWindow:window,introductoryDate:date}=draft;
@@ -23,14 +24,14 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
  const dateValid=!date||!!normaliseConsultationDate(date);
  const channel=acquisitionChannels.find(c=>c===params.get('channel'));
  const market=visit||mode==='centre'||params.get('market')==='jhelum'?'jhelum':'pakistan';
- function updatePublic(nextProgramme:FeeProgramme,nextMode:'online'|'centre'){
-  navigate(introductoryLandingUrl(kind,nextProgramme,market,nextMode,channel)+location.hash,{replace:true,state:draft});
+ function updatePublic(nextProgramme:FeeProgramme,nextMode:'online'|'centre',nextCourse=nextProgramme===programme?course?.id:undefined){
+  navigate(introductoryLandingUrl(kind,nextProgramme,market,nextMode,channel,nextCourse)+location.hash,{replace:true,state:draft});
  }
  function updateDraft(change:Partial<IntroductoryDraft>){
   navigate({pathname:location.pathname,search:location.search,hash:location.hash},{replace:true,state:introductoryDraft({...draft,...change})});
  }
  const title=visit?'Request a visit to UniPathway Jhelum':'Try an introductory lesson';
- const enquiry=introductoryEnquiryUrl(kind,programme,market,mode,window,channel);
+ const enquiry=introductoryEnquiryUrl(kind,programme,market,mode,window,channel,course?.id);
  return <div className="public-site min-h-dvh bg-background text-foreground">
   <Seo title={title+' | UniPathway'} description={visit?'Ask about an open day or centre visit at 10 Civil Lines, Jhelum.':'Ask about a free introductory tuition, IELTS, ACCA or technology lesson online in Pakistan or in Jhelum.'} canonical={visit?'/jhelum/open-day':'/free-trial'}/>
   <PublicNav/>
@@ -45,6 +46,7 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
      <h2 id="intro-preferences" className="text-xl font-bold">Your preferences</h2>
      <div className="mt-5 space-y-4">
       <div className="min-w-0"><label htmlFor="intro-programme" className="block text-sm font-semibold">Programme</label><select id="intro-programme" value={programme} onChange={e=>{const selected=feeProgramme(e.target.value);if(selected)updatePublic(selected,mode);}} className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3 text-base">{feeProgrammes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></div>
+      {!visit&&<div className="min-w-0"><label htmlFor="intro-course" className="block text-sm font-semibold">Course interest (optional)</label><select id="intro-course" value={course?.id||''} onChange={e=>updatePublic(programme,mode,e.target.value)} className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3 text-base"><option value="">Help me choose</option>{feeOptions[programme].map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></div>}
       {visit?<p className="flex gap-2 text-sm font-medium"><MapPin className="size-5 text-success" aria-hidden="true"/> In person at 10 Civil Lines, Jhelum</p>:<fieldset><legend className="mb-2 text-sm font-semibold">Preferred lesson format</legend><div className="flex flex-wrap gap-2"><Button type="button" variant={mode==='online'?'default':'outline'} aria-pressed={mode==='online'} className="min-h-11 whitespace-normal" onClick={()=>updatePublic(programme,'online')}><Monitor aria-hidden="true" className="mr-2 size-4"/> Online</Button><Button type="button" variant={mode==='centre'?'default':'outline'} aria-pressed={mode==='centre'} className="min-h-11 whitespace-normal" onClick={()=>updatePublic(programme,'centre')}><MapPin aria-hidden="true" className="mr-2 size-4"/> In Jhelum</Button></div></fieldset>}
       <div className="min-w-0"><label htmlFor="intro-window" className="block text-sm font-semibold">Preferred time window</label><select id="intro-window" value={window} onChange={e=>{const selected=introductoryWindows.find(w=>w.id===e.target.value);if(selected)updateDraft({introductoryWindow:selected.id});}} className="mt-2 block min-h-12 w-full rounded-lg border bg-background px-3 text-base">{introductoryWindows.map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></div>
       <div className="min-w-0"><label htmlFor="intro-date" className="block text-sm font-semibold">Preferred date (optional)</label><input id="intro-date" type="date" value={date} min={bounds.min} max={bounds.max} onChange={e=>updateDraft({introductoryDate:e.target.value})} aria-invalid={!dateValid} aria-describedby="intro-date-help" className="mt-2 block min-h-12 w-full min-w-0 rounded-lg border bg-background px-3 text-base"/></div>
@@ -63,7 +65,7 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
       'Admissions checks tutor or centre availability and contacts you to confirm next steps.',
       'Decide whether to enrol once the course details, fees and timetable are confirmed.',
      ].map((item,i)=><li key={item} className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-secondary font-bold">{i+1}</span><span className="pt-1">{item}</span></li>)}</ol>
-     <div className="mt-6 border-t pt-4"><h3 className="font-semibold">Your request at a glance</h3><dl className="mt-3 space-y-2 text-sm"><div><dt className="text-xs text-muted-foreground">Programme</dt><dd className="font-medium break-words">{feeProgrammes.find(p=>p.id===programme)?.label}</dd></div><div><dt className="text-xs text-muted-foreground">Delivery</dt><dd>{mode==='centre'?'In Jhelum':'Online'}</dd></div><div><dt className="text-xs text-muted-foreground">Preferred time</dt><dd>{introductoryWindows.find(w=>w.id===window)?.label}</dd></div><div><dt className="text-xs text-muted-foreground">Preferred date · Pakistan time</dt><dd>{date?(dateValid?date:'Choose a valid date'):'Flexible'}</dd></div></dl></div>
+     <div className="mt-6 border-t pt-4"><h3 className="font-semibold">Your request at a glance</h3><dl className="mt-3 space-y-2 text-sm"><div><dt className="text-xs text-muted-foreground">Programme</dt><dd className="font-medium break-words">{feeProgrammes.find(p=>p.id===programme)?.label}</dd></div>{course&&<div><dt className="text-xs text-muted-foreground">Course interest</dt><dd className="font-medium break-words">{course.label}</dd></div>}<div><dt className="text-xs text-muted-foreground">Delivery</dt><dd>{mode==='centre'?'In Jhelum':'Online'}</dd></div><div><dt className="text-xs text-muted-foreground">Preferred time</dt><dd>{introductoryWindows.find(w=>w.id===window)?.label}</dd></div><div><dt className="text-xs text-muted-foreground">Preferred date · Pakistan time</dt><dd>{date?(dateValid?date:'Choose a valid date'):'Flexible'}</dd></div></dl></div>
      <p className="mt-6 rounded-lg border bg-secondary/30 p-3 text-sm text-muted-foreground">For school-age learners, a parent or guardian should make the enquiry. Do not include identity documents or other sensitive information. No session or place is booked by this page.</p>
      <div className="mt-4 flex flex-wrap gap-4"><Link className="inline-flex min-h-11 items-center font-semibold underline" to={introductoryLandingUrl(visit?'trial':'visit',programme,market,mode,channel)}>{visit?'Request an introductory lesson':'Request a Jhelum centre visit'}</Link><Link className="inline-flex min-h-11 items-center font-semibold underline" to={'/fees?'+new URLSearchParams({programme,market,mode,...(channel?{channel}:{})})}>Compare course fees</Link></div>
     </section>
