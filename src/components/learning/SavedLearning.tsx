@@ -1,10 +1,11 @@
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useMemo,useEffect,useRef,useState} from 'react';
 import {getLessonPack,isLearningAccount,listLessonPacks,queueLessonProgress,removeLessonPack,setLearningAccount,type LearningAccount,type LessonPack} from '@/lib/learning/offlineLessons';
-import {listOfflineMaterials,materialCurrent,removeOfflineMaterial,saveMaterialPosition,type OfflineMaterial} from '@/lib/learning/offlineMaterials';
+import {TOTAL_MATERIAL_BYTES,listOfflineMaterials,materialCurrent,removeOfflineMaterial,saveMaterialPosition,type OfflineMaterial} from '@/lib/learning/offlineMaterials';
 import {removeExpiredSavedCopy,savedLearningView,type SavedFilter} from '@/lib/learning/savedLearningView';
 import {nextLesson} from '@/lib/structuredLessons';
 const button='inline-flex min-h-11 items-center justify-center rounded-lg border px-4 py-2 font-medium disabled:opacity-50';
-export default function SavedLearning({account,authenticated=false}:{account:LearningAccount;authenticated?:boolean}){
+export default function SavedLearning({account:source,authenticated=false}:{account:LearningAccount;authenticated?:boolean}){
+ const account=useMemo(()=>({id:source.id,tenantId:source.tenantId}),[source.id,source.tenantId]);
  const [packs,setPacks]=useState<LessonPack[]>([]),[files,setFiles]=useState<OfflineMaterial[]>([]),[selected,setSelected]=useState(''),[lessonId,setLessonId]=useState(''),[fileId,setFileId]=useState('');
  const [now,setNow]=useState(Date.now()),[online,setOnline]=useState(navigator.onLine),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const lock=useRef(false);
@@ -15,18 +16,20 @@ export default function SavedLearning({account,authenticated=false}:{account:Lea
  const view=savedLearningView(packs,files,search,filter,now);
  const page=Math.min(filePage,Math.max(0,Math.ceil(view.files.length/10)-1));
  const [loading,setLoading]=useState(true);const [active,setActive]=useState(true);
- async function refresh(){const [p,f]=await Promise.all([listLessonPacks(account),listOfflineMaterials(account)]);if(!isLearningAccount(account))return;setPacks(p);setFiles(f);setStorageVerified(true);}
+ const refresh=useCallback(async()=>{const [p,f]=await Promise.all([listLessonPacks(account),listOfflineMaterials(account)]);if(!isLearningAccount(account))return;setPacks(p);setFiles(f);setStorageVerified(true);},[account]);
  useEffect(()=>{let mounted=true;void refresh().catch(()=>{if(mounted)setError('Saved learning could not be read. Check device storage and retry.');}).finally(()=>{if(mounted)setLoading(false);});
   const update=()=>{if(mounted){setNow(Date.now());setOnline(navigator.onLine);setActive(isLearningAccount(account));}};
   const timer=setInterval(update,1000);window.addEventListener('storage',update);window.addEventListener('online',update);window.addEventListener('offline',update);
   return()=>{mounted=false;clearInterval(timer);window.removeEventListener('storage',update);window.removeEventListener('online',update);window.removeEventListener('offline',update);};
- },[account.id,account.tenantId]);
+ },[account,refresh]);
  const pack=view.packs.find(p=>p.module===selected)||view.packs[0];const usable=pack&&pack.savedAt<=now&&pack.expiresAt>now;
  const lesson=usable?(pack.lessons.find(l=>l.id===lessonId)||nextLesson(pack.lessons,pack.progress)):null;
  const completed=lesson&&pack?.progress.some(p=>p.lesson_id===lesson.id&&p.revision===lesson.revision&&p.completed);
  const file=view.files.find(f=>f.id===fileId&&materialCurrent(f,now));
+ const used=files.reduce((n,item)=>n+item.bytes,0);
+ const oldest=[...packs,...files].filter(x=>x.savedAt<=now&&x.expiresAt>now).sort((a,b)=>a.expiresAt-b.expiresAt)[0];
  const pending=packs.reduce((sum,p)=>sum+p.pending.length,0);
- async function run(action:()=>Promise<void>,kind:'storage'|'sync'='storage'){if(lock.current)return;lock.current=true;setBusy(true);setError('');setMessage('');setRetryKind(kind);try{await action();await refresh();}catch(e){if(kind==='storage')setStorageVerified(false);setError(e instanceof Error?e.message:'Action failed. Retry.');}finally{lock.current=false;setBusy(false);}}
+ const run=useCallback(async(action:()=>Promise<void>,kind:'storage'|'sync'='storage')=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');setMessage('');setRetryKind(kind);try{await action();await refresh();}catch(e){if(kind==='storage')setStorageVerified(false);setError(e instanceof Error?e.message:'Action failed. Retry.');}finally{lock.current=false;setBusy(false);}},[refresh]);
  async function removeExpired(){
   if(!confirm('Remove expired saved copies? Lesson packs with unsynced progress will be kept.'))return;
   await run(async()=>{let removed=0;const failures:string[]=[];
@@ -36,12 +39,18 @@ export default function SavedLearning({account,authenticated=false}:{account:Lea
    if(failures.length)setError([...new Set(failures)].join(' ')+' Retry after checking device storage.');
   });
  }
- async function syncAll(){if(!authenticated||!navigator.onLine)return;await run(async()=>{const {syncSavedLearning}=await import('@/lib/learning/offlineSync');const r=await syncSavedLearning(account);setMessage(`${r.synced} updates synced. ${r.discarded} obsolete updates and ${r.removedFiles} unavailable files removed.`);if(r.failures.length)setError(r.failures.join(' '));else setSyncCheckedAt(Date.now());},'sync');}
+ const syncAll=useCallback(async()=>{if(!authenticated||!navigator.onLine)return;await run(async()=>{const {syncSavedLearning}=await import('@/lib/learning/offlineSync');const r=await syncSavedLearning(account);setMessage(`${r.synced} updates synced. ${r.discarded} obsolete updates and ${r.removedFiles} unavailable files removed.`);if(r.failures.length)setError(r.failures.join(' '));else setSyncCheckedAt(Date.now());},'sync');},[authenticated,account,run]);
  // One authenticated attempt on entry/reconnection; failures keep a visible manual retry.
- useEffect(()=>{if(authenticated&&online)void syncAll();},[authenticated,online,account.id,account.tenantId]);
+ useEffect(()=>{if(authenticated&&online)void syncAll();},[authenticated,online,syncAll]);
  if(!active)return <p role="alert">This device’s account changed. Reopen UniPathway to continue.</p>;
  return <div className="space-y-6">
   <section className="rounded-xl border bg-card p-5 space-y-3"><h2 className="font-semibold">On this device</h2>{loading?<p className="text-sm text-muted-foreground">Checking local storage…</p>:!storageVerified?<p className="text-sm text-muted-foreground">Saved learning totals could not be verified. Retry the device storage check.</p>:<><dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Saved learning totals">{[{label:'Available copies',value:view.available},{label:'Expired copies',value:view.expired},{label:'Storage used',value:(view.bytes/1024/1024).toFixed(1)+' MB'},{label:'Updates waiting to sync',value:pending}].map(item=><div key={item.label} className="min-w-0 rounded-lg border bg-background p-3"><dt className="text-xs text-muted-foreground">{item.label}</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{item.value}</dd></div>)}</dl><p className="text-sm">{packs.length} lesson packs · {files.length} files</p></>}
+   {storageVerified&&<div className="space-y-1 text-sm">
+    <label className="block">Saved file allowance · {Math.max(0,(TOTAL_MATERIAL_BYTES-used)/1048576).toFixed(1)} MiB remaining
+    <progress className="block h-2 w-full accent-primary" max={TOTAL_MATERIAL_BYTES} value={used}/></label>
+    {oldest&&<p>Next copy expires <time dateTime={new Date(oldest.expiresAt).toISOString()}>{new Date(oldest.expiresAt).toLocaleString('en-GB',{timeZone:'Asia/Karachi'})} PKT</time></p>}
+    {pending>0&&<p className="font-semibold">Sync before signing out to keep your changes.</p>}
+   </div>}
    <p className="text-sm text-muted-foreground">Saved copies are available for 24 hours on this browser. Use a private device. Signing out removes them; files you export separately stay in your device’s downloads. Access changes take effect when checked online or when the saved copy expires.</p>
    <div className="flex flex-wrap gap-3">{authenticated?<button className={`${button} bg-primary text-primary-foreground`} disabled={busy||!online} onClick={()=>void syncAll()}>{busy?'Working…':'Sync and check all saved learning'}</button>:<a className={`${button} bg-primary text-primary-foreground`} href="/student/downloads">Sign in online to sync</a>}
     <button className={button} disabled={busy} onClick={()=>{if(confirm('Remove all saved lessons, files and unsynced progress from this device?'))void run(async()=>{await setLearningAccount(null);if(authenticated)await setLearningAccount(account);else setActive(false);});}}>Clear saved learning</button></div>
