@@ -1,3 +1,4 @@
+import PracticeRound from '@/components/labs/PracticeRound';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Headphones, Volume2 } from 'lucide-react';
@@ -48,6 +49,7 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
 
   return (
     <DashboardLayout title="Language Lab" subtitle="Listen, repeat, write and speak with instant feedback — on your own or in a live class led by your teacher.">
+ <PracticeRound topic="language"/>
       <details className="mb-4 rounded-xl border bg-card p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Check headphones and microphone before practice</summary><AudioReadinessCheck/></details>
       <LiveLabBar live={live} label="language lab" />
       {live.session?.status === 'live' && <TeacherBroadcast key={live.session.id} live={live} />}

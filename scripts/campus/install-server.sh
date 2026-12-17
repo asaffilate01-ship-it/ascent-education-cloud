@@ -20,7 +20,7 @@ if [[ -n "$plan" ]]; then
   if [[ -z "$units_selected" ]]; then echo 'No connector for this host. Review manual tasks above.'; exit 0; fi
 fi
 selected() { [[ " $units_selected " == *" $1 "* ]]; }
-for script in bridge video radius-hook plan; do node --check "$script.mjs"; done
+for script in bridge video radius-hook plan preflight; do node --check "$script.mjs"; done
 if [[ ${1:---check} == --check ]]; then
   tools=(npm systemctl)
   if selected video; then tools+=(ffmpeg); fi
@@ -42,7 +42,7 @@ done
 # npm ci was run as the technician. Verify version before staging the trusted installation.
 (cd runtime && /usr/bin/node -e 'if(require("./node_modules/postgres/package.json").version !== require("./package.json").dependencies.postgres) process.exit(1)')
 install -d -m755 "$dest" "$dest/node_modules" "$cfg"
-install -m644 bridge.mjs "$dest/"
+install -m644 bridge.mjs preflight.mjs "$dest/"
 if selected video; then install -m644 video.mjs "$dest/"; fi
 if selected radius; then install -m644 radius-hook.mjs "$dest/"; fi
 cp -R runtime/node_modules/postgres "$dest/node_modules/"

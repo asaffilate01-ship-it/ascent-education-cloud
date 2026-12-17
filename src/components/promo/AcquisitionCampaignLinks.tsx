@@ -38,10 +38,32 @@ export default function AcquisitionCampaignLinks() {
       ' ' +
       audience +
       '. Try a sample and ask about fees and available classes.';
-  async function copy() {
+  const [urdu, language] = useState(false);
+  const localSubject = programme
+    ? {
+        tuition: 'نویں سے بارہویں جماعت کی ٹیوشن',
+        acca: 'اے سی سی اے کی تیاری',
+        ielts: 'آئی ایل ٹی ایس کی تیاری',
+        technology: 'ٹیکنالوجی اور مصنوعی ذہانت',
+      }[programme]
+    : 'کورسز';
+  const location =
+    market === 'pakistan' || mode === 'online'
+      ? 'پورے پاکستان میں آن لائن'
+      : 'جہلم میں';
+  const message = urdu
+    ? tutor
+      ? 'آن لائن یا جہلم میں پڑھانا چاہتے ہیں؟ اپنا مضمون، قابلیت اور دستیاب اوقات بتائیں۔'
+      : location +
+        ' ' +
+        localSubject +
+        ' کے بارے میں جانیں۔ فیس اور کلاس کے اوقات معلوم کریں۔'
+    : draft;
+  const advert = message + '\n' + url;
+  async function copy(full = false) {
     try {
-      await navigator.clipboard.writeText(url);
-      setNotice('Campaign link copied.');
+      await navigator.clipboard.writeText(full ? advert : url);
+      setNotice(full ? 'Advert copied.' : 'Campaign link copied.');
     } catch {
       setNotice('Copy unavailable. Select and copy the link manually.');
     }
@@ -186,12 +208,30 @@ export default function AcquisitionCampaignLinks() {
           <Link to={path}>Preview landing page</Link>
         </Button>
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex min-h-11 items-center gap-2">
+          <input
+            type="checkbox"
+            checked={urdu}
+            onChange={(e) => {
+              language(e.target.checked);
+              setNotice('');
+            }}
+          />
+          Urdu advert · اردو
+        </label>
+        <Button type="button" variant="outline" onClick={() => void copy(true)}>
+          Copy advert and link
+        </Button>
+      </div>
       <label className="block text-sm font-medium">
         Suggested advert
         <textarea
           readOnly
           rows={5}
-          value={draft + '\n' + url}
+          dir="auto"
+          lang={urdu ? 'ur' : 'en'}
+          value={advert}
           className="mt-1 block w-full rounded-lg border bg-background p-3"
           onFocus={(e) => e.currentTarget.select()}
         />
