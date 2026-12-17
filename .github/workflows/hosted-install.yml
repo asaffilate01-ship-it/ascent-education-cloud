@@ -1,0 +1,34 @@
+name: Hosted schema rehearsal
+on:
+  pull_request:
+    paths:
+      - 'scripts/activation/hosted-install.sql'
+      - 'scripts/hosted-install-test.sql'
+      - '.github/workflows/hosted-install.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: academy_rehearsal
+          POSTGRES_PASSWORD: isolated-test-only
+        ports:
+          - 5432/tcp
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test exact additive migration with synthetic data
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: isolated-test-only
+          PGDATABASE: academy_rehearsal
+        run: psql -X -v ON_ERROR_STOP=1 -f scripts/hosted-install-test.sql
