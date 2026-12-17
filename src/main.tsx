@@ -10,7 +10,7 @@ import '@fontsource/manrope/600.css';
 import '@fontsource/manrope/700.css';
 import "./index.css";
 import { initialiseAppWorker } from './lib/appServiceWorker';
-import { appLoadFailureMode } from './lib/appLoadRecovery';
+import { appLoadFailureMode, appLoadRecoveryStep, reloadWhenSiteAnswers } from './lib/appLoadRecovery';
 
 const root = document.getElementById('root');
 if (root) {
@@ -46,11 +46,22 @@ if (root) {
   import('./App.tsx').then(({default:App})=>{needsRecovery=false;sessionStorage.removeItem(RELOAD_KEY);renderer.render(<App/>);}).catch((error)=>{
    if(import.meta.env.DEV)console.error('UniPathway app module load failed:',error);
    if(appLoadFailureMode(navigator.onLine)==='offline'){showOffline();return;}
-   if(attempt<3){setTimeout(()=>loadApp(attempt+1),1000*(attempt+1));return;}
-   if(!sessionStorage.getItem(RELOAD_KEY)){sessionStorage.setItem(RELOAD_KEY,'1');window.location.reload();return;}
+   const reloads=Number(sessionStorage.getItem(RELOAD_KEY))||0;
+   const step=appLoadRecoveryStep(navigator.onLine,attempt,reloads);
+   if(step==='retry-import'){setTimeout(()=>loadApp(attempt+1),1000*(attempt+1));return;}
    needsRecovery=true;
-   renderer.render(<main className="min-h-dvh grid place-items-center bg-background p-5 text-foreground"><section className="w-full max-w-md space-y-4 rounded-xl border bg-card p-6"><h1 className="text-2xl font-bold">UniPathway could not load</h1><p role="alert">The website could not finish opening. Please retry. Your saved lessons have not been removed.</p><button className="min-h-11 rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground" onClick={()=>window.location.reload()}>Retry opening UniPathway</button></section></main>);
+   const showManual=()=>renderManual();
+   if(step==='reload-when-reachable'){
+    // The opening screen from index.html stays visible while the site wakes up;
+    // reload as soon as it answers instead of asking the visitor to retry.
+    void reloadWhenSiteAnswers(()=>sessionStorage.setItem(RELOAD_KEY,String(reloads+1))).then(ok=>{if(!ok)showManual();});
+    return;
+   }
+   showManual();
   });
+ };
+ const renderManual=()=>{
+   renderer.render(<main className="min-h-dvh grid place-items-center bg-background p-5 text-foreground"><section className="w-full max-w-md space-y-4 rounded-xl border bg-card p-6"><h1 className="text-2xl font-bold">UniPathway could not load</h1><p role="alert">The website could not finish opening. Please retry. Your saved lessons have not been removed.</p><button className="min-h-11 rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground" onClick={()=>{sessionStorage.removeItem(RELOAD_KEY);window.location.reload();}}>Retry opening UniPathway</button></section></main>);
  };
  window.addEventListener('online',()=>{if(needsRecovery)loadApp();});
  // A loaded first-party app entry proves the origin can serve modules even when

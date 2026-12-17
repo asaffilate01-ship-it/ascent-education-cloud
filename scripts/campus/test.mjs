@@ -161,3 +161,81 @@ test('Live gateway binds tenant, uses audit check and consumes each URL once', a
     server.close();
   }
 });
+
+import { hook } from './radius-hook.mjs';
+test('RADIUS uses only verified identity, emits safe VLAN and echoes Class on stop', async () => {
+  const key = 'z'.repeat(40),
+    ticket = 'abbccdde-1234-1234-1234-123456789012';
+  const attrs = {
+    CALLING_STATION_ID: '00:11:22:33:44:55',
+    USER_NAME: 'owner@unipathway.pk',
+  };
+  let calls = 0,
+    hash;
+  const sql = async (_query, login, station, code) => {
+    calls++;
+    if (login === ticket) {
+      assert.equal(station, hash);
+      return [{ stopped: true }];
+    }
+    assert.equal(
+      login,
+      code ? 'guest-12345678@unipathway.pk' : 'student@unipathway.pk',
+    );
+    hash = station;
+    return [
+      {
+        grant_data: {
+          vlan: code ? 50 : 40,
+          seconds: code ? 5400 : 3600,
+          ticket,
+        },
+      },
+    ];
+  };
+  await assert.rejects(hook('certificate', attrs, sql, key));
+  assert.equal(calls, 0);
+  const reply = await hook(
+    'certificate',
+    { ...attrs, TMP_STRING_0: 'student@unipathway.pk' },
+    sql,
+    key,
+  );
+  assert.match(reply, /Id := "40", Session-Timeout := 3600/);
+  const stop = {
+    ...attrs,
+    CLASS: reply.split('Class := ')[1],
+    ACCT_STATUS_TYPE: 'Stop',
+  };
+  assert.equal(await hook('stop', stop, sql, key), '');
+  await assert.rejects(
+    hook('stop', { ...stop, ACCT_STATUS_TYPE: 'Start' }, sql, key),
+  );
+  const guest = {
+    ...attrs,
+    USER_NAME: 'guest-12345678@unipathway.pk',
+    USER_PASSWORD: 'abcdef1234567890',
+  };
+  assert.match(
+    await hook('guest', guest, sql, key),
+    /Id := "50", Session-Timeout := 5400/,
+  );
+  await assert.rejects(
+    hook(
+      'guest',
+      guest,
+      async () => [{ grant_data: { vlan: 20, seconds: 60, ticket } }],
+      key,
+    ),
+  );
+  await assert.rejects(
+    hook(
+      'guest',
+      guest,
+      async () => [
+        { grant_data: { vlan: 50, seconds: 60, ticket: 'invalid' } },
+      ],
+      key,
+    ),
+  );
+});

@@ -125,12 +125,18 @@ try{
  const history=await getMuster(owner);assert.equal(history.incident,null);assert.equal(history.history[0].unresolved_at_close,1);assert.equal(history.audit.length,5);checks+=3;
  await deny(()=>markMuster(guard,a,id(111),incident.incident_id,visitor.id,0));
  const empty=await startMuster(otherGuard,b,id(112));assert.equal(empty.snapshot_count,1);checks++;
- // Exercise the forward extension against the same site installation, with a synthetic MFA boundary.
- await db.exec(`create schema unipathway_identity;
- create function unipathway_identity.session_approved() returns boolean language sql as $$select current_setting('test.mfa',true)='yes'$$;
- create function unipathway_identity.account_approved(uuid) returns boolean language sql as $$select true$$;
- create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
- insert into auth.users select user_id,user_id::text||'@unipathway.pk',now() from profiles;`);
+
+ // Exercise the production approval functions against synthetic Auth records.
+ await db.exec(`
+ create role supabase_auth_admin;
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,is_anonymous boolean default false,banned_until timestamptz,deleted_at timestamptz);
+ create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz default now(),updated_at timestamptz default now(),ip inet,user_agent text,aal text,not_after timestamptz);
+ create function auth.jwt() returns jsonb language sql stable set search_path='' as $$
+ select jsonb_build_object('sub',auth.uid(),'session_id',auth.uid(),'email',auth.uid()::text||'@unipathway.pk','is_anonymous',false,'aal',case when current_setting('test.mfa',true)='yes' then 'aal2' else 'aal1' end) $$;
+ insert into auth.users(id,email,email_confirmed_at) select user_id,user_id::text||'@unipathway.pk',now() from profiles;
+ insert into auth.sessions(id,user_id,aal) select id,id,'aal2' from auth.users;`);
+ await db.exec(readFileSync('scripts/activation/unipathway-institutional-auth-forward.sql','utf8'));
+ await db.exec("insert into unipathway_identity.approved_accounts(user_id,approved_email,approval_reference) select id,email,'Synthetic' from auth.users");
  await db.exec(readFileSync('scripts/activation/campus-access-forward.sql','utf8'));
  const control=(who,action,profile=null,target=null,device=null,hours=null)=>val(who,'select public.campus_control($1,$2,$3,$4,$5,$6,$7) value',[a,action,profile,target+'@unipathway.pk',device,hours,target]);
  const view=(who,role,mode='live',device=cam)=>val(who,'select public.campus_view_allowed($1,$2,$3,$4) value',[a,device,role,mode]);
@@ -142,6 +148,9 @@ try{
  await deny(()=>control(owner,'list'));
  await db.exec("set test.mfa='yes'");
  await deny(()=>control(guard,'list'));
+ await db.query("update auth.sessions set not_after=now()-interval '1 second' where user_id=$1",[owner]);
+ await deny(()=>control(owner,'list'));
+ await db.query("update auth.sessions set not_after=null where user_id=$1",[owner]);
  await deny(()=>control(director,'grant','guard',guard,cam,8));
  await deny(()=>control(owner,'grant','guard',otherGuard,cam,8));
  await deny(()=>control(owner,'grant','guard',guard,foreignCam,8));
@@ -153,6 +162,12 @@ try{
  assert.equal((await actor(guard,'select id from public.unipathway_cctv_cameras')).rows.length,0);
  await control(owner,'grant','guard',guard,cam,8);
  assert.equal(await view(guard,'security_officer'),true);
+ await db.query('update unipathway_identity.approved_accounts set revoked_at=now() where user_id=$1',[guard]);
+ assert.equal(await view(guard,'security_officer'),false);
+ await deny(()=>camera(guard,a,'security_officer'));
+ await db.query('update unipathway_identity.approved_accounts set revoked_at=null where user_id=$1',[guard]);
+ await deny(()=>val(owner,'select public.campus_camera($1,$2,false,false,null,null,null) value',[a,foreignCam]));
+ await deny(()=>actor(guard,'update public.unipathway_cctv_cameras set enabled=false where id=$1',[cam]));
  assert.equal(await view(guard,'security_officer','playback'),false);
  assert.equal(await view(guard,'superadmin'),false);
  assert.equal(await view(owner,'superadmin','playback'),true);
@@ -188,6 +203,18 @@ try{
  console.log('Campus access checks passed');
  await db.exec(`alter table public.unipathway_cctv_cameras add unique(tenant_id,provider_camera_id);`);
  await db.exec(readFileSync('scripts/activation/campus-operations-forward.sql','utf8'));
+ const bind=readFileSync('scripts/activation/bind-jhelum-connectors.sql','utf8').replace('REPLACE_CENTRE_UUID',a);
+ await db.exec('create role jhelum_monitor login; create role jhelum_radius login; create role jhelum_media login createdb;');
+ await deny(()=>db.exec(bind));
+ assert.equal((await db.query("select count(*)::int n from campus_access.connectors where login='jhelum_monitor'")).rows[0].n,0);
+ await db.exec('alter role jhelum_media nocreatedb');
+ await db.exec(bind);
+ await deny(()=>db.exec(bind));
+ for(const [name,allowed] of Object.entries({monitor:['report'],radius:['admit','stop_lease'],media:['may_stream']})){
+   const functions=(await db.query("select proname from pg_proc where pronamespace='campus_access'::regnamespace and has_function_privilege($1::name,oid,'EXECUTE') order by proname",['jhelum_'+name])).rows;
+   assert.deepEqual(functions.map(f=>f.proname),allowed);
+ }
+
  const overview=(who,t=a)=>val(who,'select public.campus_overview($1) value',[t]);
  const manage=(who,action,key,value)=>val(who,'select public.campus_manage($1,$2,$3,$4) value',[a,action,key,value]);
  const screen=(who,key)=>val(who,'select public.campus_screen($1,$2) value',[a,key]);
