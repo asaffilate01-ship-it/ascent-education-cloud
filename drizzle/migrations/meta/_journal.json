@@ -225,6 +225,13 @@
       "when": 1796568781184,
       "tag": "0031_class_delivery_mode_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797516891516,
+      "tag": "0032_campus_controls_hosted_install",
+      "breakpoints": true
     }
   ]
 }

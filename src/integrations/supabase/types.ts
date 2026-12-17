@@ -11053,6 +11053,64 @@ export type Database = {
         }
         Returns: Json
       }
+      campus_camera: {
+        Args: {
+          p_camera: string
+          p_enabled: boolean
+          p_guard: boolean
+          p_location: string
+          p_name: string
+          p_reference: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      campus_control: {
+        Args: {
+          p_action: string
+          p_camera?: string
+          p_email?: string
+          p_hours?: number
+          p_person?: string
+          p_profile?: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      campus_floor: {
+        Args: {
+          p_action: string
+          p_as: string
+          p_room?: string
+          p_tenant: string
+          p_value?: string
+        }
+        Returns: Json
+      }
+      campus_guest: { Args: { p_tenant: string }; Returns: Json }
+      campus_manage: {
+        Args: {
+          p_action: string
+          p_scope: string
+          p_tenant: string
+          p_value: string
+        }
+        Returns: Json
+      }
+      campus_overview: { Args: { p_tenant: string }; Returns: Json }
+      campus_screen: {
+        Args: { p_screen: string; p_tenant: string }
+        Returns: Json
+      }
+      campus_view_allowed: {
+        Args: {
+          p_camera: string
+          p_mode: string
+          p_role: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
       can_access_ielts_speaking: {
         Args: { p_path: string; p_write?: boolean }
         Returns: boolean
