@@ -23,7 +23,7 @@ export function StudyRoutes() {
           </button>
         </div>
       </div>
-      <p role="status">Explore popular subjects {place}</p>
+      <p aria-live="polite" aria-atomic="true">Explore popular subjects {place}</p>
       <div className="up-subjects">
         {routes.map(([slug,label]) => (
           <Link key={slug} to={'/'+mode+'/'+slug} aria-label={label+' '+place}>
