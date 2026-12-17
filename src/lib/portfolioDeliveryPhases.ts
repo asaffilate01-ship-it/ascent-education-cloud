@@ -121,7 +121,7 @@ export const portfolioPhases:readonly PortfolioPhase[]=[
       "virtual_lab_provider",
       "virtual_labs"
     ],
-    "acceptance": "Verify STEMCoach membership, scoped signed formative receipts and replay rejection. Define and separately approve Skillfinch, TrainDirekt, VMLab and ZaksTrader education connectors; no assumed SSO, grading transfer, cloud resources or real trading."
+    "acceptance": "Verify STEMCoach membership, scoped signed formative receipts and replay rejection. Define and separately approve Skillfinch, TrainDirekt, VMLab and Quantminster education connectors; no assumed SSO, grading transfer, cloud resources or real trading."
   },
   {
     "id": "P7",
