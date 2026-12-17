@@ -6,12 +6,13 @@ const { chromium } = require('playwright'),
     stdin: {
       resolveDir: process.cwd(),
       loader: 'tsx',
-      contents: `import Board from './src/components/labs/interactive/TouchBoard'
+      contents: `import Desk from './src/components/finance/TradingPracticeLab'
+import Board from './src/components/labs/interactive/TouchBoard'
 import Ops from './src/components/security/CampusOperations'
 import Floor from './src/components/labs/interactive/PaperFloor'
 import Access from './src/components/security/CampusAccess'
 import {createRoot} from 'react-dom/client'
-createRoot(document.querySelector('main')).render(<><Board/><Ops tenant="t" owner/><Floor tutor/><Floor/><Access tenant="t" cameras={[]}/></>)`,
+createRoot(document.querySelector('main')).render(<><Desk multi/><Board/><Ops tenant="t" owner/><Floor tutor/><Floor/><Access tenant="t" cameras={[]}/></>)`,
     },
     define: {
       'import.meta.env':
@@ -53,12 +54,36 @@ createRoot(document.querySelector('main')).render(<><Board/><Ops tenant="t" owne
         viewport: { width, height: width === 3840 ? 2160 : 900 },
         hasTouch: true,
       });
-      await page.setContent('<main></main>');
-      await page.addStyleTag({
-        path:
-          'dist/assets/' +
-          fs.readdirSync('dist/assets').find((n) => /^main-.*css$/.test(n)),
+      const css = [
+        ...fs
+          .readFileSync('dist/index.html', 'utf8')
+          .matchAll(/href="(\/assets\/[A-Za-z0-9_.-]+\.css)"/g),
+      ];
+      assert(css.length > 0);
+      await page.route('https://fixture.test/**', (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === '/')
+          return route.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><main></main>',
+          });
+        if (/^\/assets\/[a-z0-9_.-]+\.(css|woff2?)$/i.test(path))
+          return route.fulfill({ path: 'dist' + path });
+        return route.abort();
       });
+      await page.goto('https://fixture.test/');
+      for (const [, path] of css)
+        await page.addStyleTag({ url: 'https://fixture.test' + path });
+      assert(
+        await page.evaluate(() => {
+          const el = document.createElement('div');
+          el.className = 'grid';
+          document.body.append(el);
+          const ok = getComputedStyle(el).display === 'grid';
+          el.remove();
+          return ok;
+        }),
+      );
       await page.addScriptTag({ content: bundle.outputFiles[0].text });
       await page
         .getByText('No current permissions.')
@@ -68,6 +93,58 @@ createRoot(document.querySelector('main')).render(<><Board/><Ops tenant="t" owne
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
+      await page.getByText('Plan local or cloud installation').tap();
+      await page.getByText('Cloud servers', { exact: true }).tap();
+      await page
+        .getByLabel('Wi-Fi authentication', { exact: false })
+        .first()
+        .selectOption('0');
+      const url = await page
+        .getByText('Download installation plan')
+        .getAttribute('href');
+      const plan = JSON.parse(decodeURIComponent(url.split(',')[1]));
+      assert.equal(plan.options.radius, 0);
+      assert.equal(plan.options.video, 1);
+      assert.equal(plan.options.desk, 0);
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      if (process.env.CAMPUS_REVIEW_DIR) {
+        await page
+          .getByText('Plan local or cloud installation')
+          .locator('..')
+          .screenshot({
+            path:
+              process.env.CAMPUS_REVIEW_DIR + '/installation-' + width + '.png',
+          });
+        await page
+          .getByRole('region', { name: 'Trading display controls' })
+          .screenshot({
+            path: process.env.CAMPUS_REVIEW_DIR + '/displays-' + width + '.png',
+          });
+      }
+      if (width === 1440) {
+        const screens = [];
+        for (const n of [1, 2, 3]) {
+          const opened = page.waitForEvent('popup', { timeout: 5000 });
+          await page.getByText('Open ' + n + ' ·', { exact: false }).tap();
+          screens.push(await opened);
+        }
+        await screens[1]
+          .getByText('Open practice position', { exact: true })
+          .click({ timeout: 5000 });
+        await screens[0]
+          .getByText('Advance fictional price')
+          .click({ timeout: 5000 });
+        await screens[1]
+          .getByText('Close practice position', { exact: true })
+          .click({ timeout: 5000 });
+        await screens[2].locator('li').first().waitFor({ timeout: 4000 });
+        await page.getByText('Close all views').tap();
+        assert(screens.every((p) => p.isClosed()));
+      }
       await page.getByText('Equipment and staff permissions').tap();
       assert.equal(await page.locator('option[value="screen-9"]').count(), 2);
       await page

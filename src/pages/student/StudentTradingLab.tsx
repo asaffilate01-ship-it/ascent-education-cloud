@@ -28,6 +28,6 @@ function StudentLab(){
   {status==='verified'&&<a className="inline-flex min-h-11 items-center underline" href="https://quantminster.com/academy/learning?source=unipathway" target="_blank" rel="noopener noreferrer">Open Quantminster learning · separate login and approved enrolment required</a>}
   <PaperLesson/>
   <PaperFloor/>
-  <FinanceLearningLab/>
+  <FinanceLearningLab multi/>
  </DashboardLayout>;
 }

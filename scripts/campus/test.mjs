@@ -239,3 +239,41 @@ test('RADIUS uses only verified identity, emits safe VLAN and echoes Class on st
     ),
   );
 });
+
+import { resolvePlan } from './plan.mjs';
+test('every local/cloud combination assigns each connector once and preserves the desk', () => {
+  const keys = [
+    'monitor',
+    'radius',
+    'omada',
+    'video',
+    'board',
+    'audio',
+    'documents',
+    'recording',
+    'desk',
+  ];
+  for (let bits = 0; bits < 512; bits++) {
+    const options = Object.fromEntries(
+      keys.map((k, i) => [k, (bits >> i) & 1]),
+    );
+    const plan = { version: 1, options };
+    const a = resolvePlan(plan, 'centre'),
+      b = resolvePlan(plan, 'cloud');
+    assert.deepEqual([...a.services, ...b.services].sort(), [
+      'monitor',
+      'radius',
+      'video',
+    ]);
+    assert.ok(b.services.every((k) => options[k] === 1));
+    assert.equal(a.vpn, Boolean(bits & 15));
+    assert.equal(a.tutorPCs, options.desk ? 3 : 1);
+  }
+  for (const p of [
+    {},
+    { version: 1, options: {} },
+    { version: 1, options: Object.fromEntries(keys.map((k) => [k, '0'])) },
+  ]) {
+    assert.throws(() => resolvePlan(p, 'cloud'));
+  }
+});

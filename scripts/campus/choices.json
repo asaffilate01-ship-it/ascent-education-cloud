@@ -1,0 +1,11 @@
+{
+  "monitor": ["Network monitoring", "Centre server", "Cloud VPS"],
+  "radius": ["Wi-Fi authentication", "Local FreeRADIUS", "FreeRADIUS over VPN"],
+  "omada": ["Switch and access point control", "Local Omada", "Omada on VPS"],
+  "video": ["Live camera relay", "Local MediaMTX", "MediaMTX over VPN"],
+  "board": ["Teaching board", "OpenBoard", "UniPathway browser board"],
+  "audio": ["Language practice", "Audacity", "Browser language lab"],
+  "documents": ["Office documents", "LibreOffice", "Managed web office"],
+  "recording": ["Lesson recordings", "Private local OBS files", "OBS and approved private upload"],
+  "desk": ["Three trading displays", "One extended PC", "Three independent PCs"]
+}
