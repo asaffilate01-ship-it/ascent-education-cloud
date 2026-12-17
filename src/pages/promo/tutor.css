@@ -1,0 +1,51 @@
+.tu :is(legend, .tu-label) {
+  display: block;
+  font-weight: 700;
+  font-size: 0.91rem;
+  line-height: 1.5;
+}
+.tu :is(input:not([type='checkbox']), select, textarea) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid hsl(var(--foreground) / 0.28);
+  background: hsl(var(--background));
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.75rem;
+  margin: 0.45rem 0;
+  font-size: 1rem;
+}
+.tu input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  accent-color: #087151;
+  margin-top: 0.15rem;
+}
+.tu .tu-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid hsl(var(--foreground) / 0.22);
+  border-radius: 0.8rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.tu .tu-chip:has(:checked) {
+  background: hsl(var(--success) / 0.1);
+  border-color: hsl(var(--success));
+  font-weight: 700;
+}
+.tu :is(input, select, textarea, .tu-chip):focus-visible {
+  outline: 3px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.tu [aria-invalid='true'] {
+  border-color: hsl(var(--destructive)) !important;
+}
+.tu :is(summary, label, legend, button) {
+  overflow-wrap: anywhere;
+}
