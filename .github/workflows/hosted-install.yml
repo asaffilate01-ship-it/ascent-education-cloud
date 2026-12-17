@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/activation/hosted-install.sql'
+      - 'scripts/activation/camera-permissions.sql'
       - 'scripts/hosted-install-test.sql'
       - '.github/workflows/hosted-install.yml'
 permissions:

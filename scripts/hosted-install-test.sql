@@ -18,7 +18,9 @@ CREATE TABLE public.tenants(id uuid PRIMARY KEY,name text,status text);
  CREATE TABLE public.unipathway_cctv_cameras(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id uuid NOT NULL,name text,location text,provider_camera_id text,enabled boolean,security_live boolean,security_playback boolean);
  CREATE TABLE public.cctv_access_events(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id uuid,camera_id uuid,user_id uuid,mode text,reason text,starts_at timestamptz,ends_at timestamptz,created_at timestamptz DEFAULT now());
 alter table public.unipathway_cctv_cameras enable row level security;
+grant all on public.unipathway_cctv_cameras to anon, authenticated;
 \ir activation/hosted-install.sql
+\ir activation/camera-permissions.sql
 do $check$
 begin
  if unipathway_identity.session_approved() or exists(select from campus_access.connectors) or exists(select from campus_access.owners) or exists(select from unipathway_site_ops.gate where writes_enabled or owner_reads_enabled) then raise exception 'Campus activated'; end if;
