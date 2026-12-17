@@ -44,6 +44,10 @@ export function acquisitionLandingUrl(market:AcquisitionMarket,channel?:Acquisit
  return query?path+'?'+query:path;
 }
 export const campaignRecruitmentUrl='/contact?campaign=jan2027&interest=recruitment#contact-form';
+export function tutorEnquiryUrl(params:URLSearchParams){
+ const channel=acquisitionChannels.find(c=>c===params.get('channel'));
+ return channel?campaignRecruitmentUrl.replace('#contact-form','&channel='+channel+'#contact-form'):campaignRecruitmentUrl;
+}
 export function campaignPrefill(params:URLSearchParams){
  if(params.get('campaign')!=='jan2027')return null;
  if(params.get('interest')==='study'){
@@ -54,7 +58,8 @@ export function campaignPrefill(params:URLSearchParams){
   if(course?.area==='qualifications')return {kind:'study' as const,subject:'Course Enquiry',title:'Future qualification pathway interest',message:'I would like to register interest in a future UK qualification pathway. Please confirm the exact qualification level, awarding-body and centre approvals, published course offer, fees and university progression requirements. I understand this enquiry is not confirmation of a January start.\nPreferred format (Jhelum centre / online): '+format+campaignNote};
   return {kind:'study' as const,subject:'Course Enquiry',title:'Starting from January 2027',message:'I would like to enquire about courses starting from January 2027'+(course?' for '+course.title:'')+'.\nPreferred course: '+(course?.title||'')+'\nPreferred format (Jhelum centre / online): '+format+campaignNote+'\nPlease confirm course availability, approval where applicable, entry requirements, fees and timetable.'};
  }
- if(params.get('interest')==='recruitment')return {kind:'recruitment' as const,subject:'Recruitment Enquiry',title:'Join the UniPathway team',message:'I am interested in joining UniPathway for January 2027.\nRole of interest (part-time tutor / full-time course coordinator / IQA): \nSubject or specialism: \nPreferred teaching format (online / Jhelum centre, where applicable): \nRelevant qualifications and experience (brief summary): \nPlease advise on the recruitment process.'};
+ const source=acquisitionChannels.find(c=>c===params.get('channel'));
+ if(params.get('interest')==='recruitment')return {kind:'recruitment' as const,subject:'Recruitment Enquiry',title:'Join the UniPathway team',message:'I am interested in joining UniPathway for January 2027.\nRole of interest (part-time tutor / full-time course coordinator / IQA): \nSubject or specialism: \nPreferred teaching format (online / Jhelum centre, where applicable): \nRelevant qualifications and experience (brief summary): \nPlease advise on the recruitment process.'+(source?'\nAdvertised via '+source+' (unverified source)':'')};
  return null;
 }
 export function campaignWhatsApp(kind:'study'|'recruitment'='study'){

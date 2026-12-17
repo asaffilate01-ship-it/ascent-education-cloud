@@ -1,4 +1,4 @@
-// Public curriculum projection from ZaksTrader Academy PR #128, revision 8b991bb7e6ea1348142bd67807119101b29a3051.
+// Public curriculum projection from Quantminster Academy PR #128, revision 8b991bb7e6ea1348142bd67807119101b29a3051.
 // UniPathway owns Pakistan admissions. No SkillFinch identity, fee, booking or learner data.
 export const PAKISTAN_ACADEMY_MARKET='PK' as const;
 export const PAKISTAN_ACADEMY_CURRENCY='PKR' as const;
@@ -235,7 +235,7 @@ export const PAKISTAN_ACADEMY_PROGRAMMES=[
 export type PakistanAcademyProgramme=typeof PAKISTAN_ACADEMY_PROGRAMMES[number];
 export const TRADING_ACADEMY_NAME='UniPathway Trading Academy';
 export const academyCourseTitle=(p:PakistanAcademyProgramme)=>TRADING_ACADEMY_NAME+' — '+p.title;
-export const knownPakistanAcademyCourse=(title?:string|null)=>PAKISTAN_ACADEMY_PROGRAMMES.find(p=>academyCourseTitle(p)===title||'ZaksTrader Academy — '+p.title===title);
+export const knownPakistanAcademyCourse=(title?:string|null)=>PAKISTAN_ACADEMY_PROGRAMMES.find(p=>academyCourseTitle(p)===title||'Quantminster Academy — '+p.title===title||'ZaksTrader Academy — '+p.title===title);
 export function academyPakistanInterest(id:string,mode:'undecided'|'online'|'centre'|'blended'='undecided'){
  const programme=PAKISTAN_ACADEMY_PROGRAMMES.find(p=>p.id===id);
  if(!programme)return '/trading-academy#trading-programmes';

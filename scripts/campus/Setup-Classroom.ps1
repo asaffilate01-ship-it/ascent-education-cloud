@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param(
   [ValidateSet('Tutor','Trading','Language','Tech')][string]$Station='Tutor',
+  [string]$Plan,
+  [switch]$TradingWall,
   [switch]$Install
 )
 $ErrorActionPreference = 'Stop'
@@ -15,6 +17,29 @@ $packages = @{
   Trading = @()
   Language = @('Audacity.Audacity')
   Tech = @()
+}
+if ($Plan) {
+  $spec = Get-Content -LiteralPath $Plan -Raw | ConvertFrom-Json
+  if ($spec.version -ne 1) { throw 'Unknown installation plan' }
+  $options = $spec.options
+  foreach ($item in @('monitor','radius','omada','video','board','audio','documents','recording','desk')) {
+    $v = $options.$item
+    if (($v -isnot [int] -and $v -isnot [long]) -or $v -notin @(0,1)) { throw "Review plan entry $item" }
+  }
+  if ($options.audio) { $packages.Language = @() }
+  if ($options.documents) {
+    $packages.Tutor = @('OBSProject.OBSStudio','VideoLAN.VLC')
+    Write-Host 'Use the approved office web service. Verify sign-in and document permissions.'
+  }
+  if ($options.recording) { Write-Host 'Local capture only. Verify the approved private upload destination separately.' }
+  if ($TradingWall -and $options.desk) { throw 'Independent display plan selected. Omit -TradingWall and run on each tutor PC.' }
+}
+if ($TradingWall) {
+  Add-Type -AssemblyName System.Windows.Forms
+  $displays = @([System.Windows.Forms.Screen]::AllScreens)
+  $displays | Select-Object DeviceName, Bounds, Primary
+  if ($displays.Count -lt 3) { Write-Warning 'Select Extend and verify three active outputs before teaching.' }
+  Write-Host 'Confirm 3840 x 2160 at 60 Hz on each TCL in Advanced display. Map each USB overlay with Tablet PC Settings and test corners.'
 }
 Write-Host "Checking $Station on this PC. Use the intended Windows profile."
 Get-CimInstance Win32_VideoController | Select-Object Name, CurrentHorizontalResolution, CurrentVerticalResolution
@@ -44,4 +69,6 @@ foreach ($route in $routes[$Station]) {
     }
   }
 }
-if ($Station -eq 'Tutor') { Write-Host 'Install OpenBoard from https://openboard.ch/download.en.html and configure OBS before Start-Lesson.ps1.' }
+if ($Station -eq 'Tutor' -and $Plan -and $options.board) {
+  Write-Host 'Use the browser board at Classroom screen. Verify permissions and test OBS separately.'
+} elseif ($Station -eq 'Tutor') { Write-Host 'Install OpenBoard from https://openboard.ch/download.en.html and configure OBS before Start-Lesson.ps1.' }

@@ -1,3 +1,4 @@
+import TradingPracticeLab from '@/components/finance/TradingPracticeLab';
 import AssignedBoard from '@/components/labs/interactive/AssignedBoard';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -24,6 +25,11 @@ export default function ClassroomScreenSetup() {
     <DashboardLayout title="Classroom screen" subtitle="Set up a Windows touchscreen, Teams lessons, recordings, live labs and whiteboard teaching">
       <div className="space-y-6">
         <AssignedBoard />
+        <details className="rounded-xl border bg-card p-4 sm:p-5">
+          <summary className="cursor-pointer py-3 font-semibold">Trading tutor · three-screen practice</summary>
+          <p className="my-3 text-sm">Connect three independent video outputs and three USB overlays. In Tablet PC Settings, use Setup to map each touch input. Check all four corners on each screen. Share only the simulation windows and keep the class list private.</p>
+          <TradingPracticeLab multi />
+        </details>
         <section className="rounded-xl border bg-card p-4 sm:p-5">
           <h2 className="flex items-center gap-2 font-semibold"><MonitorSmartphone className="size-5" />How one screen covers every kind of lesson</h2>
           <p className="mt-2 text-sm text-muted-foreground">Use either an interactive panel or a 43-inch 4K TV with a matching USB infrared touch frame and Windows mini-PC. Connect HDMI for display, USB for touch, and a camera and room audio device for Teams. Students in the room and at home use their own LMS accounts for labs. Touch response, palm rejection and recording performance depend on the actual equipment.</p>

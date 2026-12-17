@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "options": {
+    "monitor": 1,
+    "radius": 0,
+    "omada": 1,
+    "video": 0,
+    "board": 0,
+    "audio": 0,
+    "documents": 0,
+    "recording": 0,
+    "desk": 0
+  }
+}

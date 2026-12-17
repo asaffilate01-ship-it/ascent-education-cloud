@@ -1,3 +1,4 @@
+import CampusPlan from './CampusPlan';
 import { useEffect, useRef, useState } from 'react';
 import { db } from '@/lib/db';
 import { Button } from '@/components/ui/button';
@@ -213,6 +214,7 @@ export default function CampusOperations({
       )}
       {owner && data && (
         <>
+          <CampusPlan key={tenant} />
           <details>
             <summary className="cursor-pointer py-3 font-bold">
               Equipment and staff permissions

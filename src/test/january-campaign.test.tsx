@@ -2,7 +2,7 @@ import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {act,cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import JanuaryCampaign from '@/components/promo/JanuaryCampaign';
-import {CAMPAIGN_KEY,CAMPAIGN_DURATION_MS,campaignPrefill,campaignRecruitmentUrl,campaignEnquiryUrl,campaignWhatsApp} from '@/lib/januaryCampaign';
+import {tutorEnquiryUrl,CAMPAIGN_KEY,CAMPAIGN_DURATION_MS,campaignPrefill,campaignRecruitmentUrl,campaignEnquiryUrl,campaignWhatsApp} from '@/lib/januaryCampaign';
 vi.mock('@/components/CookieConsent',()=>({getConsent:()=>localStorage.getItem('cookie_consent_v2')?{essential:true}:null}));
 const show=()=>render(<MemoryRouter><JanuaryCampaign/></MemoryRouter>);
 beforeEach(()=>{sessionStorage.clear();localStorage.clear();localStorage.setItem('cookie_consent_v2','{}');});
@@ -16,3 +16,10 @@ describe('January intake and recruitment',()=>{
 });
 
 it('keeps qualification planning separate from January preparation enquiries',()=>{const p=new URL(campaignEnquiryUrl('qualifications'),'https://example.test').searchParams;expect(campaignPrefill(p)?.title).toBe('Future qualification pathway interest');expect(campaignPrefill(p)?.message).toContain('not confirmation of a January start');expect(campaignPrefill(p)?.message).toContain('published course offer');});
+
+it('only carries known recruitment channels to the editable enquiry',()=>{
+ const via=new URL(tutorEnquiryUrl(new URLSearchParams('channel=google&email=private')),'https://unipathway.pk');
+ expect(via.search).not.toContain('private');
+ expect(campaignPrefill(via.searchParams)?.message).toContain('google (unverified source)');
+ expect(tutorEnquiryUrl(new URLSearchParams('channel=unknown'))).toBe(campaignRecruitmentUrl);
+});
