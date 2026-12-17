@@ -1,3 +1,4 @@
+import { routes } from '@/lib/schoolPlanner';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -20,15 +21,21 @@ export default function AcquisitionCampaignLinks() {
   const [mode, setMode] = useState<'online' | 'centre' | undefined>();
   const [notice, setNotice] = useState('');
   const [tutor, setTutor] = useState(false);
+  const [school, schoolChoice] = useState('');
+  const track =
+    programme === 'tuition' ? routes.find((r) => r.slug === school) : undefined;
   const path = tutor
     ? '/teach-with-us?channel=' + channel
-    : acquisitionLandingUrl(market, channel, programme, mode);
+    : track
+      ? `/tuition/${track.slug}?channel=${channel}&mode=${market === 'pakistan' || mode === 'online' ? 'online' : 'centre'}`
+      : acquisitionLandingUrl(market, channel, programme, mode);
   const url = 'https://' + campaignContact.website + path;
   const audience =
     market === 'pakistan' || mode === 'online'
       ? 'online across Pakistan'
       : 'at our Jhelum centre';
   const subject =
+    track?.name ||
     acquisitionProgrammes.find((p) => p.id === programme)?.title ||
     'tutor-led courses';
   const draft = tutor
@@ -151,6 +158,7 @@ export default function AcquisitionCampaignLinks() {
               className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3"
               value={programme || ''}
               onChange={(e) => {
+                schoolChoice('');
                 setProgramme(
                   acquisitionProgrammes.find((p) => p.id === e.target.value)
                     ?.id,
@@ -162,6 +170,26 @@ export default function AcquisitionCampaignLinks() {
               {acquisitionProgrammes.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!tutor && programme === 'tuition' && (
+          <label className="text-sm font-medium">
+            School route
+            <select
+              className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3"
+              value={school}
+              onChange={(e) => {
+                schoolChoice(e.target.value);
+                setNotice('');
+              }}
+            >
+              <option value="">All tuition</option>
+              {routes.map((r) => (
+                <option key={r.slug} value={r.slug}>
+                  {r.name}
                 </option>
               ))}
             </select>

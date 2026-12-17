@@ -793,5 +793,141 @@
       "BOQ estimating Pakistan",
       "retrofit cost management"
     ]
+  },
+  "/tuition/class-9": {
+    "title": "Class 9 tuition online and in Jhelum | UniPathway",
+    "description": "Build a first SSC study routine after Class 8. Start with units, equations and short answers. Compare study options and request a trial.",
+    "keywords": [
+      "Class 9 tuition Pakistan",
+      "Class 9 Jhelum"
+    ]
+  },
+  "/tuition/class-10": {
+    "title": "Class 10 tuition online and in Jhelum | UniPathway",
+    "description": "For learners completing SSC. Identify gaps in Class 9 before attempting full papers. Compare study options and request a trial.",
+    "keywords": [
+      "Class 10 tuition Pakistan",
+      "Class 10 Jhelum"
+    ]
+  },
+  "/tuition/class-11": {
+    "title": "Class 11 tuition online and in Jhelum | UniPathway",
+    "description": "Moving from Matric into college? Compare science, computing and commerce combinations. Compare study options and request a trial.",
+    "keywords": [
+      "Class 11 tuition Pakistan",
+      "Class 11 Jhelum"
+    ]
+  },
+  "/tuition/class-12": {
+    "title": "Class 12 tuition online and in Jhelum | UniPathway",
+    "description": "Complete HSSC preparation with structured revision across your chosen group. Compare study options and request a trial.",
+    "keywords": [
+      "Class 12 tuition Pakistan",
+      "Class 12 Jhelum"
+    ]
+  },
+  "/tuition/matric": {
+    "title": "Matric / SSC tuition online and in Jhelum | UniPathway",
+    "description": "Use your Pakistani board and current year to match textbooks, practical work and paper format. Compare study options and request a trial.",
+    "keywords": [
+      "Matric / SSC tuition Pakistan",
+      "Matric / SSC Jhelum"
+    ]
+  },
+  "/tuition/fsc": {
+    "title": "FSc tuition online and in Jhelum | UniPathway",
+    "description": "After SSC, plan pre-medical or pre-engineering tuition around science and practical work. Compare study options and request a trial.",
+    "keywords": [
+      "FSc tuition Pakistan",
+      "FSc Jhelum"
+    ]
+  },
+  "/tuition/ics": {
+    "title": "ICS tuition online and in Jhelum | UniPathway",
+    "description": "Build computing and mathematical reasoning after Matric. Check the permitted subject combination with your college. Compare study options and request a trial.",
+    "keywords": [
+      "ICS tuition Pakistan",
+      "ICS Jhelum"
+    ]
+  },
+  "/tuition/icom": {
+    "title": "ICom tuition online and in Jhelum | UniPathway",
+    "description": "Explore college commerce, business and accounting after SSC. Compare study options and request a trial.",
+    "keywords": [
+      "ICom tuition Pakistan",
+      "ICom Jhelum"
+    ]
+  },
+  "/tuition/o-levels": {
+    "title": "Cambridge O Level tuition online and in Jhelum | UniPathway",
+    "description": "Match your Cambridge O Level subjects and intended exam series with a tutor. Compare study options and request a trial.",
+    "keywords": [
+      "Cambridge O Level tuition Pakistan",
+      "Cambridge O Level Jhelum"
+    ]
+  },
+  "/tuition/igcse": {
+    "title": "Cambridge IGCSE tuition online and in Jhelum | UniPathway",
+    "description": "Plan international GCSE preparation around your chosen syllabus, tier and assessment components. Compare study options and request a trial.",
+    "keywords": [
+      "Cambridge IGCSE tuition Pakistan",
+      "Cambridge IGCSE Jhelum"
+    ]
+  },
+  "/tuition/edexcel": {
+    "title": "Pearson Edexcel tuition online and in Jhelum | UniPathway",
+    "description": "Compare International GCSE and International A Level tuition by qualification and unit. Compare study options and request a trial.",
+    "keywords": [
+      "Pearson Edexcel tuition Pakistan",
+      "Pearson Edexcel Jhelum"
+    ]
+  },
+  "/tuition/as-levels": {
+    "title": "AS Level tuition online and in Jhelum | UniPathway",
+    "description": "Choose advanced subjects after O Level or equivalent preparation. Confirm the assessment route with your school. Compare study options and request a trial.",
+    "keywords": [
+      "AS Level tuition Pakistan",
+      "AS Level Jhelum"
+    ]
+  },
+  "/tuition/a-levels": {
+    "title": "A Level tuition online and in Jhelum | UniPathway",
+    "description": "Plan advanced study and exam practice around university entry requirements. Compare study options and request a trial.",
+    "keywords": [
+      "A Level tuition Pakistan",
+      "A Level Jhelum"
+    ]
+  },
+  "/tuition/exam-revision": {
+    "title": "Exam revision tuition online and in Jhelum | UniPathway",
+    "description": "Choose an exam series and focus on your highest-priority topics. Revision is tailored to prior study. Compare study options and request a trial.",
+    "keywords": [
+      "Exam revision tuition Pakistan",
+      "Exam revision Jhelum"
+    ]
+  },
+  "/tuition/private-candidates": {
+    "title": "Private candidates tuition online and in Jhelum | UniPathway",
+    "description": "Plan independent learning and request tuition. Arrange your exam entry separately with an authorised centre. Compare study options and request a trial.",
+    "keywords": [
+      "Private candidates tuition Pakistan",
+      "Private candidates Jhelum"
+    ]
+  },
+  "/tuition/plan": {
+    "title": "School tuition planner | UniPathway",
+    "description": "Compare school tuition in Jhelum and online across Pakistan. Choose your board and subjects, plan a budget and request a trial.",
+    "keywords": [
+      "UniPathway Jhelum",
+      "School tuition planner"
+    ]
+  },
+  "/prospectus": {
+    "title": "Programme guides for families and tutors | UniPathway",
+    "description": "Explore UniPathway programmes, review indicative fees, print course guides and prepare your next step online or in Jhelum.",
+    "keywords": [
+      "UniPathway Jhelum",
+      "Programme guides for families and tutors"
+    ]
   }
 }

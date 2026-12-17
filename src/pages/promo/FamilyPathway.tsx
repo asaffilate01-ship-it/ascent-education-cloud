@@ -1,0 +1,494 @@
+import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Printer,
+  Monitor,
+  School,
+} from 'lucide-react';
+import PublicNav from '@/components/PublicNav';
+import PublicFooter from '@/components/PublicFooter';
+import Seo from '@/components/Seo';
+import { Button } from '@/components/ui/button';
+import { publicSeo } from '@/lib/publicSeo';
+import {
+  introductoryLandingUrl,
+  introductoryWindows,
+} from '@/lib/introductoryLearning';
+import { acquisitionChannels } from '@/lib/januaryCampaign';
+import {
+  routes,
+  yearsFor,
+  boardsFor,
+  subjectsFor,
+  paceOptions,
+  amount,
+  estimate,
+  projectIdeas,
+  type SchoolRoute,
+} from '@/lib/schoolPlanner';
+import SchoolDirectory from '@/components/school/SchoolDirectory';
+import RevisionCheck from '@/components/school/RevisionCheck';
+import TrialTimes from '@/components/school/TrialTimes';
+import './school.css';
+
+const groups = ['Route', 'Subjects', 'Schedule', 'Review'];
+export default function FamilyPathway({ slug }: { slug?: string }) {
+  const route = routes.find((r) => r.slug === slug);
+  const path = '/tuition/' + (route?.slug || 'plan');
+  const meta = publicSeo[path];
+  return (
+    <div className="public-site school-page min-h-dvh bg-background">
+      <Seo title={meta.title} description={meta.description} canonical={path} />
+      <PublicNav />
+      <main className="[overflow-wrap:anywhere]">
+        <header className="school-cover">
+          <div className="mx-auto grid max-w-7xl gap-6 px-5 py-9 sm:px-8 md:grid-cols-[1.45fr_1fr] md:items-center md:py-14">
+            <div>
+              <nav
+                aria-label="School navigation"
+                className="flex flex-wrap items-center gap-2 text-sm"
+              >
+                <Link to="/tuition" className="underline underline-offset-4">
+                  School tuition
+                </Link>
+                <ChevronRight className="size-4" />
+                Family guide
+              </nav>
+              <h1 className="my-5 text-3xl font-bold tracking-tight sm:text-5xl">
+                {route ? route.name + ' tuition' : 'Plan your school tuition'}
+              </h1>
+              <p className="max-w-xl text-base leading-relaxed text-white/90">
+                {route?.summary ||
+                  'Choose two subjects, compare monthly fees and prepare a trial request with your family.'}
+              </p>
+              <p className="mt-5 font-semibold text-[#f1d591]">
+                Online across Pakistan · In class in Jhelum
+              </p>
+            </div>
+            <div className="relative hidden overflow-hidden rounded-2xl md:block">
+              <img
+                src="/images/heroes/tuition.jpg"
+                alt="Study notes and learning materials"
+                className="h-56 w-full object-cover"
+              />
+            </div>
+          </div>
+        </header>
+        {route ? <Planner key={route.slug} route={route} /> : null}
+        <SchoolDirectory />
+        <section className="mx-auto max-w-7xl px-5 pb-12 sm:px-8 print:hidden">
+          <p className="text-label text-muted-foreground">
+            Before your first class
+          </p>
+          <h2 className="my-4 text-2xl font-bold">Questions from families</h2>
+          {[
+            [
+              'What do I need to learn online?',
+              'Use a laptop or tablet, stable internet, a headset and microphone. Check the lesson link and test sound before class. Confirm any specialist software with your tutor.',
+            ],
+            [
+              'How do I follow my child’s progress?',
+              'After verification and learner permission, open the parent portal for shared schedules, attendance and released feedback. Ask the centre about any gaps.',
+            ],
+            [
+              'Can I study at a faster pace?',
+              'Choose Exam sprint as your preferred pace. A tutor needs to review prior work and the exam date before confirming a plan.',
+            ],
+            [
+              'Can I enter an exam through UniPathway?',
+              'This is tuition and exam preparation. Confirm exam registration, practical requirements and fees separately with an authorised exam centre.',
+            ],
+            [
+              'Will I get a recording?',
+              'Only approved recordings for eligible sessions can appear in your lesson archive. Ask before enrolment if access is essential.',
+            ],
+          ].map(([question, answer]) => (
+            <details key={question} className="border-b">
+              <summary className="cursor-pointer py-4 font-semibold">
+                {question}
+              </summary>
+              <p className="max-w-3xl pb-5 text-muted-foreground">{answer}</p>
+            </details>
+          ))}
+          <div className="mt-4 flex flex-wrap gap-4">
+            <Link to="/contact" className="py-3 font-semibold underline">
+              Ask admissions
+            </Link>
+            <Link
+              to="/jhelum/open-day"
+              className="py-3 font-semibold underline"
+            >
+              Request a centre visit
+            </Link>
+          </div>
+        </section>
+      </main>
+      <PublicFooter />
+    </div>
+  );
+}
+function Planner({ route }: { route: SchoolRoute }) {
+  const [params] = useSearchParams();
+  const channel = acquisitionChannels.find((c) => c === params.get('channel'));
+  const years = yearsFor(route);
+  const [year, chooseYear] = useState(years[0]);
+  const boards = boardsFor(route, year.id);
+  const [board, setBoard] = useState(boards[0].id as string);
+  const [subjects, choose] = useState<string[]>([]);
+  const [mode, format] = useState<'online' | 'centre'>(
+    params.get('mode') === 'centre' ? 'centre' : 'online',
+  );
+  const [months, period] = useState(3);
+  const [pace, setPace] = useState(0);
+  const [contact, who] = useState('Parent or guardian');
+  const [project, join] = useState('');
+  const [time, prefer] = useState<(typeof introductoryWindows)[number]>(
+    introductoryWindows[0],
+  );
+  const [step, change] = useState(0);
+  const total = estimate(route, year.id, mode, months);
+  const family = {
+    slug: route.slug,
+    year: year.id,
+    board,
+    subjects,
+    pace: paceOptions[pace],
+    project,
+    contact,
+  };
+  const next = (n: number) => {
+    change(n);
+    requestAnimationFrame(() => document.getElementById('plan-step')?.focus());
+  };
+  const trial = introductoryLandingUrl(
+    'trial',
+    'tuition',
+    mode === 'centre' ? 'jhelum' : 'pakistan',
+    mode,
+    channel,
+    year.id,
+  );
+  return (
+    <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+        <section className="min-w-0 rounded-2xl border bg-card p-4 shadow-sm sm:p-7 print:hidden">
+          <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {groups.map((g, i) => (
+              <li key={g}>
+                <button
+                  className="school-step"
+                  aria-current={step === i ? 'step' : undefined}
+                  disabled={i > step}
+                  onClick={() => next(i)}
+                >
+                  {step > i ? (
+                    <Check className="size-4" />
+                  ) : (
+                    <span>{'0' + (i + 1)}</span>
+                  )}{' '}
+                  <span>{g}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <h2
+            id="plan-step"
+            tabIndex={-1}
+            className="my-6 scroll-mt-28 text-2xl font-bold focus:outline-none"
+          >
+            {
+              [
+                'Which course are you preparing for?',
+                'Select two subjects',
+                'How would you like to study?',
+                'Check your plan',
+              ][step]
+            }
+          </h2>
+          {step === 0 && (
+            <div className="space-y-5">
+              <label>
+                Year and fee band
+                <select
+                  value={year.id}
+                  onChange={(e) => {
+                    const chosen = years.find((y) => y.id === e.target.value)!;
+                    chooseYear(chosen);
+                    setBoard(boardsFor(route, chosen.id)[0].id);
+                    choose([]);
+                  }}
+                >
+                  {years.map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.label.split(' · ').at(-1)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Exam board
+                <select
+                  value={board}
+                  onChange={(e) => {
+                    setBoard(e.target.value);
+                    choose([]);
+                  }}
+                >
+                  {boards.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {['Cambridge', 'Edexcel'].includes(b.id) ? b.id : b.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Who is making the enquiry?
+                <select value={contact} onChange={(e) => who(e.target.value)}>
+                  <option>Parent or guardian</option>
+                  <option>Adult learner</option>
+                </select>
+              </label>
+              <p className="text-sm text-muted-foreground">
+                An assessment helps confirm the level. For anyone under 18 a
+                parent or guardian should complete the enquiry. Never send
+                identity documents through this form.
+              </p>
+            </div>
+          )}
+          {step === 1 && (
+            <>
+              <p className="mb-4 text-sm" role="status">
+                {subjects.length} of 2 chosen.{' '}
+                {subjects.length === 2
+                  ? 'Deselect one to change your choice.'
+                  : 'Your tutor will confirm the combination.'}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {subjectsFor(route).map((s) => (
+                  <label className="school-choice" key={s}>
+                    <input
+                      type="checkbox"
+                      checked={subjects.includes(s)}
+                      disabled={subjects.length === 2 && !subjects.includes(s)}
+                      onChange={(e) =>
+                        choose(
+                          e.target.checked
+                            ? [...subjects, s]
+                            : subjects.filter((x) => x !== s),
+                        )
+                      }
+                    />
+                    {s}
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+          {step === 2 && (
+            <div className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(['online', 'centre'] as const).map((m) => (
+                  <button
+                    key={m}
+                    aria-pressed={mode === m}
+                    className="school-choice flex-col items-start"
+                    onClick={() => format(m)}
+                  >
+                    {m === 'online' ? <Monitor /> : <School />}
+                    {m === 'online' ? 'Online' : 'Jhelum centre'}
+                    <span className="text-sm font-normal">
+                      {total ? amount(year[m]) + ' / month' : 'Request a quote'}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <label>
+                Preferred class time
+                <select
+                  value={time.id}
+                  onChange={(e) =>
+                    prefer(
+                      introductoryWindows.find((w) => w.id === e.target.value)!,
+                    )
+                  }
+                >
+                  {introductoryWindows.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Study pace
+                <select value={pace} onChange={(e) => setPace(+e.target.value)}>
+                  {paceOptions.map((p, i) => (
+                    <option key={p} value={i}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p>
+                {
+                  [
+                    'Split each topic into a lesson, practice and a weekly review.',
+                    'Revisit weak topics first and keep a corrections journal.',
+                    'Try timed practice followed by daily corrections. Confirm tutor availability.',
+                  ][pace]
+                }
+              </p>
+              <label>
+                Optional enrichment interest
+                <select value={project} onChange={(e) => join(e.target.value)}>
+                  <option value="">No preference</option>
+                  {projectIdeas.map(([p]) => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+              </label>
+              {project && (
+                <p className="text-sm">
+                  {projectIdeas.find((p) => p[0] === project)?.[1]} Independent
+                  project idea only. Club availability is unconfirmed.
+                </p>
+              )}
+            </div>
+          )}
+          {step === 3 && (
+            <div className="space-y-4">
+              <p>
+                {contact} · {time.label} · {paceOptions[pace]}
+              </p>
+              <p>
+                {subjects.join(' and ')} · {board.replaceAll('_', ' ')} ·{' '}
+                {mode === 'online' ? 'Online' : 'Jhelum'}
+              </p>
+              <p className="text-sm">
+                Continue to select a preferred date and review your message.
+                Admissions will confirm the tutor, syllabus code, fees and
+                availability before enrolment.
+              </p>
+              <Button asChild className="h-auto min-h-12 whitespace-normal">
+                <Link
+                  to={trial}
+                  state={{ family, introductoryWindow: time.id }}
+                >
+                  Request a trial lesson <ArrowRight />
+                </Link>
+              </Button>
+              <p>
+                <Link to="/scholarships" className="underline">
+                  Explore funding eligibility
+                </Link>
+              </p>
+            </div>
+          )}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+            {step > 0 ? (
+              <Button
+                variant="outline"
+                className="min-h-12"
+                onClick={() => next(step - 1)}
+              >
+                Back
+              </Button>
+            ) : (
+              <a className="py-3 text-sm underline" href="#school-options">
+                Change course
+              </a>
+            )}
+            {step < 3 && (
+              <Button
+                disabled={step === 1 && subjects.length !== 2}
+                className="min-h-12"
+                onClick={() => next(step + 1)}
+              >
+                Continue <ArrowRight />
+              </Button>
+            )}
+          </div>
+        </section>
+        <aside className="school-receipt min-w-0 rounded-2xl border p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-label">Your study plan</span>
+            <span className="text-xs">January 2027</span>
+          </div>
+          <h2 className="my-4 text-2xl font-bold">{route.name}</h2>
+          <p>
+            {board.replaceAll('_', ' ')} ·{' '}
+            {mode === 'online' ? 'Online' : 'In Jhelum'}
+          </p>
+          <p className="mt-1 text-sm">{year.label}</p>
+          <p className="mt-2">
+            {subjects.join(' + ') || 'Choose two subjects'}
+          </p>
+          <div className="my-5 space-y-2 border-y py-4" aria-live="polite">
+            {total ? (
+              <>
+                <strong className="block text-2xl tabular-nums">
+                  {amount(year[mode])}{' '}
+                  <small className="text-sm">/ month</small>
+                </strong>
+                <label>
+                  Budget period
+                  <select
+                    value={months}
+                    onChange={(e) => period(+e.target.value)}
+                  >
+                    {[1, 3, 6, 12].map((m) => (
+                      <option key={m} value={m}>
+                        {m} {m === 1 ? 'month' : 'months'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="font-bold">Estimated total · {amount(total)}</p>
+                <p className="text-sm">
+                  Two subjects at the current monthly rate. External exam costs
+                  are separate. Ask about instalments and sibling discounts
+                  before committing.
+                </p>
+              </>
+            ) : (
+              <strong>Ask admissions for a tailored quote.</strong>
+            )}
+          </div>
+          <p className="text-sm">
+            {time.label} · {paceOptions[pace]}
+            {project ? ' · ' + project : ''}
+          </p>
+          <p className="mt-3 text-xs">
+            Planning estimate only. No payment or class reservation.
+          </p>
+          <button
+            className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold underline print:hidden"
+            onClick={() => window.print()}
+          >
+            <Printer className="size-4" />
+            Print or save PDF
+          </button>
+        </aside>
+      </div>
+      <div className="mt-7 grid min-w-0 gap-6 lg:grid-cols-2">
+        <div className="space-y-4">
+          <article className="rounded-2xl border p-6">
+            <h2 className="text-xl font-bold">Your first study task</h2>
+            <p className="my-3">{route.task}</p>
+            <p className="font-medium">Next step · {route.next}</p>
+          </article>
+          <TrialTimes track={route.slug} mode={mode} />
+        </div>
+        <div className="min-w-0 print:hidden">
+          <RevisionCheck
+            key={subjects.join()}
+            subjects={subjects.length ? subjects : subjectsFor(route)}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

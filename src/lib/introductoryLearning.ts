@@ -1,3 +1,4 @@
+import {validateChoice,familySummary} from './schoolPlanner';
 import {acquisitionChannels,acquisitionContext,campaignEnquiryUrl,type AcquisitionMarket,type AcquisitionChannel} from './januaryCampaign';
 import {feeOptions,feeProgrammes,feeProgramme,type FeeProgramme} from './januaryFees';
 import {normaliseConsultationDate} from './consultationRequest';
@@ -32,8 +33,9 @@ export function introductoryPrefill(params:URLSearchParams,state?:unknown,now=ne
  const title=kind==='visit'?'Jhelum centre visit request':'Introductory lesson request';
  const preferredDate=introductoryDatePreference(state,now);
  const course=kind==='trial'?introductoryCourseOption(programme.id,params.get('intro_course')):undefined;
+ const family=course&&programme.id==='tuition'?validateChoice((state as {family?:unknown})?.family,course.id):undefined;
  const note='\nRequest: '+title+'.\nProgramme: '+programme.label+'.\n'+(course?'Course interest: '+course.label+'.\n':'')+'Preferred time window: '+window.label+'.\n'+(preferredDate?'Preferred introductory date (Pakistan time): '+preferredDate+'.\n':'')+(kind==='trial'?'Please confirm whether a free introductory lesson is available.':'Please confirm whether a centre visit or open day is available.')+' No appointment or place has been booked.';
- return {title,note,kind,preferredDate,window:window.id,...(course?{courseId:course.id}:{})};
+ return {title,note:note+(family?'\nTuition preferences · '+familySummary(family):''),...(family?{family}:{}),kind,preferredDate,window:window.id,...(course?{courseId:course.id}:{})};
 }
 export function introductoryLandingUrl(kind:IntroductoryKind,programme?:FeeProgramme,market?:AcquisitionMarket,mode?:'online'|'centre',channel?:AcquisitionChannel,optionId?:string){
  const p=new URLSearchParams();

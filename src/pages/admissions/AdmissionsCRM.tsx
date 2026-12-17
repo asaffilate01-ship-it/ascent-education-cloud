@@ -1,3 +1,4 @@
+import {TrialDesk} from '@/components/school/TrialTimes';
 import PrivateWhatsAppInbox from '@/components/admissions/PrivateWhatsAppInbox';
 import AdmissionsFollowUp from '@/components/admissions/AdmissionsFollowUp';
 import ApplicationReviewQueue from '@/components/admissions/ApplicationReviewQueue';
@@ -279,6 +280,7 @@ function AdmissionsWorkspace() {
 
       </div>
       </section>
+      <TrialDesk/>
       <AdmissionsFollowUp rows={scoped} tenant={tenant} search={params.toString()}/>
       <ApplicationReviewQueue kind="student" />
       <section className="mb-5 rounded-xl border bg-card p-4" aria-label="Admissions review tasks">

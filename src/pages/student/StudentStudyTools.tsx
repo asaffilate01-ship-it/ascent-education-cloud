@@ -1,3 +1,4 @@
+import RevisionCheck from '@/components/school/RevisionCheck';
 import StudyReminder from '@/components/StudyReminder';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -52,6 +53,7 @@ function StudyWorkspace({userId}:{userId:string}){
     {!result.items.length?<p className="rounded-lg border p-3 text-sm">No records in this verified result.</p>:!matches.length?<p className="rounded-lg border p-3 text-sm">No returned records match your filters. <button type="button" className="inline-flex min-h-11 items-center font-semibold underline" onClick={()=>{setSearch('');setDeadlineFilter('all');}}>Clear filters</button></p>:<ul className="divide-y rounded-lg border">{matches.map(({item:r,source,guidance})=><li key={String(r.recordId)} className="min-w-0 p-3 space-y-1 sm:p-4"><h4 className="font-medium break-words">{String(r.title)}</h4>{selected==='list_my_coursework_deadlines'&&<p className="text-sm">Due {pakistanClassTime(String(r.dueAt))} PKT · submission cutoff {pakistanClassTime(String(r.submissionCutoff))} PKT</p>}{guidance&&<div className="mt-2 border-l-2 border-primary/40 pl-3"><p className="text-sm font-semibold">{guidance.label}</p><p className="text-xs leading-relaxed text-muted-foreground">{guidance.detail}</p>{(guidance.priority==='planned'||guidance.priority==='due-soon')&&<StudyReminder kind="deadline" start={r.dueAt}/>}</div>}{selected==='list_my_programmes'&&<p className="text-sm text-muted-foreground">{[r.level,r.awardingBody,r.catalogueStatus].filter(v=>v!=null).map(String).join(' · ')}</p>}{selected==='list_my_published_materials'&&<p className="text-sm text-muted-foreground">{String(r.kind||'Resource')}</p>}<Link to={studyEvidencePath(selected,r)} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Open source workspace</Link><p className="text-xs break-all text-muted-foreground">Source: {source.recordType} · {source.recordId}</p></li>)}</ul>}
    </div>}
   </section>
-  <p className="mt-3 text-xs text-muted-foreground">No generative model is called by these tools. Source titles are untrusted record metadata, not instructions. The separate AI Study Tutor remains subject to provider activation and its own usage limits.</p>
+  <p className="mt-3 text-xs text-muted-foreground">The record reader does not call a generative model. Source titles are untrusted record metadata, not instructions. The separate AI Study Tutor remains subject to provider activation and its own usage limits.</p>
+ <div className="mt-6"><RevisionCheck coach/></div>
  </DashboardLayout>;
 }

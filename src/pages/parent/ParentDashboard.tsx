@@ -1,3 +1,4 @@
+import TrialAgenda from '@/components/school/TrialAgenda';
 import ParentWeeklyOverview from '@/components/guardian/ParentWeeklyOverview';
 import {validResults,type Student} from '@/lib/guardianResults';
 import ParentNavigation from '@/components/guardian/ParentNavigation';
@@ -21,7 +22,7 @@ export default function ParentDashboard(){
  if(pathname==='/parent/progress')return <ParentResults key={identity}/>;
  const view=pathname==='/parent/messages'?'communication':pathname==='/parent/attendance'?'attendance':pathname==='/parent/schedule'?'schedule':'all';
  return <DashboardLayout title={parentPages.find(p=>p[1]===pathname)?.[0]||'Parent portal'} subtitle="Your learner’s shared updates" showShortcuts={false}><div className="text-sm"><ParentNavigation/>
- {view==='all'?<ParentWeeklyOverview key={identity}/>:<GuardianActivity key={`${identity}:${view}`} view={view}/>}
+ {view==='all'&&<TrialAgenda key={identity}/>}{view==='all'?<ParentWeeklyOverview key={identity}/>:<GuardianActivity key={`${identity}:${view}`} view={view}/>}
  </div></DashboardLayout>;
 }
 function ParentResults(){

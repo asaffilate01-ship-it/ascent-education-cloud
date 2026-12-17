@@ -21,6 +21,8 @@ const acquisitionLinks=[
 
 export const studyLinks = [
   ...acquisitionLinks,
+  {label:'School tuition planner',detail:'Choose a board, subjects and a monthly budget',to:'/tuition/plan',icon:School},
+  {label:'Programme guides',detail:'Download prospectuses for families and teaching applicants',to:'/prospectus',icon:BookOpen},
   { label: 'Complete Education Centre', detail: 'Pakistan board exams, O/A Levels, global languages, professional certification, care, beauty and UK diplomas', to: '/education-centre', icon: GraduationCap },
   { label: 'All study options', detail: 'Live online / in-centre tuition, qualifications, digital skills, finance and more', to: '/study', icon: BookOpen },
   { label: 'European country explorer', detail: 'All EU university destinations with language and study preparation', to: '/europe', icon: Globe2 },
@@ -79,7 +81,7 @@ export default function PublicNav() {
   const [scrolled, setScrolled] = useState(false);
   const { pathname, key: locationKey } = useLocation();
   // Campaign pages already have dedicated contact actions. Keep admissions off tutor forms.
-  const directContact = /^\/(?:teach-with-us|(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
+  const directContact = pathname.startsWith('/tuition/') || pathname==='/prospectus' || /^\/(?:teach-with-us|(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
   const courseSection = isMobileTabActive('/study', pathname);
   const abroadSection = isMobileTabActive('/international-study', pathname);
   // Selecting a link to this same path still completes the navigation task.
