@@ -47,3 +47,6 @@ verify_jwt = true
 # Meta HMAC-authenticated callback only. Private ingress gate defaults off.
 [functions.unipathway-whatsapp-private-ingress]
 verify_jwt = false
+
+[functions.unipathway-tutor-apply]
+verify_jwt = false

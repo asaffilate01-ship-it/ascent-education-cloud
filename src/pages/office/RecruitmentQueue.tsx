@@ -1,3 +1,4 @@
+import TutorInbox from './TutorInbox';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '@/contexts/AuthContext';
@@ -42,6 +43,7 @@ function Workspace({tenant}:{tenant:string}){
  const control='mt-1 block w-full min-h-11 rounded-md border bg-background px-2 text-base';
  const field=(key:'role'|'subject'|'mode',label:string,options:readonly {id:string;label:string}[]) => <label className="block min-w-0 text-sm font-medium">{label}<select className={control} value={profileFilters[key]} onChange={e=>setProfileFilters(v=>({...v,[key]:e.target.value}))} disabled={saving}><option value="">All</option>{options.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>;
  return <DashboardLayout title="Recruitment enquiries" subtitle="Private centre HR queue · academic roles starting from January 2027">
+  <TutorInbox tenant={tenant}/>
   <section className="rounded-xl border bg-card p-4 sm:p-6 space-y-4">
    <div className="flex flex-wrap justify-between gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">Review expressions of interest</h2><p className="mt-1 text-sm text-muted-foreground">Candidate-entered information is unverified. Contact and assess candidates separately; no student application, staff account, offer or qualification approval is created here.</p></div><div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/office/recruitment-evidence">Evidence review</Link></Button><Button variant="outline" disabled={loading||saving} onClick={()=>void load()}>Refresh enquiries</Button></div></div>
    <div className="flex flex-wrap gap-2" role="group" aria-label="Recruitment status">{filters.map(s=><Button key={s} variant={s===filter?'default':'outline'} aria-pressed={s===filter} disabled={saving} onClick={()=>{if(s===filter)return;generation.current++;setRows(null);setLoading(true);setNotice('');setProfileFilters(emptyRecruitmentPageFilters);setOffset(0);setFilter(s);}}>{s==='all'?'All enquiries':s==='new'?'New':s==='contacted'?'Contacted':'Closed'}</Button>)}</div>
