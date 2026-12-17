@@ -25,6 +25,8 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[ErrorBoundary]', error, info.componentStack);
+    // An embedded tool with its own recovery UI must not reload the entire page.
+    if (this.props.fallback != null) return;
     // A page file that failed to download while online (site waking up or a new
     // release) reopens by itself once the site answers, a limited number of times.
     if (!navigator.onLine || !isPageFileLoadError(error.message)) return;
