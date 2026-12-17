@@ -1,6 +1,5 @@
 section[aria-labelledby="home-hero-title"]{background:radial-gradient(ellipse at 86% 0%,#235750,transparent 62%),#0c2b27}
 #home-hero-title{letter-spacing:-.045em;text-wrap:balance}
-@media(max-width:1023px){section[aria-labelledby="home-hero-title"]>div:first-child>div:first-child{order:2;margin:0 1.25rem 1.4rem;border-radius:1rem;overflow:hidden}}
 .up-routes{max-width:80rem;margin:auto;padding:clamp(1.5rem,4vw,3rem) clamp(1.25rem,3vw,2rem) 1.5rem}
 .up-routes-top{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
 .up-routes h2{font-size:clamp(1.55rem,3vw,2.2rem);line-height:1.15;font-weight:750;letter-spacing:-.04em}
