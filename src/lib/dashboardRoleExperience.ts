@@ -33,6 +33,7 @@ export function otherWorkspaceRoles(user:{role:UserRole;roles:readonly UserRole[
 
 /** Specialist action icons are separate from the everyday dashboard contract. */
 export const moreDashboardIcons:Partial<Record<UserRole,readonly ActionIcon[]>>={
+ superadmin:['shield'],
  student:['grid','message','chart','briefcase'],
  lecturer:['grid','video','book','clipboard'],
  centre_director:['grid','briefcase','video','shield'],

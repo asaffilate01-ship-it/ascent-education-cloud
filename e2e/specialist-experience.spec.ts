@@ -195,13 +195,15 @@ test('a failed optional calculator download preserves discovery and recovers thr
   let downloads=0,documentRequests=0;
   page.on('request',request=>{if(request.isNavigationRequest()&&request.frame()===page.mainFrame())documentRequests++;});
   await context.route('**/*StudySavingsCalculator*',route=>{
+    if (route.request().resourceType() !== 'script') return route.continue();
     downloads++;
     return downloads===1?route.abort('failed'):route.continue();
   });
   await context.route('https://open.er-api.com/v6/latest/USD',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({result:'success',rates:{USD:1,PKR:280,GBP:0.78,EUR:0.92,CAD:1.36,AUD:1.51},time_last_update_utc:new Date().toUTCString()})}));
   await page.goto('/study?keep=quote&ref=guidance&ref=return');await dismissConsent(page);
   const guide=page.locator('summary').filter({hasText:'More about delivery, languages and progression'});
-  await guide.click();
+  await guide.focus();await page.keyboard.press('Enter');
+  await expect(guide.locator('..')).toHaveAttribute('open','');
   await expect(page.getByRole('heading',{name:'Study cost comparison unavailable',exact:true})).toBeVisible();
   const search=page.getByRole('searchbox',{name:'Search subjects and training',exact:true});
   await search.fill('zz-no-course');await expect(page.getByRole('heading',{name:'No matching study options',exact:true})).toBeVisible();

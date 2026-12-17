@@ -40,6 +40,7 @@ export function dashboardShortcutsFor(
 
 /** Optional specialist shortcuts, separate from the three or four everyday actions. */
 export const DASHBOARD_MORE_SHORTCUTS: Partial<Record<UserRole, ReadonlyArray<readonly [string,string]>>> = {
+ superadmin: [['Campus access and CCTV','/security']],
  student: [['Technology lab','/labs/tech'],['Language lab','/labs/language'],['Financial trading lab','/student/trading-lab'],['Jobs & applications','/student/opportunities']],
  lecturer: [['Run a live lab','/labs/teach'],['Classroom screen','/classroom-screen'],['Lesson archive','/lecturer/lesson-archive'],['Media operations','/classroom/media']],
  centre_director: [['Cloud lab operations','/director/cloud-lab-operations'],['Employer partnerships','/director/employers'],['Media operations','/classroom/media'],['Centre readiness','/director/readiness']],

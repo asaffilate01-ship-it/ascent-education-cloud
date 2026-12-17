@@ -8,11 +8,11 @@ import type {Lesson,LessonProgress} from '@/lib/structuredLessons';
 import type {LessonPack} from '@/lib/learning/offlineLessons';
 
 type Response={data:unknown;error:unknown};
-const mock=vi.hoisted(()=>({user:{id:'student',tenantId:'centre',role:'student',roles:['student']},loading:false,lessons:[] as Lesson[],progress:[] as LessonProgress[],packs:[] as LessonPack[],fail:'',read:vi.fn(),persist:vi.fn(),pack:vi.fn(),queue:vi.fn(),savePack:vi.fn(),reconcile:vi.fn()}));
+const mock=vi.hoisted(()=>({user:{id:'student',tenantId:'centre',role:'student',roles:['student']},loading:false,lessons:[] as Lesson[],progress:[] as (LessonProgress&{student_id:string})[],packs:[] as LessonPack[],fail:'',read:vi.fn(),persist:vi.fn(),pack:vi.fn(),queue:vi.fn(),savePack:vi.fn(),reconcile:vi.fn()}));
 vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:mock.user,loading:mock.loading})}));
 vi.mock('@/components/layout/DashboardLayout',()=>({default:({children}:{children:ReactNode})=><main>{children}</main>}));
 vi.mock('@/components/assessment/ModuleJourney',()=>({default:()=>null}));
-vi.mock('@/lib/db',()=>({db:{from:(table:string)=>{const q={select:()=>q,eq:()=>q,in:()=>q,order:()=>q,then:(resolve:(response:Response)=>unknown,reject:(reason:unknown)=>unknown)=>Promise.resolve(mock.read(table)).then(resolve,reject)};return q;}}}));
+vi.mock('@/lib/db',()=>({db:{from:(table:string)=>{const q={select:()=>q,eq:()=>q,in:()=>q,order:()=>q,range:(from:number,to:number)=>Promise.resolve(mock.read(table)).then((r:Response)=>({...r,data:Array.isArray(r.data)?r.data.slice(from,to+1):r.data})),then:(resolve:(response:Response)=>unknown,reject:(reason:unknown)=>unknown)=>Promise.resolve(mock.read(table)).then(resolve,reject)};return q;}}}));
 vi.mock('@/lib/learning/lessonProgress',()=>({persistLessonProgress:(...args:unknown[])=>mock.persist(...args)}));
 vi.mock('@/lib/learning/offlineLessons',()=>({listLessonPacks:async()=>mock.packs,getLessonPack:(...args:unknown[])=>mock.pack(...args),reconcileLessonPack:(...args:unknown[])=>mock.reconcile(...args),mergeLessonProgress:(rows:LessonProgress[])=>rows,acknowledgeProgress:vi.fn(),queueLessonProgress:(...args:unknown[])=>mock.queue(...args),removeLessonPack:vi.fn(),saveLessonPack:(...args:unknown[])=>mock.savePack(...args)}));
 const lesson=(id:string,position:number):Lesson=>({id,tenant_id:'centre',module_id:'module',title:`Lesson ${position}`,body:`Published instructions for lesson ${position}.`,position,revision:2,status:'published',video_url:null,resource_url:null,transcript:''});
@@ -40,17 +40,24 @@ describe('student lesson handoff',()=>{
   await waitFor(()=>expect(screen.getByLabelText('Current location')).toHaveTextContent('module=module&from=agenda&lesson=first'));
  });
  it('resumes the next lesson only when no explicit lesson was requested',async()=>{
-  mock.progress=[{lesson_id:'first',revision:2,position_seconds:50,completed:true,updated_at:'2026-11-01T10:00:00Z'}];
+  mock.progress=[{student_id:'student',lesson_id:'first',revision:2,position_seconds:50,completed:true,updated_at:'2026-11-01T10:00:00Z'}];
   render(tree('/student/lessons?module=module&from=agenda'));await screen.findByRole('heading',{name:'Lesson 2'});
   await waitFor(()=>expect(screen.getByLabelText('Current location')).toHaveTextContent('module=module&from=agenda&lesson=second'));
   fireEvent.change(screen.getByLabelText('Choose lesson'),{target:{value:'first'}});await screen.findByRole('heading',{name:'Lesson 1'});
   await waitFor(()=>expect(screen.getByLabelText('Current location')).toHaveTextContent('module=module&from=agenda&lesson=first'));
  });
- it('does not expose draft, foreign-centre or other-module lessons returned by a read',async()=>{
+ it('rejects the entire inconsistent lesson snapshot and never reconciles local work against a partial result',async()=>{
   mock.lessons=[{...lesson('draft',3),status:'draft'},{...lesson('foreign',4),tenant_id:'another-centre'},{...lesson('other',5),module_id:'another-module'},lesson('first',1)];
-  render(tree('/student/lessons?module=module&lesson=foreign'));await screen.findByRole('heading',{name:'Lesson unavailable'});
+  render(tree('/student/lessons?module=module&lesson=foreign'));
+  await screen.findByRole('button',{name:'Retry lessons'});
+  expect(screen.getByRole('alert')).toHaveTextContent(/verification/);
+  expect(screen.queryByRole('heading',{name:'Lesson 1'})).toBeNull();
+  expect(screen.queryByText('Published instructions for lesson 4.')).toBeNull();
+  expect(mock.reconcile).not.toHaveBeenCalled();expect(mock.persist).not.toHaveBeenCalled();
+  mock.lessons=[lesson('first',1)];
+  fireEvent.click(screen.getByRole('button',{name:'Retry lessons'}));await screen.findByRole('heading',{name:'Lesson unavailable'});
   fireEvent.click(screen.getByRole('button',{name:'Choose an available lesson'}));await screen.findByRole('heading',{name:'Lesson 1'});
-  expect(screen.getAllByRole('option')).toHaveLength(1);expect(screen.queryByText('Published instructions for lesson 4.')).toBeNull();
+  expect(screen.getAllByRole('option')).toHaveLength(1);
  });
  it.each(['unipathway_lessons','unipathway_lesson_progress'])('separates a failed %s read from empty lessons and recovers on retry',async table=>{
   mock.fail=table;render(tree());await screen.findByRole('button',{name:'Retry lessons'});
@@ -94,4 +101,13 @@ describe('lesson access and late progress replies',()=>{
   mock.user={...mock.user,roles:[]};view.rerender(tree());await act(async()=>finish({data:mock.lessons,error:null}));
   expect(mock.savePack).not.toHaveBeenCalled();expect(mock.reconcile).toHaveBeenCalledTimes(reconciles);
  });
+});
+
+it('keeps saved progress untouched when a returned progress row belongs to another student',async()=>{
+ mock.progress=[{student_id:'foreign-student',lesson_id:'first',revision:2,position_seconds:10,completed:false,updated_at:'2026-12-14T09:00:00Z'}];
+ render(tree());await screen.findByRole('button',{name:'Retry lessons'});
+ expect(screen.getByRole('alert')).toHaveTextContent(/ownership or revision/);
+ expect(mock.reconcile).not.toHaveBeenCalled();expect(mock.persist).not.toHaveBeenCalled();
+ mock.progress=[];fireEvent.click(screen.getByRole('button',{name:'Retry lessons'}));
+ await screen.findByRole('heading',{name:'Lesson 2'});
 });

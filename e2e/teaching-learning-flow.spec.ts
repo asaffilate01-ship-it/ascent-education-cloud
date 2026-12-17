@@ -27,11 +27,11 @@ test('a withdrawn lesson link stays unavailable until the learner explicitly cho
   const lesson = {tenant_id: tenant, module_id: moduleId, revision: 1, status: 'published',
     video_url: null, resource_url: null, transcript: 'Read the code aloud and explain how each parameter changes the result.'};
   tables.unipathway_lessons = [
-    {...lesson, id: firstLesson, position: 0, title: 'Plan a reliable Python function',
+    {...lesson, id: firstLesson, position: 1, title: 'Plan a reliable Python function',
       body: 'Start with the problem. Write down the inputs, the expected result and the cases your function needs to handle.\n\nUse small examples to check the plan before you write the implementation.'},
-    {...lesson, id: secondLesson, position: 1, title: 'Explain your solution with evidence',
+    {...lesson, id: secondLesson, position: 2, title: 'Explain your solution with evidence',
       body: 'Show how your function behaves for an ordinary input, an empty input and a boundary case.\n\nRecord what each example demonstrates and explain any assumptions. Bring your reasoning to the coursework brief.'},
-    {...lesson, id: withdrawnLesson, position: 2, status: 'draft', title: 'Withdrawn lesson', body: 'Unpublished material'},
+    {...lesson, id: withdrawnLesson, position: 3, status: 'draft', title: 'Withdrawn lesson', body: 'Unpublished material'},
   ];
   const fixture = await academicRecords(context, 'student', tables);
   await page.emulateMedia({reducedMotion: 'reduce'});

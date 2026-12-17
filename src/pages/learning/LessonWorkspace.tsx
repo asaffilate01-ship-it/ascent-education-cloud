@@ -12,6 +12,7 @@ import { acknowledgeProgress, getLessonPack, listLessonPacks, mergeLessonProgres
  reconcileLessonPack, removeLessonPack, saveLessonPack, type LessonPack } from '@/lib/learning/offlineLessons';
 import { persistLessonProgress } from '@/lib/learning/lessonProgress';
 import { canUseActiveRole } from '@/lib/roleMembership';
+import {readCompleteLearningRows,verifyCurrentModuleLessons,verifyCurrentModuleProgress,currentPendingProgress} from '@/lib/learning/verifiedModuleLessonSnapshot';
 
 export default function LessonWorkspace() {
  const {user,loading}=useAuth(); const [params]=useSearchParams();
@@ -46,18 +47,23 @@ function LearningWorkspace() {
    if (!pack) throw Error('No current text pack is saved on this device. Connect to the internet to open this module.');
    return { lessons: pack.lessons, progress: pack.progress, offline: true };
   }
-  const a = await db.from('unipathway_lessons').select('*').eq('tenant_id', account.tenantId).eq('module_id', module).eq('status', 'published').order('position').order('id');
-  if (!mounted.current) throw Error('Lesson access changed. Reopen this module.');
-  if (a.error || !Array.isArray(a.data)) throw Error('Lessons could not be loaded. Check your connection and retry.');
-  const lessons = (a.data as Lesson[]).filter(lesson=>lesson.tenant_id===account.tenantId&&lesson.module_id===module&&lesson.status==='published');
-  await reconcileLessonPack(account, module, lessons).then(discarded => {
-   if (discarded) notify('Some saved work belongs to lessons that changed or are no longer available. Study their current versions.');
-  }).catch(() => {});
-  if (!lessons.length) return { lessons, progress: [] as LessonProgress[], offline: false };
-  const b = await db.from('unipathway_lesson_progress').select('*').eq('student_id', account.id).in('lesson_id', lessons.map(l => l.id));
-  if (b.error || !Array.isArray(b.data)) throw Error('Your progress could not be loaded. Retry before continuing.');
-  const pack = await getLessonPack(account, module, true).catch(() => null);
-  return { lessons, progress: mergeLessonProgress(b.data as LessonProgress[], pack?.pending || []), offline: false };
+  const current=()=>mounted.current&&navigator.onLine;
+  const raw=await readCompleteLearningRows<Lesson>((from,to)=>db.from('unipathway_lessons').select('*').eq('tenant_id',account.tenantId).eq('module_id',module).eq('status','published').order('id').range(from,to),current);
+  const lessons=verifyCurrentModuleLessons(account,module,raw);
+  const ids=lessons.map(l=>l.id),progressRows:unknown[]=[];
+  // Stable composite order: each student/lesson/revision row is unique.
+  for(let i=0;i<ids.length;i+=50){
+   progressRows.push(...await readCompleteLearningRows<unknown>((from,to)=>db.from('unipathway_lesson_progress').select('*').eq('student_id',account.id).in('lesson_id',ids.slice(i,i+50)).order('lesson_id').order('revision').range(from,to),current));
+   if(progressRows.length>10000)throw Error('Learning progress exceeds the supported snapshot limit.');
+  }
+  const progress=verifyCurrentModuleProgress(account,module,lessons,progressRows);
+  if(!current())throw Error('Lesson access changed. Reopen this module.');
+  // Only reconcile after both fresh scoped reads pass verification.
+  await reconcileLessonPack(account,module,lessons).then(discarded=>{
+   if(discarded)notify('Some saved work belongs to lessons that changed or are no longer available. Study their current versions.');
+  }).catch(()=>{});
+  const pack=await getLessonPack(account,module,true).catch(()=>null);
+  return {lessons,progress:mergeLessonProgress(progress,currentPendingProgress(lessons,pack?.pending||[])),offline:false};
  }});
  const lessons = state.data?.lessons || [], progress = state.data?.progress || [];
  const hasLessonTarget=params.has('lesson');
@@ -84,10 +90,11 @@ function LearningWorkspace() {
    const current = await state.refetch(); if (!mounted.current) return; if (current.error) throw current.error;
    const local = await getLessonPack(account, module, true);
    let count = 0;
-   for (const item of local?.pending || []) {
+   if(!current.data||current.data.offline||!navigator.onLine)throw Error('A fresh online lesson snapshot is required before sync.');
+   for (const item of currentPendingProgress(current.data.lessons,local?.pending||[])) {
     if (!mounted.current) return;
-    await persistLessonProgress(account.id, item,()=>mounted.current);
-    if (!mounted.current) return;
+    await persistLessonProgress(account.id, item,()=>mounted.current&&navigator.onLine);
+    if (!mounted.current||!navigator.onLine) return;
     await acknowledgeProgress(account, module, item.mutation); count++;
    }
    if (!mounted.current) return;

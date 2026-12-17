@@ -66,7 +66,16 @@
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown instantly while the app loads, so a slow connection never looks like a blank page. React replaces it on first render. -->
+      <div role="status" aria-live="polite" style="min-height:100dvh;display:grid;place-items:center;background:hsl(150 25% 97%);color:hsl(218 69% 23%);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;padding:20px;text-align:center">
+        <div>
+          <img src="/brand/unipathway-mark.svg" alt="" width="56" height="56" style="display:block;margin:0 auto 16px" />
+          <p style="margin:0;font-size:18px;font-weight:700">UniPathway</p>
+          <p style="margin:6px 0 0;font-size:14px;opacity:.75">Opening&hellip;</p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
