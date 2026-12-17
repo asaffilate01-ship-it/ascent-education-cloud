@@ -1,6 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { isPageFileLoadError, nextPageReloadRecord, reloadWhenSiteAnswers } from '@/lib/appLoadRecovery';
+
+const PAGE_RELOAD_KEY = 'unipathway:page-load-retry';
 
 interface Props {
   children: ReactNode;
@@ -10,25 +13,46 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  reopening: boolean;
 }
 
 export default class ErrorBoundary extends Component<Props, State> {
-  state: State = { hasError: false, error: null };
+  state: State = { hasError: false, error: null, reopening: false };
 
   static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+    return { hasError: true, error, reopening: false };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[ErrorBoundary]', error, info.componentStack);
+    // A page file that failed to download while online (site waking up or a new
+    // release) reopens by itself once the site answers, a limited number of times.
+    if (!navigator.onLine || !isPageFileLoadError(error.message)) return;
+    const record = nextPageReloadRecord(sessionStorage.getItem(PAGE_RELOAD_KEY), window.location.pathname);
+    if (!record) return;
+    this.setState({ reopening: true });
+    void reloadWhenSiteAnswers(() => sessionStorage.setItem(PAGE_RELOAD_KEY, record)).then(ok => {
+      if (!ok) this.setState({ reopening: false });
+    });
   }
 
   handleReset = () => {
-    this.setState({ hasError: false, error: null });
+    this.setState({ hasError: false, error: null, reopening: false });
   };
 
   render() {
     if (this.state.hasError) {
+      if (this.state.reopening) {
+        return (
+          <main tabIndex={-1} className="min-h-dvh grid place-items-center bg-background px-4 text-center text-foreground">
+            <div role="status" aria-live="polite">
+              <img src="/brand/unipathway-mark.svg" alt="" width={56} height={56} className="mx-auto mb-4" />
+              <p className="text-lg font-bold">UniPathway</p>
+              <p className="mt-1 text-sm text-muted-foreground">Opening…</p>
+            </div>
+          </main>
+        );
+      }
       if (this.props.fallback) return this.props.fallback;
 
       return (

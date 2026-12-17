@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appLoadFailureMode, appLoadRecoveryStep, shouldResumeOnlineApp, waitUntilSiteAnswers } from './appLoadRecovery';
+import { appLoadFailureMode, appLoadRecoveryStep, isPageFileLoadError, nextPageReloadRecord, shouldResumeOnlineApp, waitUntilSiteAnswers } from './appLoadRecovery';
 
 describe('app loading recovery', () => {
   it('keeps online loading failures out of Saved learning', () => {
@@ -32,5 +32,15 @@ describe('app loading recovery', () => {
     expect(await waitUntilSiteAnswers(async () => answers[probes++], wait)).toBe(true);
     expect(probes).toBe(3);
     expect(await waitUntilSiteAnswers(async () => { throw new Error('down'); }, wait, 4)).toBe(false);
+  });
+  it('reopens a page whose file failed to download, but not a page with its own fault', () => {
+    expect(isPageFileLoadError('Failed to fetch dynamically imported module: https://unipathway.pk/assets/Student.js')).toBe(true);
+    expect(isPageFileLoadError("Cannot read properties of undefined (reading 'name')")).toBe(false);
+  });
+  it('stops reopening the same page automatically after two tries', () => {
+    expect(nextPageReloadRecord(null, '/student')).toBe('/student|1');
+    expect(nextPageReloadRecord('/student|1', '/student')).toBe('/student|2');
+    expect(nextPageReloadRecord('/student|2', '/student')).toBeNull();
+    expect(nextPageReloadRecord('/student|2', '/courses')).toBe('/courses|1');
   });
 });

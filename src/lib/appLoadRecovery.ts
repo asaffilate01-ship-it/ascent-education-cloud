@@ -38,3 +38,26 @@ export async function waitUntilSiteAnswers(
   }
   return false;
 }
+
+/** True when a page's own file failed to download, as opposed to a fault inside the page. */
+export function isPageFileLoadError(message: string): boolean {
+  return /dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk \S+ failed/i.test(message);
+}
+
+export const MAX_PAGE_RELOADS = 2;
+/** Counts automatic reloads per address so a page that is truly broken cannot reload forever. */
+export function nextPageReloadRecord(stored: string | null, pathname: string): string | null {
+  const [path, count] = (stored ?? '').split('|');
+  const used = path === pathname ? Number(count) || 0 : 0;
+  return used < MAX_PAGE_RELOADS ? `${pathname}|${used + 1}` : null;
+}
+
+/** Browser helper: wait for the site to answer a fresh request, then reload. Resolves false if it never answers. */
+export async function reloadWhenSiteAnswers(beforeReload?: () => void): Promise<boolean> {
+  const probe = () => fetch(`/brand/unipathway-mark.svg?wake=${Date.now()}`, { cache: 'no-store' }).then(r => r.ok);
+  const ok = await waitUntilSiteAnswers(probe, ms => new Promise(r => setTimeout(r, ms)));
+  if (!ok) return false;
+  beforeReload?.();
+  window.location.reload();
+  return true;
+}

@@ -10,7 +10,7 @@ import '@fontsource/manrope/600.css';
 import '@fontsource/manrope/700.css';
 import "./index.css";
 import { initialiseAppWorker } from './lib/appServiceWorker';
-import { appLoadFailureMode, appLoadRecoveryStep, waitUntilSiteAnswers } from './lib/appLoadRecovery';
+import { appLoadFailureMode, appLoadRecoveryStep, reloadWhenSiteAnswers } from './lib/appLoadRecovery';
 
 const root = document.getElementById('root');
 if (root) {
@@ -54,11 +54,7 @@ if (root) {
    if(step==='reload-when-reachable'){
     // The opening screen from index.html stays visible while the site wakes up;
     // reload as soon as it answers instead of asking the visitor to retry.
-    const probe=()=>fetch(`/brand/unipathway-mark.svg?wake=${Date.now()}`,{cache:'no-store'}).then(r=>r.ok);
-    void waitUntilSiteAnswers(probe,ms=>new Promise(r=>setTimeout(r,ms))).then(ok=>{
-     if(!ok){showManual();return;}
-     sessionStorage.setItem(RELOAD_KEY,String(reloads+1));window.location.reload();
-    });
+    void reloadWhenSiteAnswers(()=>sessionStorage.setItem(RELOAD_KEY,String(reloads+1))).then(ok=>{if(!ok)showManual();});
     return;
    }
    showManual();
