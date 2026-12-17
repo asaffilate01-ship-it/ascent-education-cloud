@@ -1,6 +1,6 @@
 # Tutor and lecturer registration
 
-The new application runs at /teach-with-us/apply. The existing /teach-with-us page links to it and retains its separate enquiry option. Do not circulate the application link until the receipt test passes on the public domain. Applicants who previously sent material should choose Yes to the earlier application question and use the same email where possible. There is no inbox import or automatic record merge.
+The new application runs at /teach-with-us/apply. The existing /teach-with-us page links to it and keeps full-time recruitment questions separate by email. Do not circulate the application link until the receipt test passes on the public domain. Applicants who previously sent material should choose Yes to the earlier application question and use the same email where possible. There is no inbox import or automatic record merge.
 
 The form records 36 fields including a separate WhatsApp number, a plain-text CV and a typed declaration. Drafts live only in the current page. The server rejects unknown fields, attachments, invalid choices and oversized requests. An unchanged retry from the same page reuses the request ID. A new visit or edited form can create another application. Keep identification, original certificates, full address, emergency contacts and referee details out of initial intake. Collect them through an approved verification channel later.
 
