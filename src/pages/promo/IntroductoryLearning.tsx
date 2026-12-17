@@ -1,3 +1,4 @@
+import {familySummary,validateChoice} from '@/lib/schoolPlanner';
 import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {ArrowRight,CalendarDays,MapPin,Monitor,BookOpen} from 'lucide-react';
 import PublicNav from '@/components/PublicNav';
@@ -18,6 +19,7 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
  const programme=feeProgramme(params.get('programme'))||'tuition';
  const course=visit?undefined:introductoryCourseOption(programme,params.get('intro_course'));
  const mode=visit||params.get('mode')==='centre'?'centre':'online';
+ const family=programme==='tuition'?validateChoice(location.state?.family,course?.id):undefined;
  const draft=introductoryDraft(location.state);
  const {introductoryWindow:window,introductoryDate:date}=draft;
  const bounds=consultationDateBounds();
@@ -25,10 +27,10 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
  const channel=acquisitionChannels.find(c=>c===params.get('channel'));
  const market=visit||mode==='centre'||params.get('market')==='jhelum'?'jhelum':'pakistan';
  function updatePublic(nextProgramme:FeeProgramme,nextMode:'online'|'centre',nextCourse=nextProgramme===programme?course?.id:undefined){
-  navigate(introductoryLandingUrl(kind,nextProgramme,market,nextMode,channel,nextCourse)+location.hash,{replace:true,state:draft});
+  navigate(introductoryLandingUrl(kind,nextProgramme,market,nextMode,channel,nextCourse)+location.hash,{replace:true,state:{...draft,family:nextProgramme===programme&&nextCourse===course?.id?family:undefined}});
  }
  function updateDraft(change:Partial<IntroductoryDraft>){
-  navigate({pathname:location.pathname,search:location.search,hash:location.hash},{replace:true,state:introductoryDraft({...draft,...change})});
+  navigate({pathname:location.pathname,search:location.search,hash:location.hash},{replace:true,state:{...introductoryDraft({...draft,...change}),family}});
  }
  const title=visit?'Request a visit to UniPathway Jhelum':'Try an introductory lesson';
  const enquiry=introductoryEnquiryUrl(kind,programme,market,mode,window,channel,course?.id);
@@ -55,7 +57,8 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
      {date&&<Button type="button" variant="outline" className="mt-3 min-h-11" onClick={()=>updateDraft({introductoryDate:''})}>Clear preferred date</Button>}
      <p className="mt-4 text-sm text-muted-foreground">Course and format choices can be shared; your preferred date stays in this browser history entry and is not included in the page link. No contact details are collected here.</p>
      <p className="mt-4 text-sm text-muted-foreground">Preferences are not available slots. Admissions must confirm the date, time, delivery, any conditions and availability.</p>
-     {dateValid?<Button asChild className="mt-5 w-full sm:w-auto"><Link to={enquiry.replace(/^\/contact\?/,'/tenant/unipathway/contact?')} state={{introductoryDate:date}}>Review enquiry <ArrowRight className="ml-2 size-4" aria-hidden="true"/></Link></Button>:<Button className="mt-5 w-full sm:w-auto" disabled>Review enquiry</Button>}
+     {family&&<p className="mt-3 rounded-xl bg-secondary p-3 text-sm">{familySummary(family)}</p>}
+     {dateValid?<Button asChild className="mt-5 w-full sm:w-auto"><Link to={enquiry.replace(/^\/contact\?/,'/tenant/unipathway/contact?')} state={{introductoryDate:date,family}}>Review enquiry <ArrowRight className="ml-2 size-4" aria-hidden="true"/></Link></Button>:<Button className="mt-5 w-full sm:w-auto" disabled>Review enquiry</Button>}
     </section>
     <section className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7">
      <h2 className="flex gap-2 text-xl font-bold"><BookOpen aria-hidden="true" className="size-5 text-success"/> What happens next</h2>

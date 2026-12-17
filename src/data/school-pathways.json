@@ -1,0 +1,158 @@
+[
+  {
+    "slug": "class-9",
+    "name": "Class 9",
+    "fees": [
+      "pk9"
+    ],
+    "summary": "Build a first SSC study routine after Class 8. Start with units, equations and short answers.",
+    "task": "Explain one practical observation and check your working against the textbook.",
+    "next": "Class 10"
+  },
+  {
+    "slug": "class-10",
+    "name": "Class 10",
+    "fees": [
+      "pk10"
+    ],
+    "summary": "For learners completing SSC. Identify gaps in Class 9 before attempting full papers.",
+    "task": "Compare two timed answers and keep an error log by chapter.",
+    "next": "Intermediate subject choice"
+  },
+  {
+    "slug": "class-11",
+    "name": "Class 11",
+    "fees": [
+      "pk11"
+    ],
+    "summary": "Moving from Matric into college? Compare science, computing and commerce combinations.",
+    "task": "Map prerequisite topics to the first term and practise one extended answer.",
+    "next": "Class 12"
+  },
+  {
+    "slug": "class-12",
+    "name": "Class 12",
+    "fees": [
+      "pk12"
+    ],
+    "summary": "Complete HSSC preparation with structured revision across your chosen group.",
+    "task": "Plan a sequence of past papers and discuss university subject requirements.",
+    "next": "University preparation"
+  },
+  {
+    "slug": "matric",
+    "name": "Matric / SSC",
+    "fees": [
+      "pk9",
+      "pk10"
+    ],
+    "summary": "Use your Pakistani board and current year to match textbooks, practical work and paper format.",
+    "task": "Check a sample marking scheme before planning the next chapter.",
+    "next": "FSc, ICS or ICom"
+  },
+  {
+    "slug": "fsc",
+    "name": "FSc",
+    "fees": [
+      "pk11",
+      "pk12"
+    ],
+    "summary": "After SSC, plan pre-medical or pre-engineering tuition around science and practical work.",
+    "task": "Compare Biology and Mathematics requirements with your intended degree.",
+    "next": "Degree entry preparation"
+  },
+  {
+    "slug": "ics",
+    "name": "ICS",
+    "fees": [
+      "pk11",
+      "pk12"
+    ],
+    "summary": "Build computing and mathematical reasoning after Matric. Check the permitted subject combination with your college.",
+    "task": "Trace a short algorithm, then test a boundary case.",
+    "next": "Computing and technology"
+  },
+  {
+    "slug": "icom",
+    "name": "ICom",
+    "fees": [
+      "pk11",
+      "pk12"
+    ],
+    "summary": "Explore college commerce, business and accounting after SSC.",
+    "task": "Reconcile a simple cash book and explain a missing transaction.",
+    "next": "Accounting and finance"
+  },
+  {
+    "slug": "o-levels",
+    "name": "Cambridge O Level",
+    "fees": [
+      "intl9"
+    ],
+    "summary": "Match your Cambridge O Level subjects and intended exam series with a tutor.",
+    "task": "Check your syllabus code and practise a structured response using the mark allocation.",
+    "next": "AS Level preparation"
+  },
+  {
+    "slug": "igcse",
+    "name": "Cambridge IGCSE",
+    "fees": [
+      "intl10"
+    ],
+    "summary": "Plan international GCSE preparation around your chosen syllabus, tier and assessment components.",
+    "task": "Check core or extended entry where applicable and review a specimen question.",
+    "next": "AS Level preparation"
+  },
+  {
+    "slug": "edexcel",
+    "name": "Pearson Edexcel",
+    "fees": [
+      "intl10",
+      "intl11",
+      "intl12"
+    ],
+    "summary": "Compare International GCSE and International A Level tuition by qualification and unit.",
+    "task": "Bring the specification and unit references to discuss modular or linear assessment.",
+    "next": "Your next unit or qualification"
+  },
+  {
+    "slug": "as-levels",
+    "name": "AS Level",
+    "fees": [
+      "intl11"
+    ],
+    "summary": "Choose advanced subjects after O Level or equivalent preparation. Confirm the assessment route with your school.",
+    "task": "Build an evidence-based answer and compare it with the assessment objectives.",
+    "next": "A Level preparation"
+  },
+  {
+    "slug": "a-levels",
+    "name": "A Level",
+    "fees": [
+      "intl12"
+    ],
+    "summary": "Plan advanced study and exam practice around university entry requirements.",
+    "task": "Use a timed paper to identify gaps in reasoning and written evaluation.",
+    "next": "University applications"
+  },
+  {
+    "slug": "exam-revision",
+    "name": "Exam revision",
+    "fees": [
+      "all"
+    ],
+    "summary": "Choose an exam series and focus on your highest-priority topics. Revision is tailored to prior study.",
+    "task": "Start with an untimed question, then repeat it under exam conditions.",
+    "next": "Mock review with a tutor"
+  },
+  {
+    "slug": "private-candidates",
+    "name": "Private candidates",
+    "fees": [
+      "all"
+    ],
+    "summary": "Plan independent learning and request tuition. Arrange your exam entry separately with an authorised centre.",
+    "task": "Confirm entry deadlines, accepted subjects and any practical arrangements directly with your exam centre.",
+    "next": "Independent examination preparation"
+  }
+]

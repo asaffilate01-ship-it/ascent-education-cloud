@@ -142,6 +142,8 @@ const StudentApplications = lazy(() => import("./pages/student/StudentApplicatio
 const LearningPlans = lazy(() => import("./pages/tuition/LearningPlans"));
 const DirectorTuitionProgress = lazy(() => import("./pages/tuition/DirectorTuitionProgress"));
 const GuardianLearning = lazy(() => import("./pages/tuition/GuardianLearning"));
+const FamilyPathway = lazy(() => import('./pages/promo/FamilyPathway'));
+const Prospectus = lazy(() => import('./pages/promo/Prospectus'));
 const TuitionAcademy = lazy(() => import("./pages/tuition/TuitionAcademy"));
 const StudentCoursework = lazy(() => import("./pages/student/StudentCoursework"));
 const StudentReleasedResults = lazy(() => import("./pages/student/StudentReleasedResults"));
@@ -401,6 +403,23 @@ function AppRoutes() {
         <Route path="/student-support" element={<StudentSupport />} />
         <Route path="/wellbeing/anonymous" element={<StudentWellbeing anonymousOnly />} />
         <Route path="/courses" element={<RedirectToTenant suffix="/courses" />} />
+        <Route path="/tuition/class-9" element={<FamilyPathway slug="class-9" />} />
+        <Route path="/tuition/class-10" element={<FamilyPathway slug="class-10" />} />
+        <Route path="/tuition/class-11" element={<FamilyPathway slug="class-11" />} />
+        <Route path="/tuition/class-12" element={<FamilyPathway slug="class-12" />} />
+        <Route path="/tuition/matric" element={<FamilyPathway slug="matric" />} />
+        <Route path="/tuition/fsc" element={<FamilyPathway slug="fsc" />} />
+        <Route path="/tuition/ics" element={<FamilyPathway slug="ics" />} />
+        <Route path="/tuition/icom" element={<FamilyPathway slug="icom" />} />
+        <Route path="/tuition/o-levels" element={<FamilyPathway slug="o-levels" />} />
+        <Route path="/tuition/igcse" element={<FamilyPathway slug="igcse" />} />
+        <Route path="/tuition/edexcel" element={<FamilyPathway slug="edexcel" />} />
+        <Route path="/tuition/as-levels" element={<FamilyPathway slug="as-levels" />} />
+        <Route path="/tuition/a-levels" element={<FamilyPathway slug="a-levels" />} />
+        <Route path="/tuition/exam-revision" element={<FamilyPathway slug="exam-revision" />} />
+        <Route path="/tuition/private-candidates" element={<FamilyPathway slug="private-candidates" />} />
+        <Route path="/tuition/plan" element={<FamilyPathway />} />
+        <Route path="/prospectus" element={<Prospectus />} />
         <Route path="/tuition" element={<LearningOverview kind="tuition" />} />
         <Route path="/employer-learning" element={<LearningOverview kind="employer" />} />
         <Route path="/workforce-development" element={<WorkforceDevelopment />} />

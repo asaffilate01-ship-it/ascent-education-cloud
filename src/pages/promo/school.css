@@ -1,0 +1,98 @@
+.school-page .school-cover {
+  background: linear-gradient(108deg, #092e30, #144e49 64%, #183e55);
+  color: white;
+}
+.school-page label {
+  display: block;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.school-page select {
+  display: block;
+  margin-top: 0.45rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  border-radius: 0.65rem;
+  padding: 0.7rem;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.school-page .school-step,
+.school-page .school-choice {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  gap: 0.55rem;
+  min-height: 3rem;
+  padding: 0.65rem;
+  font-weight: 600;
+  font-size: 0.925rem;
+  border-bottom: 2px solid hsl(var(--border));
+}
+.school-page .school-step[aria-current] {
+  border-color: currentColor;
+  color: hsl(var(--primary));
+}
+.school-page .school-step:disabled {
+  color: hsl(var(--muted-foreground));
+}
+.school-page .school-choice {
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  cursor: pointer;
+  padding: 1rem;
+}
+.school-page .school-choice:has(:checked),
+.school-page .school-choice[aria-pressed='true'] {
+  background: hsl(var(--primary) / 0.07);
+  border-color: hsl(var(--primary));
+}
+.school-page .school-choice:has(:disabled) {
+  color: hsl(var(--muted-foreground));
+  cursor: default;
+}
+.school-page .school-choice input {
+  width: 1.2rem;
+  height: 1.2rem;
+  flex-shrink: 0;
+  accent-color: hsl(var(--primary));
+}
+.school-receipt {
+  background: linear-gradient(135deg, hsl(var(--secondary)), hsl(var(--card)));
+  border-top: 4px solid #c5a25a;
+}
+.school-page :is(a, select, button, input):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+@media print {
+  body:has(.school-page)
+    :is(
+      nav,
+      footer,
+      button,
+      [role='dialog'],
+      aside:not(.school-receipt),
+      #school-options,
+      .school-cover img
+    ) {
+    display: none !important;
+  }
+  .school-page .school-cover {
+    color: black;
+    background: white;
+  }
+  .school-page .school-cover p {
+    color: black;
+  }
+  .school-page article,
+  .school-receipt {
+    break-inside: avoid;
+  }
+}

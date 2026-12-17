@@ -88,6 +88,8 @@ export const BOTTOM_NAV: Record<UserRole, BottomNavItem[]> = {
   ],
   parent_guardian: [
     { label: 'Home', icon: Home, path: '/parent' },
+    { label: 'Schedule', icon: CalendarDays, path: '/parent/schedule' },
+    { label: 'Learning', icon: BookOpen, path: '/parent/learning' },
     { label: 'Progress', icon: BarChart3, path: '/parent/progress' },
     { label: 'Chat', icon: MessageSquare, path: '/parent/messages' },
   ],
@@ -188,7 +190,7 @@ export default function MobileBottomNav() {
     <nav ref={bar} aria-label="Dashboard mobile tabs" className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-white/95 shadow-[0_-8px_28px_rgba(11,45,91,0.08)] backdrop-blur-xl dark:bg-card/95 lg:hidden">
       <div className="mobile-tab-items mx-auto max-w-2xl items-stretch gap-[2px] pl-[max(4px,env(safe-area-inset-left))] pr-[max(4px,env(safe-area-inset-right))] pt-[4px] pb-[max(6px,env(safe-area-inset-bottom))]">
         {items.map(({ label, shortLabel, icon: Icon, path }) => (
-          <Link key={path} to={workspacePath(path,search)} aria-current={active===path?(pathname===path?'page':'location'):undefined} aria-label={label} className={`flex min-h-[55px] min-w-0 flex-1 flex-col items-center justify-center gap-[2px] rounded-xl px-[2px] py-[4px] text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active===path ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary'}`}>
+          <Link key={path} to={workspacePath(path,search)} aria-current={active===path?(pathname===path?'page':'location'):undefined} aria-label={label} className={`flex min-h-[55px] min-w-0 flex-1 flex-col items-center justify-center gap-[2px] rounded-xl px-[2px] py-[4px] text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active===path ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/15' : 'text-muted-foreground hover:bg-secondary'}`}>
             <Icon aria-hidden={true} className="size-[21px] shrink-0" />
             <span className="max-w-full text-xs font-semibold leading-tight">{shortLabel || label}</span>
           </Link>

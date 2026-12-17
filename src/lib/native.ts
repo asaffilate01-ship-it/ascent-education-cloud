@@ -1,3 +1,4 @@
+import schoolRoutes from '@/data/school-pathways.json';
 import { Capacitor } from '@capacitor/core';
 export const isNativeApp = () => Capacitor.isNativePlatform();
 export const nativePlatform = () => Capacitor.getPlatform();
@@ -15,6 +16,8 @@ export function nativeAuthCode(raw: string): { code: string; recovery: boolean }
 
 // Public destinations only. No auth state, redirect parameters or arbitrary routes.
 export function nativeLearningPath(raw:string):string|null{
- const match=/^unipathway:\/\/learn(\/(?:teach-with-us|fees|free-trial|jhelum\/open-day|(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?))(?:\?channel=(google|facebook|instagram|youtube|flyer|whatsapp|tiktok))?$/.exec(raw);
+ const match=/^unipathway:\/\/learn(\/(?:prospectus|tuition\/[a-z0-9-]+|teach-with-us|fees|free-trial|jhelum\/open-day|(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?))(?:\?channel=(google|facebook|instagram|youtube|flyer|whatsapp|tiktok))?$/.exec(raw);
+ if (match?.[1].startsWith('/tuition/') && match[1] !== '/tuition/plan' &&
+     !schoolRoutes.some(route => match[1] === '/tuition/' + route.slug)) return null;
  return match&&match[0]===raw ? match[1]+(match[2]?'?channel='+match[2]:''):null;
 }
