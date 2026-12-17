@@ -1,3 +1,4 @@
+import PaperLesson from '@/components/PaperLesson';
 import PaperFloor from '@/components/labs/interactive/PaperFloor';
 import {useEffect,useRef,useState} from 'react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -24,6 +25,8 @@ function StudentLab(){
  }
  return <DashboardLayout title="Financial trading lab" subtitle="Financial-market exercises · education only">
   <section className="mb-4 rounded-xl border bg-card p-4 sm:p-5"><h2 className="text-lg font-semibold">UniPathway Trading Academy · curriculum connection</h2><p className="mt-2 text-sm text-muted-foreground">The local simulator works independently. An authorised centre may verify the versioned synthetic catalogue through the server; no student data or account credentials are sent to the curriculum provider. This does not establish a live trading or paper-broker connection.</p><Button variant="outline" className="mt-3 min-h-11" disabled={status==='checking'} onClick={()=>void check()}>{status==='checking'?'Checking education catalogue…':'Verify academy education catalogue'}</Button>{status!=='idle'&&<p role="status" className="mt-2 text-sm">{status==='verified'?'Synthetic catalogue verified for this session. No broker is connected.':status==='unavailable'?'The bridge is not verified or available. Local practice remains available.':'Checking authorised connection…'}</p>}</section>
+  {status==='verified'&&<a className="inline-flex min-h-11 items-center underline" href="https://quantminster.com/academy/learning?source=unipathway" target="_blank" rel="noopener noreferrer">Open Quantminster learning · separate login and approved enrolment required</a>}
+  <PaperLesson/>
   <PaperFloor/>
   <FinanceLearningLab/>
  </DashboardLayout>;
