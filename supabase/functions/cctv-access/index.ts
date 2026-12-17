@@ -48,14 +48,15 @@ Deno.serve(async req=>{
   if(!gateway||!token||!['generic','hikvision_hikcentral','hikvision_isapi_gateway'].includes(kind))return json({error:'CCTV gateway is not connected. Ask your administrator to configure the approved provider.'},503);
   const endpoint=new URL(gateway);
   if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password)return json({error:'Secure CCTV gateway configuration required'},503);
-  const provider=await fetch(endpoint.href,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({tenantId:camera.tenant_id,cameraId:camera.provider_camera_id,mode:body.mode,startsAt:start,endsAt:end,viewerId:auth.userId,provider:kind})});
+  const eventId=crypto.randomUUID();
+  const provider=await fetch(endpoint.href,{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({tenantId:camera.tenant_id,cameraId:camera.provider_camera_id,mode:body.mode,startsAt:start,endsAt:end,viewerId:auth.userId,provider:kind,...(kind==='hikvision_isapi_gateway'?{eventId,role}:{})})});
   if(!provider.ok)return json({error:'Video provider could not open this session'},502);
   const session=await provider.json();const url=new URL(session.url);
   const allowed=(Deno.env.get('CCTV_MEDIA_HOSTS')||'').split(',').map(s=>s.trim()).filter(Boolean);
   const expires=Date.parse(session.expiresAt);
   if(url.protocol!=='https:'||url.username||url.password||!allowed.includes(url.hostname)||!Number.isFinite(expires)||expires<=Date.now()||expires>Date.now()+15*60000||!['video/mp4','application/vnd.apple.mpegurl'].includes(session.mimeType))return json({error:'Provider returned an invalid or unsupported video session'},502);
   if(!await permitted())return json({error:'Viewing permission expired'},403);
-  const audit=await service.from('cctv_access_events').insert({tenant_id:camera.tenant_id,camera_id:camera.id,user_id:auth.userId,mode:body.mode,reason,starts_at:start,ends_at:end});
+  const audit=await service.from('cctv_access_events').insert({id:eventId,tenant_id:camera.tenant_id,camera_id:camera.id,user_id:auth.userId,mode:body.mode,reason,starts_at:start,ends_at:end});
   if(audit.error)return json({error:'Viewing audit could not be recorded; session not released'},503);
   return json({url:url.href,mimeType:session.mimeType,expiresAt:session.expiresAt});
  }catch{return json({error:'Video service unavailable. Please retry.'},503);}

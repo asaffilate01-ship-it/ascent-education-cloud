@@ -7,11 +7,16 @@ const { chromium } = require('playwright'),
       resolveDir: process.cwd(),
       loader: 'tsx',
       contents: `import Board from './src/components/labs/interactive/TouchBoard'
+import Ops from './src/components/security/CampusOperations'
+import Floor from './src/components/labs/interactive/PaperFloor'
 import Access from './src/components/security/CampusAccess'
 import {createRoot} from 'react-dom/client'
-createRoot(document.querySelector('main')).render(<><Board/><Access tenant="t" cameras={[]}/></>)`,
+createRoot(document.querySelector('main')).render(<><Board/><Ops tenant="t" owner/><Floor tutor/><Floor/><Access tenant="t" cameras={[]}/></>)`,
     },
-    define: { 'import.meta.env': '{}' },
+    define: {
+      'import.meta.env':
+        '{"VITE_UNIPATHWAY_SITE_OPERATIONS_ENABLED":"true","VITE_UNIPATHWAY_PHYSICAL_SECURITY_ENABLED":"true"}',
+    },
     jsx: 'automatic',
     bundle: true,
     write: false,
@@ -19,13 +24,21 @@ createRoot(document.querySelector('main')).render(<><Board/><Access tenant="t" c
       {
         name: 'mock',
         setup(b) {
+          b.onResolve({ filter: /AuthContext$/ }, () => ({
+            namespace: 'auth',
+            path: 'mock',
+          }));
+          b.onLoad({ filter: /.*/, namespace: 'auth' }, () => ({
+            contents:
+              "export const useAuth=()=>({user:{id:'11111111-1111-4111-8111-111111111111',role:'student',roles:['student'],tenantId:'t'}})",
+          }));
           b.onResolve({ filter: /^@[/]lib[/]db$/ }, () => ({
             namespace: 'stub',
             path: 'db',
           }));
           b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({
-            contents:
-              "export const db={rpc:async()=>({data:{tenant:'t',entries:[]}})}",
+            contents: `const id='11111111-1111-4111-8111-111111111111'
+              export const db={rpc:(name,p)=>name==='campus_floor'?{abortSignal:async()=>({data:{tenant:'t',action:p.p_action,room:p.p_room,rooms:[{id,task:'Simulation exercise',deadline:new Date().toISOString(),seats:[{person:id,name:'Demo',status:'working',recent:true}]}]}})}:Promise.resolve({data:{tenant:'t',entries:[],links:[],events:[],sessions:[],delegates:[],notices:[]}})}`,
           }));
         },
       },
@@ -50,6 +63,29 @@ createRoot(document.querySelector('main')).render(<><Board/><Access tenant="t" c
       await page
         .getByText('No current permissions.')
         .waitFor({ timeout: 3000 });
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await page.getByText('Equipment and staff permissions').tap();
+      assert.equal(await page.locator('option[value="screen-9"]').count(), 2);
+      await page
+        .getByText('Virtual trading floor', { exact: false })
+        .first()
+        .tap();
+      await page
+        .getByText('Virtual trading floor', { exact: false })
+        .last()
+        .tap();
+      await page.getByText('Join practice').tap({ timeout: 3000 });
+      await page.getByText('Ask for help').tap();
+      await page.getByText('Help requested.').waitFor({ timeout: 3000 });
+      await page
+        .getByLabel('Explain your simulated decision')
+        .fill('Practice response');
+      await page.getByText('Submit explanation').tap();
+      await page.getByText('Answer received.').waitFor({ timeout: 3000 });
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

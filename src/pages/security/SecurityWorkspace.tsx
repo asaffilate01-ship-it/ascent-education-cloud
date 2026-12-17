@@ -1,3 +1,4 @@
+import CampusOperations from '@/components/security/CampusOperations';
 import CampusAccess from '@/components/security/CampusAccess';
 import {Link} from 'react-router-dom';
 import SiteOperations from '@/components/security/SiteOperations';
@@ -66,7 +67,9 @@ function SecurityDesk(){
   <SecurityCentrePicker/>
   <Link to={securityLink("/security/facilities",user?.tenantId,user?.role)} className="mb-4 inline-flex min-h-11 items-center rounded-lg border bg-card px-3 text-sm font-medium">Facilities, card access and audit</Link>
   <section className="mb-5 rounded-2xl border bg-card p-5"><h2 className="font-bold">Centre camera workspace</h2><p className="mt-2 text-sm text-muted-foreground">Choose an authorised camera to request a short-lived viewing session. Playback requires a time range and reason. Viewing requests are logged. Video becomes available after your CCTV provider is connected.</p></section>
-  {!verified&&<p role="alert" className="mb-4 rounded-xl border p-4">{SITE_OPERATIONS_ENABLED?'Select a centre as owner or use an assigned security officer account.':'Campus security activation is pending.'}</p>}
+  {!verified&&role!=='centre_director'&&<p role="alert" className="mb-4 rounded-xl border p-4">{SITE_OPERATIONS_ENABLED?'Select a centre as owner or use an assigned security officer account.':'Campus security activation is pending.'}</p>}
+  {canConfigure&&<CampusOperations owner tenant={tenant!} onPrepared={()=>setRefresh(n=>n+1)}/>}
+  {SITE_OPERATIONS_ENABLED&&tenant&&role==='centre_director'&&user?.roles?.includes(role)&&<CampusOperations tenant={tenant!}/>}
   {canConfigure&&<CampusAccess key={refresh} tenant={user!.tenantId!} cameras={cameras}/>}
   {verified&&loading&&<p role="status">Loading centre cameras…</p>}
   {error&&<p role="alert" className="mb-4 rounded-xl border border-destructive p-4">{error}</p>}

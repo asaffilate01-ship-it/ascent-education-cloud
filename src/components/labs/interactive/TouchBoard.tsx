@@ -7,7 +7,7 @@ const pens = [
   ['Green', '#006448'],
   ['Red', '#b32035'],
 ] as const;
-export default function TouchBoard() {
+export default function TouchBoard({ notice }: { notice?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pointer = useRef<number | null>(null);
   const [ink, choose] = useState<string>(pens[0][1]);
@@ -35,8 +35,17 @@ export default function TouchBoard() {
     until(0);
     pointer.current = null;
   }
+  const banner = notice && (
+    <div
+      role="status"
+      className="break-words bg-primary px-5 py-3 text-xl font-bold text-primary-foreground"
+    >
+      {notice}
+    </div>
+  );
   return (
     <>
+      {banner}
       <section className="rounded-xl bg-primary p-5 text-primary-foreground sm:flex sm:items-center sm:justify-between sm:gap-5">
         <div>
           <h2 className="text-2xl font-bold">Classroom board</h2>
@@ -127,6 +136,7 @@ export default function TouchBoard() {
               End board
             </Button>
           </div>
+          {banner}
           {hidden ? (
             <div className="grid flex-1 place-items-center bg-primary text-3xl font-bold text-primary-foreground">
               UniPathway

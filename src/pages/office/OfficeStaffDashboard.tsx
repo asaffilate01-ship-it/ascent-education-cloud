@@ -1,3 +1,4 @@
+import CampusOperations from '@/components/security/CampusOperations';
 import GuestPass from '@/components/security/GuestPass';
 import {validOfficeSnapshot,type OfficeData} from '@/lib/officeWorkspaceSnapshot';
 import {useCallback,useEffect,useState} from 'react';
@@ -49,6 +50,7 @@ function StaffWorkspace(){
     {loading&&<p role="status">Verifying your office permissions…</p>}
     {error&&<p role="alert">{error}</p>}
     {data&&<div className="space-y-5">
+     {import.meta.env.VITE_UNIPATHWAY_SITE_OPERATIONS_ENABLED==='true'&&role==='office_admin'&&<CampusOperations tenant={tenant}/>}
      {import.meta.env.VITE_UNIPATHWAY_SITE_OPERATIONS_ENABLED==='true'&&['office_admin','secretary'].includes(role)&&<GuestPass tenant={tenant}/>}
      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Approved work areas">
       {STAFF_CAPABILITIES.filter(c=>allowed(c.key)).map(cap=><article key={cap.key} className="rounded-xl border bg-card p-5">
