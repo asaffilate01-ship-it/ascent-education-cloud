@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appLoadFailureMode, shouldResumeOnlineApp } from './appLoadRecovery';
+import { appLoadFailureMode, appLoadRecoveryStep, shouldResumeOnlineApp, waitUntilSiteAnswers } from './appLoadRecovery';
 
 describe('app loading recovery', () => {
   it('keeps online loading failures out of Saved learning', () => {
@@ -17,5 +17,20 @@ describe('app loading recovery', () => {
   it('preserves deliberate reader visits and genuinely offline pages', () => {
     expect(shouldResumeOnlineApp(true, '/offline.html')).toBe(false);
     expect(shouldResumeOnlineApp(false, '/')).toBe(false);
+  });
+  it('keeps recovering automatically while online before asking the visitor to retry', () => {
+    expect(appLoadRecoveryStep(true, 0, 0)).toBe('retry-import');
+    expect(appLoadRecoveryStep(true, 3, 0)).toBe('reload-when-reachable');
+    expect(appLoadRecoveryStep(true, 3, 3)).toBe('reload-when-reachable');
+    expect(appLoadRecoveryStep(true, 3, 4)).toBe('manual');
+    expect(appLoadRecoveryStep(false, 0, 0)).toBe('offline');
+  });
+  it('reloads only once the site answers again', async () => {
+    const answers = [false, false, true];
+    let probes = 0;
+    const wait = () => Promise.resolve();
+    expect(await waitUntilSiteAnswers(async () => answers[probes++], wait)).toBe(true);
+    expect(probes).toBe(3);
+    expect(await waitUntilSiteAnswers(async () => { throw new Error('down'); }, wait, 4)).toBe(false);
   });
 });
