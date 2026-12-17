@@ -5,3 +5,5 @@ Source-only, based on the public UniPathway v1 contract (PR #483). The five iden
 Run: node --test scripts/tests/learning-formative-receipt.node.test.mjs
 
 TrainDirekt consolidation: https://github.com/asaffilate01-ship-it/horizon-educate/pull/8
+
+Brand update (17 December 2026): the signed v1 peer ID `zakstrader-academy` represents **Quantminster Academy**, https://quantminster.com. The literal identifier is deliberately retained for validation of existing signed receipts. No integration is enabled by this name change.

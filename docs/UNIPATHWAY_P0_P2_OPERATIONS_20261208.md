@@ -1,4 +1,4 @@
-# P0–P2 launch operations and ZaksTrader academic review — 8 December 2026
+# P0–P2 launch operations and Quantminster academic review — 8 December 2026
 
 ## What this branch delivers
 Eight launch workstreams use the existing centre-scoped readiness records, show missing/expired evidence and export a bounded JSON action plan without review notes, user identifiers or provider metadata. This is not an approval switch or replacement for the existing P0–P9 technical delivery evidence.

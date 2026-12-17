@@ -27,7 +27,7 @@ Deno.serve(async req=>{
   const url=Deno.env.get('ZAKSTRADER_EDUCATION_URL')||'';
   if(!/^[a-f0-9]{64}$/.test(key)||url!=='https://uvseiopnzaihcdzzeduh.supabase.co/functions/v1/education-catalog')return unavailable();
   // Fixed, allowlisted destination. Never forward the learner JWT, tenant,
-  // user identifier, entered text or any learning data to Zakstrader.
+  // user identifier, entered text or any learning data to Quantminster.
   const remote=await fetch(url,{method:'GET',headers:{'X-Education-Key':key,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(8000)});
   if(!remote.ok||!remote.body)return unavailable();
   const reader=remote.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let size=0,text='';
