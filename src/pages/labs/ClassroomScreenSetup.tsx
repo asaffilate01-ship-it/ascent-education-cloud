@@ -1,3 +1,4 @@
+import TouchBoard from '@/components/labs/interactive/TouchBoard';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, CheckCircle2, Mic, MonitorSmartphone, PenLine, Radio, Speaker, Video, Wifi } from 'lucide-react';
@@ -22,6 +23,7 @@ export default function ClassroomScreenSetup() {
   return (
     <DashboardLayout title="Classroom screen" subtitle="Set up a Windows touchscreen, Teams lessons, recordings, live labs and whiteboard teaching">
       <div className="space-y-6">
+        <TouchBoard />
         <section className="rounded-xl border bg-card p-4 sm:p-5">
           <h2 className="flex items-center gap-2 font-semibold"><MonitorSmartphone className="size-5" />How one screen covers every kind of lesson</h2>
           <p className="mt-2 text-sm text-muted-foreground">Use either an interactive panel or a 43-inch 4K TV with a matching USB infrared touch frame and Windows mini-PC. Connect HDMI for display, USB for touch, and a camera and room audio device for Teams. Students in the room and at home use their own LMS accounts for labs. Touch response, palm rejection and recording performance depend on the actual equipment.</p>

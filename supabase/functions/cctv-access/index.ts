@@ -32,6 +32,11 @@ Deno.serve(async req=>{
   }
   const {data:camera,error}=await service.from('unipathway_cctv_cameras').select('id,tenant_id,provider_camera_id,enabled,security_live,security_playback').eq('tenant_id',tenant).eq('id',body.cameraId).maybeSingle();
   if(error||!camera||!canViewCamera(camera,tenant,body.cameraId,role,body.mode))return json({error:'Camera unavailable to this account'},403);
+  const permitted=async()=>{
+   const check=await scoped.rpc('campus_view_allowed',{p_tenant:tenant,p_camera:camera.id,p_role:role,p_mode:body.mode});
+   return !check.error&&check.data===true;
+  };
+  if(!await permitted())return json({error:'Current owner or assigned live guard permission required'},403);
   let start:string|null=null,end:string|null=null,reason:string|null=null;
   if(body.mode==='playback'){
    const a=Date.parse(body.startsAt),b=Date.parse(body.endsAt);
@@ -49,6 +54,7 @@ Deno.serve(async req=>{
   const allowed=(Deno.env.get('CCTV_MEDIA_HOSTS')||'').split(',').map(s=>s.trim()).filter(Boolean);
   const expires=Date.parse(session.expiresAt);
   if(url.protocol!=='https:'||url.username||url.password||!allowed.includes(url.hostname)||!Number.isFinite(expires)||expires<=Date.now()||expires>Date.now()+15*60000||!['video/mp4','application/vnd.apple.mpegurl'].includes(session.mimeType))return json({error:'Provider returned an invalid or unsupported video session'},502);
+  if(!await permitted())return json({error:'Viewing permission expired'},403);
   const audit=await service.from('cctv_access_events').insert({tenant_id:camera.tenant_id,camera_id:camera.id,user_id:auth.userId,mode:body.mode,reason,starts_at:start,ends_at:end});
   if(audit.error)return json({error:'Viewing audit could not be recorded; session not released'},503);
   return json({url:url.href,mimeType:session.mimeType,expiresAt:session.expiresAt});
