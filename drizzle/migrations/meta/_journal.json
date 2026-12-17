@@ -232,6 +232,13 @@
       "when": 1797516891516,
       "tag": "0032_campus_controls_hosted_install",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797533655671,
+      "tag": "0033_camera_permissions",
+      "breakpoints": true
     }
   ]
 }
