@@ -277,3 +277,58 @@ test('every local/cloud combination assigns each connector once and preserves th
     assert.throws(() => resolvePlan(p, 'cloud'));
   }
 });
+
+import { inspect, validate } from './preflight.mjs';
+test('technician rejects role swaps, shared grants and duplicate controller identities', async () => {
+  const env = {
+    CAMPUS_DATABASE_URL: 'postgres://jhelum_radius:test@private.invalid/centre',
+    STATION_KEY: 'a'.repeat(32),
+  };
+  assert.throws(() => validate('video', env));
+  assert.throws(() =>
+    validate('radius', {
+      ...env,
+      CAMPUS_DATABASE_URL: env.CAMPUS_DATABASE_URL + '?sslmode=disable',
+    }),
+  );
+  const monitor = {
+    CAMPUS_DATABASE_URL:
+      'postgres://jhelum_monitor:test@private.invalid/centre',
+    OPN_ORIGIN: 'https://router.invalid',
+    OMADA_ORIGIN: 'https://controller.invalid',
+    OPN_KEY: 'k',
+    OPN_SECRET: 's',
+    PTCL_GATEWAY: 'a',
+    STORM_GATEWAY: 'b',
+    OMADA_SITE: 'site',
+    OMADA_ID: 'id',
+    OMADA_CLIENT: 'client',
+    OMADA_SECRET: 'secret',
+    OMADA_MACS: '{"ap-1":"aabbccddeeff"}',
+  };
+  assert.equal(validate('monitor', monitor), 'jhelum_monitor');
+  assert.throws(() =>
+    validate('monitor', {
+      ...monitor,
+      OMADA_MACS: '{"ap-1":"aabbccddeeff","ap-2":"aa:bb:cc:dd:ee:ff"}',
+    }),
+  );
+  let closed = 0;
+  const row = {
+    isolated: true,
+    monitor: false,
+    video: false,
+    admit: true,
+    stop: true,
+  };
+  const connect = () =>
+    Object.assign(async () => [row], {
+      end: async () => {
+        closed++;
+      },
+    });
+  await inspect('radius', env, connect);
+  row.video = true;
+  await assert.rejects(inspect('radius', env, connect));
+  assert.equal(closed, 2);
+});

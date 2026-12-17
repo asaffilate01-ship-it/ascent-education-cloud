@@ -16,13 +16,22 @@ const env=process.env;
 const [sessionId,input,approval,...extra]=process.argv.slice(2);
 let temp;
 async function run(){
+ const offline=sessionId==='--check-local';
+ if(offline){
+  if(!input||approval||extra.length)throw Error('usage_check_local_mp4_only');
+ }else{
  validateWorkerConfig('local-recordings',env);
  if(approval!=='--confirm-authorised-recording'||extra.length||!input||!sessionId)throw Error('usage_session_mp4_and_explicit_approval_required');
+ }
+ async function prepareUpload(){
  const origin=new URL(env.SUPABASE_URL),tenant=env.UNIPATHWAY_TENANT_ID;
  const db=createClient(origin.origin,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
  const checked=r=>{if(r.error)throw Error('database_or_storage_operation_failed');return r.data;};
  const loadSession=async()=>checkIntakeSession(checked(await db.from('live_class_sessions').select('id,tenant_id,provider,status,ends_at').eq('id',sessionId).eq('tenant_id',tenant).maybeSingle()),tenant,sessionId);
  await loadSession();
+ return {origin,tenant,db,checked,loadSession};
+ }
+ const upload=offline?null:await prepareUpload();
  const source=await lstat(input);
  if(!source.isFile()||source.isSymbolicLink()||source.size<=0||source.size>MAX_RECORDING_BYTES||!/\.mp4$/i.test(input))throw Error('invalid_source_mp4');
  temp=await mkdtemp(join(tmpdir(),'unipathway-obs-'));
@@ -34,7 +43,15 @@ async function run(){
  if(bytes!==source.size||(await stat(file)).size!==bytes)throw Error('recording_changed_during_copy');
  // ffprobe sees only the isolated local file. Never supply institutional secrets to the child.
  const probe=await promisify(execFile)('ffprobe',['-v','error','-protocol_whitelist','file','-show_format','-show_streams','-of','json',file],{timeout:30000,maxBuffer:1024*1024,env:{PATH:env.PATH||'/usr/bin:/bin'}});
- const duration=validateMp4Probe(JSON.parse(probe.stdout),bytes),digest=hash.digest('hex');
+ const metadata=JSON.parse(probe.stdout);
+ const duration=validateMp4Probe(metadata,bytes),digest=hash.digest('hex');
+ if(!upload){
+  const audioTracks=metadata.streams.filter(s=>s.codec_type==='audio').length;
+  console.log(JSON.stringify({durationSeconds:duration,bytes,audioTracks,sha256:digest,uploaded:false}));
+  if(!audioTracks)throw Error('missing_audio_review_capture');
+  return;
+ }
+ const {origin,tenant,db,checked,loadSession}=upload;
  const id=localRecordingId(tenant,sessionId,digest),path=tenant+'/'+sessionId+'/'+id+'.mp4';
  const existing=checked(await db.from('live_class_artifacts').select('id,tenant_id,session_id,storage_reference').eq('id',id).maybeSingle());
  if(existing){if(existing.tenant_id!==tenant||existing.session_id!==sessionId||existing.storage_reference!==path)throw Error('artifact_identity_conflict');console.log('Identical recording already registered; no changes.');return;}

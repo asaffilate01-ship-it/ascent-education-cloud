@@ -1,3 +1,4 @@
+import LabRoster from '@/components/labs/LabRoster';
 import LabPlanner from '@/components/labs/interactive/LabPlanner';
 import PaperFloor from '@/components/labs/interactive/PaperFloor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -231,19 +232,7 @@ function SessionMonitor({ sessionId,tenant }: { sessionId: string;tenant:string 
 
       <section className="mb-5 rounded-xl border bg-card" aria-label="Students">
         <h2 className="border-b p-4 font-semibold">Students ({people.length})</h2>
-        {!people.length ? <p className="p-4 text-sm text-muted-foreground">No one has joined yet. Share the code {session.join_code}.</p> : <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
-            <thead className="text-left text-muted-foreground"><tr><th className="p-3 font-medium">Student</th><th className="p-3 font-medium">Joined from</th><th className="p-3 font-medium">Status</th><th className="p-3 font-medium">Working on</th><th className="p-3 font-medium">Best on current</th></tr></thead>
-            <tbody>{people.map(p => { const mine = attempts.filter(a => a.user_id === p.user_id && a.activity_id === currentId); const best = mine.length ? Math.max(...mine.map(a => Number(a.score ?? 0))) : null; return (
-              <tr key={p.id} className="border-t">
-                <td className="p-3 font-medium"><span className={`mr-2 inline-block size-2 rounded-full ${online(p.last_seen) ? 'bg-success' : 'bg-muted-foreground/40'}`} aria-label={online(p.last_seen) ? 'online' : 'offline'} />{p.display_name}</td>
-                <td className="p-3">{p.location === 'in_class' ? 'Classroom' : 'Remote'}</td>
-                <td className="p-3">{p.hand_raised ? <Badge>Hand raised</Badge> : <Badge variant="outline">{p.status === 'done' ? 'Done' : p.status === 'stuck' ? 'Stuck' : online(p.last_seen) ? 'Working' : 'Away'}</Badge>}</td>
-                <td className="p-3">{activityName(p.current_activity)}</td>
-                <td className="p-3">{best === null ? '—' : `${best}%`}</td>
-              </tr>); })}</tbody>
-          </table>
-        </div>}
+        {!people.length ? <p className="p-4 text-sm text-muted-foreground">No one has joined yet. Share the code {session.join_code}.</p> : <LabRoster key={session.id} people={people} attempts={attempts} activity={currentId} label={activityName} online={online}/>}
       </section>
 
       <section className="rounded-xl border bg-card" aria-label="Student work">

@@ -1,3 +1,4 @@
+import PracticeRound from '@/components/labs/PracticeRound';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bot, Brain, CheckCircle2, Code2, Database, Globe, LineChart, Loader2, ShieldCheck, Terminal } from 'lucide-react';
@@ -84,6 +85,7 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
 
   return (
     <DashboardLayout title="Tech Lab" subtitle="AI, coding, web, databases, data and cyber security — marked instantly in your browser, in class or at home.">
+ <PracticeRound topic="tech"/>
       <LiveLabBar live={live} label="tech lab" />
       {exercise ? (
         <>

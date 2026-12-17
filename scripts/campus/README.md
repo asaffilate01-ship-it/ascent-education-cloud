@@ -1,6 +1,6 @@
 # UniPathway Jhelum technician kit
 
-Use the matching PR 531 application and review JHELUM-CAMPUS-ACCESS.md first. The kit has no credentials, student records or live settings. The dashboard and labs run in the browser. Choose local, hybrid or cloud placement below before installing. Use only trusted copies and inspect the scripts before privileged installation.
+Use the matching application from the same commit and review JHELUM-CAMPUS-ACCESS.md first. The kit has no credentials, student records or live settings. The dashboard and labs run in the browser. Choose local, hybrid or cloud placement below before installing. Use only trusted copies and inspect the scripts before privileged installation.
 
 ## Prepare one station
 
@@ -90,3 +90,29 @@ Six independent room PCs plus one tutor workstation drive nine TCL displays. Add
 Use Win+P and Extend. Arrange screens left to right and identify them. In Tablet PC Settings use Setup, touch the requested screen and skip the others with Enter. Verify each corner and test after restart. Open /classroom-screen for tutors or /student/trading-lab for learners. Open the three practice windows, drag them into place and maximise. The windows share one in-memory exercise on this PC. Other PCs have independent exercises. Keep the source tab open. Closing all views leaves the exercise in that tab. Stop recording before returning to an administrative view. Use a private device for any roster or marks. Never record the full desktop with private data visible. On a phone or restricted browser use the single-page simulation.
 
 Browser board and language options use existing UniPathway routes. Web documents and uploading recorded lessons require separate approved providers. OBS remains local. The Windows script never publishes recordings.
+
+## Preflight and handover
+
+Use the current merged source for both hosts. The local, hybrid and cloud examples control placement. A centre installation still needs the hosted permissions database. The recorder and lesson capture stay on site.
+
+1. Before provisioning, run the single read-only query in scripts/activation/campus-readiness.sql in the intended database as an authorised operator. Require five true flags in this restricted installation. The last flag checks that the gates are still closed. A query error or missing result is unresolved. These checks do not exercise an actual sign-in. Confirm the approved migration history before correcting grants or adding the session function.
+2. Confirm a valid login, revoked login, wrong centre and unassigned camera denial on pilot accounts. For the dedicated logins follow the binding procedure above. After staging and populating the protected configuration, run the following commands only for services assigned to that host. A failed check exits nonzero and does not print the secrets. The monitor needs distinct gateway names and a nonempty mapping of switches or APs. Use clean service configuration without environment variable interpolation.
+
+   ```bash
+   sudo /usr/bin/node /opt/unipathway/preflight.mjs monitor
+   sudo /usr/bin/node /opt/unipathway/preflight.mjs radius
+   sudo /usr/bin/node /opt/unipathway/preflight.mjs video
+   ```
+
+3. Compare actual service identity, TLS route, centre assignment, controller and VPN access against the plan. The command checks selected privileges on the four connector routines and campus tables. It cannot verify private controller credentials, device reachability or recording consent.
+4. In the security dashboard open the local or cloud plan and expand Commissioning checks. Record each observed result. Keep the observations JSON with the technician report. It contains manual results, not signed evidence. Changing the plan or leaving the page clears the form. Keep failures open until the equipment is retested.
+
+## Check an OBS lesson locally
+
+On a trusted machine with the repository dependencies and ffprobe, run this from the repository root against a completed, authorised MP4. No environment credentials are needed.
+
+```bash
+node scripts/obs-recording-intake.mjs --check-local ./lesson.mp4
+```
+
+The command checks container and codec metadata, reports duration, size, audio track count and SHA-256 and exits without uploading. It fails if no audio track exists. Listen to the recording and inspect text on each screen because silent audio and unreadable slides can still pass. Keep the receipt private. Use the separately authorised ingestion worker for a private draft. Verify the actual draft before releasing it to learners.

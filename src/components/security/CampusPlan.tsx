@@ -1,3 +1,4 @@
+import CampusHandover from './CampusHandover';
 import { useState } from 'react';
 import choices from '../../../scripts/campus/choices.json';
 import { Button } from '@/components/ui/button';
@@ -88,6 +89,7 @@ export default function CampusPlan() {
           Download installation plan
         </a>
       </Button>
+      <CampusHandover key={JSON.stringify(options)} plan={options}/>
     </details>
   );
 }
