@@ -80,7 +80,17 @@ export default function PromoHome() {
       <LearningHero />
       <StudyRoutes />
       <JanuaryCampaign />
-      <section aria-label="Choose where to learn" className="mx-auto grid max-w-7xl gap-4 px-5 pb-8 sm:grid-cols-2 sm:px-8">{([{to:"/online",title:"Online across Pakistan",description:"Tutor-led learning from your home, wherever you live in Pakistan.",Icon:Video},{to:"/jhelum",title:"Learn in Jhelum",description:"Explore in-class and online options at our Jhelum centre.",Icon:School}]).map(({to,title,description,Icon})=><Link key={to} to={to} className="group flex min-w-0 items-start gap-4 rounded-2xl border bg-card p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:border-success"><Icon className="size-6 shrink-0 text-success" aria-hidden="true"/><div className="flex-1"><h2 className="text-lg font-bold">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{description}</p></div><ArrowRight className="mt-1 size-4 shrink-0" aria-hidden="true"/></Link>)}</section>
+      <section aria-label="Choose where to learn" className="mx-auto grid max-w-7xl grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4 px-5 pb-8 sm:px-8">
+        {[
+          {to:'/online',title:'Online',description:'Study from home with a tutor anywhere in Pakistan.',Icon:Video},
+          {to:'/jhelum',title:'Jhelum',description:'Explore in-class and online options at our Jhelum centre.',Icon:School},
+        ].map(({to,title,description,Icon})=>(
+          <Link key={to} to={to} className="group min-w-0 rounded-2xl border bg-card p-5 transition-colors hover:border-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <h2 className="flex items-center gap-3 text-lg font-bold"><Icon className="size-6 shrink-0 text-success" aria-hidden="true"/>{title}<ArrowRight className="ml-auto size-4 shrink-0" aria-hidden="true"/></h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
+          </Link>
+        ))}
+      </section>
       <div className="mx-auto max-w-7xl px-5 pb-8 sm:px-8"><Link to="/fees" className="inline-flex min-h-11 items-center gap-2 font-semibold underline">Compare January 2027 course fees <ArrowRight aria-hidden="true" className="size-4"/></Link><div className="mt-3 flex flex-wrap gap-x-6 gap-y-2"><Link className="inline-flex min-h-11 items-center font-semibold underline" to="/free-trial">Request an introductory lesson</Link><Link className="inline-flex min-h-11 items-center font-semibold underline" to="/jhelum/open-day">Request a Jhelum centre visit</Link></div></div>
       <nav aria-label="Learning and student support" className="border-b bg-secondary/30">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-px px-5 py-3 sm:grid-cols-2 sm:px-8 lg:grid-cols-4">{([

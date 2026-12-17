@@ -338,7 +338,7 @@ test('January 2027 campaign closes and preserves both enquiry routes',async({pag
  for(const image of await banner.getByRole('img').all()){await image.scrollIntoViewIfNeeded();await expect.poll(()=>image.evaluate((node:HTMLImageElement)=>node.complete&&node.naturalWidth>0)).toBe(true);}
  for(const size of [{width:390,height:844},{width:768,height:1024},{width:1440,height:900}]){await page.setViewportSize(size);await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
  await banner.getByRole('link',{name:/IELTS preparation/}).click();await expect(page).toHaveURL(/campaign=jan2027/);await expect(page.locator('#contact-message')).toHaveValue(/IELTS preparation/);
- await page.goBack();await expect(popup).toHaveCount(0);await banner.getByRole('link',{name:'Register your interest'}).click();await expect(page.locator('#contact-message')).toHaveValue(/full-time course coordinator/);
+ await page.goBack();await expect(popup).toHaveCount(0);await banner.getByRole('link',{name:'Tutor & lecturer application'}).click();await expect(page).toHaveURL(/teach-with-us\/apply$/);await expect(page.getByRole('heading',{name:'Tutor & lecturer application'})).toBeVisible();
 });
 
 test('introductory date requests survive review and edit on phone, tablet and desktop',async({page})=>{

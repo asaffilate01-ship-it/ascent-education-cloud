@@ -11,10 +11,10 @@ export default function TutorPreparation() {
   return (
     <details className="rounded-xl border bg-card px-5 py-3">
       <summary className="cursor-pointer py-3 font-semibold">
-        Prepare your teaching enquiry · {total} of {steps.length}
+        Prepare your teaching application · {total} of {steps.length}
       </summary>
       <p className="text-sm text-muted-foreground">
-        Optional checklist for this visit. You can enquire at any time.
+        Optional checklist for this visit. Paste a plain-text CV when applications open.
       </p>
       {steps.map((step, i) => (
         <label
@@ -34,7 +34,7 @@ export default function TutorPreparation() {
       ))}
       <p role="status" className="text-sm">
         {total === steps.length
-          ? 'Ready to enquire. Nothing has been submitted yet.'
+          ? 'Checklist complete. Nothing has been submitted yet.'
           : 'Keep identity documents and references private until requested through a verified channel.'}
       </p>
     </details>

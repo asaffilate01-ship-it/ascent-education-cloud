@@ -19,9 +19,7 @@ import TurnstileChallenge from '@/components/enquiry/TurnstileChallenge';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import './tutor.css';
-const open =
-  import.meta.env.VITE_UNIPATHWAY_TUTOR_INTAKE_ENABLED === 'true' &&
-  !!import.meta.env.VITE_TURNSTILE_SITE_KEY;
+import { tutorIntakeOpen as open } from '@/lib/teachingApplication';
 const headings = [
   'How can we reach you?',
   'What can you teach?',
@@ -292,13 +290,13 @@ export default function TutorApply() {
       <PublicNav />
       <main
         id="main-content"
-        className="tu mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-12"
+        className="tu mx-auto [overflow-wrap:anywhere] max-w-6xl px-4 py-6 md:px-8 md:py-12"
         onDrop={(e) => e.preventDefault()}
         onDragOver={(e) => e.preventDefault()}
       >
         <Link
           to="/teach-with-us"
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold"
+          className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
         >
           <ArrowLeft size={16} />
           Teaching careers
@@ -311,7 +309,7 @@ export default function TutorApply() {
             <h1 className="my-3 text-2xl font-bold tracking-tight text-white md:text-3xl">
               Tutor &amp; lecturer application
             </h1>
-            {!receipt && (
+            {open && !receipt && (
               <>
                 <p className="my-4 text-sm text-white/90">
                   Step {step + 1} of 6 · {steps[step]}
@@ -356,8 +354,8 @@ export default function TutorApply() {
             )}
             <p className="mt-6 flex gap-2 text-sm text-white/90">
               <ShieldCheck className="shrink-0" size={19} />
-              Plain text only. No attachments. Your draft stays on this page
-              until submitted.
+              Plain text only. No attachments.{' '}
+              {open && !receipt && 'Leaving this page clears your draft.'}
             </p>
           </aside>
           <section className="min-w-0 p-5 md:p-9">
@@ -366,9 +364,55 @@ export default function TutorApply() {
               tabIndex={-1}
               className="text-2xl font-bold tracking-tight outline-none"
             >
-              {receipt ? 'Application received' : headings[step]}
+              {!open
+                ? 'Application preview'
+                : receipt
+                  ? 'Application received'
+                  : headings[step]}
             </h2>
-            {receipt ? (
+            {!open ? (
+              <div className="mt-4 space-y-4">
+                <p role="status" className="rounded-xl border bg-muted p-4">
+                  Applications are currently closed. You can review the
+                  questions here. No personal details are collected on this
+                  preview.
+                </p>
+                {steps.slice(0, -1).map((label, i) => (
+                  <details key={label} className="rounded-xl border px-4">
+                    <summary className="cursor-pointer py-4 font-bold">
+                      {i + 1}. {label}
+                    </summary>
+                    <ul className="list-disc space-y-3 pb-5 pl-5 text-sm leading-relaxed">
+                      {fields
+                        .filter((f) => f.step === i)
+                        .map((f) => (
+                          <li key={f.key}>
+                            {f.label}
+                            {f.optional ? ' (optional)' : ''}
+                            {f.options && (
+                              <p className="mt-1 text-muted-foreground">
+                                {f.key === 'slots'
+                                  ? 'Monday to Sunday · ' + times.join(' · ')
+                                  : f.options.join(' · ')}
+                              </p>
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                  </details>
+                ))}
+                <p className="text-sm">
+                  Questions? Email{' '}
+                  <a
+                    href="mailto:jobs@unipathway.pk"
+                    className="break-all font-semibold underline"
+                  >
+                    jobs@unipathway.pk
+                  </a>
+                  .
+                </p>
+              </div>
+            ) : receipt ? (
               <p role="status" className="mt-5">
                 Save your reference <strong>{receipt}</strong>. Our recruitment
                 team will review your application and use your contact details
@@ -377,15 +421,6 @@ export default function TutorApply() {
             ) : (
               <>
                 <p className="mb-6 mt-2 text-muted-foreground">{hints[step]}</p>
-                {!open && (
-                  <p
-                    role="status"
-                    className="mb-5 rounded-xl border border-amber-500/50 p-4 text-sm"
-                  >
-                    Preview only. Submission is closed. Please wait until
-                    registration opens before entering personal information.
-                  </p>
-                )}
                 <form
                   noValidate
                   onSubmit={(e) => {
@@ -457,7 +492,7 @@ export default function TutorApply() {
           </section>
         </div>
       </main>
-      <PublicFooter />
+      <PublicFooter teaching />
     </>
   );
 }

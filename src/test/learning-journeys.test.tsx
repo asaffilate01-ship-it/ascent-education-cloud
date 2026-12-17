@@ -143,7 +143,7 @@ it('keeps tutor links separate and avoids automatic submissions', () => {
     'https://unipathway.pk/teach-with-us?channel=google',
   );
   expect(screen.queryByLabelText('Programme')).toBeNull();
-  fireEvent.click(screen.getByText(/Prepare your teaching enquiry/));
+  fireEvent.click(screen.getByText(/Prepare your teaching application/));
   screen.getAllByRole('checkbox').forEach((el) => fireEvent.click(el));
   expect(screen.getByText(/Nothing has been submitted/)).toBeInTheDocument();
 });

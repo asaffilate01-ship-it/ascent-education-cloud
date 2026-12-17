@@ -10,7 +10,7 @@ try {
   const manifest = JSON.parse(
     readFileSync('dist/manifest.webmanifest', 'utf8'),
   );
-  for (const path of ['/teach-with-us', '/online', '/jhelum', '/offline.html'])
+  for (const path of ['/teach-with-us/apply', '/online', '/jhelum', '/offline.html'])
     assert(manifest.shortcuts.some((item) => item.url === path));
   for (const base of ['/jhelum', '/online']) {
     const html = readFileSync('dist' + base + '/index.html', 'utf8');
@@ -138,7 +138,7 @@ try {
       assert.equal(new URL(page.url()).searchParams.has('intro_course'), false);
     }
     await page.goto('https://preview.invalid/teach-with-us?channel=google');
-    await page.getByText(/Prepare your teaching enquiry/).click();
+    await page.getByText(/Prepare your teaching application/).click();
     await page.getByText(/List the subjects and levels/).click();
     await page.getByText(/1 of 4/).waitFor();
     await fits();
