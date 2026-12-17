@@ -256,3 +256,23 @@ test('student technology labs remain closed before approved backend activation o
 // Existing navigation scenarios are independent of the announcement; the dedicated
 // January campaign scenario below (public smoke) uses a fresh, unsuppressed visit.
 test.beforeEach(async({page},testInfo)=>{if(testInfo.title==='January 2027 campaign closes and preserves both enquiry routes')return;await page.addInitScript(()=>sessionStorage.setItem('unipathway:jan-2027-campaign-shown','1'));});
+
+test('study location changes all four subject destinations on mobile', async ({context, page}) => {
+  await context.route('https://unipathway-browser-ci.invalid/**', route => route.fulfill({
+    status: 200, headers: {'access-control-allow-origin':'*','content-type':'application/json'}, body:'[]',
+  }));
+  await page.setViewportSize({width:375, height:812});
+  await page.goto('/?q=ielts');
+  const consent = page.getByRole('dialog', {name:'Cookie preferences'});
+  if (await consent.isVisible()) await consent.getByRole('button', {name:'Reject all'}).click();
+  const routes = page.getByRole('region', {name:'Study routes'});
+  for (const location of ['Online','Jhelum','Online']) {
+    const toggle = routes.getByRole('button', {name:location});
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed','true');
+    await expect(routes.getByRole('link')).toHaveCount(4);
+    for (const subject of ['tuition','ielts','acca','technology']) {
+      await expect(routes.locator('a[href="/'+location.toLowerCase()+'/'+subject+'"]')).toHaveCount(1);
+    }
+  }
+});

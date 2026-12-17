@@ -1,3 +1,4 @@
+import { SectionJump } from '@/components/SectionJump';
 import {workspacePath} from '@/lib/workspaceContext';
 import WorkspaceShortcuts from './WorkspaceShortcuts';
 import ClassroomDashboardEntry from '@/components/classroom/ClassroomDashboardEntry';
@@ -84,7 +85,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
           className="min-w-0 px-3 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8 pb-8 lg:pb-10"
         >
           <div className="page-shell min-w-0 [overflow-wrap:anywhere]">{showBreadcrumb&&<Link to={homePath} aria-label={`Return to ${roleLabel} dashboard`} className="mb-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"><ArrowLeft className="size-4 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">Back to dashboard</span></Link>}<div className="mb-5 sm:mb-7 flex flex-wrap items-start justify-between gap-3 sm:gap-4 rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:p-5 lg:p-6"><div className="min-w-0 flex-[1_1_24rem]">{verified && <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">{roleLabel} workspace</p>}<h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl [overflow-wrap:anywhere]">{title}</h1>{subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">{subtitle}</p>}</div>{actions && <div className="flex min-w-0 max-w-full flex-wrap gap-2">{actions}</div>}</div><ClassroomDashboardEntry />{showShortcuts && <WorkspaceShortcuts />}{!!workspaceLinks.length && <nav aria-label="Learning workspace" className="mb-5 flex flex-wrap gap-2">{workspaceLinks.map(([label,to])=><Link key={to} to={workspacePath(to,location.search)} aria-current={location.pathname===to?'page':undefined} className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-medium ${location.pathname===to?'bg-primary text-primary-foreground':'bg-card hover:bg-accent'}`}>{label}</Link>)}</nav>}
-            {children}</div>
+            <SectionJump key={location.pathname} />{children}</div>
         </motion.main>
       </div>
 
