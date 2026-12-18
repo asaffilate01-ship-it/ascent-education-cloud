@@ -11476,6 +11476,204 @@ export type Database = {
           },
         ]
       }
+      unipathway_welfare_case_events: {
+        Row: {
+          created_at: string
+          from_status: string
+          id: string
+          internal_note: string
+          request_id: string
+          reviewer_id: string
+          tenant_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          from_status: string
+          id?: string
+          internal_note: string
+          request_id: string
+          reviewer_id: string
+          tenant_id: string
+          to_status: string
+        }
+        Update: {
+          created_at?: string
+          from_status?: string
+          id?: string
+          internal_note?: string
+          request_id?: string
+          reviewer_id?: string
+          tenant_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_welfare_case_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_welfare_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_welfare_case_events_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "unipathway_welfare_case_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_welfare_case_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_welfare_replies: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          request_id: string
+          request_nonce: string
+          tenant_id: string
+          welfare_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          request_id: string
+          request_nonce: string
+          tenant_id: string
+          welfare_user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          request_id?: string
+          request_nonce?: string
+          tenant_id?: string
+          welfare_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_welfare_replies_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_welfare_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_welfare_replies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_welfare_replies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_welfare_replies_welfare_user_id_fkey"
+            columns: ["welfare_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      unipathway_welfare_requests: {
+        Row: {
+          anonymous: boolean
+          category: string
+          created_at: string
+          id: string
+          message: string
+          reviewed_by: string | null
+          revision: number
+          status: string
+          student_id: string | null
+          tenant_id: string
+          updated_at: string
+          urgency: string
+        }
+        ComputedFields: never
+        Insert: {
+          anonymous: boolean
+          category: string
+          created_at?: string
+          id?: string
+          message: string
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          student_id?: string | null
+          tenant_id: string
+          updated_at?: string
+          urgency: string
+        }
+        Update: {
+          anonymous?: boolean
+          category?: string
+          created_at?: string
+          id?: string
+          message?: string
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          student_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          urgency?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_welfare_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "unipathway_welfare_requests_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "unipathway_welfare_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_welfare_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_presence: {
         Row: {
           last_seen: string
@@ -12195,6 +12393,7 @@ export type Database = {
         }[]
       }
       get_my_uni_room_hosts: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_unipathway_centre_card: { Args: { p_kind: string }; Returns: Json }
       get_my_unipathway_office_workspace: {
         Args: { p_role: string }
         Returns: Json
@@ -12246,6 +12445,7 @@ export type Database = {
         Args: { p_application: string }
         Returns: Json
       }
+      get_unipathway_centre_cards: { Args: { p_kind: string }; Returns: Json }
       get_unipathway_daily_register: {
         Args: { p_date: string; p_module: string }
         Returns: Json
@@ -12256,6 +12456,10 @@ export type Database = {
       }
       get_unipathway_exam_session_plans: {
         Args: { p_limit?: number; p_offset?: number; p_tenant: string }
+        Returns: Json
+      }
+      get_unipathway_gross_preparation: {
+        Args: { p_month: string; p_role: string }
         Returns: Json
       }
       get_unipathway_guardian_activity: {
@@ -12325,6 +12529,15 @@ export type Database = {
         Args: { p_tenant: string }
         Returns: Json
       }
+      get_unipathway_teaching_rates: {
+        Args: { p_month: string; p_role: string }
+        Returns: Json
+      }
+      get_unipathway_teaching_slots: { Args: { p_date: string }; Returns: Json }
+      get_unipathway_teaching_timesheets: {
+        Args: { p_month: string; p_role: string }
+        Returns: Json
+      }
       get_unipathway_teams_plan: { Args: { p_session: string }; Returns: Json }
       get_unipathway_tuition_director_roster: {
         Args: Record<PropertyKey, never>
@@ -12339,6 +12552,10 @@ export type Database = {
         Returns: Json
       }
       get_unipathway_tuition_roster: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_unipathway_welfare_queue: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
@@ -12399,6 +12616,16 @@ export type Database = {
       }
       is_lab_participant: { Args: { _session: string }; Returns: boolean }
       is_lab_teacher: { Args: { _user: string }; Returns: boolean }
+      issue_unipathway_centre_card: {
+        Args: {
+          p_expiry: string
+          p_id: string
+          p_kind: string
+          p_reference: string
+          p_subject: string
+        }
+        Returns: Json
+      }
       join_interactive_lab: {
         Args: { p_code: string; p_location: string }
         Returns: string
@@ -12407,6 +12634,10 @@ export type Database = {
       lock_uni_agent_fee_attribution: {
         Args: { p_referral: string; p_tenant: string }
         Returns: string
+      }
+      lookup_unipathway_student_card: {
+        Args: { p_module: string; p_reference: string }
+        Returns: Json
       }
       manage_ielts_credential: {
         Args: {
@@ -12518,6 +12749,14 @@ export type Database = {
           module_id: string
         }[]
       }
+      my_unipathway_welfare_replies: {
+        Args: { p_request: string }
+        Returns: Json
+      }
+      my_unipathway_welfare_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       note_unipathway_whiteboard_view: {
         Args: { p_board: string }
         Returns: undefined
@@ -12546,6 +12785,26 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      prepare_unipathway_gross_batch: {
+        Args: { p_fingerprint: string; p_id: string; p_month: string }
+        Returns: Json
+      }
+      preview_unipathway_teaching_remuneration: {
+        Args: { p_month: string }
+        Returns: Json
+      }
+      propose_unipathway_teaching_rate: {
+        Args: {
+          p_basis: string
+          p_from: string
+          p_id: string
+          p_lecturer: string
+          p_rate: number
+          p_reference: string
+          p_until: string
+        }
+        Returns: Json
       }
       publish_uni_public_vacancy: {
         Args: {
@@ -12700,6 +12959,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      respond_to_unipathway_welfare_request: {
+        Args: { p_message: string; p_nonce: string; p_request: string }
+        Returns: Json
+      }
       respond_unipathway_hand_raise: {
         Args: { p_action: string; p_session: string; p_student: string }
         Returns: undefined
@@ -12780,6 +13043,15 @@ export type Database = {
         }
         Returns: number
       }
+      review_unipathway_gross_batch: {
+        Args: {
+          p_decision: string
+          p_fingerprint: string
+          p_id: string
+          p_note: string
+        }
+        Returns: Json
+      }
       review_unipathway_lab_code: {
         Args: { p_feedback: string; p_student: string; p_task: string }
         Returns: undefined
@@ -12805,9 +13077,35 @@ export type Database = {
         Args: { p_artifact: string; p_expected: string; p_status: string }
         Returns: undefined
       }
+      review_unipathway_teaching_rate: {
+        Args: { p_decision: string; p_id: string; p_note: string }
+        Returns: Json
+      }
+      review_unipathway_teaching_timesheet: {
+        Args: {
+          p_claim: string
+          p_decision: string
+          p_note: string
+          p_revision: number
+        }
+        Returns: Json
+      }
       review_unipathway_tech_lab_module: {
         Args: { p_enabled: boolean; p_module: string; p_reference: string }
         Returns: boolean
+      }
+      review_unipathway_welfare_request: {
+        Args: {
+          p_expected_revision: number
+          p_internal_note: string
+          p_request: string
+          p_status: string
+        }
+        Returns: Json
+      }
+      revoke_unipathway_centre_card: {
+        Args: { p_id: string; p_note: string }
+        Returns: Json
       }
       revoke_unipathway_tech_lab: {
         Args: { p_module: string; p_student: string }
@@ -13079,6 +13377,10 @@ export type Database = {
         Args: { p_recipient: string }
         Returns: string
       }
+      submit_my_unipathway_welfare_request: {
+        Args: { p_category: string; p_message: string; p_urgency: string }
+        Returns: Json
+      }
       submit_quiz_attempt: {
         Args: { p_answers: Json; p_attempt_id: string }
         Returns: Json
@@ -13112,6 +13414,16 @@ export type Database = {
           p_task: string
         }
         Returns: string
+      }
+      submit_unipathway_teaching_timesheet: {
+        Args: {
+          p_date: string
+          p_evidence: string
+          p_expected_updated_at: string
+          p_minutes: number
+          p_schedule: string
+        }
+        Returns: Json
       }
       touch_interactive_lab: {
         Args: {
