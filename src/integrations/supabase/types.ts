@@ -11625,6 +11625,17 @@ export type Database = {
         }
         Returns: number
       }
+      review_tutor_intake: {
+        Args: {
+          p_action?: string
+          p_id?: string
+          p_offset?: number
+          p_plan?: Json
+          p_query?: string
+          p_revision?: number
+        }
+        Returns: Json
+      }
       review_uni_calendar_delivery: {
         Args: { p_session: string }
         Returns: undefined
@@ -11689,6 +11700,10 @@ export type Database = {
       save_quiz_answers: {
         Args: { p_answers: Json; p_attempt_id: string }
         Returns: Json
+      }
+      save_tutor_intake: {
+        Args: { p_digest: string; p_form: Json; p_id: string }
+        Returns: string
       }
       save_uni_calendar_class: {
         Args: {
@@ -11875,6 +11890,10 @@ export type Database = {
           p_status: string
         }
         Returns: undefined
+      }
+      tutor_mail_attempt: {
+        Args: { p_accepted?: boolean; p_id: string; p_lease: string }
+        Returns: Json
       }
       uni_calendar_candidates: { Args: { p_module: string }; Returns: Json }
       uni_calendar_manage: { Args: { p_session: string }; Returns: boolean }
