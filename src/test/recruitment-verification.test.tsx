@@ -33,6 +33,12 @@ describe('recruitment access', () => {
       data: { totp: [{ status: 'verified', id: 'app' }] },
     });
   });
+  it('prompts for MFA from Communications without revealing private mail', async () => {
+    render(<MemoryRouter><RecruitmentVerification mail>Private email</RecruitmentVerification></MemoryRouter>);
+    expect(await screen.findByText('Verify email access')).toBeVisible();
+    expect(await screen.findByText(/your UniPathway email/)).toBeVisible();
+    expect(screen.queryByText('Private email')).toBeNull();
+  });
   it('requires admissions enrolment before revealing protected receipts', async () => {
     mfa.listFactors.mockResolvedValue({data:{totp:[]}});
     render(<MemoryRouter><RecruitmentVerification admissions>Private receipts</RecruitmentVerification></MemoryRouter>);

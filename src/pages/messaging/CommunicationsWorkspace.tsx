@@ -1,3 +1,4 @@
+import VerifySession from '@/components/auth/RecruitmentVerification';
 import {DomainMail,domainMailEnabled} from '@/components/DomainMail';
 import {pagedRows,rowsByIds} from '@/lib/pagedRows';
 import {useCallback,useEffect,useState,useRef} from 'react';
@@ -67,7 +68,7 @@ function CommsWorkspace(){
  const visible=threads.filter(t=>(filter==='all'||t.status===filter)&&(ownerFilter==='all'||ownerFilter==='mine'&&t.assigned_to===user?.id||ownerFilter==='unassigned'&&!t.assigned_to||ownerFilter==='overdue'&&t.status!=='completed'&&t.due_at&&Date.parse(t.due_at)<Date.now())&&`${t.subject} ${boxes.find(b=>b.id===t.mailbox_id)?.address||''}`.toLowerCase().includes(search.toLowerCase()));
  const currentPage=Math.min(page,Math.max(0,Math.ceil(visible.length/25)-1));
  return <DashboardLayout title="Communications" subtitle="UniPathway email, actions and correspondence history" actions={<Button variant="outline" disabled={loading||busy} onClick={()=>void action(async()=>{})}>Refresh</Button>}>
-  {domainMailEnabled&&user?.tenantId&&<DomainMail centre={user.tenantId}/>}
+  {domainMailEnabled&&user?.tenantId&&<VerifySession mail><DomainMail centre={user.tenantId}/></VerifySession>}
   <section aria-label="Communication channels" className="mb-5 grid gap-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
     <div aria-live="polite">
       <h2 className="font-bold">{loading?'Checking mailbox access…':error?'Mailbox status unavailable':boxes.some(b=>b.enabled)?'Email workspace':boxes.length?'Mailbox sync is off':domainMailEnabled?'No shared mailbox assigned':'No mailbox assigned'}</h2>
