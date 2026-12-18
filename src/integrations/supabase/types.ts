@@ -720,6 +720,272 @@ export type Database = {
           },
         ]
       }
+      centre_fee_accrual_receipts: {
+        Row: {
+          accrued_at: string
+          settlement_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accrued_at?: string
+          settlement_id: string
+          tenant_id: string
+        }
+        Update: {
+          accrued_at?: string
+          settlement_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "centre_fee_accrual_receipts_tenant_id_settlement_id_fkey"
+            columns: ["tenant_id", "settlement_id"]
+            isOneToOne: true
+            referencedRelation: "centre_fee_settlements"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      centre_fee_attributions: {
+        Row: {
+          approved_by: string
+          evidence_ref: string
+          id: string
+          locked_at: string
+          referrer_id: string
+          student_user_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by: string
+          evidence_ref: string
+          id?: string
+          locked_at?: string
+          referrer_id: string
+          student_user_id: string
+          tenant_id: string
+        }
+        Update: {
+          approved_by?: string
+          evidence_ref?: string
+          id?: string
+          locked_at?: string
+          referrer_id?: string
+          student_user_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "centre_fee_attributions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "centre_fee_attributions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "centre_fee_attributions_tenant_id_referrer_id_fkey"
+            columns: ["tenant_id", "referrer_id"]
+            isOneToOne: false
+            referencedRelation: "centre_fee_referrers"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      centre_fee_commission_lines: {
+        Row: {
+          bps: number
+          created_at: string
+          id: string
+          kind: string
+          payee_referrer_id: string
+          settlement_id: string
+          signed_pkr: number
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bps: number
+          created_at?: string
+          id?: string
+          kind: string
+          payee_referrer_id: string
+          settlement_id: string
+          signed_pkr: number
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          bps?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          payee_referrer_id?: string
+          settlement_id?: string
+          signed_pkr?: number
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "centre_fee_commission_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "centre_fee_commission_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "centre_fee_commission_lines_tenant_id_payee_referrer_id_fkey"
+            columns: ["tenant_id", "payee_referrer_id"]
+            isOneToOne: false
+            referencedRelation: "centre_fee_referrers"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "centre_fee_commission_lines_tenant_id_settlement_id_fkey"
+            columns: ["tenant_id", "settlement_id"]
+            isOneToOne: false
+            referencedRelation: "centre_fee_settlements"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      centre_fee_referrers: {
+        Row: {
+          active: boolean
+          centre_bps: number
+          contract_ref: string
+          created_at: string
+          designation: string
+          direct_bps: number
+          display_name: string
+          id: string
+          tenant_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          centre_bps?: number
+          contract_ref: string
+          created_at?: string
+          designation: string
+          direct_bps: number
+          display_name: string
+          id?: string
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          centre_bps?: number
+          contract_ref?: string
+          created_at?: string
+          designation?: string
+          direct_bps?: number
+          display_name?: string
+          id?: string
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "centre_fee_referrers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "centre_fee_referrers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      centre_fee_settlements: {
+        Row: {
+          created_at: string
+          eligible_gross_pkr: number
+          id: string
+          kind: string
+          original_event_id: string | null
+          payment_system: string
+          source_payment_id: string
+          student_user_id: string
+          tenant_id: string
+          verification_ref: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          eligible_gross_pkr: number
+          id?: string
+          kind: string
+          original_event_id?: string | null
+          payment_system: string
+          source_payment_id: string
+          student_user_id: string
+          tenant_id: string
+          verification_ref: string
+          verified_at: string
+        }
+        Update: {
+          created_at?: string
+          eligible_gross_pkr?: number
+          id?: string
+          kind?: string
+          original_event_id?: string | null
+          payment_system?: string
+          source_payment_id?: string
+          student_user_id?: string
+          tenant_id?: string
+          verification_ref?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "centre_fee_settlements_original_event_id_fkey"
+            columns: ["original_event_id"]
+            isOneToOne: false
+            referencedRelation: "centre_fee_settlements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "centre_fee_settlements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "centre_fee_settlements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       certificate_verifications: {
         Row: {
           awarding_body: string
@@ -11443,6 +11709,10 @@ export type Database = {
       }
     }
     Functions: {
+      accrue_centre_fee_commission: {
+        Args: { _event_id: string }
+        Returns: number
+      }
       activate_international_service_from_lead: {
         Args: { p_billing_mode?: string; p_enquiry: string; p_student: string }
         Returns: string
@@ -11513,6 +11783,19 @@ export type Database = {
           p_tenant: string
         }
         Returns: Json
+      }
+      approve_uni_agent_fee_contract: {
+        Args: { p_reference: string; p_referral: string; p_tenant: string }
+        Returns: string
+      }
+      approve_uni_agent_subagent: {
+        Args: {
+          p_child: string
+          p_nomination: string
+          p_reference: string
+          p_tenant: string
+        }
+        Returns: string
       }
       approve_unipathway_appeal_policy: {
         Args: { p_brief: string; p_days: number; p_policy: string }
@@ -11885,6 +12168,10 @@ export type Database = {
         Args: { p_role: string; p_tenant: string }
         Returns: Json
       }
+      get_ielts_programme_setup: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
       get_ielts_study_workspace: {
         Args: { p_role: string; p_tenant: string }
         Returns: Json
@@ -11912,12 +12199,24 @@ export type Database = {
         Args: { p_role: string }
         Returns: Json
       }
+      get_uni_agent_commission_candidates: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_uni_agent_commission_statement: {
+        Args: { p_month: string; p_role: string; p_tenant: string }
+        Returns: Json
+      }
       get_uni_agent_network: {
         Args: { p_role: string; p_tenant: string }
         Returns: Json
       }
       get_uni_agent_referral_review: {
         Args: { p_id: string; p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_uni_agent_subagents: {
+        Args: { p_role: string; p_tenant: string }
         Returns: Json
       }
       get_uni_employer_privacy_release: {
@@ -11949,6 +12248,14 @@ export type Database = {
       }
       get_unipathway_daily_register: {
         Args: { p_date: string; p_module: string }
+        Returns: Json
+      }
+      get_unipathway_exam_roster: {
+        Args: { p_event: string; p_tenant: string }
+        Returns: Json
+      }
+      get_unipathway_exam_session_plans: {
+        Args: { p_limit?: number; p_offset?: number; p_tenant: string }
         Returns: Json
       }
       get_unipathway_guardian_activity: {
@@ -12097,6 +12404,10 @@ export type Database = {
         Returns: string
       }
       list_attendance_corrections: { Args: { p_after?: string }; Returns: Json }
+      lock_uni_agent_fee_attribution: {
+        Args: { p_referral: string; p_tenant: string }
+        Returns: string
+      }
       manage_ielts_credential: {
         Args: {
           p_action: string
@@ -12106,6 +12417,17 @@ export type Database = {
           p_revision: number
           p_role: string
           p_tenant: string
+        }
+        Returns: Json
+      }
+      manage_ielts_programme_setup: {
+        Args: {
+          p_action: string
+          p_note: string
+          p_request: string
+          p_revision: number
+          p_tenant: string
+          p_track: string
         }
         Returns: Json
       }
@@ -12174,6 +12496,20 @@ export type Database = {
           p_student: string
         }
         Returns: number
+      }
+      mutate_unipathway_exam_roster: {
+        Args: {
+          p_action: string
+          p_attested: boolean
+          p_event: string
+          p_expected_revision: number
+          p_programme: string
+          p_request_id: string
+          p_seat: string
+          p_student: string
+          p_tenant: string
+        }
+        Returns: Json
       }
       my_quiz_attempts: { Args: Record<PropertyKey, never>; Returns: Json }
       my_unipathway_tech_lab_modules: {
@@ -12249,6 +12585,15 @@ export type Database = {
         Returns: string
       }
       read_uni_mail_alert: { Args: { p_id: string }; Returns: undefined }
+      reconcile_uni_agent_tuition_receipt: {
+        Args: {
+          p_currency: string
+          p_payment: string
+          p_reference: string
+          p_tenant: string
+        }
+        Returns: string
+      }
       record_unipathway_appeal_review: {
         Args: {
           p_appeal: string
@@ -12384,6 +12729,16 @@ export type Database = {
           p_revision?: number
         }
         Returns: Json
+      }
+      review_uni_agent_commission_line: {
+        Args: {
+          p_decision: string
+          p_expected_amount: number
+          p_line: string
+          p_reference: string
+          p_tenant: string
+        }
+        Returns: string
       }
       review_uni_calendar_delivery: {
         Args: { p_session: string }
@@ -12795,6 +13150,15 @@ export type Database = {
         Args: { p_send?: boolean; p_thread: string }
         Returns: boolean
       }
+      unipathway_approve_exam_session_plan: {
+        Args: {
+          p_event: string
+          p_expected_revision: number
+          p_request_id: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
       unipathway_conversation_members: {
         Args: { p_conversation: string }
         Returns: {
@@ -12858,6 +13222,23 @@ export type Database = {
       unipathway_private_attachment_allowed: {
         Args: { p_path: string }
         Returns: boolean
+      }
+      unipathway_save_exam_session_plan: {
+        Args: {
+          p_candidates: number
+          p_capacity: number
+          p_emergency: boolean
+          p_entries: boolean
+          p_event: string
+          p_expected_revision: number
+          p_identity: boolean
+          p_invigilators: number
+          p_request_id: string
+          p_seating: boolean
+          p_submit: boolean
+          p_tenant: string
+        }
+        Returns: Json
       }
       unipathway_student_verified_employer: {
         Args: { _org: string; _tenant: string }
