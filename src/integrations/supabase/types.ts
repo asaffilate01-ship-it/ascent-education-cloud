@@ -5396,6 +5396,499 @@ export type Database = {
           },
         ]
       }
+      omniqora_education_events: {
+        Row: {
+          actor_id: string | null
+          correlation_id: string | null
+          entity_id: string | null
+          entity_type: string | null
+          event_type: string
+          exported_at: string | null
+          id: string
+          occurred_at: string
+          outbox_id: string | null
+          payload: NonNullable<Json>
+          source: string
+          student_id: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          correlation_id?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          event_type: string
+          exported_at?: string | null
+          id?: string
+          occurred_at?: string
+          outbox_id?: string | null
+          payload?: NonNullable<Json>
+          source?: string
+          student_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          correlation_id?: string | null
+          entity_id?: string | null
+          entity_type?: string | null
+          event_type?: string
+          exported_at?: string | null
+          id?: string
+          occurred_at?: string
+          outbox_id?: string | null
+          payload?: NonNullable<Json>
+          source?: string
+          student_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "omniqora_education_events_outbox_id_fkey"
+            columns: ["outbox_id"]
+            isOneToOne: true
+            referencedRelation: "omniqora_event_outbox"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      omniqora_event_outbox: {
+        Row: {
+          attempts: number
+          created_at: string
+          entity_type: string | null
+          event_type: string
+          exported_at: string | null
+          id: string
+          last_error: string | null
+          payload: NonNullable<Json>
+          processed_at: string | null
+          source_id: string
+          source_table: string
+          status: string
+          student_id: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          entity_type?: string | null
+          event_type: string
+          exported_at?: string | null
+          id?: string
+          last_error?: string | null
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          source_id: string
+          source_table: string
+          status?: string
+          student_id?: string | null
+          tenant_id: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          entity_type?: string | null
+          event_type?: string
+          exported_at?: string | null
+          id?: string
+          last_error?: string | null
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          source_id?: string
+          source_table?: string
+          status?: string
+          student_id?: string | null
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      omniqora_knowledge_chunks: {
+        Row: {
+          body: string
+          chunk_index: number
+          created_at: string
+          document_id: string
+          id: string
+          revision: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          chunk_index: number
+          created_at?: string
+          document_id: string
+          id?: string
+          revision: number
+          tenant_id: string
+        }
+        Update: {
+          body?: string
+          chunk_index?: number
+          created_at?: string
+          document_id?: string
+          id?: string
+          revision?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "omniqora_knowledge_chunks_document_id_tenant_id_fkey"
+            columns: ["document_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "omniqora_knowledge_documents"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      omniqora_knowledge_documents: {
+        Row: {
+          approval_status: string
+          content_reference: string | null
+          content_revision: number
+          course_id: string | null
+          created_by: string | null
+          embedding_reference: string | null
+          id: string
+          indexed_at: string | null
+          last_edited_by: string | null
+          metadata: NonNullable<Json>
+          module_id: string | null
+          qualification_route: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source_id: string | null
+          source_text: string | null
+          source_type: string
+          tenant_id: string
+          title: string
+          updated_at: string
+          version: string | null
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          approval_status?: string
+          content_reference?: string | null
+          content_revision?: number
+          course_id?: string | null
+          created_by?: string | null
+          embedding_reference?: string | null
+          id?: string
+          indexed_at?: string | null
+          last_edited_by?: string | null
+          metadata?: NonNullable<Json>
+          module_id?: string | null
+          qualification_route?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_id?: string | null
+          source_text?: string | null
+          source_type: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+          version?: string | null
+          visibility?: string
+        }
+        Update: {
+          approval_status?: string
+          content_reference?: string | null
+          content_revision?: number
+          course_id?: string | null
+          created_by?: string | null
+          embedding_reference?: string | null
+          id?: string
+          indexed_at?: string | null
+          last_edited_by?: string | null
+          metadata?: NonNullable<Json>
+          module_id?: string | null
+          qualification_route?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source_id?: string | null
+          source_text?: string | null
+          source_type?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+          version?: string | null
+          visibility?: string
+        }
+        Relationships: []
+      }
+      omniqora_knowledge_reviews: {
+        Row: {
+          actor_id: string
+          created_at: string
+          decision: string
+          document_id: string
+          id: string
+          revision: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          decision: string
+          document_id: string
+          id?: string
+          revision: number
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          decision?: string
+          document_id?: string
+          id?: string
+          revision?: number
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      onboarding_application_drafts: {
+        Row: {
+          answers: NonNullable<Json>
+          kind: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          kind: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          kind?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_application_drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      onboarding_application_events: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          id: string
+          kind: string
+          note: string
+          snapshot: NonNullable<Json>
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string
+          snapshot: NonNullable<Json>
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string
+          snapshot?: NonNullable<Json>
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_application_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "onboarding_application_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_application_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_application_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      onboarding_module_registrations: {
+        Row: {
+          enrolment_id: string
+          module_id: string
+          recorded_at: string
+          recorded_by: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enrolment_id: string
+          module_id: string
+          recorded_at?: string
+          recorded_by: string
+          status: string
+          tenant_id: string
+        }
+        Update: {
+          enrolment_id?: string
+          module_id?: string
+          recorded_at?: string
+          recorded_by?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_module_registrations_enrolment_id_fkey"
+            columns: ["enrolment_id"]
+            isOneToOne: false
+            referencedRelation: "student_enrolments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_module_registrations_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_module_registrations_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "onboarding_module_registrations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_module_registrations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      onboarding_teaching_reviews: {
+        Row: {
+          decision: string
+          declaration: NonNullable<Json>
+          evidence_reference: string
+          framework: string
+          id: string
+          lecturer_id: string
+          maximum_level: string
+          reviewed_at: string
+          reviewed_by: string
+          slot: number
+          subject: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          decision: string
+          declaration: NonNullable<Json>
+          evidence_reference: string
+          framework: string
+          id?: string
+          lecturer_id: string
+          maximum_level: string
+          reviewed_at?: string
+          reviewed_by: string
+          slot: number
+          subject: string
+          tenant_id: string
+        }
+        Update: {
+          decision?: string
+          declaration?: NonNullable<Json>
+          evidence_reference?: string
+          framework?: string
+          id?: string
+          lecturer_id?: string
+          maximum_level?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          slot?: number
+          subject?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_teaching_reviews_lecturer_id_fkey"
+            columns: ["lecturer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "onboarding_teaching_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "onboarding_teaching_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "onboarding_teaching_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       parent_student_links: {
         Row: {
           created_at: string
@@ -7593,6 +8086,144 @@ export type Database = {
           },
         ]
       }
+      uni_centre_feedback: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          proposed_by: string
+          review_reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id: string
+          proposed_by: string
+          review_reference?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          proposed_by?: string
+          review_reference?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_centre_feedback_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "uni_centre_feedback_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "uni_centre_feedback_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_centre_feedback_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_centre_feedback_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          feedback_id: string
+          id: string
+          reference: string
+          revision: number
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          feedback_id: string
+          id?: string
+          reference: string
+          revision: number
+          status: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          feedback_id?: string
+          id?: string
+          reference?: string
+          revision?: number
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_centre_feedback_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "uni_centre_feedback_events_feedback_id_fkey"
+            columns: ["feedback_id"]
+            isOneToOne: false
+            referencedRelation: "uni_centre_feedback"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_centre_feedback_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_centre_feedback_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       uni_classroom_device_audit: {
         Row: {
           action: string
@@ -9630,6 +10261,49 @@ export type Database = {
           },
         ]
       }
+      unipathway_centre_onboarding: {
+        Row: {
+          city: string
+          company_registration: string
+          country: string
+          documents: NonNullable<Json>
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          city: string
+          company_registration?: string
+          country: string
+          documents?: NonNullable<Json>
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          city?: string
+          company_registration?: string
+          country?: string
+          documents?: NonNullable<Json>
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_centre_onboarding_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_centre_onboarding_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unipathway_class_release_decisions: {
         Row: {
           approved_at: string
@@ -11286,6 +11960,115 @@ export type Database = {
           },
         ]
       }
+      unipathway_native_devices: {
+        Row: {
+          expires_at: string
+          id: string
+          platform: string
+          tenant_id: string
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at?: string
+          id: string
+          platform: string
+          tenant_id: string
+          token: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          id?: string
+          platform?: string
+          tenant_id?: string
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_native_devices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_native_devices_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_native_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      unipathway_onboarding_drafts: {
+        Row: {
+          documents: NonNullable<Json>
+          form_data: NonNullable<Json>
+          id: string
+          revision: number
+          step: number
+          tenant_id: string | null
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          documents?: NonNullable<Json>
+          form_data?: NonNullable<Json>
+          id: string
+          revision?: number
+          step?: number
+          tenant_id?: string | null
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          documents?: NonNullable<Json>
+          form_data?: NonNullable<Json>
+          id?: string
+          revision?: number
+          step?: number
+          tenant_id?: string | null
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_onboarding_drafts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_onboarding_drafts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_onboarding_drafts_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       unipathway_placement_actions: {
         Row: {
           action: string
@@ -12725,6 +13508,10 @@ export type Database = {
         Args: { p_session: string }
         Returns: boolean
       }
+      can_manage_education_knowledge: {
+        Args: { p_tenant: string }
+        Returns: boolean
+      }
       can_manage_uni_assessment: { Args: { p_brief: string }; Returns: boolean }
       can_manage_uni_lab_request: {
         Args: { p_request: string }
@@ -12895,12 +13682,20 @@ export type Database = {
         Args: { p_payload: Json; p_request: string; p_tenant: string }
         Returns: string
       }
+      create_unipathway_centre_from_draft: {
+        Args: { p_id: string; p_revision: number }
+        Returns: string
+      }
       create_unipathway_learning_plan: {
         Args: { p_goal: string; p_module: string; p_student: string }
         Returns: string
       }
       create_unipathway_private_conversation: {
         Args: { p_name: string }
+        Returns: string
+      }
+      current_unipathway_tenant_id: {
+        Args: Record<PropertyKey, never>
         Returns: string
       }
       decide_unipathway_quality_mark: {
@@ -13021,6 +13816,10 @@ export type Database = {
       get_my_unipathway_centre_card: { Args: { p_kind: string }; Returns: Json }
       get_my_unipathway_office_workspace: {
         Args: { p_role: string }
+        Returns: Json
+      }
+      get_onboarding_application_status: {
+        Args: { p_kind: string; p_user: string }
         Returns: Json
       }
       get_uni_agent_commission_candidates: {
@@ -13156,6 +13955,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_unipathway_reviewed_allocation: {
+        Args: { p_lecturer?: string; p_module: string }
+        Returns: Json
+      }
       get_unipathway_staff_access: {
         Args: { p_role: string; p_target: string }
         Returns: Json
@@ -13282,6 +14085,13 @@ export type Database = {
       list_uni_staff_recruitment: {
         Args: { p_offset?: number; p_status?: string }
         Returns: Json
+      }
+      list_unipathway_incomplete_centres: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
+        }[]
       }
       lock_uni_agent_fee_attribution: {
         Args: { p_referral: string; p_tenant: string }
@@ -13471,6 +14281,33 @@ export type Database = {
         Args: { p_month: string }
         Returns: Json
       }
+      process_local_education_events: {
+        Args: { p_limit?: number; p_tenant: string }
+        Returns: number
+      }
+      propose_uni_centre_feedback: {
+        Args: { p_body: string; p_request: string; p_title: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          proposed_by: string
+          review_reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "uni_centre_feedback"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       propose_unipathway_teaching_rate: {
         Args: {
           p_basis: string
@@ -13534,6 +14371,20 @@ export type Database = {
         }
         Returns: string
       }
+      record_onboarding_application_event: {
+        Args: {
+          p_action: string
+          p_kind: string
+          p_note?: string
+          p_snapshot: Json
+          p_user: string
+        }
+        Returns: undefined
+      }
+      record_onboarding_module_registration: {
+        Args: { p_enrolment: string; p_module: string; p_status: string }
+        Returns: undefined
+      }
       record_unipathway_appeal_review: {
         Args: {
           p_appeal: string
@@ -13548,6 +14399,18 @@ export type Database = {
         Args: { p_attempt: string; p_criteria: Json; p_feedback: string }
         Returns: number
       }
+      record_unipathway_reviewed_allocation: {
+        Args: {
+          p_expected: string
+          p_id: string
+          p_lecturer: string
+          p_module: string
+          p_note: string
+          p_review: string
+          p_scope: Json
+        }
+        Returns: Json
+      }
       register_partner_document: {
         Args: { p_name: string; p_partner: string; p_path: string }
         Returns: string
@@ -13555,6 +14418,10 @@ export type Database = {
       register_uni_mail_document: {
         Args: { p_name: string; p_path: string; p_thread: string }
         Returns: string
+      }
+      register_unipathway_native_device: {
+        Args: { p_id: string; p_platform: string; p_token: string }
+        Returns: undefined
       }
       release_unipathway_assessment_mark: {
         Args: { p_attempt: string }
@@ -13649,9 +14516,31 @@ export type Database = {
         Args: { p_action: string; p_session: string; p_student: string }
         Returns: undefined
       }
+      resume_unipathway_centre_setup: {
+        Args: { p_tenant: string }
+        Returns: string
+      }
       review_attendance_correction: {
         Args: { p_decision: string; p_id: string; p_reason: string }
         Returns: string
+      }
+      review_education_knowledge: {
+        Args: {
+          p_decision: string
+          p_document: string
+          p_expected_revision: number
+        }
+        Returns: number
+      }
+      review_onboarding_teaching_competency: {
+        Args: {
+          p_decision: string
+          p_declaration: Json
+          p_evidence: string
+          p_lecturer: string
+          p_slot: number
+        }
+        Returns: undefined
       }
       review_production_check: {
         Args: {
@@ -13688,6 +14577,34 @@ export type Database = {
       review_uni_calendar_delivery: {
         Args: { p_session: string }
         Returns: undefined
+      }
+      review_uni_centre_feedback: {
+        Args: {
+          p_action: string
+          p_feedback: string
+          p_reference: string
+          p_revision: number
+        }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          proposed_by: string
+          review_reference: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "uni_centre_feedback"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       review_uni_mark_revision: {
         Args: {
@@ -13805,11 +14722,27 @@ export type Database = {
         Args: { p_id: string; p_note: string }
         Returns: Json
       }
+      revoke_unipathway_native_device: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       revoke_unipathway_tech_lab: {
         Args: { p_module: string; p_student: string }
         Returns: boolean
       }
       same_tenant: { Args: { t: string }; Returns: boolean }
+      save_education_knowledge: {
+        Args: {
+          p_document?: string
+          p_expected_revision?: number
+          p_reference: string
+          p_tenant: string
+          p_text: string
+          p_title: string
+          p_visibility: string
+        }
+        Returns: string
+      }
       save_my_uni_room_host: {
         Args: {
           p_checks: Json
@@ -13948,6 +14881,31 @@ export type Database = {
         Args: { p_notes: string; p_submit?: boolean; p_task: string }
         Returns: string
       }
+      save_unipathway_onboarding_draft: {
+        Args: {
+          p_documents: Json
+          p_form: Json
+          p_id: string
+          p_revision: number
+          p_step: number
+        }
+        Returns: {
+          documents: NonNullable<Json>
+          form_data: NonNullable<Json>
+          id: string
+          revision: number
+          step: number
+          tenant_id: string | null
+          updated_at: string
+          updated_by: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "unipathway_onboarding_drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       save_unipathway_teams_plan: {
         Args: {
           p_duration: number
@@ -14006,6 +14964,18 @@ export type Database = {
           mine: boolean
           starts: string
           tutor: string
+        }[]
+      }
+      search_education_chunks: {
+        Args: { p_limit?: number; p_query: string }
+        Returns: {
+          chunk_index: number
+          document_id: string
+          excerpt: string
+          rank: number
+          revision: number
+          source_reference: string
+          title: string
         }[]
       }
       seed_uni_remaining_launch_checks: {
@@ -14297,6 +15267,16 @@ export type Database = {
           p_thread: string
         }
         Returns: undefined
+      }
+      update_unipathway_centre_branding: {
+        Args: {
+          p_accent: string
+          p_brand: string
+          p_logo: string
+          p_primary: string
+          p_tenant: string
+        }
+        Returns: Json
       }
       verify_certificate: {
         Args: { _cert_number: string }
