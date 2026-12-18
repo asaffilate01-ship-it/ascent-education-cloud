@@ -14662,6 +14662,15 @@ export type Database = {
         }
         Returns: string
       }
+      admissions_email_status: {
+        Args: { p_centre: string; p_offset?: number; p_pending?: boolean }
+        Returns: {
+          family_accepted: boolean
+          received: string
+          reference: string
+          staff_accepted: boolean
+        }[]
+      }
       advance_uni_workforce_project: {
         Args: {
           p_project: string
