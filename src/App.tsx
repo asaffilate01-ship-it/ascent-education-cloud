@@ -9,6 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RoleGuard from "@/components/RoleGuard";
+import RecruitmentVerification from "@/components/auth/RecruitmentVerification";
 import CookieConsent from "@/components/CookieConsent";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -548,8 +549,8 @@ function AppRoutes() {
 
         {/* ========== ADMISSIONS ========== */}
         <Route path="/office" element={<Office><OfficeStaffDashboard /></Office>} />
-        <Route path="/office/recruitment-evidence" element={<RoleGuard allowed={['hr_officer','centre_director']}><RecruitmentEvidence /></RoleGuard>} />
-        <Route path="/office/recruitment" element={<RoleGuard allowed={['hr_officer','centre_director']}><RecruitmentQueue /></RoleGuard>} />
+        <Route path="/office/recruitment-evidence" element={<RoleGuard allowed={['hr_officer','centre_director']}><RecruitmentVerification><RecruitmentEvidence /></RecruitmentVerification></RoleGuard>} />
+        <Route path="/office/recruitment" element={<RoleGuard allowed={['hr_officer','centre_director']}><RecruitmentVerification><RecruitmentQueue /></RecruitmentVerification></RoleGuard>} />
         <Route path="/office/compliance-preparation" element={<Office><OfficeCompliancePreparation /></Office>} />
         <Route path="/admissions" element={<Admissions><AdmissionsCRM /></Admissions>} />
         <Route path="/admissions/applications" element={<Admissions><AdmissionsCRM /></Admissions>} />
