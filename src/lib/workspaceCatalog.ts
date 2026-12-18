@@ -7,7 +7,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
  ])],
  hr_officer:[group('HR',[
   ['HR dashboard','/office','Limited staff directory, aggregate leave status and your assigned tasks.'],
-  ['Recruitment enquiries','/office/recruitment','Review centre-scoped academic expressions of interest.'],
+  ['Tutor applications','/office/recruitment','Find applications, read CVs and record recruitment decisions.'],
   ['Recruitment evidence','/office/recruitment-evidence','Record and independently review qualification and reference evidence.'],
  ])],
  secretary:[group('Secretary',[
@@ -80,7 +80,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['Admissions and enrolment','/director/admissions','Review applications and enrolment handover.'],
   ['Students','/director/students','Manage centre learner records.'],
   ['Staff','/director/staff','Manage accounts, invitations and roles.'],
-  ['Recruitment enquiries','/office/recruitment','Review centre-scoped academic expressions of interest.'],
+  ['Tutor applications','/office/recruitment','Find applications, read CVs and record recruitment decisions.'],
   ['Recruitment evidence','/office/recruitment-evidence','Record and independently review qualification and reference evidence.'],
   ['Courses and subjects','/director/programmes','Manage programme and module records.'],
   ['IELTS Academy and centre readiness','/director/ielts','Check independent programme provisioning, lecturer reviews and IELTS scheduling readiness.'],

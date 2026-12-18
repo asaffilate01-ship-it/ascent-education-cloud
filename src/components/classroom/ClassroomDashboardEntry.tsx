@@ -7,7 +7,7 @@ export default function ClassroomDashboardEntry(){
  const role=studioRole(user);
  if(!user?.id||!role||pathname!==ROLE_HOME[role]||(!user.tenantId&&role!=='superadmin'))return null;
  const student=role==='student';
- return <section aria-labelledby="classroom-dashboard-entry" className="mb-5 rounded-2xl border border-primary/20 bg-card p-4 sm:p-5">
+ return <section aria-labelledby="classroom-dashboard-entry" className="mt-5 mb-5 rounded-2xl border border-primary/20 bg-card p-4 sm:p-5">
   <div className="flex flex-wrap items-start justify-between gap-3">
    <div className="flex min-w-0 gap-3"><div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Video aria-hidden="true" className="size-5"/></div><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-primary">{student?'Learning experience':'Teaching operations'}</p><h2 id="classroom-dashboard-entry" className="mt-1 text-lg font-bold">{student?'My learning studio':'Smart Classroom Studio'}</h2><p className="mt-1 text-sm text-muted-foreground">{student?'Find your next class, lab practice, attendance and released lessons.':'Manage online, hybrid and in-class delivery, interactive boards, labs and recordings.'}</p></div></div>
    <Link to="/classroom/studio" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring">Open classroom studio <ArrowRight aria-hidden="true" className="size-4"/></Link>

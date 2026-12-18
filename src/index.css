@@ -436,7 +436,10 @@
 
 /* Shared web, installed and Capacitor surfaces. */
 .role-rail {grid-template-columns:repeat(5,minmax(0,1fr));container-type:inline-size}
-.workspace-mast {position:relative;background:linear-gradient(112deg,hsl(var(--card)) 35%,hsl(var(--primary)/.055));border-inline-start:4px solid hsl(var(--primary)/.82)}
+.workspace-mast {position:relative;border-color:hsl(var(--border))}
+.workspace-mast :is(button,a), #dashboard-content summary {min-block-size:2.75rem}
+#dashboard-content :is(button,a,summary):focus-visible {outline:2px solid hsl(var(--ring));outline-offset:2px}
+#dashboard-content :is(button,a,input,select,textarea,summary){scroll-margin-block:5rem calc(var(--mobile-tab-bar-height,4.5rem) + 1rem)}
 .workspace-mast h1 {text-wrap:balance;letter-spacing:-.035em}
 .workspace-mast>div:first-child>p:first-child {letter-spacing:.075em}
 @media (max-width: 21rem){.role-rail{grid-template-columns:repeat(3,minmax(0,1fr))}}
