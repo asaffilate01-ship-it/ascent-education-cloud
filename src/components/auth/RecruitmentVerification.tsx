@@ -18,9 +18,11 @@ type Check = 'checking' | 'setup' | 'challenge' | 'error' | 'verified';
 export default function RecruitmentVerification({
   children,
   admissions = false,
+  mail = false,
 }: {
   children: ReactNode;
   admissions?: boolean;
+  mail?: boolean;
 }) {
   const { session, user } = useAuth();
   const [check, setCheck] = useState<Check>('checking');
@@ -100,10 +102,10 @@ export default function RecruitmentVerification({
     session.user.id === id
   )
     return <>{children}</>;
-  const Container = admissions ? 'section' : 'main';
+  const Container = admissions || mail ? 'section' : 'main';
   return (
     <Container className="mx-auto max-w-md space-y-5 px-5 py-12">
-      {admissions ? (
+      {mail ? <h2 className="text-lg font-bold">Verify email access</h2> : admissions ? (
         <h3 className="text-lg font-bold">Verify admissions access</h3>
       ) : (
         <h1 className="text-2xl font-bold">Verify recruitment access</h1>
@@ -112,7 +114,7 @@ export default function RecruitmentVerification({
         <form onSubmit={submit} className="space-y-4">
           <p>
             Enter your authenticator code to open{' '}
-            {admissions
+            {mail ? "your UniPathway email" : admissions
               ? 'protected admissions records'
               : 'private recruitment records'}
             .
@@ -176,7 +178,7 @@ export default function RecruitmentVerification({
       ) : (
         <p role="status">Checking your session…</p>
       )}
-      {!admissions && (
+      {!admissions && !mail && (
         <Link to="/office" className="block underline">
           Back to office
         </Link>

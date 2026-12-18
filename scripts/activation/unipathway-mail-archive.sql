@@ -1,6 +1,18 @@
 -- Forward only. A mailbox owner is pinned at capture, never inferred from message headers.
 create schema uni_archive;
 revoke all on schema uni_archive from public, anon, authenticated, service_role;
+-- Pin the existing approved identity. Reusing the email does not transfer audit rights.
+create table uni_archive.auditor (account uuid primary key, centre uuid not null);
+alter table uni_archive.auditor enable row level security;
+do $bind$
+declare principal uuid; campus uuid;
+begin
+ select u.id,t.id into strict principal,campus from auth.users u
+ join public.profiles p on p.user_id=u.id join public.tenants t on t.id=p.tenant_id
+ where lower(u.email)='admin@unipathway.pk' and u.email_confirmed_at is not null
+ and t.slug='unipathway' and t.status='active' and unipathway_identity.account_approved(u.id) is true;
+ insert into uni_archive.auditor values(principal,campus);
+end $bind$;
 create table uni_archive.mail (
  id uuid primary key default gen_random_uuid(),
  centre uuid not null, mailbox text not null, owner_id uuid,
@@ -67,6 +79,9 @@ begin
  join public.tenants t on t.id=p.tenant_id
  where u.id=viewer and t.id=p_centre and t.slug='unipathway' and t.status='active' and u.email_confirmed_at is not null
  and exists(select 1 from public.user_roles r where r.user_id=u.id and r.tenant_id=t.id);
+ allowed:=addr='admin@unipathway.pk'
+   and exists(select 1 from uni_archive.auditor a where a.account=viewer and a.centre=p_centre)
+   and exists(select 1 from auth.mfa_factors f where f.user_id=viewer and f.status='verified');
  if addr is null or (p_audit and not allowed) then raise exception 'Access unavailable' using errcode='42501'; end if;
  if p_message is not null then
   select jsonb_build_object('id',m.id,'mailbox',m.mailbox,'sender',m.sender,'addresses',m.addresses,'subject',m.subject,'body',m.body,
@@ -74,6 +89,11 @@ begin
    into result from uni_archive.mail m where m.id=p_message and m.centre=p_centre and (p_audit or (m.owner_id=viewer and m.mailbox=addr));
   if result is null then raise exception 'Access unavailable' using errcode='42501'; end if;
   insert into uni_archive.views(actor,message,audit) values(viewer,p_message,p_audit);
+  if p_audit then
+   result:=result || jsonb_build_object('history',(
+    select coalesce(jsonb_agg(h order by h.opened desc),'[]'::jsonb)
+    from (select v.actor,v.opened,v.audit from uni_archive.views v where v.message=p_message order by v.opened desc limit 100) h));
+  end if;
   return result;
  end if;
  select count(*) into unread from uni_archive.mail m where m.centre=p_centre and m.owner_id=viewer and m.mailbox=addr and m.direction='inbound'

@@ -3,12 +3,15 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { syncFolder, mailboxPlan } from './lib/domain-mail.mjs';
 const db = new PGlite();
+const admin = crypto.randomUUID();
 const [c, a, b, t, msg] = Array.from({ length: 5 }, () => crypto.randomUUID());
 await db.exec(`
 create role anon;create role authenticated;create role service_role;
 create schema auth;create schema unipathway_identity;
 create function auth.uid() returns uuid language sql as $$ select current_setting('test.actor')::uuid $$;
 create function unipathway_identity.session_approved() returns boolean language sql as $$ select current_setting('test.approved')::boolean $$;
+create function unipathway_identity.account_approved(uuid) returns boolean language sql as $$ select true $$;
+create table auth.mfa_factors(user_id uuid,status text);
 create table auth.users(id uuid,email text,email_confirmed_at timestamptz,deleted_at timestamptz);
 create table public.tenants(id uuid,slug text,status text);
 create table public.profiles(user_id uuid,tenant_id uuid);
@@ -18,6 +21,7 @@ create table public.uni_mail_threads(id uuid,mailbox_id uuid,subject text);
 create table public.uni_mail_messages(id uuid,thread_id uuid,from_address text,to_addresses text[],body_text text,state text);
 insert into tenants values ('${c}','unipathway','active');
 insert into auth.users values ('${a}','student@unipathway.pk',now(),null),('${b}','teacher@unipathway.pk',now(),null);
+insert into auth.users values ('${admin}','admin@unipathway.pk',now(),null);
 insert into profiles select id,'${c}' from auth.users;
 insert into user_roles select id,'${c}','student' from auth.users;
 insert into uni_mailboxes values ('${t}','jobs@unipathway.pk','${c}');
@@ -120,5 +124,21 @@ assert.deepEqual((await list(c)).items, []);
 await assert.rejects(() => list(c, { id }));
 await db.exec('reset role');
 assert.equal(await query('select count(*)::int r from uni_archive.views'), 1);
+await db.exec(`set role authenticated;set test.actor='${admin}'`);
+await assert.rejects(() => list(c, { audit: true }));
+await db.exec(
+  `reset role;insert into auth.mfa_factors values ('${admin}','verified');set role authenticated;set test.approved=false`,
+);
+await assert.rejects(() => list(c, { audit: true }));
+await db.exec('set test.approved=true');
+assert.equal((await list(c)).canAudit, true);
+assert.equal((await list(c)).items.length, 0);
+assert.equal((await list(c, { audit: true })).items.length, 3);
+assert.equal((await list(c, { id, audit: true })).history.length, 2);
+await assert.rejects(() => list(b, { audit: true }));
+await db.exec(
+  `reset role;delete from uni_archive.auditor;set role authenticated`,
+);
+await assert.rejects(() => list(c, { audit: true }));
 await db.close();
 console.log('Domain mail tests passed');

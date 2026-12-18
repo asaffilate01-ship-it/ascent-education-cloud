@@ -22,6 +22,7 @@ type Detail = Entry & {
   captured: string;
   attachments: number;
   sha256: string | null;
+  history?: { actor: string; opened: string; audit: boolean }[];
 };
 type Results = { items: Entry[]; unread: number; canAudit: boolean };
 const date = (stamp: string) =>
@@ -204,6 +205,11 @@ export function DomainMail({ centre }: { centre: string }) {
               ? 'A verified account and two-step sign-in are required to view this mail.'
               : 'Email could not be loaded. Check your connection and try again.'}
           </p>
+          {status === 'denied' && (
+            <a className="mr-3 inline-block py-3 underline" href="/settings">
+              Open settings for two-factor authentication
+            </a>
+          )}
           <Button variant="outline" onClick={() => void load()}>
             Try again
           </Button>
@@ -304,6 +310,29 @@ export function DomainMail({ centre }: { centre: string }) {
               {date(detail.captured)} · {detail.id}{' '}
               {detail.sha256 && ' · SHA-256 ' + detail.sha256}
             </p>
+          )}
+          {query.audit && detail.history && (
+            <details className="mt-4 rounded-lg border p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">
+                Access history
+              </summary>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Last 100 opens, including this review. Times are local.
+              </p>
+              <ol className="mt-3 divide-y">
+                {detail.history.map((entry, index) => (
+                  <li className="py-2" key={index}>
+                    <p>
+                      {entry.audit ? 'Audit review' : 'Personal inbox'} ·{' '}
+                      {date(entry.opened)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Account {entry.actor}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </details>
           )}
         </article>
       )}

@@ -1,3 +1,11 @@
+export function archiveActive(origin: string, enabled?: string) {
+  return (
+    enabled === 'true' ||
+    (enabled === undefined &&
+      origin.replace(/\/$/, '') === 'https://sthrhcmjypwuorlbscfw.supabase.co')
+  );
+}
+
 // Archive provider acceptance separately from the send retry loop.
 export async function archiveEmail(
   write: (event: Record<string, unknown>) => Promise<boolean>,
