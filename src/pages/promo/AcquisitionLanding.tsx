@@ -1,3 +1,4 @@
+import {TuitionPricing} from '@/components/school/TuitionPricing';
 import ProgrammePreview from '@/components/promo/ProgrammePreview';
 import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
 import {ArrowRight,BookOpen,GraduationCap,MapPin,Monitor,Video} from 'lucide-react';
@@ -58,7 +59,8 @@ function MarketPage({market,programme}:{market:AcquisitionMarket;programme?:Acqu
      {local?<div role="group" aria-label="Preferred delivery" className="grid w-full grid-cols-2 gap-2 sm:w-auto"><Button type="button" className="min-h-11 whitespace-normal" variant={mode==='centre'?'default':'outline'} aria-pressed={mode==='centre'} onClick={()=>setMode('centre')}><MapPin className="mr-2 size-4"/> In class</Button><Button type="button" className="min-h-11 whitespace-normal" variant={mode==='online'?'default':'outline'} aria-pressed={mode==='online'} onClick={()=>setMode('online')}><Monitor className="mr-2 size-4"/> Online</Button></div>:<p className="flex items-center gap-2 text-sm font-semibold"><Monitor className="size-5 text-success"/> Online across Pakistan</p>}
     </div>
     {local&&<p className="mt-3 text-sm text-muted-foreground">Your delivery preference stays in the page link when you refresh or share it.</p>}
-    {selected?.id==='tuition'&&<Link className="my-4 inline-flex min-h-12 items-center rounded-lg border px-4 py-2 font-semibold underline" to={'/tuition/plan?'+new URLSearchParams({mode,...(channel?{channel}:{})})}>Choose a board and two subjects</Link>}
+    {selected?.id==='tuition'&&<TuitionPricing mode={mode}/>}
+    {selected?.id==='tuition'&&<Link className="my-4 inline-flex min-h-12 items-center rounded-lg border px-4 py-2 font-semibold underline" to={'/tuition/plan?'+new URLSearchParams({mode,...(channel?{channel}:{})})}>Choose a board and your subjects</Link>}
     {selected&&<ProgrammePreview key={selected.id} programme={selected.id} market={market} mode={mode} channel={channel}/>}
     <div className={selected?"mt-7 grid gap-4 max-w-2xl":"mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>{visibleOffers.map(({area,title,description,details,icon:Icon})=><article key={area} className="flex min-w-0 flex-col rounded-2xl border bg-card p-5">
      <div className="grid size-11 place-items-center rounded-xl bg-success/10 text-success"><Icon aria-hidden="true" className="size-5"/></div>

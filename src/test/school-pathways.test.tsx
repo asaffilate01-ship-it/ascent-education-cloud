@@ -45,7 +45,7 @@ it('covers each school page with a valid band, board and SEO entry', () => {
     for (const y of yearsFor(r))
       expect(boardsFor(r, y.id).length).toBeGreaterThan(0);
   }
-  expect(estimate(route, 'intl9', 'centre', 6)).toBe(48000);
+  expect(estimate(route, 'intl9', 'centre', 6, 2)).toBe(86400);
   expect(estimate(route, 'intl12', 'centre', 3)).toBeNull();
   expect(estimate(routes.at(-1)!, 'pk9', 'online', 3)).toBeNull();
   expect(estimate(route, 'intl9', 'online', -1)).toBeNull();
@@ -67,6 +67,8 @@ it('accepts only consistent course choices and leaves learner details out of lin
   );
   for (const bad of [
     { board: 'Edexcel' },
+    { subjects: [] },
+    { subjects: ['Physics', 'Mathematics', 'English', 'Biology', 'Chemistry'] },
     { subjects: ['Physics', 'Physics'] },
     { contact: 'test' },
     { project: 'https://example.org' },
@@ -80,7 +82,9 @@ it('accepts only consistent course choices and leaves learner details out of lin
 });
 it('restricts new native routes to public destinations', () => {
   for (const { slug } of routes) {
-    expect(nativeLearningPath('unipathway://learn/tuition/' + slug)).toBe('/tuition/' + slug);
+    expect(nativeLearningPath('unipathway://learn/tuition/' + slug)).toBe(
+      '/tuition/' + slug,
+    );
   }
   expect(nativeLearningPath('unipathway://learn/tuition/unlisted')).toBeNull();
   expect(nativeLearningPath('unipathway://learn/tuition/plan')).toBe(

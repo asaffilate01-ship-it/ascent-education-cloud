@@ -1,3 +1,6 @@
+import { SubjectPicker } from '@/components/school/TuitionPricing';
+import { tuitionSchedule, tuitionSummary } from '@/lib/tuitionPricing';
+import { tuitionSubjects } from '@/lib/launchPhases';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
@@ -13,7 +16,7 @@ export type FamilySelection = {
   title: string;
   details: string;
   parent?: boolean;
-  tuition?: boolean;
+  tuitionRate?: number;
 };
 type Details = {
   name: string;
@@ -41,13 +44,22 @@ export function FamilyForm(p: Props) {
   const [parent, setParent] = useState(p.selection.parent ?? false);
   const [support, setSupport] = useState(false);
   const [when, setWhen] = useState('Please suggest times');
-  const [subjects, setSubjects] = useState('');
+  const [board, setBoard] = useState('');
+  const [subjects, setSubjects] = useState<string[]>([]);
+  const selected =
+    subjects.length && p.selection.tuitionRate
+      ? [
+          subjects.join(' + '),
+          tuitionSummary(subjects.length, p.selection.tuitionRate),
+        ].join(' · ')
+      : '';
   const locked = p.sending || !!p.attempt;
   const message = [
     parent ? 'Parent or guardian' : 'Student',
     p.selection.title,
     p.selection.details,
-    subjects.trim() && 'Subjects: ' + subjects.trim(),
+    selected && 'Subjects: ' + selected,
+    board.trim() && 'Board: ' + board.trim(),
     'Preferred time: ' + when,
     'Please confirm availability, entry requirements, timetable and total fees.',
     support &&
@@ -88,16 +100,26 @@ export function FamilyForm(p: Props) {
             </button>
           ))}
         </div>
-        {p.selection.tuition && (
-          <label className="block">
-            Subjects or board (optional)
-            <Input
-              maxLength={120}
-              placeholder="e.g. FBISE, maths and physics"
-              value={subjects}
-              onChange={(e) => setSubjects(e.target.value)}
+        {p.selection.tuitionRate && (
+          <div className="space-y-3">
+            <p className="font-medium">{tuitionSchedule}</p>
+            <p>Leave subjects blank if you need advice.</p>
+            <SubjectPicker
+              rate={p.selection.tuitionRate}
+              choices={tuitionSubjects}
+              subjects={subjects}
+              change={setSubjects}
             />
-          </label>
+            <label className="block">
+              Exam board (optional)
+              <Input
+                maxLength={120}
+                placeholder="e.g. FBISE or Cambridge"
+                value={board}
+                onChange={(e) => setBoard(e.target.value)}
+              />
+            </label>
+          </div>
         )}
         {(['name', 'email', 'phone'] as const).map((key) => (
           <label key={key} className="block font-medium">
@@ -217,7 +239,8 @@ export function FamilyForm(p: Props) {
             'Please advise on ' +
               p.selection.title +
               ' · ' +
-              p.selection.details,
+              p.selection.details +
+              (selected ? ' · ' + selected : ''),
           )}
         >
           Ask on WhatsApp

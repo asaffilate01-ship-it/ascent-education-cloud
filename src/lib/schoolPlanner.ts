@@ -1,3 +1,8 @@
+import {
+  maxTuitionSubjects,
+  tuitionQuote,
+  tuitionSummary,
+} from './tuitionPricing';
 import routes from '@/data/school-pathways.json';
 import { tuitionLaunch, tuitionSubjects } from './launchPhases';
 import { feeOptions } from './januaryFees';
@@ -73,11 +78,13 @@ export function estimate(
   id: string,
   mode: 'online' | 'centre',
   months: number,
+  count = 1,
 ) {
   const year = yearsFor(route).find((y) => y.id === id);
   if (!year || route.fees.includes('all') || ![1, 3, 6, 12].includes(months))
     return null;
-  return year[mode] * months;
+  const price = tuitionQuote(count, year[mode]);
+  return price ? price.monthly * months : null;
 }
 export type FamilyChoice = {
   slug: string;
@@ -101,8 +108,9 @@ export function validateChoice(
     !yearsFor(r).some((x) => x.id === year) ||
     !boardsFor(r, year).some((x) => x.id === v.board) ||
     !Array.isArray(v.subjects) ||
-    v.subjects.length !== 2 ||
-    new Set(v.subjects).size !== 2 ||
+    v.subjects.length < 1 ||
+    v.subjects.length > maxTuitionSubjects ||
+    new Set(v.subjects).size !== v.subjects.length ||
     v.subjects.some((x) => !subjectsFor(r).some((s) => s === x)) ||
     !paceOptions.includes(v.pace) ||
     !['Parent or guardian', 'Adult learner'].includes(v.contact) ||
@@ -119,11 +127,20 @@ export function validateChoice(
     project: v.project,
   };
 }
-export function familySummary(c: FamilyChoice) {
+export function familySummary(
+  c: FamilyChoice,
+  mode: 'online' | 'centre',
+) {
+  const route = routes.find((r) => r.slug === c.slug);
+  const rate =
+    route && !route.fees.includes('all')
+      ? yearsFor(route).find((y) => y.id === c.year)?.[mode]
+      : null;
   return [
-    routes.find((r) => r.slug === c.slug)?.name,
+    route?.name,
     c.board.replaceAll('_', ' '),
     c.subjects.join(' + '),
+    rate ? tuitionSummary(c.subjects.length, rate) : 'Ask for a quote',
     c.pace,
     c.contact,
     c.project ? 'Project interest · ' + c.project : '',

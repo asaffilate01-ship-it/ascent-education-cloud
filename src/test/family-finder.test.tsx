@@ -37,7 +37,7 @@ it('carries a parent’s class, fee, subjects and support request through the ad
   mount();
   fireEvent.click(screen.getByRole('button', { name: 'Jhelum' }));
   const card = within(
-    screen.getByText('Pakistan board · Class 10').closest('article')!,
+    screen.getByRole('heading',{name:'Pakistan board · Class 10'}).closest('article')!,
   );
   expect(card.getByText(/PKR 4,500/)).toBeVisible();
   fireEvent.click(card.getByText('Register interest'));
@@ -46,7 +46,10 @@ it('carries a parent’s class, fee, subjects and support request through the ad
     fireEvent.change(d.getByLabelText(label), { target: { value } });
   enter(/Parent or guardian name/, 'Synthetic Parent');
   enter(/Your email/, 'test@example.invalid');
-  enter(/Subjects or board/, 'Physics');
+  for (const subject of ['Physics', 'English', 'Mathematics', 'Biology'])
+    fireEvent.click(d.getByLabelText(subject));
+  expect(d.getByLabelText('Chemistry')).toBeDisabled();
+  expect(d.getByText(/PKR 12,600/)).toBeVisible();
   fireEvent.click(d.getByLabelText(/instalments/));
   fireEvent.click(d.getByLabelText(/I agree/));
   const insertLead = vi.fn(async () => 'record');
@@ -71,7 +74,7 @@ it('carries a parent’s class, fee, subjects and support request through the ad
       tenant_id: 'tenant',
       stage: 'lead',
       notes: expect.stringMatching(
-        /Class 10[\s\S]+Parent or guardian[\s\S]+Jhelum[\s\S]+4,500[\s\S]+Physics[\s\S]+instalments/,
+        /Class 10[\s\S]+Parent or guardian[\s\S]+Jhelum[\s\S]+4,500[\s\S]+Physics[\s\S]+12,600[\s\S]+30% off[\s\S]+instalments/,
       ),
     }),
   );
