@@ -6398,6 +6398,52 @@ export type Database = {
           },
         ]
       }
+      stemcoach_centre_links: {
+        Row: {
+          created_at: string
+          status: string
+          stemcoach_slug: string
+          tenant_id: string
+          valid_until: string | null
+          verification_ref: string | null
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          status?: string
+          stemcoach_slug: string
+          tenant_id: string
+          valid_until?: string | null
+          verification_ref?: string | null
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          status?: string
+          stemcoach_slug?: string
+          tenant_id?: string
+          valid_until?: string | null
+          verification_ref?: string | null
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stemcoach_centre_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stemcoach_centre_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_enrolments: {
         Row: {
           application_id: string | null
@@ -7912,6 +7958,51 @@ export type Database = {
             foreignKeyName: "uni_session_register_audit_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
+            referencedRelation: "live_class_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_teams_attendance_imports: {
+        Row: {
+          error_code: string | null
+          evidence: NonNullable<Json>
+          imported_at: string | null
+          lease: string | null
+          requested_by: string
+          session_id: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          error_code?: string | null
+          evidence?: NonNullable<Json>
+          imported_at?: string | null
+          lease?: string | null
+          requested_by: string
+          session_id: string
+          status: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          error_code?: string | null
+          evidence?: NonNullable<Json>
+          imported_at?: string | null
+          lease?: string | null
+          requested_by?: string
+          session_id?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_teams_attendance_imports_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
             referencedRelation: "live_class_sessions"
             referencedColumns: ["id"]
           },
@@ -10807,6 +10898,55 @@ export type Database = {
           },
         ]
       }
+      unipathway_student_application_plans: {
+        Row: {
+          category: string
+          completed: boolean
+          created_at: string
+          id: string
+          owner_id: string
+          planning_date: string
+          tenant_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          completed?: boolean
+          created_at?: string
+          id?: string
+          owner_id?: string
+          planning_date: string
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          category?: string
+          completed?: boolean
+          created_at?: string
+          id?: string
+          owner_id?: string
+          planning_date?: string
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_student_application_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_student_application_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unipathway_student_lab_entitlements: {
         Row: {
           issued_at: string
@@ -10979,6 +11119,93 @@ export type Database = {
             columns: ["session_id"]
             isOneToOne: true
             referencedRelation: "live_class_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_tuition_report_shares: {
+        Row: {
+          link_id: string
+          plan_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          link_id: string
+          plan_id: string
+        }
+        Update: {
+          link_id?: string
+          plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_tuition_report_shares_plan_id_link_id_fkey"
+            columns: ["plan_id", "link_id"]
+            isOneToOne: true
+            referencedRelation: "unipathway_learning_shares"
+            referencedColumns: ["plan_id", "link_id"]
+          },
+        ]
+      }
+      unipathway_tuition_reports: {
+        Row: {
+          audience: string
+          authored_by: string
+          concern: string | null
+          created_at: string
+          focus: string | null
+          id: string
+          learner_id: string
+          module_id: string
+          next_action: string | null
+          plan_id: string
+          strength: string | null
+          summary: string
+          tenant_id: string
+          withdrawn_at: string | null
+          withdrawn_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          audience: string
+          authored_by: string
+          concern?: string | null
+          created_at?: string
+          focus?: string | null
+          id: string
+          learner_id: string
+          module_id: string
+          next_action?: string | null
+          plan_id: string
+          strength?: string | null
+          summary: string
+          tenant_id: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Update: {
+          audience?: string
+          authored_by?: string
+          concern?: string | null
+          created_at?: string
+          focus?: string | null
+          id?: string
+          learner_id?: string
+          module_id?: string
+          next_action?: string | null
+          plan_id?: string
+          strength?: string | null
+          summary?: string
+          tenant_id?: string
+          withdrawn_at?: string | null
+          withdrawn_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_tuition_reports_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_learning_plans"
             referencedColumns: ["id"]
           },
         ]
@@ -11228,6 +11455,19 @@ export type Database = {
           p_instruction: string
           p_plan: string
           p_skill: string
+        }
+        Returns: string
+      }
+      add_unipathway_tuition_report: {
+        Args: {
+          p_audience: string
+          p_concern: string
+          p_focus: string
+          p_id: string
+          p_next_action: string
+          p_plan: string
+          p_strength: string
+          p_summary: string
         }
         Returns: string
       }
@@ -11482,6 +11722,7 @@ export type Database = {
         Args: { p_provider?: string; p_tenant: string }
         Returns: Json
       }
+      claim_uni_teams_attendance: { Args: { p_tenant: string }; Returns: Json }
       claim_unipathway_lab_help: {
         Args: { p_request: string; p_resolved?: boolean }
         Returns: undefined
@@ -11571,6 +11812,15 @@ export type Database = {
         Args: { p_accepted: boolean; p_message: string }
         Returns: undefined
       }
+      finish_uni_teams_attendance: {
+        Args: {
+          p_error?: string
+          p_lease: string
+          p_rows?: Json
+          p_session: string
+        }
+        Returns: undefined
+      }
       finish_unipathway_microsoft_job: {
         Args: {
           p_error?: string
@@ -11581,6 +11831,12 @@ export type Database = {
           p_upn?: string
         }
         Returns: undefined
+      }
+      get_my_stemcoach_centre_link: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          stemcoach_slug: string
+        }[]
       }
       get_my_uni_room_hosts: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_unipathway_office_workspace: {
@@ -11609,6 +11865,7 @@ export type Database = {
       }
       get_uni_room_host_plan: { Args: { p_lesson: string }; Returns: Json }
       get_uni_session_register: { Args: { p_session: string }; Returns: Json }
+      get_uni_teams_attendance: { Args: { p_session: string }; Returns: Json }
       get_uni_workforce_evidence: {
         Args: { p_project: string; p_role: string; p_tenant: string }
         Returns: Json
@@ -11684,7 +11941,23 @@ export type Database = {
         Args: { p_tenant: string }
         Returns: Json
       }
+      get_unipathway_student_application_plans: {
+        Args: { p_tenant: string }
+        Returns: Json
+      }
       get_unipathway_teams_plan: { Args: { p_session: string }; Returns: Json }
+      get_unipathway_tuition_director_roster: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_unipathway_tuition_report_share_options: {
+        Args: { p_plan: string }
+        Returns: Json
+      }
+      get_unipathway_tuition_reports: {
+        Args: { p_plan: string }
+        Returns: Json
+      }
       get_unipathway_tuition_roster: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -11870,6 +12143,10 @@ export type Database = {
           p_record: string
           p_status: Database["public"]["Enums"]["attendance_status"]
         }
+        Returns: string
+      }
+      request_uni_teams_attendance: {
+        Args: { p_session: string }
         Returns: string
       }
       request_unipathway_assessment_resubmission: {
@@ -12257,6 +12534,10 @@ export type Database = {
         }
         Returns: Json
       }
+      set_unipathway_tuition_report_share: {
+        Args: { p_link: string; p_plan: string; p_share: boolean }
+        Returns: undefined
+      }
       start_quiz_attempt: { Args: { p_quiz_id: string }; Returns: Json }
       start_unipathway_direct_conversation: {
         Args: { p_recipient: string }
@@ -12461,6 +12742,10 @@ export type Database = {
       withdraw_unipathway_course_offer: {
         Args: { p_evidence: string; p_key: string; p_revision: number }
         Returns: undefined
+      }
+      withdraw_unipathway_tuition_report: {
+        Args: { p_id: string; p_plan: string }
+        Returns: string
       }
     }
     Enums: {
