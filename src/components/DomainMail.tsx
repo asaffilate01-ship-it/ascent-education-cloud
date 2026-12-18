@@ -48,6 +48,9 @@ export function DomainMail({ centre }: { centre: string }) {
   const [detail, setDetail] = useState<Detail>();
   const [status, setStatus] = useState('loading');
   const run = useRef(0);
+  const invalidate = useCallback(() => {
+    run.current += 1;
+  }, []);
   const load = useCallback(async () => {
     const n = ++run.current;
     setStatus('loading');
@@ -84,10 +87,8 @@ export function DomainMail({ centre }: { centre: string }) {
   }, [centre, query]);
   useEffect(() => {
     void load();
-    return () => {
-      run.current++;
-    };
-  }, [load]);
+    return invalidate;
+  }, [load, invalidate]);
   const back = () => setQuery({ ...query, id: '' });
   return (
     <section

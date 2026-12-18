@@ -86,6 +86,9 @@ await capture({
   source: 'resend',
   direction: 'outbound',
 });
+account.owner = b;
+await assert.rejects(sync);
+account.owner = a;
 client.mailbox.uidValidity = 91;
 await assert.rejects(sync);
 await db.exec("reset role;update uni_mail_messages set state='accepted'");

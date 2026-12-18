@@ -44,10 +44,11 @@ export async function syncFolder(
     if (!/^\d+$/.test(validity) || !Number.isSafeInteger(end) || end < 1)
       throw Error('Invalid server cursor');
     if (saved === undefined) {
-      await checkpoint({ validity, next: end });
+      await checkpoint({ owner: account.owner, validity, next: end });
       return;
     }
     if (
+      saved.owner !== account.owner ||
       saved.validity !== validity ||
       !Number.isSafeInteger(saved.next) ||
       saved.next < 1 ||
@@ -97,7 +98,7 @@ export async function syncFolder(
         sha256: createHash('sha256').update(mail.source).digest('hex'),
       });
     }
-    await checkpoint({ validity, next: last + 1 });
+    await checkpoint({ owner: account.owner, validity, next: last + 1 });
   } finally {
     lock.release();
   }

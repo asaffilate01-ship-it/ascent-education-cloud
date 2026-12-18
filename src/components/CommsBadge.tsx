@@ -31,7 +31,7 @@ export default function CommsBadge(){
   const onFocus=()=>void refresh();
   window.addEventListener('focus',onFocus);window.addEventListener('uni:mail-refresh',onFocus);
   return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',onFocus);window.removeEventListener('uni:mail-refresh',onFocus);};
- },[scope,user?.id]);
+ },[scope,user?.id,user?.tenantId]);
  const count=result.scope===scope?result.count:null;
  const failed=result.scope===scope&&result.failed;
  return <Link to="/communications" aria-label={failed?'Communications, unread count unavailable':`Communications${count?`, ${count} unread alerts`:''}`} className="relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border hover:bg-accent focus-visible:ring-2 focus-visible:ring-primary"><Mail className="size-[18px]" aria-hidden="true"/>{failed?<span aria-hidden="true" className="absolute right-0 top-0 rounded-full bg-muted px-1.5 text-xs">?</span>:count!==null&&count>0&&<span aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">{count>99?'99+':count}</span>}</Link>;
