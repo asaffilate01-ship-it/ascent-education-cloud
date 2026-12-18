@@ -42,3 +42,17 @@ it('only confirms on provider acceptance and uses a stable retry key', async () 
   );
   expect(send).toHaveBeenCalledTimes(2);
 });
+it('brands the notification and keeps applicant text out of links and markup', () => {
+  const mail = tutorMail({
+    ...a,
+    name: '<img src=x> Tutor',
+    subjects: ['Accounting & finance'],
+  });
+  expect(mail.from).toBe('UniPathway <notifications@unipathway.pk>');
+  expect(mail.html).toContain('&lt;img src=x&gt; Tutor');
+  expect(mail.html).toContain('Accounting &amp; finance');
+  expect(mail.html).not.toMatch(/<img|lovable|private/i);
+  expect(mail.html).toContain(
+    'href="https://unipathway.pk/office/recruitment"',
+  );
+});
