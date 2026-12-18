@@ -1,3 +1,4 @@
+import {installStaffFixture} from './hosted-staff-services.mjs';
 // Isolated PGlite security exercise — no hosted database connection.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -67,7 +68,7 @@ await db.exec(`
  CREATE POLICY baseline_storage ON storage.objects FOR SELECT TO authenticated USING(true);
  GRANT SELECT ON public.unipathway_module_materials,public.live_class_artifacts,public.lesson_ai_packs,public.classroom_recordings,storage.objects TO authenticated;
 `);
-await db.exec(readFileSync('scripts/activation/unipathway-wellbeing-requests-forward.sql','utf8'));
+await installStaffFixture(db,'unipathway-wellbeing-requests-forward.sql');
 await db.exec(readFileSync('scripts/activation/unipathway-post-class-resource-release-forward.sql','utf8'));
 const t=id;
 await db.exec(`
