@@ -1,9 +1,6 @@
 import { ArrowRight, GraduationCap } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  teachingApplication,
-  tutorIntakeOpen,
-} from '@/lib/teachingApplication';
+import { teachingApplication } from '@/lib/teachingApplication';
 
 export function TeachingInvitation() {
   const [params] = useSearchParams();
@@ -33,7 +30,7 @@ export function TeachingInvitation() {
           to={teachingApplication(params)}
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#07543e] px-5 py-3 text-center text-sm font-bold text-white hover:bg-[#063e32] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-success"
         >
-          {tutorIntakeOpen ? 'Apply to teach' : 'Express teaching interest'}
+          Apply to teach
           <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
         </Link>
       </div>

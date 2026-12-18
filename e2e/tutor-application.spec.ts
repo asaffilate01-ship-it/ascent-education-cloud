@@ -4,9 +4,6 @@ import { dismissConsent } from './support/layoutEvidence';
 for (const width of [360, 390, 768, 1440])
   test('plain text application ' + width, async ({ page }) => {
     test.setTimeout(120000);
-    const online =
-      process.env.VITE_UNIPATHWAY_TUTOR_INTAKE_ENABLED === 'true' &&
-      !!process.env.VITE_TURNSTILE_SITE_KEY;
     await page.setViewportSize({ width, height: 910 });
     await page.addInitScript(() =>
       Object.assign(window, {
@@ -35,6 +32,8 @@ for (const width of [360, 390, 768, 1440])
           return r.fulfill({ headers, status: 204 });
         const b = r.request().postDataJSON();
         expect(readTutor(b.application)).toBeTruthy();
+        expect(b.application.cv.trim()).toBe(values.cv.trim());
+        expect(b.application.email).toBe(values.email);
         attempts.push(b.request_id);
         return r.fulfill({
           headers,
@@ -53,6 +52,9 @@ for (const width of [360, 390, 768, 1440])
     await page.goto('/teach-with-us/apply');
     await page.locator('#t-name').waitFor({ state: 'visible', timeout: 60000 });
     await dismissConsent(page);
+    await expect(page.locator('main')).not.toContainText(
+      /Apply by email|info@unipathway|recruitment system/i,
+    );
     await expect(page.locator('#t-name')).toBeVisible();
     if (process.env.REVIEW_DIR)
       await page.screenshot({
@@ -93,28 +95,11 @@ for (const width of [360, 390, 768, 1440])
         .locator('main details')
         .getByText('<b>plain text</b>', { exact: false }),
     ).toBeVisible();
-    if (!online) {
-      const draft = page.getByRole('link', { name: 'Open email draft' });
-      expect(decodeURIComponent((await draft.getAttribute('href')) || '')).toBe(
-        'mailto:info@unipathway.pk?subject=Tutor Jobs – Example Tutor',
-      );
-      const contents = await page
-        .getByRole('textbox', { name: 'Complete application', exact: true })
-        .inputValue();
-      expect(contents).toContain(values.cv.trim());
-      expect(contents).toContain(values.email);
-      expect(attempts).toHaveLength(0);
-      await expect(
-        page.getByRole('button', { name: 'Send application' }),
-      ).toHaveCount(0);
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBeLessThanOrEqual(width);
-      return;
-    }
-    await page.getByRole('button', { name: 'Send application' }).click();
+    await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(0);
+    await expect(page.getByText('Copy application')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Submit application' }).click();
     await expect(page.getByText(/couldn’t confirm receipt/)).toBeVisible();
-    await page.getByRole('button', { name: 'Send application' }).click();
+    await page.getByRole('button', { name: 'Submit application' }).click();
     await expect(page.getByText('UP-123456789ABC')).toBeVisible();
     expect(attempts).toHaveLength(2);
     expect(attempts[0]).toBe(attempts[1]);
