@@ -1,0 +1,27 @@
+[Unit]
+Description=UniPathway private mail capture
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=unipathway-worker
+StateDirectory=unipathway-domain-mail
+StateDirectoryMode=0700
+Group=unipathway-worker
+WorkingDirectory=/opt/unipathway
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/unipathway/domain-mail.env
+ExecStart=/usr/bin/node scripts/domain-mail-worker.mjs
+TimeoutStartSec=12min
+TimeoutStopSec=30s
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true

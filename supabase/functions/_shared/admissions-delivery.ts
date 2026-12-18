@@ -45,6 +45,7 @@ export async function deliverAdmissionsMail(
     receipt_accepted: boolean;
   },
   confirm: (kind: 'team' | 'receipt', id: string) => Promise<boolean>,
+  archive?: (key:string, mail:unknown)=>Promise<void>,
 ) {
   const created = Date.parse(row.created_at);
   // Reuse the provider key within its lifetime, allowing small database clock skew.
@@ -58,7 +59,9 @@ export async function deliverAdmissionsMail(
         'unipathway/' + message.requestId + '/' + kind,
         messages[kind],
       );
-      return id ? await confirm(kind, id) : false;
+      if(!id)return false;
+      if(archive)await archive(id,messages[kind]).catch(()=>console.error('Archive unavailable'));
+      return await confirm(kind,id);
     } catch {
       return false;
     }

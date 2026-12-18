@@ -1,3 +1,4 @@
+import {domainMailEnabled} from './DomainMail';
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Mail} from 'lucide-react';
@@ -18,7 +19,10 @@ export default function CommsBadge(){
    busy=true;
    try{
     const r=await db.from('uni_mail_alerts').select('id',{count:'exact',head:true}).eq('user_id',user.id).is('read_at',null);
-    if(alive)setResult({scope,count:!r.error&&typeof r.count==='number'?r.count:null,failed:!!r.error||typeof r.count!=='number'});
+    const archive=domainMailEnabled&&user.tenantId?await db.rpc("uni_email_history",{p_centre:user.tenantId,p_folder:"count"}):null;
+    const extra=archive?.data?.unread??0;
+    if(archive?.error&&archive.error.code!=="42501")throw Error();
+    if(alive)setResult({scope,count:!r.error&&typeof r.count==='number'?r.count+extra:null,failed:!!r.error||typeof r.count!=='number'});
    }catch{if(alive)setResult({scope,count:null,failed:true});}
    finally{busy=false;}
   };
