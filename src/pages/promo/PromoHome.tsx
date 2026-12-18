@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import Seo from '@/components/Seo';
 import PublicNav from '@/components/PublicNav';
 import PublicFooter from '@/components/PublicFooter';
+import { TeachingInvitation } from '@/components/promo/TeachingInvitation';
 import LearningHero from '@/components/promo/LearningHero';
 import JanuaryCampaign from '@/components/promo/JanuaryCampaign';
 import { matchesLocalSearch } from '@/lib/localSearch';
@@ -78,6 +79,7 @@ export default function PromoHome() {
     <PublicNav />
     <main id="main-content" tabIndex={-1}>
       <LearningHero />
+      <TeachingInvitation />
       <StudyRoutes />
       <JanuaryCampaign />
       <section aria-label="Choose where to learn" className="mx-auto grid max-w-7xl grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4 px-5 pb-8 sm:px-8">

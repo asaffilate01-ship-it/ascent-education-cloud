@@ -46,3 +46,13 @@ export function demoDeploymentBlocked(host:string,url:unknown,ref:unknown):boole
 export function demoAccountActionsBlocked(email:unknown,host:string):boolean{
  return host==='demo.unipathway.pk'||isDemoAccount(email);
 }
+
+/** The public website and packaged mobile clients never host the fictional workspace. */
+export function demoSurfaceAllowed(host:string, url:unknown, ref:unknown, development:boolean):boolean {
+ return (development && ['localhost','127.0.0.1','[::1]'].includes(host)) ||
+   isolatedDemoDeployment(host,url,ref);
+}
+export function canShowDemo():boolean {
+ return typeof window!=='undefined' && demoSurfaceAllowed(window.location.hostname,
+   import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_UNIPATHWAY_DEMO_PROJECT_REF,import.meta.env.DEV);
+}

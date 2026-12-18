@@ -95,6 +95,25 @@ try {
     await pair('main [data-location-pair] a');
     await pair('.up-routes-top button');
     await check('home');
+    await expect(
+      page.getByRole('link', { name: 'Express teaching interest' }),
+    ).toHaveAttribute('href', '/teach-with-us/apply');
+    await expect(
+      page.locator('header a[href="/teach-with-us"]:visible').first(),
+    ).toBeVisible();
+    assert.equal(await page.locator('a[href^="/demo"]').count(), 0);
+    const headerHeight = await page
+      .locator('header')
+      .first()
+      .evaluate((h) => h.offsetHeight);
+    assert(
+      headerHeight <= 100,
+      'Navigation wraps at ' + width + 'px: ' + headerHeight,
+    );
+    if (process.env.REVIEW_DIR)
+      await page.screenshot({
+        path: process.env.REVIEW_DIR + '/header-' + width + '.png',
+      });
     const cards = page
       .getByRole('region', { name: 'Choose where to learn' })
       .getByRole('heading');
@@ -107,11 +126,9 @@ try {
     assert.equal(labels.length, 2);
     assert(labels.every(([height, line]) => height <= line + 1));
     if (process.env.REVIEW_DIR)
-      await page
-        .locator('main [data-location-pair]')
-        .screenshot({
-          path: process.env.REVIEW_DIR + '/loc-' + width + '.png',
-        });
+      await page.locator('main [data-location-pair]').screenshot({
+        path: process.env.REVIEW_DIR + '/loc-' + width + '.png',
+      });
     await page
       .getByRole('link', { name: 'Tutor & lecturer application', exact: true })
       .click();
@@ -121,6 +138,9 @@ try {
     assert.equal(await page.locator('main input,main form').count(), 0);
     await page.locator('main summary').nth(1).click();
     await check('preview');
+    await expect(
+      page.getByRole('link', { name: 'Email my interest' }),
+    ).toHaveAttribute('href', /^mailto:jobs@unipathway\.pk\?subject=/);
     assert.equal(
       await page.getByRole('link', { name: 'Apply now' }).count(),
       0,
@@ -152,11 +172,30 @@ try {
       await page.locator('main h1').first().waitFor();
       await check(path);
       if (path === '/teach-with-us') {
+        await expect(page.getByText('Why teach with us?')).toBeVisible();
+        if (process.env.REVIEW_DIR)
+          await page.screenshot({
+            path: process.env.REVIEW_DIR + '/teach-' + width + '.png',
+          });
         await expect(
           page.getByRole('link', { name: 'Preview tutor application' }),
         ).toHaveAttribute('href', '/teach-with-us/apply');
         assert.equal(await page.locator('main form').count(), 0);
       }
+    }
+    if (width === 390 || width === 1440) {
+      for (const path of [
+        '/demo?role=student',
+        '/demo/training?role=agent',
+        '/DEMO/',
+      ]) {
+        await page.goto('https://preview.invalid' + path);
+        await page.waitForURL('https://preview.invalid/');
+        await page.locator('#home-hero-title').waitFor();
+      }
+      await page.goto('https://preview.invalid/login');
+      await page.locator('input').first().waitFor({ state: 'attached' });
+      assert.equal(await page.locator('a[href^="/demo"]').count(), 0);
     }
     assert.deepEqual(errors, []);
     await page.close();

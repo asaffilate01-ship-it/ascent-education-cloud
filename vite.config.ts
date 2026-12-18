@@ -79,7 +79,7 @@ export default defineConfig(({ mode }) => ({
           { name: "Study in Jhelum", short_name: "Jhelum", url: "/jhelum" },
           { name: "Learn online", short_name: "Online", url: "/online" },
           { name: "Teach with us", short_name: "Teach", url: "/teach-with-us/apply" },
-          { name: "Practice academy", short_name: "Training", description: "Explore fictional UniPathway role workflows", url: "/demo/training" }],
+        ],
         icons: [
           { src: "/brand/unipathway-mark.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
           { src: "/pwa-192x192.png?v=2", sizes: "192x192", type: "image/png" },

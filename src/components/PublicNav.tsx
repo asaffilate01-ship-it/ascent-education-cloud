@@ -66,7 +66,7 @@ export const destinationLinks = [
 
 const primaryStudyLinks = byLaunchPhase(studyLinks.filter(link => ['/study', '/scholarships', '/qualifications', '/tuition', '/ielts-preparation', '/german-preparation', '/tech-academy', '/finance-academy', '/trading-academy', '/quantity-surveying', '/beauty-aesthetics', '/creative-crafts'].includes(link.to)), link => routePhase(link.to));
 
-const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
+const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-2 py-2 xl:px-4 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
 
 export default function PublicNav() {
   const headerRef = useRef<HTMLElement>(null);
@@ -83,7 +83,7 @@ export default function PublicNav() {
   // Campaign pages already have dedicated contact actions. Keep admissions off tutor forms.
   const teaching = /^\/teach-with-us(?:\/apply)?\/?$/.test(pathname);
   const directContact = teaching || pathname.startsWith('/tuition/') || pathname==='/prospectus' || /^\/(?:(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
-  const courseSection = isMobileTabActive('/study', pathname);
+  const courseSection = !teaching && isMobileTabActive('/study', pathname);
   const abroadSection = isMobileTabActive('/international-study', pathname);
   // Selecting a link to this same path still completes the navigation task.
   // Router keys also change for query/hash navigation and same-path links.
@@ -127,8 +127,8 @@ export default function PublicNav() {
     return () => document.removeEventListener('keydown', containFocus);
   }, [open]);
   return <>{!open && !directContact && <WhatsAppWidget />}{!open && <PublicBottomNav />}<header ref={headerRef} className={cn('sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-shadow', scrolled ? 'border-border shadow-surface-lg' : 'border-transparent')}>
-    <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8">
-      <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-14" /></Link>
+    <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-2 xl:gap-x-5 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8">
+      <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-11 xl:h-14" /></Link>
       <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-1 lg:flex">
         <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={linkCls(pathname === '/')}>Home</Link>
         <div>
@@ -146,11 +146,13 @@ export default function PublicNav() {
             {destinationLinks.map(({ label, detail, to }) => <Link key={to} to={to} className="min-w-0 rounded-xl p-3 transition-colors hover:bg-secondary [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span></Link>)}
           </div></div>}
         </div>
+        <Link to="/teach-with-us" aria-current={teaching?'location':undefined} className="inline-flex min-h-11 items-center rounded-full bg-[#07543e] px-3 text-sm font-bold text-white hover:bg-[#063e32]">Teach with us</Link>
         <Link to="/jobs" aria-current={pathname === '/jobs' || pathname === '/careers' ? 'page' : undefined} className={linkCls(pathname === '/jobs' || pathname === '/careers')}>Careers</Link>
         <Link to="/about" aria-current={pathname === '/about' || pathname === '/tenant/unipathway/about' ? 'page' : undefined} className={linkCls(pathname === '/about' || pathname === '/tenant/unipathway/about')}>About</Link>
         <Link to="/contact" aria-current={pathname === '/contact' || pathname === '/tenant/unipathway/contact' ? 'page' : undefined} className={linkCls(pathname === '/contact' || pathname === '/tenant/unipathway/contact')}>Contact</Link>
       </nav>
       <div className="hidden items-center gap-2 lg:flex"><Button variant="ghost" className="rounded-full font-semibold" asChild><Link to="/login">Sign in</Link></Button>{!teaching && <Button className="rounded-full px-5 shadow-surface-lg" asChild><Link to="/apply">Apply now <ArrowRight /></Link></Button>}</div>
+      {!teaching && <Link to="/teach-with-us" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#07543e] px-3 text-xs font-bold text-white hover:bg-[#063e32] lg:hidden">Teach with us</Link>}
       <Button ref={mobileTrigger} variant="outline" size="icon" className="shrink-0 rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-public-navigation" onClick={() => {setOpen(!open);setCourseQuery('');}}>{open ? <X /> : <Menu />}</Button>
     </div>
     {open && <nav id="mobile-public-navigation" aria-label="Mobile navigation" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 pb-28 pt-4 animate-in fade-in-0 slide-in-from-top-2 sm:h-[calc(100dvh-5rem)] sm:px-8 lg:hidden">
