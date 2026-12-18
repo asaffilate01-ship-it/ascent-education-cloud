@@ -269,6 +269,16 @@ export const fields = [
 export type TutorForm = Record<string, string | string[]>;
 export const emptyForm = (): TutorForm =>
   Object.fromEntries(fields.map((f) => [f.key, f.type === 'multi' ? [] : '']));
+export function tutorMailboxValid(email: string) {
+  return (
+    email.length <= 254 &&
+    !email.includes('..') &&
+    /^[a-z0-9_%+'-](?:[a-z0-9._%+'-]{0,62}[a-z0-9_%+'-])?@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(
+      email,
+    )
+  );
+}
+
 export function issue(a: TutorForm, field: Field) {
   const { key, type, options, optional, limit } = field;
   const v = a[key];
@@ -301,7 +311,7 @@ export function issue(a: TutorForm, field: Field) {
     (!phone.test(x) || !/^\d{7,15}$/.test(x.replace(/\D/g, '')))
   )
     return 'Use 7–15 digits with an optional country code.';
-  if (type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x))
+  if (type === 'email' && !tutorMailboxValid(x))
     return 'Enter a valid email address.';
   if (
     type === 'date' &&

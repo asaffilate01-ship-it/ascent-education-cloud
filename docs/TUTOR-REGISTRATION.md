@@ -26,3 +26,7 @@ Run node scripts/test-tutor-intake.mjs and the tutor-application Vitest suite. F
 Online submissions save first. A successful save returns the same reference even when mail is unavailable. The function sends a branded summary with a plain-text alternative and reference to info@unipathway.pk with the subject “Tutor Jobs – [name]”. Full answers, contact details and CV remain in the protected LMS. Provider acceptance does not establish inbox delivery. Check the mailbox and restrict access to approved recruitment staff.
 
 The application row also records delivery status. HR and centre directors can retry unconfirmed notices from the detailed view after one minute. Retries use the same application key and stored data. After 23 hours from the first attempt, reconcile manually to avoid replay outside the provider window. A retry never creates another application.
+
+## Tutor confirmation
+
+After a successful save the submission handler also sends a separate branded receipt from jobs@unipathway.pk to the validated form email. Its name and reference come from the saved application. It contains no CV, phone, review link or assessment. The receipt and staff notice use separate Resend keys per application. A transient receipt failure gets one immediate retry. Check function warnings by application reference and reconcile with Resend before any manual follow-up. The LMS mail status and staff retry action cover the internal notice only. A failed receipt never rolls back a saved application. No emails are sent retroactively.
