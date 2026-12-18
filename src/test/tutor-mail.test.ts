@@ -51,7 +51,11 @@ it('brands the notification and keeps applicant text out of links and markup', (
   expect(mail.from).toBe('UniPathway <notifications@unipathway.pk>');
   expect(mail.html).toContain('&lt;img src=x&gt; Tutor');
   expect(mail.html).toContain('Accounting &amp; finance');
-  expect(mail.html).not.toMatch(/<img|lovable|private/i);
+  expect(mail.html.match(/<img\b/g)).toHaveLength(1);
+  expect(mail.html).toContain(
+    '<img src="https://unipathway.pk/brand/unipathway-email.png" alt="UniPathway"',
+  );
+  expect(mail.html).not.toMatch(/<img src=x|lovable|private/i);
   expect(mail.html).toContain(
     'href="https://unipathway.pk/office/recruitment"',
   );
