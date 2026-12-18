@@ -20,7 +20,10 @@ async function verifyCaptcha(token:string,secret:string,hosts:string[]){
 Deno.serve(async(req:Request)=>{
  if(req.method==='OPTIONS')return new Response(null,{headers:corsHeaders});
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
- if(Deno.env.get('UNIPATHWAY_PUBLIC_MESSAGES_ENABLED')!=='true')return json({error:'The secure messaging service is not yet available.'},503);
+ // Non-secret server switch. Unset defaults to on only for the UniPathway production backend; any explicit value other than 'true' (including 'false') disables.
+ const messagesSwitch=Deno.env.get('UNIPATHWAY_PUBLIC_MESSAGES_ENABLED');
+ const messagesEnabled=messagesSwitch===undefined?Deno.env.get('SUPABASE_URL')==='https://sthrhcmjypwuorlbscfw.supabase.co':messagesSwitch==='true';
+ if(!messagesEnabled)return json({error:'The secure messaging service is not yet available.'},503);
  if(!rateLimit(getClientIp(req),4,60000))return rateLimitResponse();
  const input=await readBoundedContactBody(req);
  if(!input.ok)return json({error:input.status===413?'Request too large':'Invalid request'},input.status);

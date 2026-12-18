@@ -365,6 +365,13 @@
       "when": 1797609588495,
       "tag": "0051_dashboard_session_boundaries",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797621261174,
+      "tag": "0052_admissions_receipts",
+      "breakpoints": true
     }
   ]
 }

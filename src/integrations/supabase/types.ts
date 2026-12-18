@@ -12022,6 +12022,28 @@ export type Database = {
           },
         ]
       }
+      unipathway_enquiry_quotas: {
+        Row: {
+          bucket_start: string
+          digest: string
+          hits: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket_start: string
+          digest: string
+          hits?: number
+          updated_at?: string
+        }
+        Update: {
+          bucket_start?: string
+          digest?: string
+          hits?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       unipathway_exam_syllabuses: {
         Row: {
           academic_session: string | null
@@ -14991,11 +15013,19 @@ export type Database = {
         Args: { p_evidence: string; p_session: string }
         Returns: Json
       }
+      confirm_unipathway_public_message_mail: {
+        Args: { p_email_id: string; p_kind: string; p_request: string }
+        Returns: boolean
+      }
       consume_interactive_lab_ai: {
         Args: { p_daily_limit: number }
         Returns: boolean
       }
       consume_study_tutor_quota: { Args: { p_user: string }; Returns: Json }
+      consume_unipathway_enquiry_quota: {
+        Args: { p_digest: string; p_limit?: number }
+        Returns: boolean
+      }
       create_pathway_application: {
         Args: { p_intake?: string; p_route: string; p_student: string }
         Returns: string
@@ -15664,6 +15694,16 @@ export type Database = {
       }
       prepare_unipathway_gross_batch: {
         Args: { p_fingerprint: string; p_id: string; p_month: string }
+        Returns: Json
+      }
+      prepare_unipathway_public_message: {
+        Args: {
+          p_channel: string
+          p_email_digest: string
+          p_global_digest: string
+          p_payload: Json
+          p_request: string
+        }
         Returns: Json
       }
       preview_unipathway_teaching_remuneration: {
