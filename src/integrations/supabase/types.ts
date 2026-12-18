@@ -11472,6 +11472,18 @@ export type Database = {
         Args: { p_role: string }
         Returns: Json
       }
+      get_uni_employer_privacy_release: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_uni_public_vacancies: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_uni_public_vacancy_review: {
+        Args: { p_tenant: string }
+        Returns: Json
+      }
       get_uni_session_register: { Args: { p_session: string }; Returns: Json }
       get_unipathway_admission_options: {
         Args: { p_application: string }
@@ -11653,6 +11665,19 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      publish_uni_public_vacancy: {
+        Args: {
+          p_city: string
+          p_employer: string
+          p_expires: string
+          p_opportunity: string
+          p_reference: string
+          p_summary: string
+          p_tenant: string
+          p_title: string
+        }
+        Returns: string
       }
       publish_unipathway_assessment_brief: {
         Args: { p_brief: string }
@@ -12263,6 +12288,10 @@ export type Database = {
           p_student_email: string
         }
         Returns: undefined
+      }
+      withdraw_uni_public_vacancy: {
+        Args: { p_post: string; p_tenant: string }
+        Returns: string
       }
       withdraw_unipathway_course_offer: {
         Args: { p_evidence: string; p_key: string; p_revision: number }
