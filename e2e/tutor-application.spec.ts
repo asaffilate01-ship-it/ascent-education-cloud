@@ -3,10 +3,10 @@ import { fields, readTutor } from '../supabase/functions/_shared/tutor-form';
 import { dismissConsent } from './support/layoutEvidence';
 for (const width of [360, 390, 768, 1440])
   test('plain text application ' + width, async ({ page }) => {
-    test.skip(
-      process.env.VITE_UNIPATHWAY_TUTOR_INTAKE_ENABLED !== 'true',
-      'Requires synthetic challenge and endpoint',
-    );
+    test.setTimeout(120000);
+    const online =
+      process.env.VITE_UNIPATHWAY_TUTOR_INTAKE_ENABLED === 'true' &&
+      !!process.env.VITE_TURNSTILE_SITE_KEY;
     await page.setViewportSize({ width, height: 910 });
     await page.addInitScript(() =>
       Object.assign(window, {
@@ -51,6 +51,7 @@ for (const width of [360, 390, 768, 1440])
       return r.abort();
     });
     await page.goto('/teach-with-us/apply');
+    await page.locator('#t-name').waitFor({ state: 'visible', timeout: 60000 });
     await dismissConsent(page);
     await expect(page.locator('#t-name')).toBeVisible();
     if (process.env.REVIEW_DIR)
@@ -85,10 +86,32 @@ for (const width of [360, 390, 768, 1440])
       await page.locator('main button[type=submit]').click();
     }
     await expect(page.locator('input[type=file]')).toHaveCount(0);
-    await page.locator('main summary').last().click();
+    const cvSection = page.locator('main summary').last();
+    await cvSection.press('Enter');
     await expect(
-      page.getByText('<b>plain text</b>', { exact: false }),
+      page
+        .locator('main details')
+        .getByText('<b>plain text</b>', { exact: false }),
     ).toBeVisible();
+    if (!online) {
+      const draft = page.getByRole('link', { name: 'Open email draft' });
+      expect(decodeURIComponent((await draft.getAttribute('href')) || '')).toBe(
+        'mailto:info@unipathway.pk?subject=Tutor Jobs – Example Tutor',
+      );
+      const contents = await page
+        .getByRole('textbox', { name: 'Complete application', exact: true })
+        .inputValue();
+      expect(contents).toContain(values.cv.trim());
+      expect(contents).toContain(values.email);
+      expect(attempts).toHaveLength(0);
+      await expect(
+        page.getByRole('button', { name: 'Send application' }),
+      ).toHaveCount(0);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      return;
+    }
     await page.getByRole('button', { name: 'Send application' }).click();
     await expect(page.getByText(/couldn’t confirm receipt/)).toBeVisible();
     await page.getByRole('button', { name: 'Send application' }).click();

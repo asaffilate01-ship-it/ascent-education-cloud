@@ -8,7 +8,7 @@ create table tutor_intake.applications(
  and form ?& array['name','email','phone','whatsapp','cv','subjects','slots','modes','consent']
  and jsonb_typeof(form->'cv')='string' and length(form->>'cv') between 100 and 24000 and form->>'consent'='yes'),
  received timestamptz not null default now(), state text not null default 'New' check(state in ('New','Reviewing','Contacted','Closed')),
- proposal jsonb,revision int not null default 1);
+ mail_lease uuid,mail_attempt timestamptz,mail_accepted timestamptz,mail_first timestamptz,proposal jsonb,revision int not null default 1);
 create index tutor_queue on tutor_intake.applications(tenant,received desc,id);
 create index tutor_email on tutor_intake.applications(tenant,digest,received);
 create table tutor_intake.events(
@@ -44,7 +44,7 @@ begin
  if p_id is null then
   if p_action is distinct from 'view' or p_offset is null or p_offset not between 0 and 100000 or p_query is null or length(p_query)>120 then raise exception 'Invalid search';end if;
   select coalesce(jsonb_agg(to_jsonb(q) order by q.received desc,q.id),'[]') into items from (
-   select a.id,a.reference,a.received,a.state,a.form->>'name' as name,a.form->'subjects' as subjects,
+   select a.id,a.reference,a.received,a.state,a.mail_accepted,a.form->>'name' as name,a.form->'subjects' as subjects,
     exists(select from tutor_intake.applications b where b.tenant=centre and b.digest=a.digest and b.id<>a.id) as related
    from tutor_intake.applications a where a.tenant=centre and
     strpos(lower(concat_ws(' ',a.reference,a.form->>'name',a.form->>'email',a.form->>'phone',a.form->>'whatsapp',a.form->>'subjects',a.form->>'detail',a.form->>'skills',a.form->>'modes',a.form->>'slots',a.state)),lower(trim(p_query)))>0
@@ -69,7 +69,32 @@ begin
   update tutor_intake.applications set state=p_action,revision=revision+1 where id=p_id returning * into app;
  end if;
  insert into tutor_intake.events(application,actor,action) values(p_id,actor,p_action);
- return jsonb_build_object('tenant',centre,'id',app.id,'reference',app.reference,'state',app.state,'received',app.received,'proposal',app.proposal,'revision',app.revision,'form',app.form);
+ return jsonb_build_object('tenant',centre,'id',app.id,'reference',app.reference,'state',app.state,'received',app.received,'mail_accepted',app.mail_accepted,'mail_first',app.mail_first,'proposal',app.proposal,'revision',app.revision,'form',app.form);
 end $$;
 revoke all on function public.review_tutor_intake(uuid,integer,text,integer,text,jsonb) from public,anon,service_role;
 grant execute on function public.review_tutor_intake(uuid,integer,text,integer,text,jsonb) to authenticated;
+
+-- A pending notification is created atomically with each application.
+-- Lease a single attempt and always reuse the provider idempotency key.
+create function public.tutor_mail_attempt(p_id uuid,p_lease uuid,p_accepted boolean default false)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare app tutor_intake.applications;
+begin
+ if p_lease is null then raise exception 'Missing lease'; end if;
+ if p_accepted then
+   update tutor_intake.applications set mail_accepted=now(),mail_lease=null
+    where id=p_id and mail_lease=p_lease and mail_accepted is null;
+   return to_jsonb(found);
+ end if;
+ update tutor_intake.applications a set mail_lease=p_lease,mail_attempt=now(),mail_first=coalesce(a.mail_first,now())
+ where a.id=p_id and a.mail_accepted is null
+ and (a.mail_attempt is null or a.mail_attempt<now()-interval '1 minute')
+ and (a.mail_first is null or a.mail_first>now()-interval '23 hours')
+ and exists(select from public.tenants t where t.id=a.tenant and t.slug='unipathway' and t.status='active')
+ returning * into app;
+ if not found then return null;end if;
+ return jsonb_build_object('reference',app.reference,'name',app.form->>'name','subjects',app.form->'subjects',
+ 'modes',app.form->'modes','slots',app.form->'slots','years',app.form->>'years');
+end $$;
+revoke all on function public.tutor_mail_attempt(uuid,uuid,boolean) from public,anon,authenticated;
+grant execute on function public.tutor_mail_attempt(uuid,uuid,boolean) to service_role;

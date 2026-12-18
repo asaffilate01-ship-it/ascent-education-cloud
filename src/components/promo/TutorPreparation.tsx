@@ -14,7 +14,8 @@ export default function TutorPreparation() {
         Prepare your teaching application · {total} of {steps.length}
       </summary>
       <p className="text-sm text-muted-foreground">
-        Optional checklist for this visit. Paste a plain-text CV when applications open.
+        Optional checklist for this visit. Have a plain-text CV ready to paste
+        into the application.
       </p>
       {steps.map((step, i) => (
         <label
