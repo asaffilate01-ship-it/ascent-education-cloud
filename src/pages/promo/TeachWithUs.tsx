@@ -1,4 +1,3 @@
-import TutorInterest from '@/components/promo/TutorInterest';
 import { CalendarDays, Wallet } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, MonitorPlay, School, PanelsTopLeft } from 'lucide-react';
@@ -8,10 +7,7 @@ import PublicNav from '@/components/PublicNav';
 import PublicFooter from '@/components/PublicFooter';
 import Seo from '@/components/Seo';
 import { Button } from '@/components/ui/button';
-import {
-  teachingApplication,
-  tutorIntakeOpen,
-} from '@/lib/teachingApplication';
+import { teachingApplication } from '@/lib/teachingApplication';
 
 const teachingBenefits = [
   {
@@ -84,7 +80,6 @@ export default function TeachWithUs() {
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </Button>
-          {!tutorIntakeOpen && <TutorInterest />}
         </PublicHero>
         <section
           className="grid gap-3 md:grid-cols-3"

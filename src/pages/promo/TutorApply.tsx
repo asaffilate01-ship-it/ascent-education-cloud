@@ -1,7 +1,3 @@
-import {
-  tutorSubject,
-  tutorMailbox,
-} from '../../../supabase/functions/_shared/tutor-mail';
 import Seo from '@/components/Seo';
 import { TutorSummary } from '@/components/enquiry/TutorSummary';
 import { useState, useRef, useEffect } from 'react';
@@ -23,7 +19,7 @@ import TurnstileChallenge from '@/components/enquiry/TurnstileChallenge';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import './tutor.css';
-import { tutorIntakeOpen as open } from '@/lib/teachingApplication';
+const configured = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim());
 const headings = [
   'How can we reach you?',
   'What can you teach?',
@@ -33,82 +29,13 @@ const headings = [
   'Check your application',
 ];
 const hints = [
-  'Use the same email address if you previously applied so HR can match your enquiry.',
+  'Enter your contact details so we can get in touch.',
   'Choose all that apply. Use the details box for specific papers and levels.',
   'Include teaching and industry work. Enter zero or “None” where you are just starting out.',
   'Select every window that works for you. Give exact limits below. These are preferences, not confirmed shifts.',
   'Paste text only. Remove identity numbers, home address, date of birth and other people’s contact details.',
-  'Check each section before sending. We use your choices and CV keywords to suggest subjects for human review.',
+  'Review your details and CV, then submit your application.',
 ];
-function EmailApplication({
-  answers,
-}: {
-  answers: ReturnType<typeof emptyForm>;
-}) {
-  const [message, setMessage] = useState('');
-  const area = useRef<HTMLTextAreaElement>(null);
-  const subject = tutorSubject(String(answers.name));
-  const body = fields
-    .map(
-      (f) =>
-        f.label +
-        '\n' +
-        (Array.isArray(answers[f.key])
-          ? (answers[f.key] as string[]).join(', ')
-          : answers[f.key] || '—'),
-    )
-    .join('\n\n');
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(body);
-      setMessage(
-        'Copied. Paste the answers into your email, check them and press Send.',
-      );
-    } catch {
-      area.current?.focus();
-      area.current?.select();
-      setMessage(
-        'Copy the selected text manually, then paste it into your email.',
-      );
-    }
-  }
-  return (
-    <section className="space-y-3 rounded-xl border bg-muted/40 p-4">
-      <h3 className="text-lg font-bold">Send your application by email</h3>
-      <p>
-        Copy your answers, including your CV. Open a draft, paste the text and
-        send it to <strong>{tutorMailbox}</strong>. Use this subject
-      </p>
-      <p className="font-bold">{subject}</p>
-      <label className="block">
-        Complete application
-        <textarea ref={area} readOnly rows={5} value={body} />
-      </label>
-      <div className="flex flex-wrap gap-3">
-        <Button type="button" onClick={copy}>
-          Copy application
-        </Button>
-        <Button asChild variant="outline">
-          <a
-            href={
-              'mailto:' +
-              tutorMailbox +
-              '?subject=' +
-              encodeURIComponent(subject)
-            }
-          >
-            Open email draft
-          </a>
-        </Button>
-      </div>
-      <p role="status">{message}</p>
-      <p className="text-sm">
-        Nothing is sent automatically. Clear your clipboard after sending,
-        especially on a shared device.
-      </p>
-    </section>
-  );
-}
 export default function TutorApply() {
   const [a, set] = useState(emptyForm),
     [step, go] = useState(0),
@@ -153,7 +80,7 @@ export default function TutorApply() {
       move(step + 1);
       return;
     }
-    if (!open || !token) return;
+    if (!configured || !token) return;
     sending.current = true;
     lock(true);
     say('');
@@ -382,7 +309,7 @@ export default function TutorApply() {
             <h1 className="my-3 text-2xl font-bold tracking-tight text-white md:text-3xl">
               Tutor &amp; lecturer application
             </h1>
-            {!receipt && (
+            {configured && !receipt && (
               <>
                 <p className="my-4 text-sm text-white/90">
                   Step {step + 1} of 6 · {steps[step]}
@@ -428,7 +355,7 @@ export default function TutorApply() {
             <p className="mt-6 flex gap-2 text-sm text-white/90">
               <ShieldCheck className="shrink-0" size={19} />
               Plain text only. No attachments.{' '}
-              {!receipt && 'Leaving this page clears your draft.'}
+              {configured && !receipt && 'Leaving this page clears your draft.'}
             </p>
           </aside>
           <section className="min-w-0 p-5 md:p-9">
@@ -437,23 +364,21 @@ export default function TutorApply() {
               tabIndex={-1}
               className="text-2xl font-bold tracking-tight outline-none"
             >
-              {receipt ? 'Application received' : headings[step]}
+              {receipt
+                ? 'Application received'
+                : configured
+                  ? headings[step]
+                  : 'Applications temporarily unavailable'}
             </h2>
-            {receipt ? (
+            {!configured ? (
+              <p role="status">Please try again later.</p>
+            ) : receipt ? (
               <p role="status" className="mt-5">
-                Save your reference <strong>{receipt}</strong>. Our recruitment
-                team will review your application and use your contact details
-                for follow-up.
+                Thank you. Your application reference is{' '}
+                <strong>{receipt}</strong>.
               </p>
             ) : (
               <>
-                {step === 0 && (
-                  <p className="mt-4 rounded-xl border bg-muted/50 p-4 text-sm">
-                    {open
-                      ? 'We save your application and CV in our private recruitment system. We email your name, teaching summary and reference to info@unipathway.pk.'
-                      : 'Apply by email. Complete all six steps here, then copy the application into your email and send it to info@unipathway.pk. This page does not save your answers to the LMS.'}
-                  </p>
-                )}
                 <p className="mb-6 mt-2 text-muted-foreground">{hints[step]}</p>
                 <form
                   noValidate
@@ -476,14 +401,10 @@ export default function TutorApply() {
                     {step === 5 && (
                       <div className="space-y-4">
                         <TutorSummary a={a} edit={move} />
-                        {!open ? (
-                          <EmailApplication answers={a} />
-                        ) : (
-                          <TurnstileChallenge
-                            onToken={verify}
-                            resetSignal={revision}
-                          />
-                        )}
+                        <TurnstileChallenge
+                          onToken={verify}
+                          resetSignal={revision}
+                        />
                       </div>
                     )}
                     {Object.values(errors).some(Boolean) && (
@@ -506,22 +427,21 @@ export default function TutorApply() {
                           Back
                         </Button>
                       )}
-                      {(step !== 5 || open) && (
-                        <Button
-                          type="submit"
-                          className="ml-auto min-h-12"
-                          disabled={busy || (step === 5 && (!open || !token))}
-                        >
-                          {busy
-                            ? 'Sending…'
-                            : step === 5
-                              ? 'Send application'
-                              : step === 4
-                                ? 'Review application'
-                                : 'Continue'}
-                          <ArrowRight size={16} />
-                        </Button>
-                      )}
+
+                      <Button
+                        type="submit"
+                        className="ml-auto min-h-12"
+                        disabled={busy || (step === 5 && !token)}
+                      >
+                        {busy
+                          ? 'Submitting…'
+                          : step === 5
+                            ? 'Submit application'
+                            : step === 4
+                              ? 'Review application'
+                              : 'Continue'}
+                        <ArrowRight size={16} />
+                      </Button>
                     </div>
                   </fieldset>
                 </form>
