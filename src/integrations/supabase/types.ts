@@ -11979,6 +11979,10 @@ export type Database = {
         Args: { p_session: string }
         Returns: Json
       }
+      get_unipathway_january_pack_review: {
+        Args: { m: string; t: string }
+        Returns: Json
+      }
       get_unipathway_learning_share_options: {
         Args: { p_plan: string }
         Returns: Json
@@ -12226,6 +12230,16 @@ export type Database = {
       }
       publish_unipathway_course_material: {
         Args: { p_material: string }
+        Returns: Json
+      }
+      publish_unipathway_january_pack: {
+        Args: {
+          expected_revision: number
+          lid: string
+          m: string
+          note: string
+          t: string
+        }
         Returns: Json
       }
       publish_unipathway_mock: { Args: { p_mock: string }; Returns: undefined }
@@ -12895,6 +12909,10 @@ export type Database = {
         }
       }
       verify_ielts_study_time: { Args: { p_code: string }; Returns: Json }
+      verify_unipathway_certificate_status: {
+        Args: { p_number: string }
+        Returns: Json
+      }
       verify_unipathway_guardian_link: {
         Args: {
           p_parent_email: string
@@ -12952,7 +12970,7 @@ export type Database = {
         | "lost"
         | "deferred"
       attendance_status: "present" | "absent" | "late" | "excused"
-      awarding_body: "OTHM" | "QUALIFI" | "IAB"
+      awarding_body: "OTHM" | "QUALIFI" | "IAB" | "INDEPENDENT_PREPARATION"
       expense_category:
         | "cloud_hosting"
         | "api_services"
@@ -13173,7 +13191,7 @@ export const Constants = {
         "deferred",
       ],
       attendance_status: ["present", "absent", "late", "excused"],
-      awarding_body: ["OTHM", "QUALIFI", "IAB"],
+      awarding_body: ["OTHM", "QUALIFI", "IAB", "INDEPENDENT_PREPARATION"],
       expense_category: [
         "cloud_hosting",
         "api_services",
