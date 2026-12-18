@@ -10,7 +10,7 @@ export const DASHBOARD_SHORTCUTS: Record<UserRole, ReadonlyArray<readonly [strin
  centre_director: [['Admissions','/director/admissions'],['Students','/director/students'],['Staff','/director/staff'],['Schedule','/director/schedule']],
  superadmin: [['Centres','/landlord/centres'],['Accounts','/landlord/users'],['Readiness','/landlord/readiness'],['Finance','/landlord/finance']],
  agent: [['My leads','/agent/leads'],['Applications','/agent/applications'],['Messages','/messaging']],
- admissions_admin: [['Applications','/admissions/applications'],['Documents','/admissions/documents'],['Messages','/messaging']],
+ admissions_admin: [['Applications','/admissions/applications'],['Documents','/admissions/documents'],['Email hub','/communications'],['Messages','/messaging']],
  office_admin: [['My permissions','/office/compliance-preparation'],['Email hub','/communications'],['Messages','/messaging']],
  hr_officer: [['Tutor applications','/office/recruitment'],['Email hub','/communications'],['Messages','/messaging']],
  secretary: [['My permissions','/office/compliance-preparation'],['Email hub','/communications'],['Messages','/messaging']],

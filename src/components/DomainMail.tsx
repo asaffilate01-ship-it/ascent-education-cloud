@@ -24,7 +24,12 @@ type Detail = Entry & {
   sha256: string | null;
   history?: { actor: string; opened: string; audit: boolean }[];
 };
-type Results = { items: Entry[]; unread: number; canAudit: boolean };
+type Results = {
+  items: Entry[];
+  unread: number;
+  canAudit: boolean;
+  assignedInbox?: string | null;
+};
 const date = (stamp: string) =>
   new Date(stamp).toLocaleString('en-GB', {
     dateStyle: 'medium',
@@ -52,44 +57,75 @@ export function DomainMail({ centre }: { centre: string }) {
   const invalidate = useCallback(() => {
     run.current += 1;
   }, []);
-  const load = useCallback(async () => {
-    const n = ++run.current;
-    setStatus('loading');
-    setList(undefined);
-    setDetail(undefined);
-    try {
-      const { data, error } = await db.rpc('uni_email_history', {
-        p_centre: centre,
-        p_folder: query.folder,
-        p_search: query.search,
-        p_page: query.page,
-        p_audit: query.audit,
-        p_message: query.id || null,
-      });
-      if (run.current !== n) return;
-      if (error?.code === '42501') {
-        setStatus('denied');
-        return;
+  const load = useCallback(
+    async (background = false) => {
+      const n = ++run.current;
+      if (!background) {
+        setStatus('loading');
+        setList(undefined);
+        setDetail(undefined);
       }
-      if (error || !data) throw Error();
-      if (query.id) {
-        if (data.id !== query.id || typeof data.body !== 'string')
-          throw Error();
-        setDetail(data);
-        window.dispatchEvent(new Event('uni:mail-refresh'));
-      } else {
-        if (!Array.isArray(data.items)) throw Error();
-        setList(data);
+      try {
+        const { data, error } = await db.rpc('uni_email_history', {
+          p_centre: centre,
+          p_folder: query.folder,
+          p_search: query.search,
+          p_page: query.page,
+          p_audit: query.audit,
+          p_message: query.id || null,
+        });
+        if (run.current !== n) return;
+        if (error?.code === '42501') {
+          setList(undefined);
+          setDetail(undefined);
+          setStatus('denied');
+          return;
+        }
+        if (error || !data) throw Error();
+        if (query.id) {
+          if (data.id !== query.id || typeof data.body !== 'string')
+            throw Error();
+          setDetail(data);
+          window.dispatchEvent(new Event('uni:mail-refresh'));
+        } else {
+          if (!Array.isArray(data.items)) throw Error();
+          setList(data);
+        }
+        setStatus('ready');
+      } catch {
+        if (run.current === n) {
+          setList(undefined);
+          setDetail(undefined);
+          setStatus('error');
+        }
       }
-      setStatus('ready');
-    } catch {
-      if (run.current === n) setStatus('error');
-    }
-  }, [centre, query]);
+    },
+    [centre, query],
+  );
   useEffect(() => {
     void load();
     return invalidate;
   }, [load, invalidate]);
+  useEffect(() => {
+    // Never reopen a message on a timer. Detail reads create an audit record.
+    if (query.id || status !== 'ready') return;
+    let pending = false;
+    const refresh = async () => {
+      if (pending || document.visibilityState !== 'visible') return;
+      pending = true;
+      try {
+        await load(true);
+      } finally {
+        pending = false;
+      }
+    };
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [load, query.id, status]);
   const back = () => setQuery({ ...query, id: '' });
   return (
     <section
@@ -147,6 +183,12 @@ export function DomainMail({ centre }: { centre: string }) {
           )}
         </div>
       </header>
+      {list?.assignedInbox && !query.audit && (
+        <p className="border-b bg-muted/40 px-5 py-3 text-sm">
+          <strong>{list.assignedInbox}</strong> · Read-only copies. Use webmail
+          to reply.
+        </p>
+      )}
       {!query.id && (
         <div className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="flex flex-wrap gap-1">

@@ -136,6 +136,50 @@ assert.equal((await list(c)).items.length, 0);
 assert.equal((await list(c, { audit: true })).items.length, 3);
 assert.equal((await list(c, { id, audit: true })).history.length, 2);
 await assert.rejects(() => list(b, { audit: true }));
+await db.exec('reset role');
+const jobs = crypto.randomUUID();
+await db.exec(`
+  insert into auth.users values ('${jobs}','jobs@unipathway.pk',now(),null);
+  insert into profiles values ('${jobs}','${c}');
+  insert into user_roles values ('${jobs}','${c}','hr_officer'), ('${admin}','${c}','admissions_admin');
+  insert into auth.mfa_factors values ('${jobs}','verified');
+`);
+const sample = {
+  ...event,
+  owner: null,
+  mailbox: 'jobs@unipathway.pk',
+  key: 'existing',
+};
+const existing = await capture(sample);
+await db.exec(
+  readFileSync('scripts/activation/unipathway-inbox-readers.sql', 'utf8'),
+);
+const sent = await capture({ ...sample, direction: 'outbound', key: 'sent' });
+const other = await capture({ ...sample, mailbox: 'admin@unipathway.pk' });
+await db.exec(`set role authenticated;set test.actor='${jobs}'`);
+await assert.rejects(() => query('select * from uni_archive.inbox_reader'));
+assert.equal((await list(c)).items.length, 2);
+assert.equal((await list(c)).assignedInbox, sample.mailbox);
+assert.equal((await list(c, { folder: 'outbound' })).items[0].id, sent);
+assert.equal((await list(c, { folder: 'count' })).unread, 1);
+await assert.rejects(() => list(c, { id: other }));
+await assert.rejects(() => list(c, { audit: true }));
+await assert.rejects(() => list(b));
+await db.exec('set test.approved=false');
+await assert.rejects(() => list(c));
+await db.exec('set test.approved=true');
+assert.equal((await list(c, { id: existing })).body, event.body);
+assert.equal((await list(c, { folder: 'count' })).unread, 0);
+await db.exec(`set test.actor='${admin}'`);
+assert.equal((await list(c)).items[0].id, other);
+await assert.rejects(() => list(c, { id: existing }));
+assert.equal((await list(c, { id: existing, audit: true })).history.length, 2);
+await db.exec(
+  `reset role;delete from user_roles where user_id='${jobs}';insert into user_roles values ('${jobs}','${c}','student');set role authenticated;set test.actor='${jobs}'`,
+);
+assert.deepEqual((await list(c)).items, []);
+await assert.rejects(() => list(c, { id: existing }));
+await db.exec(`reset role;set test.actor='${admin}'`);
 await db.exec(
   `reset role;delete from uni_archive.auditor;set role authenticated`,
 );

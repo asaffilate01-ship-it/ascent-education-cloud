@@ -35,16 +35,19 @@ interface NavSection {
 const NAV_CONFIG: Record<UserRole, NavSection[]> = {
   office_admin: [{title:'Office administration',items:[
     {label:'Office dashboard',icon:LayoutDashboard,path:'/office'},
+    {label:'Communications',icon:Mail,path:'/communications'},
       {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
     {label:'My approved capabilities',icon:Shield,path:'/office/compliance-preparation'},
   ]}],
   hr_officer: [{title:'People & HR',items:[
     {label:'HR dashboard',icon:Users,path:'/office'},
+    {label:'Communications',icon:Mail,path:'/communications'},
     {label:'Tutor applications',icon:Users,path:'/office/recruitment'},
     {label:'Recruitment evidence',icon:Shield,path:'/office/recruitment-evidence'},
   ]}],
   secretary: [{title:'Centre secretary',items:[
     {label:'Secretary dashboard',icon:Calendar,path:'/office'},
+    {label:'Communications',icon:Mail,path:'/communications'},
       {label:'Classroom host',icon:Monitor,path:'/classroom/host'},
   ]}],
   security_officer: [{title: 'Centre security',items:[

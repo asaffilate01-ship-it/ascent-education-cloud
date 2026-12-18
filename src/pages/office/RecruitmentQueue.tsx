@@ -17,6 +17,10 @@ export default function RecruitmentQueue(){
 }
 function Workspace({tenant}:{tenant:string}){
  return <DashboardLayout title="Recruitment" subtitle="Review tutor applications and follow up with candidates.">
+  <nav aria-label="Recruitment follow-up" className="mb-4 flex flex-wrap gap-2">
+   <Button asChild variant="outline"><Link to="/communications">Email inbox</Link></Button>
+   <Button asChild variant="outline"><Link to="/office/recruitment-evidence">Recruitment evidence</Link></Button>
+  </nav>
   <TutorInbox tenant={tenant}/>
   {import.meta.env.VITE_UNIPATHWAY_PUBLIC_RECRUITMENT_MESSAGES_ENABLED==='true' && <LegacyEnquiries tenant={tenant}/>}
  </DashboardLayout>;
