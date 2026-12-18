@@ -11876,6 +11876,22 @@ export type Database = {
         }
         Returns: string
       }
+      save_uni_delivery_class: {
+        Args: {
+          p_delivery: string
+          p_end: string
+          p_id: string
+          p_module: string
+          p_organiser: string
+          p_remote_students: string[]
+          p_revision?: number
+          p_room: string
+          p_start: string
+          p_students: string[]
+          p_title: string
+        }
+        Returns: string
+      }
       save_uni_mail_draft: {
         Args: {
           p_body: string
