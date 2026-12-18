@@ -111,6 +111,7 @@ async function deliver(
   key: string,
   message: object,
   retry = false,
+  archive?: (key:string, mail:unknown)=>Promise<void>,
 ) {
   const body = JSON.stringify(message);
   for (let i = 0; i < (retry ? 2 : 1); i++) {
@@ -126,7 +127,11 @@ async function deliver(
         },
         body,
       });
-      if (response.ok) return Boolean((await response.json())?.id);
+      if (response.ok) {
+       const providerId=(await response.json())?.id;
+       if(providerId&&archive)await archive(providerId,message).catch(()=>console.error('Archive unavailable'));
+       return Boolean(providerId);
+      }
       if (response.status < 500 && response.status !== 429) return false;
     } catch {
       // A timeout can occur after acceptance. Reuse the same key and body.
@@ -144,6 +149,7 @@ export async function notifyTutorTeam(
   attempt: Attempt,
   send = fetch,
   applicant?: Applicant,
+  archive?: (key:string, mail:unknown)=>Promise<void>,
 ) {
   if (!apiKey) return false;
   try {
@@ -152,7 +158,7 @@ export async function notifyTutorTeam(
     if (!record || !/^UP-[A-F0-9]{12}$/.test(record.reference)) return false;
     // The database lease bounds retries to 23 hours. HR-only retries never
     // supply a recipient. The existing acceptance flag tracks HR mail alone.
-    const team = deliver(send, apiKey, 'tutor-jobs/' + id, tutorMail(record));
+    const team = deliver(send, apiKey, 'tutor-jobs/' + id, tutorMail(record),false,archive);
     if (
       applicant?.reference === record.reference &&
       tutorMailboxValid(applicant.email)
@@ -162,7 +168,7 @@ export async function notifyTutorTeam(
         apiKey,
         'tutor-confirmation/' + id,
         confirmation(record, applicant.email),
-        true,
+        true,archive,
       );
       if (!sent)
         console.warn('Tutor confirmation unconfirmed', record.reference);

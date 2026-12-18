@@ -1,3 +1,4 @@
+import {archiveEmail} from '../_shared/archive-email.ts';
 import { notifyTutorTeam } from '../_shared/tutor-mail.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
@@ -111,6 +112,10 @@ Deno.serve(async (req: Request) => {
       },
       fetch,
       applicant,
+      Deno.env.get('UNIPATHWAY_ARCHIVE_ENABLED')!=='true'?undefined:(id,mail)=>archiveEmail(async event=>{
+     const result=await admin.rpc('capture_uni_email',{p_event:event}).abortSignal(AbortSignal.timeout(3000));
+     return !result.error&&!!result.data;
+    },id,mail),
     );
   if (
     typeof input?.retry_mail === 'string' &&

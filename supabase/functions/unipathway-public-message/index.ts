@@ -1,3 +1,4 @@
+import {archiveEmail} from '../_shared/archive-email.ts';
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 import {corsHeaders,getClientIp,rateLimit,rateLimitResponse} from '../_shared/cors.ts';
 import {readBoundedContactBody} from '../_shared/legacy-contact.ts';
@@ -49,7 +50,10 @@ Deno.serve(async(req:Request)=>{
   const {team,receipt,retryWindow}=await deliverAdmissionsMail(message,apiKey,row,async(kind,id)=>{
    const result=await admin.rpc('confirm_unipathway_public_message_mail',{p_request:message.requestId,p_kind:kind,p_email_id:id});
    return !result.error&&result.data===true;
-  });
+  },Deno.env.get('UNIPATHWAY_ARCHIVE_ENABLED')!=='true'?undefined:(id,mail)=>archiveEmail(async event=>{
+     const result=await admin.rpc('capture_uni_email',{p_event:event}).abortSignal(AbortSignal.timeout(3000));
+     return !result.error&&!!result.data;
+    },id,mail));
   return json({ok:true,request_id:message.requestId,channel:message.channel,recorded:true,team_accepted:team,receipt_accepted:receipt,retry_available:retryWindow});
  }catch{return json({error:'Your message could not be confirmed. Retry the same reference or contact the team.'},503);}
 });
