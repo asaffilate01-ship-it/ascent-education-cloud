@@ -90,7 +90,7 @@ function RoleActions({
   if (!guide) return null;
   return (
     <section
-      className="mb-5 min-w-0 rounded-2xl border bg-card p-3 shadow-sm sm:p-4"
+      className="mb-5 min-w-0 rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/5 via-card to-card p-3 shadow-sm sm:p-5"
       aria-label="Dashboard next steps"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -98,10 +98,10 @@ function RoleActions({
           <p className="sr-only">
             Quick access
           </p>
-          <h2 className="text-base font-bold tracking-tight">
+          <h2 className="text-lg font-bold tracking-tight">
             {guide.heading}
           </h2>
-          <p className="sr-only">
+          <p className="mt-1 hidden text-sm leading-relaxed text-muted-foreground md:block">
             {guide.summary}
           </p>
         </div>

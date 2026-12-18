@@ -17,8 +17,10 @@ type Check = 'checking' | 'setup' | 'challenge' | 'error' | 'verified';
 // institutional approval, live session assurance and centre isolation.
 export default function RecruitmentVerification({
   children,
+  admissions = false,
 }: {
   children: ReactNode;
+  admissions?: boolean;
 }) {
   const { session, user } = useAuth();
   const [check, setCheck] = useState<Check>('checking');
@@ -98,13 +100,22 @@ export default function RecruitmentVerification({
     session.user.id === id
   )
     return <>{children}</>;
+  const Container = admissions ? 'section' : 'main';
   return (
-    <main className="mx-auto max-w-md space-y-5 px-5 py-12">
-      <h1 className="text-2xl font-bold">Verify recruitment access</h1>
+    <Container className="mx-auto max-w-md space-y-5 px-5 py-12">
+      {admissions ? (
+        <h3 className="text-lg font-bold">Verify admissions access</h3>
+      ) : (
+        <h1 className="text-2xl font-bold">Verify recruitment access</h1>
+      )}
       {check === 'challenge' ? (
         <form onSubmit={submit} className="space-y-4">
           <p>
-            Enter your authenticator code to open private recruitment records.
+            Enter your authenticator code to open{' '}
+            {admissions
+              ? 'protected admissions records'
+              : 'private recruitment records'}
+            .
           </p>
           {factors.length > 1 && (
             <label className="block">
@@ -165,9 +176,11 @@ export default function RecruitmentVerification({
       ) : (
         <p role="status">Checking your session…</p>
       )}
-      <Link to="/office" className="block underline">
-        Back to office
-      </Link>
-    </main>
+      {!admissions && (
+        <Link to="/office" className="block underline">
+          Back to office
+        </Link>
+      )}
+    </Container>
   );
 }

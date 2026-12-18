@@ -1,0 +1,25 @@
+[Unit]
+Description=UniPathway Fasthosts mailbox synchronisation
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=unipathway-worker
+Group=unipathway-worker
+WorkingDirectory=/opt/unipathway
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/unipathway/hosted-mail.env
+ExecStart=/usr/bin/node scripts/comms-imap-worker.mjs
+TimeoutStartSec=12min
+TimeoutStopSec=30s
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true

@@ -33,6 +33,13 @@ describe('recruitment access', () => {
       data: { totp: [{ status: 'verified', id: 'app' }] },
     });
   });
+  it('requires admissions enrolment before revealing protected receipts', async () => {
+    mfa.listFactors.mockResolvedValue({data:{totp:[]}});
+    render(<MemoryRouter><RecruitmentVerification admissions>Private receipts</RecruitmentVerification></MemoryRouter>);
+    expect(await screen.findByRole('link',{name:'Open settings'})).toHaveAttribute('href','/settings');
+    expect(screen.getByText('Verify admissions access')).toBeVisible();
+    expect(screen.queryByText('Private receipts')).toBeNull();
+  });
   it('keeps records hidden until a fresh assurance check succeeds', async () => {
     render(page());
     const input = await screen.findByLabelText('Six-digit code');

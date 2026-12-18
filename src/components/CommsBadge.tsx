@@ -25,8 +25,8 @@ export default function CommsBadge(){
   void refresh();
   const timer=setInterval(()=>void refresh(),60000);
   const onFocus=()=>void refresh();
-  window.addEventListener('focus',onFocus);
-  return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',onFocus);};
+  window.addEventListener('focus',onFocus);window.addEventListener('uni:mail-refresh',onFocus);
+  return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',onFocus);window.removeEventListener('uni:mail-refresh',onFocus);};
  },[scope,user?.id]);
  const count=result.scope===scope?result.count:null;
  const failed=result.scope===scope&&result.failed;

@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule UniPathway Fasthosts mailbox synchronisation
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+RandomizedDelaySec=10s
+Unit=unipathway-hosted-mail.service
+
+[Install]
+WantedBy=timers.target

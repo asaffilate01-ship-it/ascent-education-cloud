@@ -3,7 +3,7 @@ import {ImapFlow} from 'imapflow';
 import nodemailer from 'nodemailer';
 import {simpleParser} from 'mailparser';
 import {importMailDocuments} from './lib/comms-documents.mjs';
-import {hostedMailConfig,imapEnvelope,smtpMessage} from './lib/comms-imap.mjs';
+import {hostedMailConfig,imapEnvelope,smtpMessage,selectedFolders} from './lib/comms-imap.mjs';
 const env=process.env;
 if(env.UNIPATHWAY_COMMS_ENABLED!=='true')throw Error('Communications connector disabled');
 if(!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(env.UNIPATHWAY_TENANT_ID||''))throw Error('Centre UUID required');
@@ -21,7 +21,7 @@ for(const box of boxes){
  try{
   const config=hostedMailConfig(configs[box.id],box.address);client=new ImapFlow(config.imap);client.on('error',()=>{});await client.connect();
   const cursors=check(await db.from('uni_mail_cursors').select('*').eq('mailbox_id',box.id));
-  const folders=(await client.list()).filter(f=>!f.flags.has('\\Noselect')).sort((a,b)=>Date.parse(cursors.find(c=>c.folder===a.path)?.last_synced_at||'1970-01-01')-Date.parse(cursors.find(c=>c.folder===b.path)?.last_synced_at||'1970-01-01')).slice(0,50);
+  const folders=selectedFolders(await client.list(),configs[box.id].folders).sort((a,b)=>Date.parse(cursors.find(c=>c.folder===a.path)?.last_synced_at||'1970-01-01')-Date.parse(cursors.find(c=>c.folder===b.path)?.last_synced_at||'1970-01-01')).slice(0,50);
   for(const folder of folders){
    const lock=await client.getMailboxLock(folder.path);
    try{
@@ -34,7 +34,7 @@ for(const box of boxes){
      for(const row of rows){
       if(row.uid<first||row.uid>last||row.flags.has('\\Draft'))continue;
       if(row.size>25*1024*1024)throw Error('message_exceeds_import_limit_review_required');
-      const full=await client.fetchOne(row.uid,{source:true},{uid:true});if(!full?.source)continue;
+      const full=await client.fetchOne(row.uid,{source:true},{uid:true});if(!full?.source)throw Error('message_fetch_incomplete');
       const parsed=await simpleParser(full.source,{skipHtmlToText:false,skipTextToHtml:true,skipImageLinks:true});
       const messageId=await rpc('ingest_uni_mail',imapEnvelope(parsed,box,`imap:${folder.path}:${validity}:${row.uid}`));
       await importMailDocuments(db,messageId,parsed.attachments||[]);

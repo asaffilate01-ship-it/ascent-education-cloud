@@ -1,3 +1,4 @@
+import RecruitmentVerification from './auth/RecruitmentVerification';
 import { Fragment } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate, useLocation } from 'react-router-dom';
@@ -45,5 +46,8 @@ export default function RoleGuard({ children, allowed }: RoleGuardProps) {
     return <Navigate to={home} replace />;
   }
 
+  if (import.meta.env.VITE_UNIPATHWAY_ADMISSIONS_RECEIPTS_ENABLED==='true' && user.role==='admissions_admin' && user.email?.toLowerCase()==='admin@unipathway.pk') {
+    return <RecruitmentVerification key={user.id} admissions>{children}</RecruitmentVerification>;
+  }
   return <Fragment key={JSON.stringify([user.id,user.tenantId,user.role,[...user.roles].sort()])}>{children}</Fragment>;
 }
