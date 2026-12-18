@@ -62,6 +62,7 @@ for (const width of [360, 390, 768, 1440])
       });
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(page.locator('#t-name')).toBeFocused();
+    await page.getByRole('checkbox', { name: /Save my progress/ }).check();
     const values: Record<string, string> = {
       name: 'Example Tutor',
       signature: 'Example Tutor',
@@ -87,6 +88,14 @@ for (const width of [360, 390, 768, 1440])
       ).toBeLessThanOrEqual(width);
       await page.locator('main button[type=submit]').click();
     }
+    await page.reload();
+    await page.getByRole('button', { name: 'Resume draft' }).click();
+    await expect(page.locator('#t-cv')).toHaveValue(values.cv);
+    await expect(page.locator('#t-signature')).toHaveValue('');
+    await expect(page.locator('#t-consent')).not.toBeChecked();
+    await page.locator('#t-signature').fill(values.name);
+    await page.locator('#t-consent').check();
+    await page.getByRole('button', { name: /Review application/ }).click();
     await expect(page.locator('input[type=file]')).toHaveCount(0);
     const cvSection = page.locator('main summary').last();
     await cvSection.press('Enter');

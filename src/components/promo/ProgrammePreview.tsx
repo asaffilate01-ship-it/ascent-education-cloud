@@ -1,3 +1,4 @@
+import {courseSchedule} from '@/lib/courseCampaigns';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -128,7 +129,7 @@ export default function ProgrammePreview({
           / {fee.unit}
         </p>
         <p className="text-sm text-muted-foreground">
-          {fee.availability} Confirm the timetable, final fees and availability
+          {courseSchedule(programme)} {fee.availability} Confirm the timetable, final fees and availability
           with admissions. External exam charges are separate.
         </p>
         <Link

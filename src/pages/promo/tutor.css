@@ -49,3 +49,20 @@
 .tu :is(summary, label, legend, button) {
   overflow-wrap: anywhere;
 }
+.tu :is(input, select, textarea, fieldset, summary) {
+  scroll-margin-block: 6rem;
+}
+.tu input[type='date'] {
+  appearance: none;
+  max-width: 100%;
+}
+.tu input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+@media (max-width: 420px) {
+  .tu button[type='submit'] {
+    flex: 1 1 auto;
+    white-space: normal;
+    height: auto;
+  }
+}

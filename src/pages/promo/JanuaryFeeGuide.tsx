@@ -1,3 +1,4 @@
+import {courseSchedule} from '@/lib/courseCampaigns';
 import {compactTuitionLabel} from '@/lib/tuitionPricing';
 import {TuitionPricing} from '@/components/school/TuitionPricing';
 import {RegisterInterest} from '@/components/enquiry/FamilyInterest';
@@ -57,9 +58,9 @@ export default function JanuaryFeeGuide(){
       <p className="text-sm text-muted-foreground">Indicative fee · {mode==='online'?'Online':'Jhelum classroom'}</p>
       <p className="mt-1 text-3xl font-bold tabular-nums">{formatPkr(quote.amount)}</p>
       <p className="mt-1 text-sm text-muted-foreground">Per {quote.option.unit}{paper?' · '+paper.code+' — '+paper.label:''}</p>
-      {quote.option.availability&&<p className="mt-3 text-sm font-medium">{quote.option.availability}</p>}
+      <p className="mt-2 text-sm font-semibold">{courseSchedule(programme)}</p>{quote.option.availability&&<p className="mt-3 text-sm font-medium">{quote.option.availability}</p>}
      </div>}
-     <div className="mt-5 flex flex-wrap gap-2">{quote&&<RegisterInterest selection={{title:selected.label+' · '+(paper?.code||quote.option.label),details:(mode==='online'?'Online':'Jhelum')+' · '+formatPkr(quote.amount)+' / '+quote.option.unit,tuitionRate:programme==='tuition'?quote.amount:undefined,parent:programme==='tuition'}}/>}<Button variant="outline" asChild><Link to={enquiry}>Enquire about this fee <ArrowRight className="ml-2 size-4" aria-hidden="true"/></Link></Button><Button asChild variant="outline"><a target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent('Hello UniPathway, please confirm the current fee and availability for '+(paper?paper.code+' — '+paper.label:quote?.option.label||selected.label)+' ('+mode+').')}>Ask on WhatsApp</a></Button></div>
+     <div className="mt-5 flex flex-wrap gap-2">{quote&&<RegisterInterest selection={{title:selected.label+' · '+(paper?.code||quote.option.label),details:(mode==='online'?'Online':'Jhelum')+' · '+formatPkr(quote.amount)+' / '+quote.option.unit+' '+courseSchedule(programme),tuitionRate:programme==='tuition'?quote.amount:undefined,parent:programme==='tuition'}}/>}<Button variant="outline" asChild><Link to={enquiry}>Enquire about this fee <ArrowRight className="ml-2 size-4" aria-hidden="true"/></Link></Button><Button asChild variant="outline"><a target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent('Hello UniPathway, please confirm the current fee and availability for '+(paper?paper.code+' — '+paper.label:quote?.option.label||selected.label)+' ('+mode+').')}>Ask on WhatsApp</a></Button></div>
      <div className="mt-4 flex flex-wrap gap-4"><Link className="inline-flex min-h-11 items-center font-semibold underline" to={introductoryLandingUrl("trial",programme,market,mode,channel)}>Request an introductory lesson</Link>{market==="jhelum"&&<Link className="inline-flex min-h-11 items-center font-semibold underline" to={introductoryLandingUrl("visit",programme,market,mode,channel)}>Request a centre visit</Link>}</div>
     </div>
     <div className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7">
