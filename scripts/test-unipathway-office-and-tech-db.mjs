@@ -82,7 +82,14 @@ await db.exec(`
  GRANT SELECT ON public.lab_sessions,public.lab_vms TO authenticated;
 `);
 await db.exec(readFileSync('scripts/activation/unipathway-office-roles-forward.sql','utf8'));
-await db.exec(readFileSync('scripts/activation/unipathway-office-access-forward.sql','utf8'));
+if(process.argv.includes('--hosted-office')){
+ await db.exec(readFileSync('scripts/activation/dashboard-roles.sql','utf8'));
+ await db.exec(`create schema unipathway_identity;
+ create function unipathway_identity.session_approved() returns boolean language sql as $$select current_setting('test.approved',true)='yes'$$;
+ set test.approved='yes';
+ alter table public.tenants add column status text default 'active';`);
+ await db.exec(readFileSync('scripts/activation/dashboard-office.sql','utf8'));
+}else await db.exec(readFileSync('scripts/activation/unipathway-office-access-forward.sql','utf8'));
 await db.exec(readFileSync('scripts/activation/unipathway-staff-invitations-forward.sql','utf8'));
 await db.exec(readFileSync('scripts/activation/unipathway-tech-lab-entitlements-forward.sql','utf8'));
 const t=ids;
@@ -136,6 +143,14 @@ await db.exec(`
  ('60000000-0000-4000-8000-000000000001','${t.centreA}','${t.studentTech}','50000000-0000-4000-8000-000000000001'),
  ('60000000-0000-4000-8000-000000000002','${t.centreA}','${t.studentNonTech}','50000000-0000-4000-8000-000000000002');
 `);
+if(process.argv.includes('--hosted-office')){
+ await db.exec("set test.approved='no'");
+ await rejects(t.officeA,"SELECT public.get_my_unipathway_office_workspace('office_admin')");
+ await rejects(t.directorA,"SELECT public.get_unipathway_staff_directory_for_manager('"+t.centreA+"')");
+ await db.exec("set test.approved='yes'");
+ await rejects(t.officeA,"SELECT * FROM public.unipathway_staff_access_profiles");
+ await rejects(t.directorA,"SELECT public.set_unipathway_staff_access('"+t.secretaryA+"','secretary',null,'{}'::jsonb)");
+}
 const getWorkspace=user=>as(user,"SELECT public.get_my_unipathway_office_workspace('office_admin') AS data");
 const off=(await getWorkspace(t.officeA)).rows[0].data;
 assert.deepEqual(off.capabilities.includes('invite_limited_staff'),true);checks++;
