@@ -144,6 +144,11 @@ it('keeps tutor links separate and avoids automatic submissions', () => {
   );
   expect(screen.queryByLabelText('Programme')).toBeNull();
   fireEvent.click(screen.getByText(/Prepare your teaching application/));
+  expect(screen.getByText(/Paste your CV as plain text in step 5/)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Apply to teach now' })).toHaveAttribute(
+    'href',
+    '/teach-with-us/apply',
+  );
   screen.getAllByRole('checkbox').forEach((el) => fireEvent.click(el));
   expect(screen.getByText(/Nothing has been submitted/)).toBeInTheDocument();
 });
