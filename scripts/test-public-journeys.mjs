@@ -139,6 +139,10 @@ try {
     }
     await page.goto('https://preview.invalid/teach-with-us?channel=google');
     await page.getByText(/Prepare your teaching application/).click();
+    assert.equal(
+      await page.getByRole('link', { name: 'Apply to teach now' }).getAttribute('href'),
+      '/teach-with-us/apply?channel=google',
+    );
     await page.getByText(/List the subjects and levels/).click();
     await page.getByText(/1 of 4/).waitFor();
     await fits();
