@@ -1,3 +1,4 @@
+import { emailLogo } from './email-brand.mjs';
 import {validateSecureContact} from './unipathway-secure-contact.ts';
 export const MAIL_FROM='UniPathway <notifications@unipathway.pk>';
 export const MESSAGE_TEAMS={admissions:'admissions@unipathway.pk',recruitment:'jobs@unipathway.pk'} as const;
@@ -36,7 +37,7 @@ export function parsePublicMessage(input:unknown):PublicMessage|null{
 }
 const escapeHtml=(value:string)=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 function shell(title:string,body:string){
- return '<!doctype html><html lang="en"><body style="margin:0;background:#f2f5f3;font-family:Arial,sans-serif;color:#183554"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" style="max-width:560px;background:white;border:1px solid #d8e2dc;border-radius:16px"><tr><td style="padding:24px;background:#0b2d5b;color:white"><strong style="font-size:24px">UniPathway</strong><p style="margin:6px 0 0;font-size:13px">Education · Pakistan</p></td></tr><tr><td style="padding:24px"><h1 style="font-size:22px">'+escapeHtml(title)+'</h1>'+body+'<p style="font-size:12px;color:#526676">UniPathway Education · <a href="https://unipathway.pk">unipathway.pk</a></p></td></tr></table></td></tr></table></body></html>';
+ return '<!doctype html><html lang="en"><body style="margin:0;background:#f2f5f3;font-family:Arial,sans-serif;color:#183554"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" style="max-width:560px;background:white;border:1px solid #d8e2dc;border-radius:16px"><tr><td style="padding:24px;background:#fff;border-bottom:3px solid #0b2d5b;color:#0b2d5b">'+emailLogo+'<p style="margin:6px 0 0;font-size:13px">Education · Pakistan</p></td></tr><tr><td style="padding:24px"><h1 style="font-size:22px">'+escapeHtml(title)+'</h1>'+body+'<p style="font-size:12px;color:#526676">UniPathway Education · <a href="https://unipathway.pk">unipathway.pk</a></p></td></tr></table></td></tr></table></body></html>';
 }
 export function publicMessageEmails(message:PublicMessage){
  const {channel,payload,requestId}=message;

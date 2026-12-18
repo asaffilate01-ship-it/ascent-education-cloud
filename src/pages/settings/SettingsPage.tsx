@@ -1,3 +1,5 @@
+import { QRCodeSVG } from 'qrcode.react';
+import { authenticatorLabel, authenticatorUri } from '@/lib/authenticatorLabel';
 import SettingsOperationalPanels from '@/components/settings/SettingsOperationalPanels';
 import {settingsCapabilities} from '@/lib/settingsAccess';
 import {INSTITUTIONAL_AUTH_ENABLED,INSTITUTIONAL_MIN_PASSWORD} from '@/lib/institutionalAuth';
@@ -206,18 +208,25 @@ function ScopedSettings() {
     toast.success('Password changed successfully');
   };
 
+  useEffect(() => { if (!mfaDialogOpen) { setMfaQr(null); setMfaSecret(null); setMfaCode(''); } }, [mfaDialogOpen]);
+
   // ─── 2FA handlers ───
   const handleEnrollMfa = async () => {
     if(sharedDemo){toast.error('The shared demonstration identity is managed by the demo administrator.');return;}
     if(!mfaKnown||mfaEnabled||mfaEnrolling)return;
     setMfaEnrolling(true);
-    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Authenticator App' });
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', ...authenticatorLabel(user?.email) });
     setMfaEnrolling(false);
     if (error) {
       toast.error(error.message);
       return;
     }
-    setMfaQr(data.totp.qr_code);
+    try {
+      setMfaQr(authenticatorUri(data.totp.uri,user?.email));
+    } catch {
+      toast.error('Unable to prepare the authenticator QR code. Please retry.');
+      return;
+    }
     setMfaSecret(data.totp.secret);
     setMfaFactorId(data.id);
     setMfaDialogOpen(true);
@@ -607,9 +616,10 @@ function ScopedSettings() {
           <div className="space-y-4 py-2">
             {mfaQr && (
               <div className="flex justify-center">
-                <img src={mfaQr} alt="2FA QR Code" className="w-48 h-48 rounded-xl border border-border" />
+                <QRCodeSVG value={mfaQr} title="2FA QR Code" size={192} marginSize={4} className="rounded-xl border border-border" />
               </div>
             )}
+            {mfaQr && <p className="break-all text-center">{authenticatorLabel(user?.email).friendlyName}</p>}
             {mfaSecret && (
               <div className="text-center">
                 <p className="text-[10px] text-muted-foreground mb-1">Or enter manually:</p>

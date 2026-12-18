@@ -5,6 +5,7 @@ Deno.test('public admissions email uses personal contact and fixed admissions ma
  const message=parsePublicMessage(base);
  assert(message,'Valid personal email rejected');
  const emails=publicMessageEmails(message!);
+ for(const mail of [emails.team,emails.receipt])assert(mail.html.includes('src="https://unipathway.pk/brand/unipathway-email.png" alt="UniPathway"'),'Official logo missing');
  assert(emails.team.to[0]==='admissions@unipathway.pk','Wrong recipient');
  assert(emails.receipt.to[0]===base.email&&emails.receipt.from.includes('@unipathway.pk'),'Wrong confirmation');
  assert(!emails.receipt.html.includes(base.message),'Receipt reflected user message');

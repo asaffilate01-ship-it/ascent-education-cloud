@@ -1,3 +1,5 @@
+import { QRCodeSVG } from 'qrcode.react';
+import { authenticatorLabel, authenticatorUri } from '@/lib/authenticatorLabel';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {supabase} from '@/integrations/supabase/client';
@@ -63,12 +65,12 @@ export default function InstitutionalLogin(){
  function enrol(){void run(async()=>{
   if(!principal||!factors||factors.length||setup||sharedDemo)return;
   const token=generation.current;
-  const result=await supabase.auth.mfa.enroll({factorType:'totp',friendlyName:'UniPathway authenticator',issuer:'UniPathway'});
+  const result=await supabase.auth.mfa.enroll({factorType:'totp',...authenticatorLabel(session?.user.email)});
   if(result.error||result.data.type!=='totp')throw Error();
   if(!alive.current||generation.current!==token)return;
   const {id,totp}=result.data;
-  if(typeof totp.qr_code!=='string'||!totp.qr_code.startsWith('data:image/svg+xml')||!totp.secret)throw Error();
-  setSetup({id,qr:totp.qr_code,secret:totp.secret});setFactorId(id);
+  if(!totp.secret)throw Error();
+  setSetup({id,qr:authenticatorUri(totp.uri,session?.user.email),secret:totp.secret});setFactorId(id);
  });}
  function verify(e:FormEvent){e.preventDefault();
   if(!factorId||!/^\d{6}$/.test(code)){setError('Enter the six-digit code from your authenticator.');return;}
@@ -97,7 +99,7 @@ export default function InstitutionalLogin(){
      {!factors&&!error&&<p role="status" className="text-sm">Checking your verification methods…</p>}
      {sharedDemo&&factors&&factors.length===0&&!setup&&<p role="status" className="rounded-xl border p-4 text-sm">The demo administrator must configure the required authenticator. Institutional verification has not been bypassed.</p>}
      {!sharedDemo&&factors&&factors.length===0&&!setup&&<div className="space-y-3 rounded-xl border p-4"><h3 className="font-semibold">Set up your authenticator</h3><p className="text-sm text-muted-foreground">Use a trusted authenticator app. Keep the setup secret private. Your dashboard stays locked until verification is complete.</p><Button type="button" disabled={busy} onClick={enrol}>Set up authenticator app</Button></div>}
-     {setup&&<div className="space-y-2 rounded-xl border p-4"><p className="font-medium">Scan with your authenticator app</p><img src={setup.qr} alt="Authenticator setup QR code" className="mx-auto h-auto w-full max-w-48 bg-white p-2"/><details><summary className="cursor-pointer text-sm">Enter setup key manually</summary><p className="mt-2 break-all font-mono text-sm">{setup.secret}</p></details><p className="text-xs text-muted-foreground">Do not share this QR code or setup key. Enter your app's current six-digit code below.</p></div>}
+     {setup&&<div className="space-y-2 rounded-xl border p-4"><p className="font-medium">Scan with your authenticator app</p><QRCodeSVG value={setup.qr} title="Authenticator setup QR code" size={192} marginSize={4} className="mx-auto h-auto w-full max-w-48"/><p className="break-all">{authenticatorLabel(session?.user.email).friendlyName}</p><details><summary className="cursor-pointer text-sm">Enter setup key manually</summary><p className="mt-2 break-all font-mono text-sm">{setup.secret}</p></details><p className="text-xs text-muted-foreground">Do not share this QR code or setup key. Enter your app's current six-digit code below.</p></div>}
      {(setup||!!factors?.length)&&<form className="space-y-3" onSubmit={verify}>
       {!setup&&factors&&factors.length>1&&<label className="block text-sm font-medium">Authenticator<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={factorId} onChange={e=>setFactorId(e.target.value)}>{factors.map((f,i)=><option key={f.id} value={f.id}>{f.friendly_name||'Authenticator '+(i+1)}</option>)}</select></label>}
       <label className="block text-sm font-medium">Authenticator code<Input required inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} className="mt-1 min-h-12 tracking-widest" disabled={busy}/></label><Button type="submit" className="min-h-12 w-full" disabled={busy||code.length!==6}>Verify and continue</Button>
