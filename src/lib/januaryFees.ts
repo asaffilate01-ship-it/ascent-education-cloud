@@ -38,6 +38,7 @@ export const feeOptions:Record<FeeProgramme,readonly FeeOption[]>={
   {id:'devops',label:'DevOps Fundamentals',online:20000,centre:22000,unit:'8-week course',availability:'Register interest and confirm the next intake.'},
   {id:'networking',label:'Networking Fundamentals',online:13000,centre:16000,unit:'8-week course',availability:'Register interest and confirm the next intake.'},
   {id:'office',label:'Microsoft Office and Digital Skills',online:4000,centre:7000,unit:'8-week course',availability:'Register interest and confirm the next intake.'},
+  {id:'design',label:'UI/UX Design',online:12000,centre:15000,unit:'8-week course',availability:'Register interest and confirm the next intake.'},
   {id:'cloud',label:'Cloud (Azure / Google Cloud)',online:18000,centre:20000,unit:'8-week course',availability:'Confirm the specific preparation track and availability.'},
   {id:'aws',label:'AWS Cloud',online:20000,centre:22000,unit:'8-week course',availability:'Confirm the AWS preparation track and availability. External exam fees are separate.'},
   {id:'cyber',label:'Cybersecurity Fundamentals',online:16000,centre:18000,unit:'8-week course',availability:'Later launch; register interest.'},

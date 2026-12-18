@@ -1,5 +1,6 @@
 import type { FeeMode, FeeProgramme } from './januaryFees';
 export const technologyTopics: Record<string, string> = {
+  design: 'Map a user journey, sketch wireframes and test an interactive mobile interface with feedback.',
   intro:
     'Start with variables, decisions and loops. Build a small program and practise finding errors.',
   python:
