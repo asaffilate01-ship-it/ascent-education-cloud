@@ -1,3 +1,4 @@
+import {FamilyEnquiry,enquiryTitle} from '@/components/admissions/FamilyEnquiry';
 import {TrialDesk} from '@/components/school/TrialTimes';
 import PrivateWhatsAppInbox from '@/components/admissions/PrivateWhatsAppInbox';
 import AdmissionsFollowUp from '@/components/admissions/AdmissionsFollowUp';
@@ -62,7 +63,7 @@ function AdmissionsWorkspace() {
   const search = (params.get('q') || '').slice(0, 120);
   const stageFilter = PIPELINE_STAGES.some(stage => stage.key === params.get('stage')) ? params.get('stage')! : 'all';
   const destFilter = ['pakistan', 'germany', 'uk', 'usa', 'canada', 'australia'].includes(params.get('destination') || '') ? params.get('destination')! : 'all';
-  const sourceFilter = ['ielts', 'university', 'consultation','introductory','centre-visit','agent'].includes(params.get('source') || '') ? params.get('source')! : 'all';
+  const sourceFilter = ['family','ielts', 'university', 'consultation','introductory','centre-visit','agent'].includes(params.get('source') || '') ? params.get('source')! : 'all';
   const setFilter = (key: 'q' | 'stage' | 'source' | 'destination' | 'view', value: string) => {
     setParams(current => {
       const next = new URLSearchParams(current);
@@ -94,6 +95,7 @@ function AdmissionsWorkspace() {
   const filtered = scoped.filter((app) => {
     if (stageFilter !== 'all' && app.stage !== stageFilter) return false;
     const source = (app.source || '').toLowerCase();
+    if (sourceFilter === 'family' && !enquiryTitle(app)) return false;
     if (sourceFilter === 'agent' && source !== 'agent_referral') return false;
     if (sourceFilter === 'consultation' && !parseConsultationLead(app)) return false;
     if (sourceFilter === 'introductory' && parseIntroLead(app)?.kind!=='trial') return false;
@@ -104,7 +106,7 @@ function AdmissionsWorkspace() {
       const d = (app as any).destination || (source.startsWith('consultancy_') ? source.replace('consultancy_', '') : source.startsWith('university_progression_') ? source.replace('university_progression_', '') : 'pakistan');
       if (String(d).toLowerCase() !== destFilter) return false;
     }
-    if (search.trim()) return matchesLocalSearch([app.student_name,app.email,app.programme_name,app.counsellor,source].filter(Boolean).join(' '),search);
+    if (search.trim()) return matchesLocalSearch([app.student_name,app.email,app.programme_name,app.counsellor,source,enquiryTitle(app)].filter(Boolean).join(' '),search);
 
     return true;
   });
@@ -176,6 +178,7 @@ function AdmissionsWorkspace() {
           <SelectTrigger aria-label="Filter by lead source" className="h-auto min-h-11 w-full min-w-0 text-sm [&>span]:line-clamp-none [&>span]:whitespace-normal [&>span]:text-left"><SelectValue placeholder="Lead source" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All lead sources</SelectItem>
+            <SelectItem value="family">Course and tuition interest</SelectItem>
             <SelectItem value="ielts">IELTS enquiries</SelectItem>
             <SelectItem value="university">University progression</SelectItem>
             <SelectItem value="consultation">Consultation requests</SelectItem>
@@ -206,7 +209,7 @@ function AdmissionsWorkspace() {
         <h2 className="font-semibold">Applications ({filtered.length})</h2>
         {filtered.length===0&&<p className="text-muted-foreground">{scoped.length ? 'No applications match your filters.' : 'No applications have been recorded for this centre.'}</p>}
         {visible.map(app=><article key={app.id} className="surface-card p-4 space-y-2 min-w-0 break-words">
-          <h3 className="font-semibold">{app.student_name}</h3><p className="text-sm text-muted-foreground">{app.email}</p>
+          <h3 className="font-semibold">{app.student_name}</h3><p className="text-sm text-muted-foreground">{app.email}</p><FamilyEnquiry lead={app}/>
           <p>{app.programme_name||'Programme not yet assigned'}</p>
           <StatusBadge status={app.stage.replace(/_/g,' ')} variant={stageVariant(app.stage)}/>
           <p className="text-sm">{['unconditional_offer','deposit_paid'].includes(app.stage)?'Next: use Academic enrolment review to verify the account and programme.':app.stage==='enrolled'?'Next: verify class allocation, timetable and learning materials.':app.stage==='lost'?'Application closed.':app.stage==='conditional_offer'?'Next: verify outstanding offer conditions and supporting documents.':'Next: review the application and record the follow-up with your admissions team.'}</p>
@@ -247,7 +250,7 @@ function AdmissionsWorkspace() {
                     <tr key={app.id} className="border-t border-border/50 hover:bg-secondary/50 transition-default">
                       <td className="px-4 py-3">
                         <p className="text-sm font-medium">{app.student_name}</p>
-                        <p className="text-xs text-muted-foreground">{app.email}</p>
+                        <p className="text-xs text-muted-foreground">{app.email}</p><FamilyEnquiry lead={app}/>
                       </td>
                       <td className="px-4 py-3 text-sm hidden md:table-cell">{app.programme_name || '—'}</td>
                       <td className="px-4 py-3">

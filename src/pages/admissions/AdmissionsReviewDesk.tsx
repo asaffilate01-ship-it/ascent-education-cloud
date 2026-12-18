@@ -1,3 +1,4 @@
+import {FamilyEnquiry,enquiryTitle} from '@/components/admissions/FamilyEnquiry';
 import {useEffect,useRef,useState} from 'react';
 import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -54,7 +55,7 @@ export default function AdmissionsReviewDesk() {
   });
   const apps = scoped.data.filter(a => a.tenant_id === user?.tenantId);
   const term = search.trim().toLowerCase();
-  const filtered = apps.filter(a => !term || [a.student_name, a.email, a.programme_name || '', a.stage.replace(/_/g, ' ')].some(v => v.toLowerCase().includes(term)));
+  const filtered = apps.filter(a => !term || [a.student_name, a.email, enquiryTitle(a), a.programme_name || '', a.stage.replace(/_/g, ' ')].some(v => v.toLowerCase().includes(term)));
   const ready = authorised && !scoped.loading && !scoped.error;
   const selected = ready ? apps.find(a => a.id === params.get('application')) : undefined;
   const taskDraft = selected ? admissionsTaskDraft(selected,user?.tenantId||'') : null;
@@ -104,6 +105,7 @@ export default function AdmissionsReviewDesk() {
               <h2 ref={applicantHeading} tabIndex={-1} className="mt-1 text-xl font-semibold">{selected.student_name}</h2>
               <p className="mt-1 text-sm">{selected.programme_name || 'Programme not assigned'}</p>
               <p className="mt-1 text-sm text-muted-foreground">{selected.email}</p>
+              <FamilyEnquiry lead={selected}/>
               <p className="mt-2 text-sm">Current stage: <span className="font-medium">{selected.stage.replace(/_/g, ' ')}</span></p>
             </div>
             <Button variant="outline" className="w-full whitespace-normal sm:w-auto" aria-expanded={showPicker} aria-controls="admissions-applicant-picker" onClick={() => setChoosingApplicant(value => !value)}>

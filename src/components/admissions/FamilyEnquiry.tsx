@@ -1,0 +1,44 @@
+type Lead = {
+  source?: string | null;
+  notes?: string | null;
+  phone?: string | null;
+};
+
+// Unverified enquiry text is displayed only in the existing centre-scoped admissions views.
+export function enquiryTitle(lead: Lead) {
+  if (lead.source !== 'contact_form' || typeof lead.notes !== 'string')
+    return '';
+  return (
+    /^Subject: Course interest - ([^\r\n]{1,180})\r?\n/
+      .exec(lead.notes)?.[1]
+      .trim() ?? ''
+  );
+}
+
+export function FamilyEnquiry({ lead }: { lead: Lead }) {
+  const title = enquiryTitle(lead);
+  if (!title) return null;
+  const message = lead
+    .notes!.slice(lead.notes!.indexOf('\n') + 1)
+    .trim()
+    .replace(/^Applicant message: /, '');
+  const number = (lead.phone || '').replace(/[ ()-]/g, '');
+  return (
+    <details className="mt-2 max-w-md rounded-lg border bg-secondary/40 px-3 text-sm">
+      <summary className="min-h-11 cursor-pointer py-3 font-semibold [overflow-wrap:anywhere]">
+        Course interest · {title}
+      </summary>
+      <p className="whitespace-pre-wrap pb-3 [overflow-wrap:anywhere]">
+        {message}
+      </p>
+      {/^\+?\d{7,15}$/.test(number) && (
+        <a
+          className="inline-flex min-h-11 items-center underline"
+          href={'tel:' + number}
+        >
+          Call {lead.phone}
+        </a>
+      )}
+    </details>
+  );
+}

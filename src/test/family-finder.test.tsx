@@ -86,3 +86,22 @@ it('recovers from a filtered mismatch and finds a course without making an enqui
   expect(screen.getByRole('heading', { name: 'Python' })).toBeVisible();
   expect(invoke).not.toHaveBeenCalled();
 });
+
+import {
+  FamilyEnquiry,
+  enquiryTitle,
+} from '@/components/admissions/FamilyEnquiry';
+it('distinguishes public interest from internal notes and displays submitted text safely', () => {
+  const lead = {
+    source: 'contact_form',
+    notes:
+      'Subject: Course interest - IELTS preparation\n\nApplicant message: Parent or guardian\n<test>Physics</test>',
+    phone: '0300 1234567',
+  };
+  expect(enquiryTitle({ ...lead, source: 'other' })).toBe('');
+  expect(enquiryTitle({ ...lead, notes: 'Unrelated notes' })).toBe('');
+  render(<FamilyEnquiry lead={lead} />);
+  fireEvent.click(screen.getByText(/Course interest · IELTS/));
+  expect(screen.getByText(/<test>Physics/)).toBeInTheDocument();
+  expect(screen.getByRole('link')).toHaveAttribute('href', 'tel:03001234567');
+});
