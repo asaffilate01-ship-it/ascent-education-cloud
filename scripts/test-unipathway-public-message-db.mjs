@@ -4,16 +4,16 @@ import assert from 'node:assert/strict';
 const db=new PGlite();
 const tenant='10000000-0000-4000-8000-000000000001';
 const reqA='20000000-0000-4000-8000-000000000001',reqB='20000000-0000-4000-8000-000000000002';
-const payload={name:'Example Learner',email:'learner@example.invalid',phone:'',subject:'Admissions Enquiry',message:'Please tell me about the course.'};
+const payload={name:'Example Learner',email:'learner@example.invalid',phone:'',subject:'Course interest - Class 9',message:'Parent or guardian\nSubjects: Physics · 1 subject · Quote requested · 3 × 45 min weekly'};
 await db.exec(`
  CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
  CREATE TABLE public.tenants(id uuid PRIMARY KEY,slug text UNIQUE,status text);
- CREATE TABLE public.applications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id uuid,student_name text,email text,phone text,source text,stage text,notes text);
+ CREATE TABLE public.applications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id uuid,student_name text,email text,phone text,programme_name text,source text,stage text,notes text);
  INSERT INTO public.tenants VALUES('${tenant}','unipathway','active');
  GRANT SELECT ON public.tenants TO service_role;
  GRANT SELECT,INSERT ON public.applications TO service_role;
 `);
-await db.exec(readFileSync('supabase/migrations/20261017211500_public_enquiry_abuse_guard.sql','utf8'));
+await db.exec(readFileSync('scripts/activation/unipathway-enquiry-quota-forward.sql','utf8'));
 await db.exec(readFileSync('scripts/activation/unipathway-public-message-routing-forward.sql','utf8'));
 async function as(role,call){await db.exec('SET ROLE '+role);try{return await call();}finally{await db.exec('RESET ROLE');}}
 const prepare=(request,channel,body,role='service_role')=>as(role,async()=> (await db.query('SELECT public.prepare_unipathway_public_message($1,$2,$3::jsonb,$4,$5) AS receipt',[request,channel,JSON.stringify(body),'a'.repeat(64),'b'.repeat(64)])).rows[0].receipt);
@@ -38,6 +38,15 @@ const recruit=await prepare(reqB,'recruitment',{...payload,subject:'Teaching exp
 assert.equal(recruit.channel,'recruitment');assert.equal(await count('public.applications'),1);assert.equal(await count('unipathway_messages.intake'),2);
 assert.equal((await db.query('SELECT application_id FROM unipathway_messages.intake WHERE request_id=$1',[reqB])).rows[0].application_id,null);
 assert.equal(await confirm(reqB,'receipt','synthetic-mail-3'),true);
+const lead=(await db.query('SELECT * FROM public.applications')).rows[0];
+assert.equal(lead.programme_name,'Class 9');
+assert.equal(lead.stage,'lead');
+assert.ok(lead.notes.includes(payload.message)&&lead.notes.endsWith(reqA));
+for(const [title,source] of [['IELTS academic','ielts_preparation'],['University UK / Qualifi','university_progression_uk']]){
+ const request=crypto.randomUUID();
+ await prepare(request,'admissions',{...payload,subject:'Course interest - '+title});
+ assert.equal((await db.query('SELECT source FROM public.applications WHERE programme_name=$1',[title])).rows[0].source,source);
+}
 await db.query("UPDATE public.tenants SET status='suspended'");
 await assert.rejects(()=>prepare(reqA,'admissions',payload),/Active admissions centre required/i);
 await db.close();

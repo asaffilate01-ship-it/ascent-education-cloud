@@ -8,6 +8,7 @@ export function verifyPublicMessageReceipt(value:unknown,requestId:string,channe
 }
 export function publicMessageStatus(receipt:ReturnType<typeof verifyPublicMessageReceipt>,channel:PublicMessageChannel){
  const team=channel==='admissions'?'admissions':'recruitment';
+ if(receipt.complete&&channel==='admissions')return 'We saved your enquiry. Your confirmation email was accepted for delivery. Please check your inbox or spam folder.';
  if(receipt.complete)return 'Message sent. Your message was recorded and the '+team+' email and branded confirmation were accepted for delivery.';
  return 'Your message is recorded. '+(receipt.teamAccepted?'The '+team+' email was accepted for delivery. ':'Team email delivery is not yet confirmed. ')+(receipt.receiptAccepted?'Your confirmation email was accepted for delivery. ':'Your confirmation email is not yet confirmed. ')+(receipt.retryAvailable?'Complete a new security check to retry the same reference.':'Contact the team with your reference; do not submit another copy.');
 }
