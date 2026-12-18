@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 type WidgetState='loading'|'ready'|'unavailable'|'unconfigured';
 type TurnstileAPI={
  render:(container:HTMLElement,options:{
-  sitekey:string;action:string;size:'normal'|'compact';
+  sitekey:string;action:string;size?:'normal'|'compact';
   callback:(token:string)=>void;
   'expired-callback':()=>void;
   'error-callback':()=>void;
