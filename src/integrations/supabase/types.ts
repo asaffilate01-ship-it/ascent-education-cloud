@@ -14940,6 +14940,7 @@ export type Database = {
         Returns: undefined
       }
       cancel_uni_mail_draft: { Args: { p_message: string }; Returns: undefined }
+      capture_uni_email: { Args: { p_event: Json }; Returns: string }
       change_unipathway_placement: {
         Args: { p_action: string; p_data: Json; p_request: string }
         Returns: string
@@ -16659,6 +16660,17 @@ export type Database = {
       uni_calendar_candidates: { Args: { p_module: string }; Returns: Json }
       uni_calendar_manage: { Args: { p_session: string }; Returns: boolean }
       uni_calendar_read: { Args: { p_session: string }; Returns: boolean }
+      uni_email_history: {
+        Args: {
+          p_audit?: boolean
+          p_centre: string
+          p_folder?: string
+          p_message?: string
+          p_page?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
       uni_mail_access: {
         Args: { p_box: string; p_send?: boolean }
         Returns: boolean
