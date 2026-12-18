@@ -260,6 +260,13 @@
       "when": 1797601594659,
       "tag": "0036_dashboard_truncate_repair",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797601747525,
+      "tag": "0037_dashboard_office_access",
+      "breakpoints": true
     }
   ]
 }

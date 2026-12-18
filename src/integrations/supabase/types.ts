@@ -10514,6 +10514,52 @@ export type Database = {
           },
         ]
       }
+      unipathway_staff_access_profiles: {
+        Row: {
+          changed_by: string
+          overrides: NonNullable<Json>
+          revision: number
+          staff_role: Database["public"]["Enums"]["app_role"]
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by: string
+          overrides?: NonNullable<Json>
+          revision?: number
+          staff_role: Database["public"]["Enums"]["app_role"]
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          changed_by?: string
+          overrides?: NonNullable<Json>
+          revision?: number
+          staff_role?: Database["public"]["Enums"]["app_role"]
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_staff_access_profiles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_staff_access_profiles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unipathway_staff_tasks: {
         Row: {
           assigned_to: string
@@ -11335,6 +11381,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_my_unipathway_office_workspace: {
+        Args: { p_role: string }
+        Returns: Json
+      }
       get_unipathway_admission_options: {
         Args: { p_application: string }
         Returns: Json
@@ -11392,6 +11442,14 @@ export type Database = {
       }
       get_unipathway_placement_options: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_unipathway_staff_access: {
+        Args: { p_role: string; p_target: string }
+        Returns: Json
+      }
+      get_unipathway_staff_directory_for_manager: {
+        Args: { p_tenant: string }
         Returns: Json
       }
       get_unipathway_teams_plan: { Args: { p_session: string }; Returns: Json }
@@ -11843,6 +11901,15 @@ export type Database = {
         Args: { p_link: string; p_plan: string; p_share: boolean }
         Returns: undefined
       }
+      set_unipathway_staff_access: {
+        Args: {
+          p_expected_revision: number
+          p_overrides: Json
+          p_role: string
+          p_target: string
+        }
+        Returns: Json
+      }
       start_quiz_attempt: { Args: { p_quiz_id: string }; Returns: Json }
       start_unipathway_direct_conversation: {
         Args: { p_recipient: string }
@@ -12061,6 +12128,9 @@ export type Database = {
         | "awarding_body_eqa"
         | "welfare_officer"
         | "hr_officer"
+        | "office_admin"
+        | "secretary"
+        | "security_officer"
       application_stage:
         | "lead"
         | "contacted"
@@ -12277,6 +12347,9 @@ export const Constants = {
         "awarding_body_eqa",
         "welfare_officer",
         "hr_officer",
+        "office_admin",
+        "secretary",
+        "security_officer",
       ],
       application_stage: [
         "lead",
