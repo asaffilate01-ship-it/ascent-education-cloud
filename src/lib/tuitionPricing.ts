@@ -44,3 +44,9 @@ export function tuitionSummary(count: number, rate: number) {
     .filter(Boolean)
     .join(' · ');
 }
+
+/** Keep the exam level visible in a narrow native select. */
+export const compactTuitionLabel = (label: string) =>
+  label
+    .replace('International board · ', '')
+    .replace('Pakistan board · ', 'Pakistan · ');

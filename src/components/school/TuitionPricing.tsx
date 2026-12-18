@@ -3,6 +3,7 @@ import { feeOptions, type FeeMode } from '@/lib/januaryFees';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, Clock3, Check } from 'lucide-react';
 import {
+  compactTuitionLabel,
   maxTuitionSubjects,
   tuitionBase,
   tuitionMoney,
@@ -89,7 +90,7 @@ export function SubjectPicker({
           ? 'Deselect a subject to change your selection.'
           : 'Choose up to four for one learner.'}
       </p>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
         {choices.map((s) => (
           <label
             key={s}
@@ -163,7 +164,7 @@ export function TuitionPricing({
               >
                 {feeOptions.tuition.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.label}
+                    {compactTuitionLabel(item.label)}
                   </option>
                 ))}
               </select>
@@ -215,7 +216,7 @@ export function TuitionPricing({
               <div
                 key={count}
                 className={
-                  'flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-3 ' +
+                  'grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-3 ' +
                   (full ? 'sm:block ' : '') +
                   (count === 4
                     ? 'border-success/40 bg-success/5'
@@ -235,11 +236,11 @@ export function TuitionPricing({
                   {tuitionMoney(q.monthly)}
                   <span className="text-xs font-normal"> / mo</span>
                 </p>
-                <p className="text-sm font-semibold text-success">
+                <p className="col-span-2 text-sm font-semibold text-success">
                   {q.discount ? q.discount + '% off' : 'Standard rate'}
                 </p>
                 {full && (
-                  <p className="w-full text-sm text-muted-foreground sm:mt-2">
+                  <p className="col-span-2 w-full text-sm text-muted-foreground sm:mt-2">
                     {q.sessions} sessions a week
                     {q.saving ? ' · Save ' + tuitionMoney(q.saving) : ''}
                   </p>
