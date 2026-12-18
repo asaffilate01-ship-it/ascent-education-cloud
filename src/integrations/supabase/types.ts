@@ -11504,6 +11504,16 @@ export type Database = {
           sequence: number
         }[]
       }
+      approve_ielts_coach_learner: {
+        Args: {
+          p_enabled: boolean
+          p_revision: number
+          p_role: string
+          p_student: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
       approve_unipathway_appeal_policy: {
         Args: { p_brief: string; p_days: number; p_policy: string }
         Returns: undefined
@@ -11525,6 +11535,10 @@ export type Database = {
         Returns: undefined
       }
       audit_uni_mail_ai: { Args: { p_thread: string }; Returns: undefined }
+      authorize_ielts_tutorial_notice: {
+        Args: { p_id: string; p_lease: string; p_tenant: string }
+        Returns: Json
+      }
       auto_schedule_module: {
         Args: {
           _academic_year?: string
@@ -11717,6 +11731,7 @@ export type Database = {
         Args: { p_module: string }
         Returns: boolean
       }
+      claim_ielts_tutorial_notice: { Args: { p_tenant: string }; Returns: Json }
       claim_uni_calendar_job: { Args: { p_tenant: string }; Returns: Json }
       claim_uni_mail_send: {
         Args: { p_provider?: string; p_tenant: string }
@@ -11733,6 +11748,17 @@ export type Database = {
       }
       claim_unipathway_recording_job: {
         Args: { p_tenant: string }
+        Returns: Json
+      }
+      classify_ielts_study_lesson: {
+        Args: {
+          p_enabled: boolean
+          p_request: string
+          p_revision: number
+          p_role: string
+          p_session: string
+          p_tenant: string
+        }
         Returns: Json
       }
       complete_unipathway_admission: {
@@ -11798,6 +11824,25 @@ export type Database = {
         Args: { p_accept: boolean; p_appeal: string; p_reasoning: string }
         Returns: undefined
       }
+      finish_ielts_coach_request: {
+        Args: {
+          p_outcome: string
+          p_request: string
+          p_student: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      finish_ielts_tutorial_notice: {
+        Args: {
+          p_id: string
+          p_lease: string
+          p_outcome: string
+          p_provider_id: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
       finish_uni_calendar_job: {
         Args: {
           p_error?: string
@@ -11831,6 +11876,30 @@ export type Database = {
           p_upn?: string
         }
         Returns: undefined
+      }
+      get_ielts_coach_workspace: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_ielts_credential_workspace: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_ielts_study_workspace: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_ielts_tutorial_notices: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_ielts_tutorial_waitlist: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_ielts_tutorial_workspace: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
       }
       get_my_stemcoach_centre_link: {
         Args: Record<PropertyKey, never>
@@ -12024,6 +12093,63 @@ export type Database = {
         Returns: string
       }
       list_attendance_corrections: { Args: { p_after?: string }; Returns: Json }
+      manage_ielts_credential: {
+        Args: {
+          p_action: string
+          p_id: string
+          p_note?: string
+          p_request: string
+          p_revision: number
+          p_role: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      manage_ielts_study_record: {
+        Args: {
+          p_action: string
+          p_minutes: number
+          p_note: string
+          p_record: string
+          p_request: string
+          p_revision: number
+          p_role: string
+          p_source: string
+          p_source_hash: string
+          p_source_kind: string
+          p_student: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      manage_ielts_tutorial_slot: {
+        Args: {
+          p_action: string
+          p_mode?: string
+          p_request: string
+          p_revision: number
+          p_role: string
+          p_room?: string
+          p_slot: string
+          p_start?: string
+          p_tenant: string
+          p_topic?: string
+          p_tutor?: string
+        }
+        Returns: Json
+      }
+      manage_ielts_tutorial_waitlist: {
+        Args: {
+          p_action: string
+          p_entry: string
+          p_mode: string
+          p_request: string
+          p_revision: number
+          p_tenant: string
+          p_topic: string
+        }
+        Returns: Json
+      }
       manage_uni_agent_network: {
         Args: {
           p_action: string
@@ -12104,6 +12230,10 @@ export type Database = {
       }
       publish_unipathway_mock: { Args: { p_mock: string }; Returns: undefined }
       queue_uni_mail: { Args: { p_message: string }; Returns: undefined }
+      read_ielts_tutorial_notice: {
+        Args: { p_id: string; p_role: string; p_tenant: string }
+        Returns: string
+      }
       read_uni_mail_alert: { Args: { p_id: string }; Returns: undefined }
       record_unipathway_appeal_review: {
         Args: {
@@ -12180,6 +12310,10 @@ export type Database = {
       request_unipathway_recordings: {
         Args: { p_session: string }
         Returns: undefined
+      }
+      reserve_ielts_coach_request: {
+        Args: { p_request: string; p_student: string; p_tenant: string }
+        Returns: string
       }
       reserve_unipathway_coursework_file: {
         Args: {
@@ -12440,6 +12574,10 @@ export type Database = {
         Args: { p_board: string; p_shapes: Json; p_through_sequence: number }
         Returns: undefined
       }
+      scan_ielts_tutorial_notices: {
+        Args: { p_tenant: string }
+        Returns: number
+      }
       school_highlights: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -12498,6 +12636,26 @@ export type Database = {
         Args: { p_body: string; p_link: string; p_request: string }
         Returns: string
       }
+      set_ielts_notice_preference: {
+        Args: {
+          p_enabled: boolean
+          p_revision: number
+          p_role: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      set_ielts_tutorial_participant: {
+        Args: {
+          p_enabled: boolean
+          p_kind: string
+          p_request: string
+          p_role: string
+          p_tenant: string
+          p_user: string
+        }
+        Returns: Json
+      }
       set_unipathway_guardian_result_sharing: {
         Args: { p_link: string; p_share: boolean }
         Returns: undefined
@@ -12537,6 +12695,15 @@ export type Database = {
       set_unipathway_tuition_report_share: {
         Args: { p_link: string; p_plan: string; p_share: boolean }
         Returns: undefined
+      }
+      share_ielts_credential: {
+        Args: {
+          p_enabled: boolean
+          p_id: string
+          p_revision: number
+          p_tenant: string
+        }
+        Returns: Json
       }
       start_quiz_attempt: { Args: { p_quiz_id: string }; Returns: Json }
       start_unipathway_direct_conversation: {
@@ -12727,6 +12894,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      verify_ielts_study_time: { Args: { p_code: string }; Returns: Json }
       verify_unipathway_guardian_link: {
         Args: {
           p_parent_email: string
