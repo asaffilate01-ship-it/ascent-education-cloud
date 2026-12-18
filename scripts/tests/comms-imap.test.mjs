@@ -43,3 +43,11 @@ test('Fasthosts pins both TLS endpoints and uses the full address', () => {
     assert.throws(() => mailboxPlan({...account,...override}));
   }
 });
+
+import {workerStep} from '../cloud-mail.mjs';
+test('cloud setup is separate from recurring mail capture', () => {
+  assert.deepEqual(workerStep('check'), ['scripts/check-domain-mail.mjs']);
+  assert.deepEqual(workerStep('initialise'), ['scripts/domain-mail-worker.mjs','--initialise']);
+  assert.deepEqual(workerStep('run'), ['scripts/domain-mail-worker.mjs']);
+  assert.throws(() => workerStep('send'));
+});
