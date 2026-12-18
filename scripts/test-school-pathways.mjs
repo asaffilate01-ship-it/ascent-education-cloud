@@ -56,12 +56,16 @@ try {
     await button('Continue').click();
     await page.getByLabel('Mathematics', { exact: true }).check();
     await page.getByLabel('Physics', { exact: true }).check();
-    await expect(page.getByLabel('Biology', { exact: true })).toBeDisabled();
+    for (const subject of ['Biology', 'English'])
+      await page.getByLabel(subject, { exact: true }).check();
+    await expect(page.getByLabel('Chemistry', { exact: true })).toBeDisabled();
+    for (const subject of ['Biology', 'English'])
+      await page.getByLabel(subject, { exact: true }).uncheck();
     await button('Continue').click();
     await page.getByRole('button', { name: /Jhelum centre PKR/ }).click();
     await page.getByLabel('Preferred class time').selectOption('evening');
     await page.getByLabel('Budget period').selectOption('6');
-    await expect(page.getByText(/Estimated total · PKR 48,000/)).toBeVisible();
+    await expect(page.getByText(/Estimated total · PKR 86,400/)).toBeVisible();
     await fits();
     await button('Continue').click();
     await page
@@ -75,7 +79,7 @@ try {
     );
     await page.getByRole('link', { name: 'Review enquiry' }).click();
     await expect(page.getByLabel('Message *')).toHaveValue(
-      /Mathematics \+ Physics/,
+      /Mathematics \+ Physics.*PKR 14,400/,
     );
     assert(!/Physics|guardian|Mathematics/i.test(page.url()));
     await page

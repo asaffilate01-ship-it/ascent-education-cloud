@@ -1,4 +1,15 @@
-import {RegisterInterest} from '@/components/enquiry/FamilyInterest';
+import { feeOptions } from '@/lib/januaryFees';
+import {
+  TuitionPricing,
+  SubjectPicker,
+} from '@/components/school/TuitionPricing';
+import {
+  tuitionBase,
+  tuitionQuote,
+  tuitionSchedule,
+  tuitionSummary,
+} from '@/lib/tuitionPricing';
+import { RegisterInterest } from '@/components/enquiry/FamilyInterest';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -63,11 +74,20 @@ export default function FamilyPathway({ slug }: { slug?: string }) {
               </h1>
               <p className="max-w-xl text-base leading-relaxed text-white/90">
                 {route?.summary ||
-                  'Choose two subjects, compare monthly fees and prepare a trial request with your family.'}
+                  'Choose one to four subjects, compare monthly fees and prepare a trial request with your family.'}
               </p>
               <p className="mt-5 font-semibold text-[#f1d591]">
                 Online across Pakistan · In class in Jhelum
               </p>
+              <p className="mt-3 text-lg font-bold">
+                {route?.fees.includes('all')
+                  ? 'Request a tailored fee estimate'
+                  : 'Online from ' +
+                    tuitionBase(
+                      (route ? yearsFor(route) : feeOptions.tuition)[0].online,
+                    )}
+              </p>
+              <p className="mt-1 text-sm">{tuitionSchedule}</p>
             </div>
             <div className="relative hidden overflow-hidden rounded-2xl md:block">
               <img
@@ -79,6 +99,11 @@ export default function FamilyPathway({ slug }: { slug?: string }) {
           </div>
         </header>
         {route ? <Planner key={route.slug} route={route} /> : null}
+        {!route && (
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
+            <TuitionPricing full />
+          </div>
+        )}
         <SchoolDirectory />
         <section className="mx-auto max-w-7xl px-5 pb-12 sm:px-8 print:hidden">
           <p className="text-label text-muted-foreground">
@@ -150,7 +175,12 @@ function Planner({ route }: { route: SchoolRoute }) {
     introductoryWindows[0],
   );
   const [step, change] = useState(0);
-  const total = estimate(route, year.id, mode, months);
+  const total = estimate(route, year.id, mode, months, subjects.length);
+  const rate = route.fees.includes('all') ? null : year[mode];
+  const quote = rate ? tuitionQuote(subjects.length, rate) : null;
+  const summary = rate
+    ? tuitionSummary(subjects.length, rate)
+    : 'Ask for a tailored quote';
   const family = {
     slug: route.slug,
     year: year.id,
@@ -203,7 +233,7 @@ function Planner({ route }: { route: SchoolRoute }) {
             {
               [
                 'Which course are you preparing for?',
-                'Select two subjects',
+                'Select subjects',
                 'How would you like to study?',
                 'Check your plan',
               ][step]
@@ -212,7 +242,7 @@ function Planner({ route }: { route: SchoolRoute }) {
           {step === 0 && (
             <div className="space-y-5">
               <label>
-                Year and fee band
+                Class and syllabus
                 <select
                   value={year.id}
                   onChange={(e) => {
@@ -261,31 +291,16 @@ function Planner({ route }: { route: SchoolRoute }) {
           )}
           {step === 1 && (
             <>
-              <p className="mb-4 text-sm" role="status">
-                {subjects.length} of 2 chosen.{' '}
-                {subjects.length === 2
-                  ? 'Deselect one to change your choice.'
-                  : 'Your tutor will confirm the combination.'}
+              <p className="mb-3 text-sm text-muted-foreground">
+                Choose at least one. Check that your subjects match your board
+                and syllabus before enrolling.
               </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {subjectsFor(route).map((s) => (
-                  <label className="school-choice" key={s}>
-                    <input
-                      type="checkbox"
-                      checked={subjects.includes(s)}
-                      disabled={subjects.length === 2 && !subjects.includes(s)}
-                      onChange={(e) =>
-                        choose(
-                          e.target.checked
-                            ? [...subjects, s]
-                            : subjects.filter((x) => x !== s),
-                        )
-                      }
-                    />
-                    {s}
-                  </label>
-                ))}
-              </div>
+              <SubjectPicker
+                rate={rate}
+                choices={subjectsFor(route)}
+                subjects={subjects}
+                change={choose}
+              />
             </>
           )}
           {step === 2 && (
@@ -301,7 +316,11 @@ function Planner({ route }: { route: SchoolRoute }) {
                     {m === 'online' ? <Monitor /> : <School />}
                     {m === 'online' ? 'Online' : 'Jhelum centre'}
                     <span className="text-sm font-normal">
-                      {total ? amount(year[m]) + ' / month' : 'Request a quote'}
+                      {total
+                        ? amount(
+                            tuitionQuote(subjects.length, year[m])!.monthly,
+                          ) + ' / month'
+                        : 'Request a quote'}
                     </span>
                   </button>
                 ))}
@@ -368,7 +387,20 @@ function Planner({ route }: { route: SchoolRoute }) {
                 {subjects.join(' and ')} · {board.replaceAll('_', ' ')} ·{' '}
                 {mode === 'online' ? 'Online' : 'Jhelum'}
               </p>
-              <RegisterInterest selection={{title:'School tuition · '+year.label, parent:contact==='Parent or guardian',details:[board,subjects.join(' + '),mode==='centre'?'Jhelum':'Online',time.label,paceOptions[pace]].join(' · ')}}/>
+              <RegisterInterest
+                selection={{
+                  title: 'School tuition · ' + year.label,
+                  parent: contact === 'Parent or guardian',
+                  details: [
+                    board,
+                    subjects.join(' + '),
+                    summary,
+                    mode === 'centre' ? 'Jhelum' : 'Online',
+                    time.label,
+                    paceOptions[pace],
+                  ].join(' · '),
+                }}
+              />
               <p className="text-sm">
                 Continue to select a preferred date and review your message.
                 Admissions will confirm the tutor, syllabus code, fees and
@@ -405,7 +437,7 @@ function Planner({ route }: { route: SchoolRoute }) {
             )}
             {step < 3 && (
               <Button
-                disabled={step === 1 && subjects.length !== 2}
+                disabled={step === 1 && subjects.length < 1}
                 className="min-h-12"
                 onClick={() => next(step + 1)}
               >
@@ -426,13 +458,14 @@ function Planner({ route }: { route: SchoolRoute }) {
           </p>
           <p className="mt-1 text-sm">{year.label}</p>
           <p className="mt-2">
-            {subjects.join(' + ') || 'Choose two subjects'}
+            {subjects.join(' + ') || 'Choose one to four subjects'}
           </p>
+          {subjects.length > 0 && <p className="mt-2 text-sm">{summary}</p>}
           <div className="my-5 space-y-2 border-y py-4" aria-live="polite">
             {total ? (
               <>
                 <strong className="block text-2xl tabular-nums">
-                  {amount(year[mode])}{' '}
+                  {amount(quote!.monthly)}{' '}
                   <small className="text-sm">/ month</small>
                 </strong>
                 <label>
@@ -450,13 +483,21 @@ function Planner({ route }: { route: SchoolRoute }) {
                 </label>
                 <p className="font-bold">Estimated total · {amount(total)}</p>
                 <p className="text-sm">
-                  Two subjects at the current monthly rate. External exam costs
-                  are separate. Ask about instalments and sibling discounts
-                  before committing.
+                  {quote!.discount > 0 && (
+                    <>
+                      Save {amount(quote!.saving * months)} over this period
+                      with {quote!.discount}% off.{' '}
+                    </>
+                  )}
+                  External exam fees are separate.
                 </p>
               </>
             ) : (
-              <strong>Ask admissions for a tailored quote.</strong>
+              <strong>
+                {!subjects.length && rate
+                  ? tuitionBase(rate)
+                  : 'Ask admissions for a tailored quote.'}
+              </strong>
             )}
           </div>
           <p className="text-sm">
@@ -475,6 +516,7 @@ function Planner({ route }: { route: SchoolRoute }) {
           </button>
         </aside>
       </div>
+      {rate && <TuitionPricing full optionId={year.id} mode={mode} />}
       <div className="mt-7 grid min-w-0 gap-6 lg:grid-cols-2">
         <div className="space-y-4">
           <article className="rounded-2xl border p-6">

@@ -303,7 +303,7 @@ test('families can send an enquiry from a phone and retry without losing their c
  const dialog=page.getByRole('dialog',{name:'Register interest'});
  await dialog.getByLabel('Parent or guardian name').fill('Synthetic Parent');
  await dialog.getByLabel('Your email').fill('parent@example.invalid');
- await dialog.getByLabel(/Subjects or board/).fill('Physics');
+ await dialog.getByLabel('Physics', {exact:true}).check();
  await dialog.getByLabel(/instalments/).check();
  await dialog.getByLabel(/I agree/).check();
  await dialog.getByText('Send my interest').click();

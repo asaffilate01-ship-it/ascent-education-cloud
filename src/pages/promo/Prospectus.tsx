@@ -15,7 +15,7 @@ const guides: [string, string, string, string, string, FeeProgramme?][] = [
     'school',
     'Classes 9–12',
     '/tuition/plan',
-    'Match your class and board to two subjects. Bring your textbook, recent work and target exam series to the first discussion.',
+    'Choose one to four subjects for your class and board. Bring your textbook, recent work and target exam series to the first discussion.',
     'Ask which practical components need attendance and when mock papers will be reviewed.',
     'tuition',
   ],

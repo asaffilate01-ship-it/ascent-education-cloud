@@ -57,7 +57,7 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
      {date&&<Button type="button" variant="outline" className="mt-3 min-h-11" onClick={()=>updateDraft({introductoryDate:''})}>Clear preferred date</Button>}
      <p className="mt-4 text-sm text-muted-foreground">Course and format choices can be shared; your preferred date stays in this browser history entry and is not included in the page link. No contact details are collected here.</p>
      <p className="mt-4 text-sm text-muted-foreground">Preferences are not available slots. Admissions must confirm the date, time, delivery, any conditions and availability.</p>
-     {family&&<p className="mt-3 rounded-xl bg-secondary p-3 text-sm">{familySummary(family)}</p>}
+     {family&&<p className="mt-3 rounded-xl bg-secondary p-3 text-sm">{familySummary(family,mode)}</p>}
      {dateValid?<Button asChild className="mt-5 w-full sm:w-auto"><Link to={enquiry.replace(/^\/contact\?/,'/tenant/unipathway/contact?')} state={{introductoryDate:date,family}}>Review enquiry <ArrowRight className="ml-2 size-4" aria-hidden="true"/></Link></Button>:<Button className="mt-5 w-full sm:w-auto" disabled>Review enquiry</Button>}
     </section>
     <section className="min-w-0 rounded-2xl border bg-card p-5 sm:p-7">

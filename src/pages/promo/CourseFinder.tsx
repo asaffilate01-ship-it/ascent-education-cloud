@@ -1,3 +1,5 @@
+import { TuitionPricing } from '@/components/school/TuitionPricing';
+import { tuitionBase, tuitionSchedule } from '@/lib/tuitionPricing';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -46,7 +48,7 @@ const primary: Course[] = [
     group: 1,
     to: '/tuition',
     description:
-      'Choose two subjects for Classes 9–12. Maths, physics, chemistry, biology, English, computer science, ICT and commerce subjects.',
+      'Choose one to four subjects for Classes 9–12. Maths, physics, chemistry, biology, English, computer science, ICT and commerce subjects.',
     programme: 'tuition',
     keywords:
       'matric mathematics FSc ICS ICom FBISE Punjab BISE Sindh Cambridge Edexcel accounting',
@@ -137,9 +139,12 @@ function Result({ course, mode }: { course: Course; mode: FeeMode }) {
     course.programme &&
     feeOptions[course.programme].find((o) => o.id === course.option);
   const phase = routePhase(course.to);
-  const price = band
-    ? formatPkr(band[mode]) + ' / ' + band.unit
-    : 'Ask for fees';
+  const price =
+    course.group === 1 && band
+      ? tuitionBase(band[mode])
+      : band
+        ? formatPkr(band[mode]) + ' / ' + band.unit
+        : 'Ask for fees';
   const status = band?.availability || (phase && launchPhaseLabel[phase]);
   return (
     <article className="flex min-w-0 flex-col rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
@@ -150,6 +155,9 @@ function Result({ course, mode }: { course: Course; mode: FeeMode }) {
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         {course.description}
       </p>
+      {course.group === 1 && (
+        <p className="mt-2 text-sm font-semibold">{tuitionSchedule}</p>
+      )}
       <p className="mb-4 mt-2 text-sm font-medium">{status}</p>
       <div className="mt-auto border-t pt-4">
         <p className="font-bold">{price}</p>
@@ -158,7 +166,7 @@ function Result({ course, mode }: { course: Course; mode: FeeMode }) {
             selection={{
               title: course.title,
               details: choice[mode] + ' · ' + price,
-              tuition: course.group === 1,
+              tuitionRate: course.group === 1 && band ? band[mode] : undefined,
               parent: course.group === 1,
             }}
           />
@@ -315,6 +323,14 @@ export default function CourseFinder() {
             <h2 className="mb-4 text-xl font-bold">
               No matches. Try a subject or ask admissions below.
             </h2>
+          )}
+          {group === 1 && (
+            <details className="mb-4 rounded-xl border bg-card px-4">
+              <summary className="cursor-pointer py-4 font-semibold">
+                Compare monthly fees · Save 10%, 20% or 30%
+              </summary>
+              <TuitionPricing mode={mode} />
+            </details>
           )}
           <div className="grid gap-4 md:grid-cols-2">
             {results.map((c) => (
