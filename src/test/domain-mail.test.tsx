@@ -1,7 +1,10 @@
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, it, expect, vi } from 'vitest';
 import { DomainMail } from '@/components/DomainMail';
-import { archiveEmail } from '../../supabase/functions/_shared/archive-email';
+import {
+  archiveActive,
+  archiveEmail,
+} from '../../supabase/functions/_shared/archive-email';
 import { notifyTutorTeam } from '../../supabase/functions/_shared/tutor-mail';
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/db', () => ({ db: { rpc } }));
@@ -72,5 +75,40 @@ it('retains accepted tutor messages without replaying a send on archive failure'
       addresses: 'applicant@example.org',
       mailbox: 'jobs@unipathway.pk',
     }),
+  );
+});
+it('limits automatic capture to this project and honours an explicit pause', () => {
+  const url = 'https://sthrhcmjypwuorlbscfw.supabase.co';
+  expect(archiveActive(url)).toBe(true);
+  expect(archiveActive(url, 'false')).toBe(false);
+  expect(archiveActive(url + '.invalid')).toBe(false);
+});
+it('shows the audit history only in the authorised audit view', async () => {
+  const msg = {
+    id: 'mail',
+    subject: 'Sent message',
+    occurred: new Date().toISOString(),
+    direction: 'outbound',
+  };
+  rpc
+    .mockResolvedValueOnce({ data: { items: [], canAudit: true, unread: 0 } })
+    .mockResolvedValueOnce({
+      data: { items: [msg], canAudit: true, unread: 0 },
+    })
+    .mockResolvedValueOnce({
+      data: {
+        ...msg,
+        body: 'Sent text',
+        history: [{ audit: true, actor: 'test user', opened: msg.occurred }],
+      },
+    });
+  render(<DomainMail centre="one" />);
+  fireEvent.click(await screen.findByText('Domain archive'));
+  fireEvent.click(await screen.findByText('Sent message'));
+  fireEvent.click(await screen.findByText('Access history'));
+  expect(screen.getByText('Account test user')).toBeVisible();
+  expect(rpc).toHaveBeenLastCalledWith(
+    'uni_email_history',
+    expect.objectContaining({ p_audit: true, p_message: 'mail' }),
   );
 });
