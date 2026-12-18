@@ -11957,6 +11957,48 @@ export type Database = {
         Args: { p_board: string; p_shapes: Json; p_through_sequence: number }
         Returns: undefined
       }
+      school_highlights: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category: string
+          excerpt: string
+        }[]
+      }
+      school_trial_agenda: {
+        Args: { p_staff?: boolean }
+        Returns: {
+          delivery: string
+          holder: string
+          id: string
+          starts: string
+          track: string
+          tutor: string
+        }[]
+      }
+      school_trial_change: {
+        Args: {
+          p_action: string
+          p_bio?: string
+          p_delivery?: string
+          p_id?: string
+          p_seats?: number
+          p_starts?: string
+          p_track?: string
+          p_tutor?: string
+        }
+        Returns: string
+      }
+      school_trial_times: {
+        Args: { p_delivery: string; p_track: string }
+        Returns: {
+          available: number
+          bio: string
+          id: string
+          mine: boolean
+          starts: string
+          tutor: string
+        }[]
+      }
       seed_uni_remaining_launch_checks: {
         Args: { p_tenant: string }
         Returns: undefined
@@ -12103,6 +12145,10 @@ export type Database = {
           p_student: string
           p_tenant: string
         }
+        Returns: boolean
+      }
+      unipathway_institutional_access: {
+        Args: Record<PropertyKey, never>
         Returns: boolean
       }
       unipathway_is_messaging_staff: {

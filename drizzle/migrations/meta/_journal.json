@@ -274,6 +274,13 @@
       "when": 1797601855349,
       "tag": "0038_dashboard_register",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797602098961,
+      "tag": "0039_dashboard_school_trials",
+      "breakpoints": true
     }
   ]
 }
