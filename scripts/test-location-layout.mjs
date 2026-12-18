@@ -133,14 +133,11 @@ try {
       .getByRole('link', { name: 'Tutor & lecturer application', exact: true })
       .click();
     await page
-      .getByRole('heading', { name: 'Application preview', exact: true })
+      .getByRole('heading', { name: 'How can we reach you?', exact: true })
       .waitFor();
-    assert.equal(await page.locator('main input,main form').count(), 0);
-    await page.locator('main summary').nth(1).click();
-    await check('preview');
-    await expect(
-      page.getByRole('link', { name: 'Email my interest' }),
-    ).toHaveAttribute('href', /^mailto:jobs@unipathway\.pk\?subject=/);
+    await expect(page.locator('#t-name')).toBeEditable();
+    await expect(page.locator('input[type=file]')).toHaveCount(0);
+    await check('tutor application');
     assert.equal(
       await page.getByRole('link', { name: 'Apply now' }).count(),
       0,
@@ -157,7 +154,7 @@ try {
       await page.evaluate(
         () => (document.documentElement.style.fontSize = '200%'),
       );
-      await check('large preview');
+      await check('large application');
     }
     for (const path of [
       '/teach-with-us',
@@ -178,7 +175,7 @@ try {
             path: process.env.REVIEW_DIR + '/teach-' + width + '.png',
           });
         await expect(
-          page.getByRole('link', { name: 'Preview tutor application' }),
+          page.getByRole('link', { name: 'Start tutor application' }),
         ).toHaveAttribute('href', '/teach-with-us/apply');
         assert.equal(await page.locator('main form').count(), 0);
       }

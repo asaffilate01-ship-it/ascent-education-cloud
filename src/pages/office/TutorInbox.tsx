@@ -1,3 +1,4 @@
+import { supabase } from '@/integrations/supabase/client';
 import { useRef, useState } from 'react';
 import { db } from '@/lib/db';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ type Row = {
   name: string;
   subjects: string[];
   related: boolean;
+  mail_accepted: string | null;
 };
 type Proposal = {
   subject: string;
@@ -27,6 +29,8 @@ type Proposal = {
   high: string;
 };
 type Application = Pick<Row, 'id' | 'reference' | 'state' | 'received'> & {
+  mail_first: string | null;
+  mail_accepted: string | null;
   form: TutorForm;
   proposal: Proposal | null;
   revision: number;
@@ -184,6 +188,32 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
     [error, fail] = useState(''),
     [busy, set] = useState(false);
   const pending = useRef(false);
+  async function retryMail(id: string) {
+    if (pending.current) return;
+    pending.current = true;
+    set(true);
+    fail('');
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        'unipathway-tutor-apply',
+        { body: { retry_mail: id } },
+      );
+      if (error || data?.accepted !== true) throw Error();
+      const mail_accepted = new Date().toISOString();
+      show((old) => (old?.id === id ? { ...old, mail_accepted } : old));
+      list(
+        (old) =>
+          old?.map((r) => (r.id === id ? { ...r, mail_accepted } : r)) ?? null,
+      );
+    } catch {
+      fail(
+        'Email unconfirmed. Refresh the record and wait a minute before retrying. The application is saved.',
+      );
+    } finally {
+      pending.current = false;
+      set(false);
+    }
+  }
   async function load(
     start = 0,
     q = query,
@@ -277,6 +307,27 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
             {item.form.email} · Mobile {item.form.phone} · WhatsApp{' '}
             {item.form.whatsapp}
           </p>
+          <div className="space-y-2 rounded-xl bg-muted p-4 text-sm">
+            {item.mail_accepted ? (
+              'Email accepted by the provider for info@unipathway.pk.'
+            ) : item.mail_first &&
+              Date.now() - Date.parse(item.mail_first) >= 23 * 3600000 ? (
+              'Email unconfirmed. Check the mailbox manually before following up.'
+            ) : (
+              <>
+                <p>
+                  Email unconfirmed. Check info@unipathway.pk before retrying.
+                </p>
+                <Button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void retryMail(item.id)}
+                >
+                  Retry recruitment email
+                </Button>
+              </>
+            )}
+          </div>
           <Matching
             item={item}
             save={(plan) =>
@@ -345,6 +396,7 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
                   <br />
                   {r.reference} ·{' '}
                   {new Date(r.received).toLocaleDateString('en-GB')}
+                  {!r.mail_accepted && ' · Email unconfirmed'}
                   {r.related ? ' · Same email on another record' : ''}
                 </button>
               ))}

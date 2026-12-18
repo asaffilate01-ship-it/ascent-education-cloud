@@ -74,19 +74,17 @@ export default function TeachWithUs() {
             timetable. Enjoy competitive session pay, a full teaching LMS and
             opportunities for regular work.
           </p>
-          {!tutorIntakeOpen && <TutorInterest />}
           <Button
-            variant={tutorIntakeOpen ? 'default' : 'outline'}
+            variant="default"
             className="mt-5 h-auto min-h-12 max-w-full whitespace-normal"
             asChild
           >
             <Link to={teachingApplication(params)}>
-              {tutorIntakeOpen
-                ? 'Start tutor application'
-                : 'Preview tutor application'}{' '}
+              Start tutor application{' '}
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </Button>
+          {!tutorIntakeOpen && <TutorInterest />}
         </PublicHero>
         <section
           className="grid gap-3 md:grid-cols-3"

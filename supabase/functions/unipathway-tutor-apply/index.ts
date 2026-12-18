@@ -1,3 +1,4 @@
+import { notifyTutorTeam } from '../_shared/tutor-mail.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   corsHeaders,
@@ -86,6 +87,53 @@ Deno.serve(async (req: Request) => {
   } catch {
     return invalid();
   }
+  const url = Deno.env.get('SUPABASE_URL'),
+    key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !key) return unavailable();
+  const admin = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const notify = (id: string) =>
+    notifyTutorTeam(
+      id,
+      Deno.env.get('RESEND_API_KEY'),
+      async (lease, accepted) => {
+        const result = await admin.rpc('tutor_mail_attempt', {
+          p_id: id,
+          p_lease: lease,
+          p_accepted: accepted,
+        });
+        if (result.error) throw Error();
+        return result.data;
+      },
+    );
+  if (
+    typeof input?.retry_mail === 'string' &&
+    Object.keys(input).length === 1
+  ) {
+    const auth = req.headers.get('Authorization');
+    const anon = Deno.env.get('SUPABASE_ANON_KEY');
+    if (
+      !anon ||
+      !auth?.startsWith('Bearer ') ||
+      !/^[a-f0-9-]{36}$/.test(input.retry_mail)
+    )
+      return invalid();
+    try {
+      const reviewer = createClient(url, anon, {
+        global: { headers: { Authorization: auth } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const result = await reviewer.rpc('review_tutor_intake', {
+        p_id: input.retry_mail,
+      });
+      if (result.error || result.data?.id !== input.retry_mail)
+        return json({ error: 'Forbidden' }, 403);
+      return json({ accepted: await notify(input.retry_mail) });
+    } catch {
+      return unavailable();
+    }
+  }
   const a = readTutor(input?.application),
     id = input?.request_id,
     token = input?.captcha_token;
@@ -106,13 +154,8 @@ Deno.serve(async (req: Request) => {
     const challenge = await validateChallenge(token);
     if (challenge === null) return unavailable();
     if (!challenge) return json({ error: 'Verification expired.' }, 403);
-    const url = Deno.env.get('SUPABASE_URL'),
-      key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     const digest = await contactDigest(String(a.email).toLowerCase());
-    if (!url || !key || !digest) return unavailable();
-    const admin = createClient(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    if (!digest) return unavailable();
     const { data, error } = await admin.rpc('save_tutor_intake', {
       p_id: id,
       p_digest: digest,
@@ -120,6 +163,7 @@ Deno.serve(async (req: Request) => {
     });
     if (error || typeof data !== 'string' || !/^UP-[A-F0-9]{12}$/.test(data))
       return unavailable();
+    await notify(id);
     return json({ kind: 'tutor-v1', request_id: id, reference: data });
   } catch {
     return unavailable();
