@@ -52,6 +52,23 @@ try {
     await page.evaluate(() => document.fonts.ready);
     await fits();
     await capture('path');
+    const budget = page.getByText('Compare fees for multiple learners', { exact: true });
+    await budget.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Estimated family total · PKR 6,000')).toBeVisible();
+    await page.getByRole('group', { name: 'Learner 2' }).getByLabel('Delivery').selectOption('centre');
+    await expect(page.getByText('Estimated family total · PKR 7,000')).toBeVisible();
+    await page.getByRole('group', { name: 'Learner 2' }).getByLabel('Subjects').selectOption('3');
+    await expect(page.getByText('Known subtotal · PKR 3,000')).toBeVisible();
+    await fits();
+    if (width === 390) {
+      await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+      await fits();
+      await page.evaluate(() => (document.documentElement.style.fontSize = ''));
+    }
+    await capture('family-budget');
+    await budget.focus();
+    await page.keyboard.press('Enter');
     const button = (name) => page.getByRole('button', { name, exact: true });
     await button('Continue').click();
     await page.getByLabel('Mathematics', { exact: true }).check();
@@ -105,3 +122,4 @@ try {
 } finally {
   await browser.close();
 }
+
