@@ -66,6 +66,7 @@ export default function StudyPriorities() {
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-8 sm:py-10">
       <div className="[&_.public-hero>img]:hidden lg:[&_.public-hero>img]:block"><PublicHero topic="study" compact><h1 className="text-3xl font-bold sm:text-4xl">Find the right course for you.</h1><p className="mt-3 max-w-3xl text-sm text-muted-foreground sm:text-base">Find tuition, qualifications, languages and professional training. Choose a learning area or search a subject. Review the details, then ask admissions about fees, entry requirements and available dates.</p></PublicHero></div>
 
+      <Button asChild className="h-auto min-h-12 whitespace-normal"><Link to="/find-a-course">Check fees and register interest <ArrowRight aria-hidden="true"/></Link></Button>
       <section id="study-options" aria-label="Find a study option" className="scroll-mt-24 space-y-4">
         <div className="space-y-4 rounded-2xl border bg-card p-4 sm:p-5">
           <label className="block text-sm font-semibold" htmlFor="study-search">Search subjects and training</label>

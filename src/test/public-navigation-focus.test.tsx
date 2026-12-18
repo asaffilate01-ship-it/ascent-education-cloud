@@ -88,7 +88,7 @@ it.each([['/tech-academy','Courses'],['/europe/france','Study Abroad']])('identi
  expect(navigation.querySelectorAll('[aria-current]')).toHaveLength(1);
 });
 
-it.each(['/online','/online/ielts','/jhelum','/jhelum/acca','/jhelum/open-day','/fees','/free-trial'])('keeps acquisition path %s public and highlights Courses',path=>{
+it.each(['/find-a-course','/online','/online/ielts','/jhelum','/jhelum/acca','/jhelum/open-day','/fees','/free-trial'])('keeps acquisition path %s public and highlights Courses',path=>{
  expect(isPublicMobilePath(path)).toBe(true);
  render(<MemoryRouter initialEntries={[path]}><PublicBottomNav/></MemoryRouter>);
  const nav=screen.getByRole('navigation',{name:'Quick navigation'});

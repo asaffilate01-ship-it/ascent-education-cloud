@@ -145,6 +145,7 @@ const StudentApplications = lazy(() => import("./pages/student/StudentApplicatio
 const LearningPlans = lazy(() => import("./pages/tuition/LearningPlans"));
 const DirectorTuitionProgress = lazy(() => import("./pages/tuition/DirectorTuitionProgress"));
 const GuardianLearning = lazy(() => import("./pages/tuition/GuardianLearning"));
+const CourseFinder = lazy(() => import('./pages/promo/CourseFinder'));
 const FamilyPathway = lazy(() => import('./pages/promo/FamilyPathway'));
 const Prospectus = lazy(() => import('./pages/promo/Prospectus'));
 const TuitionAcademy = lazy(() => import("./pages/tuition/TuitionAcademy"));
@@ -363,6 +364,7 @@ function AppRoutes() {
       <Routes>
         {/* ========== PUBLIC MARKETING (UniPathway) ========== */}
         <Route path="/" element={<PromoHome />} />
+        <Route path="/find-a-course" element={<CourseFinder />} />
         <Route path="/fees" element={<JanuaryFeeGuide />} />
         <Route path="/free-trial" element={<IntroductoryLearning kind="trial" />} />
         <Route path="/jhelum/open-day" element={<IntroductoryLearning kind="visit" />} />

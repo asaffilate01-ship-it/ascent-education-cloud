@@ -1,3 +1,4 @@
+import {RegisterInterest} from '@/components/enquiry/FamilyInterest';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -367,6 +368,7 @@ function Planner({ route }: { route: SchoolRoute }) {
                 {subjects.join(' and ')} · {board.replaceAll('_', ' ')} ·{' '}
                 {mode === 'online' ? 'Online' : 'Jhelum'}
               </p>
+              <RegisterInterest selection={{title:'School tuition · '+year.label, parent:contact==='Parent or guardian',details:[board,subjects.join(' + '),mode==='centre'?'Jhelum':'Online',time.label,paceOptions[pace]].join(' · ')}}/>
               <p className="text-sm">
                 Continue to select a preferred date and review your message.
                 Admissions will confirm the tutor, syllabus code, fees and
