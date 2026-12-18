@@ -50,3 +50,7 @@ verify_jwt = false
 
 [functions.unipathway-tutor-apply]
 verify_jwt = false
+
+# Render signs the exact request body and timestamp. No user JWT is accepted as authority.
+[functions.unipathway-mail-archive]
+verify_jwt = false

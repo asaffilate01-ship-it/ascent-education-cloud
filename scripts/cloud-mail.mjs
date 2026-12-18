@@ -14,9 +14,10 @@ async function start() {
   const mode = process.env.UNIPATHWAY_MAIL_MODE ?? 'check';
   const args = workerStep(mode);
   const env = { ...process.env };
-  if (mode === 'check') delete env.SUPABASE_SERVICE_ROLE_KEY;
+  delete env.SUPABASE_SERVICE_ROLE_KEY;
+  if (mode === 'check') delete env.UNIPATHWAY_ARCHIVE_SECRET;
   else {
-    if (!env.SUPABASE_SERVICE_ROLE_KEY || !env.STATE_DIRECTORY)
+    if (!env.UNIPATHWAY_ARCHIVE_SECRET || !env.STATE_DIRECTORY)
       throw Error('Missing private worker settings');
     env.UNIPATHWAY_ARCHIVE_ENABLED = 'true';
   }
