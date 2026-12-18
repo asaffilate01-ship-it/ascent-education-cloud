@@ -34,12 +34,12 @@ function StaffWorkspace(){
  },[authorised,tenant,role]);
  useEffect(()=>{let active=true;void load(()=>active);return()=>{active=false;};},[load,revision]);
  const allowed=(c:StaffCapability)=>!!data?.capabilities.includes(c);
- return <DashboardLayout title="Office, HR & administration" subtitle="Centre-scoped workspaces with independently verified personal permissions">
+ return <DashboardLayout title={role==='hr_officer'?'Recruitment and staff':role==='secretary'?'Schedule and tasks':'Office operations'} subtitle={role==='hr_officer'?'Review candidates and manage assigned staff tasks.':'Check your tasks and centre schedule.'}>
   <div className="space-y-5">
    {!authorised?<section role="alert" className="rounded-xl border bg-card p-5">A verified active Office Administrator, HR Officer or Secretary role and centre membership are required.</section>:
     !enabled?<section role="status" className="rounded-xl border bg-card p-6 space-y-3">
-     <h2 className="text-lg font-semibold">General staff activation pending</h2>
-     <p className="text-sm text-muted-foreground">The office roles and personal-permission service are built but not installed and tested in this UniPathway database. No access to confidential records is granted by this screen until a server-authorised role and centre match.</p>
+     <h2 className="text-lg font-semibold">Office access pending</h2>
+     <p className="text-sm text-muted-foreground">Ask your centre director to confirm your role and centre. Your staff tools will appear here once access is enabled.</p>
      <p className="text-sm">All staff sign in at <a className="underline" href={UNIPATHWAY_SIGN_IN}>unipathway.pk/login</a>. Invited email addresses are separate from the website domain and must be changed through a verified account update.</p>
     </section>:<>
     <section className="rounded-xl border bg-card p-5 space-y-2">

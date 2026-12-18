@@ -20,7 +20,10 @@ await db.exec(readFileSync('supabase/migrations/20261026134517_teams_calendar_co
 await db.exec(readFileSync('supabase/migrations/20261026140250_calendar_cancellation_without_active_mailbox.sql','utf8'));
 await db.exec(readFileSync('drizzle/migrations/0031_class_delivery_mode_columns.sql','utf8'));
 await db.exec(readFileSync('scripts/activation/unipathway-classroom-delivery-forward.sql','utf8'));
-await db.exec(readFileSync('scripts/activation/unipathway-classroom-register-forward.sql','utf8'));
+const hosted=process.argv.includes('--hosted-register');
+if(hosted) await db.exec(`CREATE SCHEMA unipathway_identity;
+CREATE FUNCTION unipathway_identity.session_approved() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT current_setting('test.approved',true)::boolean $$;`);
+await db.exec(readFileSync(hosted?'scripts/activation/dashboard-register.sql':'scripts/activation/unipathway-classroom-register-forward.sql','utf8'));
 async function actor(n,sql){await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id(n)]);await db.exec('SET ROLE authenticated');try{return await db.query(sql)}finally{await db.exec('RESET ROLE')}}
 async function denied(n,sql){await assert.rejects(()=>actor(n,sql));checks++;}
 const save=(n=40,revision=0,cancel=false)=>`SELECT save_uni_calendar_class('${id(n)}','${id(20)}','${id(1)}','Writing class',now()+interval '2 days',now()+interval '2 days 1 hour',ARRAY['${id(2)}']::uuid[],${revision},${cancel})`;
@@ -105,6 +108,14 @@ await actor(1,delivery(62,'in_class',empty,"'Room A'"));
 const mark=(student,n=0,source='room_observation',status='present')=>`SELECT mark_uni_session_attendance('${id(62)}','${id(student)}','${status}','${source}','Observed in class',${n}) x`;
 await denied(1,mark(2)); // future lesson
 await db.exec(`UPDATE live_class_sessions SET starts_at=now()-interval '1 hour',ends_at=now()+interval '1 hour' WHERE id='${id(62)}'`);
+if(hosted){
+ for(const state of [null,'false']){
+  if(state)await db.exec("SET test.approved='false'");
+  await denied(1,mark(2));
+  await denied(2,`SELECT get_uni_session_register('${id(62)}')`);
+ }
+ await db.exec("SET test.approved='true'");
+}
 await denied(2,mark(2));await denied(3,mark(2));await denied(1,mark(3));await denied(1,mark(2,0,'reviewed_teams_report'));
 assert.equal((await actor(1,mark(2))).rows[0].x,1);checks++;
 await denied(1,mark(2));

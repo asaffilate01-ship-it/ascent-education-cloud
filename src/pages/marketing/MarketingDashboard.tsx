@@ -1,3 +1,4 @@
+import IntakePlanner from "./IntakePlanner";
 import AcquisitionCampaignLinks from '@/components/promo/AcquisitionCampaignLinks';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StatCard from '@/components/ui/StatCard';
@@ -77,7 +78,7 @@ export default function MarketingDashboard() {
       subtitle="Campaigns, leads, and recruitment funnel"
       actions={<Button size="sm" asChild><Link to="/marketing/email-campaigns"><Megaphone className="w-3.5 h-3.5 mr-1.5" />Email campaigns</Link></Button>}
     >
-      <AcquisitionCampaignLinks />
+      <AcquisitionCampaignLinks /><IntakePlanner />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard label="Total Leads" value={totalLeads} icon={Users} />
         <StatCard label="Conversion Rate" value={`${conversionRate}%`} change="Current share in enrolled stage" changeType="positive" icon={Target} />

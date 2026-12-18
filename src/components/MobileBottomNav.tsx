@@ -37,6 +37,7 @@ export const BOTTOM_NAV: Record<UserRole, BottomNavItem[]> = {
   ],
   hr_officer: [
     {label:'HR',icon:Home,path:'/office'},
+    {label:'Tutors',icon:Users,path:'/office/recruitment'},
     {label:'Workspace',icon:BookOpen,path:'/workspace'},
     {label:'Alerts',icon:Bell,path:'/notifications'},
   ],
