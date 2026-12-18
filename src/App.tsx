@@ -27,7 +27,9 @@ const FamilySharing = lazy(() => import('./pages/student/FamilySharing'));
 
 // Auth
 const LoginPage = lazy(() => import("./pages/auth/LoginPage"));
-const DemoPage = lazy(() => import("./pages/auth/DemoPage"));
+import { canShowDemo } from './lib/demoAccess';
+const DemoPage = (import.meta.env.DEV || import.meta.env.VITE_UNIPATHWAY_DEMO_PROJECT_REF) && canShowDemo()
+  ? lazy(() => import("./pages/auth/DemoPage")) : null;
 const GuardianStaffDesk = lazy(() => import("./pages/parent/GuardianStaffDesk"));
 const RegisterPage = lazy(() => import("./pages/auth/RegisterPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/auth/ForgotPasswordPage"));
@@ -447,7 +449,8 @@ function AppRoutes() {
 
         {/* ========== AUTH + LEGAL + UTILITIES ========== */}
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/demo" element={<DemoPage />} />
+        <Route path="/demo" element={DemoPage ? <DemoPage /> : <Navigate replace to="/" />} />
+        <Route path="/demo/*" element={<Navigate replace to="/" />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />

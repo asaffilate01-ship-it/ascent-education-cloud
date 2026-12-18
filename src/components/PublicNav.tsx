@@ -66,7 +66,7 @@ export const destinationLinks = [
 
 const primaryStudyLinks = byLaunchPhase(studyLinks.filter(link => ['/study', '/scholarships', '/qualifications', '/tuition', '/ielts-preparation', '/german-preparation', '/tech-academy', '/finance-academy', '/trading-academy', '/quantity-surveying', '/beauty-aesthetics', '/creative-crafts'].includes(link.to)), link => routePhase(link.to));
 
-const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
+const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-2 py-2 xl:px-4 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
 
 export default function PublicNav() {
   const headerRef = useRef<HTMLElement>(null);
@@ -83,7 +83,7 @@ export default function PublicNav() {
   // Campaign pages already have dedicated contact actions. Keep admissions off tutor forms.
   const teaching = /^\/teach-with-us(?:\/apply)?\/?$/.test(pathname);
   const directContact = teaching || pathname.startsWith('/tuition/') || pathname==='/prospectus' || /^\/(?:(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
-  const courseSection = isMobileTabActive('/study', pathname);
+  const courseSection = !teaching && isMobileTabActive('/study', pathname);
   const abroadSection = isMobileTabActive('/international-study', pathname);
   // Selecting a link to this same path still completes the navigation task.
   // Router keys also change for query/hash navigation and same-path links.
@@ -127,13 +127,13 @@ export default function PublicNav() {
     return () => document.removeEventListener('keydown', containFocus);
   }, [open]);
   return <>{!open && !directContact && <WhatsAppWidget />}{!open && <PublicBottomNav />}<header ref={headerRef} className={cn('sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-shadow', scrolled ? 'border-border shadow-surface-lg' : 'border-transparent')}>
-    <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8">
-      <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-14" /></Link>
+    <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-2 xl:gap-x-5 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8 lg:px-4 xl:px-8">
+      <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-11 xl:h-14" /></Link>
       <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-1 lg:flex">
-        <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={linkCls(pathname === '/')}>Home</Link>
+        <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={cn(linkCls(pathname === '/'), 'hidden xl:inline-flex')}>Home</Link>
         <div>
           <button ref={coursesTrigger} type="button" aria-expanded={studyOpen} aria-current={courseSection ? 'location' : undefined} aria-controls="desktop-course-navigation" onClick={() => { setStudyOpen(!studyOpen); setDestinationsOpen(false); setCourseQuery(''); }} className={cn(linkCls(studyOpen || courseSection), 'inline-flex items-center gap-1')}>Courses <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', studyOpen && 'rotate-180')} /></button>
-          {studyOpen && <div id="desktop-course-navigation" role="region" aria-label="Course options" className="absolute inset-x-4 top-full mx-auto w-[760px] max-w-[calc(100%_-_2rem)] pt-3 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"><div className="flex max-h-[min(60dvh,40rem)] flex-wrap overflow-y-auto rounded-2xl border border-border bg-card shadow-surface-xl">
+          {studyOpen && <div id="desktop-course-navigation" role="region" aria-label="Course options" className="absolute inset-x-4 top-full mx-auto max-h-[min(60dvh,40rem,calc(100dvh_-_100%_-_8px))] overflow-y-auto w-[760px] max-w-[calc(100%_-_2rem)] pt-3 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"><div className="flex flex-wrap rounded-2xl border border-border bg-card shadow-surface-xl">
             <div className="min-w-0 flex-[3_1_30rem] p-3"><label className="block text-sm font-semibold" htmlFor="desktop-course-search">Search course options</label><input id="desktop-course-search" type="search" maxLength={120} value={courseQuery} onChange={e=>setCourseQuery(e.target.value)} placeholder="Search courses and services" className="mt-2 min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"/><div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span role="status">{courseQuery.trim()?matchingCourses.length+" matching options":"Popular courses and study routes"}</span>{courseQuery.trim()&&<button type="button" className="min-h-11 underline" onClick={()=>{setCourseQuery('');document.getElementById('desktop-course-search')?.focus();}}>Clear course options</button>}</div>{courseQuery.trim()&&!matchingCourses.length&&<p className="p-3 text-sm">No matching course options. Try another search or ask an adviser.</p>}<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1">
               {(courseQuery.trim()?matchingCourses:primaryStudyLinks).map(({ label, detail, to, icon: Icon }) => <Link key={label} to={to} className="group/item flex min-w-0 gap-3 rounded-xl p-3 transition-colors hover:bg-secondary"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/10 text-success transition-colors group-hover/item:bg-success group-hover/item:text-success-foreground"><Icon className="size-4" /></span><span className="min-w-0 [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}{routePhase(to)===2&&<span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Coming soon</span>}</span><span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{detail}</span></span></Link>)}
             </div></div>
@@ -142,15 +142,17 @@ export default function PublicNav() {
         </div>
         <div>
           <button ref={destinationsTrigger} type="button" aria-expanded={destinationsOpen} aria-current={abroadSection ? 'location' : undefined} aria-controls="desktop-destination-navigation" onClick={() => { setDestinationsOpen(!destinationsOpen); setStudyOpen(false); setCourseQuery(''); }} className={cn(linkCls(destinationsOpen || abroadSection), 'inline-flex items-center gap-1')}>Study Abroad <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', destinationsOpen && 'rotate-180')} /></button>
-          {destinationsOpen && <div id="desktop-destination-navigation" role="region" aria-label="Study abroad options" className="absolute inset-x-4 top-full mx-auto w-[500px] max-w-[calc(100%_-_2rem)] pt-3 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"><div className="grid max-h-[min(60dvh,40rem)] grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1 overflow-y-auto rounded-2xl border border-border bg-card p-3 shadow-surface-xl">
+          {destinationsOpen && <div id="desktop-destination-navigation" role="region" aria-label="Study abroad options" className="absolute inset-x-4 top-full mx-auto max-h-[min(60dvh,40rem,calc(100dvh_-_100%_-_8px))] overflow-y-auto w-[500px] max-w-[calc(100%_-_2rem)] pt-3 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"><div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1 rounded-2xl border border-border bg-card p-3 shadow-surface-xl">
             {destinationLinks.map(({ label, detail, to }) => <Link key={to} to={to} className="min-w-0 rounded-xl p-3 transition-colors hover:bg-secondary [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span></Link>)}
           </div></div>}
         </div>
+        <Link to="/teach-with-us" aria-current={teaching?'location':undefined} className="inline-flex min-h-11 items-center rounded-full bg-[#07543e] px-3 text-sm font-bold text-white hover:bg-[#063e32]">Teach with us</Link>
         <Link to="/jobs" aria-current={pathname === '/jobs' || pathname === '/careers' ? 'page' : undefined} className={linkCls(pathname === '/jobs' || pathname === '/careers')}>Careers</Link>
         <Link to="/about" aria-current={pathname === '/about' || pathname === '/tenant/unipathway/about' ? 'page' : undefined} className={linkCls(pathname === '/about' || pathname === '/tenant/unipathway/about')}>About</Link>
         <Link to="/contact" aria-current={pathname === '/contact' || pathname === '/tenant/unipathway/contact' ? 'page' : undefined} className={linkCls(pathname === '/contact' || pathname === '/tenant/unipathway/contact')}>Contact</Link>
       </nav>
-      <div className="hidden items-center gap-2 lg:flex"><Button variant="ghost" className="rounded-full font-semibold" asChild><Link to="/login">Sign in</Link></Button>{!teaching && <Button className="rounded-full px-5 shadow-surface-lg" asChild><Link to="/apply">Apply now <ArrowRight /></Link></Button>}</div>
+      <div className="hidden items-center gap-2 lg:flex"><Button variant="ghost" className="rounded-full px-2 xl:px-4 font-semibold" asChild><Link to="/login">Sign in</Link></Button>{!teaching && <Button className="rounded-full px-3 xl:px-5 shadow-surface-lg" asChild><Link to="/apply">Apply now <ArrowRight /></Link></Button>}</div>
+      {!teaching && <Link to="/teach-with-us" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#07543e] px-3 text-xs font-bold text-white hover:bg-[#063e32] lg:hidden">Teach with us</Link>}
       <Button ref={mobileTrigger} variant="outline" size="icon" className="shrink-0 rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-public-navigation" onClick={() => {setOpen(!open);setCourseQuery('');}}>{open ? <X /> : <Menu />}</Button>
     </div>
     {open && <nav id="mobile-public-navigation" aria-label="Mobile navigation" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 pb-28 pt-4 animate-in fade-in-0 slide-in-from-top-2 sm:h-[calc(100dvh-5rem)] sm:px-8 lg:hidden">

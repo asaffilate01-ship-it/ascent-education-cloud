@@ -130,8 +130,6 @@ function LegacyLogin() {
             </Button>
           </form>}
 
-          <p className="mt-5 text-center text-sm"><Link to="/demo" className="font-semibold text-primary underline underline-offset-4">Explore the role-based demo</Link></p>
-          <p className="mt-2 text-center text-sm"><a href="/demo/training" className="inline-flex min-h-11 items-center font-semibold underline">Practice without signing in</a></p>
           <p className="text-center text-xs text-muted-foreground mt-6">
             Don't have an account? <Link to="/register" className="text-primary hover:underline font-medium">Register</Link>
           </p>

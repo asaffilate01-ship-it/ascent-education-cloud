@@ -1,3 +1,5 @@
+import TutorInterest from '@/components/promo/TutorInterest';
+import { CalendarDays, Wallet } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, MonitorPlay, School, PanelsTopLeft } from 'lucide-react';
 import TutorPreparation from '@/components/promo/TutorPreparation';
@@ -10,6 +12,24 @@ import {
   teachingApplication,
   tutorIntakeOpen,
 } from '@/lib/teachingApplication';
+
+const teachingBenefits = [
+  {
+    icon: MonitorPlay,
+    title: 'A full teaching LMS',
+    copy: 'Plan lessons, share materials, run assessments and track learner progress in one workspace.',
+  },
+  {
+    icon: Wallet,
+    title: 'Competitive session pay',
+    copy: 'Tell us your expected rate. We agree pay and session length with you before classes start.',
+  },
+  {
+    icon: CalendarDays,
+    title: 'Regular teaching opportunities',
+    copy: 'Share the hours you can teach each week. Recurring classes depend on enrolment, subject demand and your availability.',
+  },
+];
 
 const formats = [
   {
@@ -50,15 +70,13 @@ export default function TeachWithUs() {
             Teach with UniPathway
           </h1>
           <p className="mt-4 leading-relaxed text-muted-foreground">
-            Choose your subjects, teaching format and weekly availability in one
-            application. Have your CV ready to paste as plain text.
+            Teach online, in class at our Jhelum centre or on a hybrid
+            timetable. Enjoy competitive session pay, a full teaching LMS and
+            opportunities for regular work.
           </p>
-          {!tutorIntakeOpen && (
-            <p className="mt-4 font-semibold">
-              Applications are currently closed. You can preview the questions.
-            </p>
-          )}
+          {!tutorIntakeOpen && <TutorInterest />}
           <Button
+            variant={tutorIntakeOpen ? 'default' : 'outline'}
             className="mt-5 h-auto min-h-12 max-w-full whitespace-normal"
             asChild
           >
@@ -91,6 +109,28 @@ export default function TeachWithUs() {
               </p>
             </article>
           ))}
+        </section>
+        <section
+          aria-labelledby="teaching-benefits"
+          className="rounded-3xl bg-[#0b3232] p-6 text-white sm:p-8"
+        >
+          <h2 id="teaching-benefits" className="text-2xl font-bold text-white">
+            Why teach with us?
+          </h2>
+          <div className="mt-5 grid gap-6 md:grid-cols-3">
+            {teachingBenefits.map(({ icon: Icon, title, copy }) => (
+              <div key={title}>
+                <Icon
+                  className="mb-3 size-6 text-[#e9ca7a]"
+                  aria-hidden="true"
+                />
+                <h3 className="font-bold text-white">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/90">
+                  {copy}
+                </p>
+              </div>
+            ))}
+          </div>
         </section>
         <TutorPreparation />
         <section className="rounded-2xl bg-muted p-5 text-sm leading-relaxed">

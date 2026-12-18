@@ -1,3 +1,4 @@
+import TutorInterest from '@/components/promo/TutorInterest';
 import Seo from '@/components/Seo';
 import { TutorSummary } from '@/components/enquiry/TutorSummary';
 import { useState, useRef, useEffect } from 'react';
@@ -365,17 +366,23 @@ export default function TutorApply() {
               className="text-2xl font-bold tracking-tight outline-none"
             >
               {!open
-                ? 'Application preview'
+                ? 'Teach with UniPathway'
                 : receipt
                   ? 'Application received'
                   : headings[step]}
             </h2>
             {!open ? (
               <div className="mt-4 space-y-4">
-                <p role="status" className="rounded-xl border bg-muted p-4">
-                  Applications are currently closed. You can review the
-                  questions here. No personal details are collected on this
-                  preview.
+                <p>
+                  Teach online, at our Jhelum centre or both. We offer
+                  competitive session pay, full LMS access and opportunities for
+                  regular classes based on demand.
+                </p>
+                <TutorInterest />
+                <h3 className="pt-3 text-lg font-bold">Application preview</h3>
+                <p role="status" className="text-sm text-muted-foreground">
+                  Online applications are currently closed. You can explore the
+                  questions below without entering personal details.
                 </p>
                 {steps.slice(0, -1).map((label, i) => (
                   <details key={label} className="rounded-xl border px-4">
@@ -401,16 +408,6 @@ export default function TutorApply() {
                     </ul>
                   </details>
                 ))}
-                <p className="text-sm">
-                  Questions? Email{' '}
-                  <a
-                    href="mailto:jobs@unipathway.pk"
-                    className="break-all font-semibold underline"
-                  >
-                    jobs@unipathway.pk
-                  </a>
-                  .
-                </p>
               </div>
             ) : receipt ? (
               <p role="status" className="mt-5">
