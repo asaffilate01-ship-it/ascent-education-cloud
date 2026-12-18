@@ -15,6 +15,10 @@ test('home hero plays locally, pauses and keeps course and support choices acces
  await expect(page.getByRole('link',{name:'Plan your application',exact:true})).toHaveAttribute('href','/apply');
  await expect(page.getByRole('navigation',{name:'Learning and student support'}).getByRole('link',{name:'Student portal',exact:true})).toHaveAttribute('href','/login');
  await page.getByRole('link',{name:'Find your course',exact:true}).click();
+ await expect(page.getByLabel("Search courses and tuition")).toBeVisible();
+ await page.getByLabel("Search courses and tuition").fill("sewing");
+ await expect(page.getByRole("heading",{name:"Art, crafts & sewing",exact:true})).toBeVisible();
+ await page.goBack();
  await expect(page.getByLabel('Search learning areas')).toBeVisible();
  await page.getByLabel('Search learning areas').fill('sewing');
  await expect(page.getByRole('heading',{name:'Art, Crafts & Sewing',exact:true})).toBeVisible();
@@ -275,4 +279,39 @@ test('study location changes all four subject destinations on mobile', async ({c
       await expect(routes.locator('a[href="/'+location.toLowerCase()+'/'+subject+'"]')).toHaveCount(1);
     }
   }
+});
+
+test('families can send an enquiry from a phone and retry without losing their choices',async({page})=>{
+ await page.setViewportSize({width:360,height:800});
+ const requests:Record<string,string>[]=[];
+ await page.route('**/functions/v1/*',async route=>{
+  const request=route.request();
+  if(request.url().endsWith('/functions/v1/contact-form')&&request.method()==='POST'){
+   requests.push(request.postDataJSON());
+   return route.fulfill({json:{success:requests.length===2,id:'synthetic'}});
+  }
+  return route.fulfill({json:[]});
+ });
+ await page.goto('/find-a-course?area=tuition');
+ const consent=page.getByRole('dialog',{name:'Cookie preferences'});
+ if(await consent.isVisible())await consent.getByRole('button',{name:'Reject all'}).click();
+ await page.getByRole('button',{name:'Jhelum',exact:true}).click();
+ await page.getByLabel('Search courses and tuition').fill('Class 10');
+ const card=page.getByRole('article').filter({hasText:'Pakistan board · Class 10'});
+ await expect(card).toContainText('PKR 4,500');
+ await card.getByRole('button',{name:'Register interest'}).click();
+ const dialog=page.getByRole('dialog',{name:'Register interest'});
+ await dialog.getByLabel('Parent or guardian name').fill('Synthetic Parent');
+ await dialog.getByLabel('Your email').fill('parent@example.invalid');
+ await dialog.getByLabel(/Subjects or board/).fill('Physics');
+ await dialog.getByLabel(/instalments/).check();
+ await dialog.getByLabel(/I agree/).check();
+ await dialog.getByText('Send my interest').click();
+ await expect(dialog.getByRole('alert')).toBeVisible();
+ await dialog.getByText('Send my interest').click();
+ await expect(dialog.getByText('Interest registered')).toBeVisible();
+ expect(requests).toHaveLength(2);
+ expect(requests[1]).toEqual(requests[0]);
+ expect(requests[1].message).toMatch(/Jhelum[\s\S]+Physics[\s\S]+instalments/);
+ expect(page.url()).not.toContain('parent');
 });
