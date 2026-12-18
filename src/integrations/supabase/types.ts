@@ -7734,6 +7734,93 @@ export type Database = {
           },
         ]
       }
+      uni_session_register: {
+        Row: {
+          evidence_note: string
+          evidence_source: string
+          mark: string
+          marked_at: string
+          marked_by: string
+          revision: number
+          session_id: string
+          student_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          evidence_note: string
+          evidence_source: string
+          mark: string
+          marked_at?: string
+          marked_by: string
+          revision?: number
+          session_id: string
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          evidence_note?: string
+          evidence_source?: string
+          mark?: string
+          marked_at?: string
+          marked_by?: string
+          revision?: number
+          session_id?: string
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_session_register_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_class_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_session_register_audit: {
+        Row: {
+          actor: string
+          created_at: string
+          id: string
+          next: NonNullable<Json>
+          previous: Json | null
+          session_id: string
+          student_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          created_at?: string
+          id?: string
+          next: NonNullable<Json>
+          previous?: Json | null
+          session_id: string
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          id?: string
+          next?: NonNullable<Json>
+          previous?: Json | null
+          session_id?: string
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_session_register_audit_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_class_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unipathway_admission_handovers: {
         Row: {
           application_id: string
@@ -11385,6 +11472,7 @@ export type Database = {
         Args: { p_role: string }
         Returns: Json
       }
+      get_uni_session_register: { Args: { p_session: string }; Returns: Json }
       get_unipathway_admission_options: {
         Args: { p_application: string }
         Returns: Json
@@ -11519,6 +11607,17 @@ export type Database = {
         Returns: string
       }
       list_attendance_corrections: { Args: { p_after?: string }; Returns: Json }
+      mark_uni_session_attendance: {
+        Args: {
+          p_mark: string
+          p_note: string
+          p_revision: number
+          p_session: string
+          p_source: string
+          p_student: string
+        }
+        Returns: number
+      }
       my_quiz_attempts: { Args: Record<PropertyKey, never>; Returns: Json }
       my_unipathway_tech_lab_modules: {
         Args: Record<PropertyKey, never>

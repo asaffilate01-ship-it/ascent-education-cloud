@@ -267,6 +267,13 @@
       "when": 1797601747525,
       "tag": "0037_dashboard_office_access",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797601855349,
+      "tag": "0038_dashboard_register",
+      "breakpoints": true
     }
   ]
 }
