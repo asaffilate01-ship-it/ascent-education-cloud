@@ -113,7 +113,6 @@ it('keeps the guest timetable read only and rejects malformed capacity', async (
     starts: '2099-04-10T13:00:00Z',
     tutor: 'Example tutor',
     bio: 'Sample introduction',
-    mine: false,
     available: 1,
   };
   mock.rpc
@@ -122,6 +121,7 @@ it('keeps the guest timetable read only and rejects malformed capacity', async (
   render(<TrialTimes track="ics" mode="online" />);
   fireEvent.click(screen.getByText('Check trial times'));
   expect(await screen.findByText('Sample introduction')).toBeTruthy();
+  expect(mock.rpc).toHaveBeenCalledWith('school_trial_v2_times', { p_track: 'ics', p_delivery: 'online' });
   expect(screen.queryByText('Reserve one place')).toBeNull();
   fireEvent.click(screen.getByText('Check trial times'));
   expect(
@@ -150,3 +150,4 @@ it('limits the learner rail to student paths', () => {
       .every((a) => a.getAttribute('href')?.startsWith('/student')),
   ).toBe(true);
 });
+
