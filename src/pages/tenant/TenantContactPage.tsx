@@ -79,11 +79,17 @@ export function ContactWorkspace({slug,family,onBusy}:{slug?:string;family?:Fami
         : {...submission,tenant_slug:slug||'unipathway'};
       const {data,error}=await supabase.functions.invoke(endpoint,{body});
       if(!alive.current)return;
+      if(attempt&&!mailAttempt&&[400,403,413,429].includes(error?.context?.status)){
+        setMailAttempt(null);
+        const status=error.context.status;
+        setFeedback({kind:'error',message:status===429?'Please wait before sending another enquiry.':status===403?'Please repeat the security check.':'Check your name, email and phone. Please enter at least 10 characters in your message.'});
+        return;
+      }
       if(error||(secureContact?data?.ok!==true:data?.success!==true)||(recruitment&&(data?.kind!=='recruitment'||data?.profile_version!==1)))throw new Error('Your message could not be confirmed. Please try again.');
       const receipt=attempt?verifyPublicMessageReceipt(data,attempt.id,'admissions'):null;
       if(receipt&&!receipt.complete){setMailAttempt({id:attempt!.id,retry:receipt.retryAvailable});setFeedback({kind:'success',message:publicMessageStatus(receipt,'admissions')});return;}
       if(receipt)setMailAttempt(null);
-      const message=receipt?publicMessageStatus(receipt,'admissions'):campaign?.kind==='recruitment'?'Message sent. UniPathway will review your recruitment enquiry and reply using your contact details.':'Message sent. Our admissions team will reply using your contact details.';
+      const message=receipt?publicMessageStatus(receipt,'admissions')+' Reference: '+attempt!.id:campaign?.kind==='recruitment'?'Message sent. UniPathway will review your recruitment enquiry and reply using your contact details.':'Message sent. Our admissions team will reply using your contact details.';
       setFeedback({kind:'success',message});toast.success(message);
       setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
       if(recruitment)setCandidate(emptyCandidate);
@@ -160,7 +166,7 @@ export function ContactWorkspace({slug,family,onBusy}:{slug?:string;family?:Fami
               {campaign&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">{campaign.title}</p><p className="mt-1">{campaign.kind==='recruitment'?'Tell us which role and subject you are interested in. Do not upload identity documents or sensitive personal information at this stage.':'Confirm your preferred course and format. Admission is subject to programme availability and eligibility.'}</p><a href={campaignWhatsApp(campaign.kind)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">WhatsApp {campaignContact.whatsapp}</a><p><a href={'mailto:'+campaignContact.email} className="inline-flex min-h-11 items-center underline">{campaignContact.email}</a></p></div>}
               {!campaign&&interest.summary&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">Your selected study interest</p><p className="mt-1 break-words">{interest.summary}</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" to={courseInterestEditUrl(params)}>Change study choices</Link><p className="mt-1 text-muted-foreground">Please review the course, level and study format in your message before sending. Admissions must confirm approval, fees and the next available intake. This is an enquiry, not an application or confirmed place.</p></div>}
               {advice&&<div className="mb-4 rounded-lg border bg-secondary/40 p-3 text-sm"><p className="font-semibold">Your selected advice topic</p><p className="mt-1">{advice.title}</p><Link className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" to={consultation?"/consultation":"/international-study"} state={consultation?location.state:undefined}>{consultation?"Change consultation preferences":"Change advice topic"}</Link><p className="mt-1 text-muted-foreground">Review or edit your message before sending. This is an enquiry, not a service agreement or immigration assessment. Do not include passports, bank statements or other sensitive documents.</p></div>}
-              {feedback&&<p role={feedback.kind==='error'?'alert':'status'} className="mb-4 rounded-lg border p-3 text-sm">{feedback.message}</p>}
+              {feedback&&<p role={feedback.kind==='error'?'alert':'status'} className="mb-4 rounded-lg border p-3 text-sm break-words">{feedback.message}</p>}
               {mailAttempt&&<p className="mb-4 break-all rounded-lg border p-3 text-xs">Request reference: {mailAttempt.id}. Original details remain locked while the result is reconciled.</p>}
               <fieldset disabled={sending||!!mailAttempt} className="min-w-0">
               <legend className="sr-only">{recruitment?'Recruitment enquiry details':'Admissions enquiry details'}</legend>

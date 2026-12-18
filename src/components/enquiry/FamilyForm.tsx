@@ -74,6 +74,7 @@ export function FamilyForm(p: Props) {
       <div role="status" className="space-y-3">
         <CheckCircle2 className="text-success" aria-hidden="true" />
         <h3 className="text-xl font-bold">Interest registered</h3>
+        {p.secure && <p className="break-words">{p.feedback?.message}</p>}
         <p>
           Admissions has received your enquiry. Your place and fees still need
           confirmation.
@@ -137,7 +138,7 @@ export function FamilyForm(p: Props) {
               type={key === 'name' ? 'text' : key === 'phone' ? 'tel' : 'email'}
               pattern={
                 key === 'name'
-                  ? '.*\\S.*'
+                  ? '.*\\S.*\\S.*'
                   : key === 'phone'
                     ? '(?=(?:[^0-9]*[0-9]){7})[+0-9 \\(\\)\\-]{7,20}'
                     : undefined

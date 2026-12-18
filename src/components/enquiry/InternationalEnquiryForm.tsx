@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { PUBLIC_MESSAGE_ROUTING_ENABLED, publicMessageStatus, verifyPublicMessageReceipt } from '@/lib/publicMessageDelivery';
 import TurnstileChallenge from '@/components/enquiry/TurnstileChallenge';
 
 const destinations=['UK','USA','Canada','Australia','Germany','Pakistan'];
@@ -24,6 +25,8 @@ export default function InternationalEnquiryForm({kind,defaultDestination,defaul
  const [form,setForm]=useState<Form>(initial);
  useEffect(()=>{if(defaultDestination && destinations.includes(defaultDestination))setForm(prev=>({...prev,destination:defaultDestination}));},[defaultDestination]);
  useEffect(()=>{if(defaultQualification)setForm(prev=>({...prev,prior_qualification:defaultQualification}));},[defaultQualification]);
+ const [attempt,setAttempt]=useState<{request_id:string;name:string;email:string;phone:string;subject:string;message:string}|null>(null);
+ const [canRetry,setCanRetry]=useState(true);
  const [busy,setBusy]=useState(false);
  const [sent,setSent]=useState(false);
  const [error,setError]=useState('');
@@ -31,7 +34,7 @@ export default function InternationalEnquiryForm({kind,defaultDestination,defaul
  const [captchaRefresh,setCaptchaRefresh]=useState(0);
  const update=<K extends keyof Form>(key:K,value:Form[K])=>setForm(prev=>({...prev,[key]:value}));
  async function submit(event:React.FormEvent<HTMLFormElement>){
-  event.preventDefault();if(busy)return;
+  event.preventDefault();if(busy||!canRetry)return;
   setError('');
   if(!form.consent)return setError('Please read and acknowledge the privacy notice.');
   if(!captchaToken)return setError('Complete the security verification first.');
@@ -40,6 +43,34 @@ export default function InternationalEnquiryForm({kind,defaultDestination,defaul
   }
   setBusy(true);
   try{
+    if(PUBLIC_MESSAGE_ROUTING_ENABLED){
+      const title=kind==='ielts'?'IELTS '+form.test_type:'University '+form.destination+' / '+form.prior_qualification;
+      const details=attempt??{
+        request_id:crypto.randomUUID(),name:form.name.trim(),email:form.email.trim(),phone:form.phone.trim(),
+        subject:'Course interest - '+title,
+        message:[title, 'Learner status (self-reported): '+form.student_origin,
+          defaultUniversity&&'University of interest: '+defaultUniversity,form.message.trim()].filter(Boolean).join('\n'),
+      };
+      setAttempt(details);
+      const {data,error}=await supabase.functions.invoke('unipathway-public-message',{body:{
+        ...details,channel:'admissions',tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken,
+      }});
+      if(error){
+        const status=error.context?.status;
+        if(!attempt&&[400,403,413,429].includes(status)){
+          setAttempt(null);
+          return setError(status===429?'Please wait before trying again.':'Check your contact details and repeat the security check.');
+        }
+        return setError('We could not confirm your enquiry. Retry with the same reference.');
+      }
+      const receipt=verifyPublicMessageReceipt(data,details.request_id,'admissions');
+      if(!receipt.complete){
+        setCanRetry(receipt.retryAvailable);
+        return setError(publicMessageStatus(receipt,'admissions'));
+      }
+      setSent(true);
+      return;
+    }
     const result=await supabase.functions.invoke('unipathway-public-enquiry',{
       body:{
         kind,tenant_slug:'unipathway',name:form.name.trim(),email:form.email.trim(),
@@ -60,7 +91,8 @@ export default function InternationalEnquiryForm({kind,defaultDestination,defaul
     <CheckCircle2 className="w-12 h-12 text-success mx-auto"/>
     <h3 className="font-bold text-xl">Enquiry received</h3>
     <p className="text-sm text-muted-foreground">Your enquiry has been saved for the UniPathway admissions team. A counsellor can discuss the next steps; no booking or university admission has been confirmed.</p>
-    <Button type="button" variant="outline" onClick={()=>{setForm(initial);setSent(false);setError('');setCaptchaToken('');setCaptchaRefresh(n=>n+1);}}>Send another enquiry</Button>
+    {attempt&&<p className="break-words">Check your inbox or spam folder for your confirmation. Reference: {attempt.request_id}</p>}
+    <Button type="button" variant="outline" onClick={()=>{setAttempt(null);setForm(initial);setSent(false);setError('');setCaptchaToken('');setCaptchaRefresh(n=>n+1);}}>Send another enquiry</Button>
   </div>:<>
     <div>
       <p className="text-xs uppercase font-bold tracking-widest text-primary">Speak to our admissions team</p>
@@ -69,6 +101,7 @@ export default function InternationalEnquiryForm({kind,defaultDestination,defaul
       {university && defaultUniversity && <p className="mt-2 text-sm font-semibold text-success">Requesting a progression review for {defaultUniversity}.</p>}
     </div>
     <form onSubmit={e=>void submit(e)} className="grid md:grid-cols-2 gap-4">
+      <fieldset className="contents" disabled={busy||!!attempt}>
       <label className="text-sm font-semibold">Full name *
         <Input className="mt-1" autoComplete="name" required maxLength={200} value={form.name} onChange={e=>update('name',e.target.value)} placeholder="Your name"/>
       </label>
@@ -105,9 +138,11 @@ export default function InternationalEnquiryForm({kind,defaultDestination,defaul
         <input type="checkbox" className="mt-1 accent-primary" required checked={form.consent} onChange={e=>update('consent',e.target.checked)}/>
         <span>I have read the <Link to="/privacy" className="underline text-primary">Privacy Policy</Link> and agree to UniPathway using these details to respond to my enquiry. I understand the service cannot guarantee an IELTS band score, a university place or a visa.</span>
       </label>
+      </fieldset>
+      {attempt&&<p className="break-all md:col-span-2">Reference: {attempt.request_id}</p>}
       <TurnstileChallenge onToken={setCaptchaToken} resetSignal={captchaRefresh}/>
       {error&&<p role="alert" className="text-sm text-destructive md:col-span-2">{error}</p>}
-      <div className="md:col-span-2"><Button type="submit" disabled={busy||!captchaToken}>{busy?<Loader2 className="w-4 h-4 animate-spin mr-2"/>:<Send className="w-4 h-4 mr-2"/>} {busy?'Sending…':'Request counselling'}</Button></div>
+      <div className="md:col-span-2"><Button type="submit" disabled={busy||!canRetry||!captchaToken}>{busy?<Loader2 className="w-4 h-4 animate-spin mr-2"/>:<Send className="w-4 h-4 mr-2"/>} {busy?'Sending…':attempt?'Retry same enquiry':'Request counselling'}</Button></div>
     </form>
   </>}
  </section>;

@@ -23,7 +23,7 @@ CREATE INDEX unipathway_message_retention ON unipathway_messages.intake(created_
 CREATE FUNCTION public.prepare_unipathway_public_message(p_request uuid,p_channel text,p_payload jsonb,p_email_digest text,p_global_digest text)
 RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY INVOKER SET search_path=''
 AS $fn$
-DECLARE v_tenant uuid;v_application uuid;v_row unipathway_messages.intake%ROWTYPE;v_notes text;
+DECLARE v_tenant uuid;v_application uuid;v_row unipathway_messages.intake%ROWTYPE;v_notes text;v_course text;v_source text:='contact_form';
 BEGIN
  IF p_request IS NULL OR p_channel IS NULL OR p_channel NOT IN ('admissions','recruitment') OR p_payload IS NULL OR jsonb_typeof(p_payload)<>'object'
  OR length(p_payload::text)>16000 OR NOT (p_payload ?& ARRAY['name','email','phone','subject','message'])
@@ -46,9 +46,17 @@ BEGIN
   IF NOT public.consume_unipathway_enquiry_quota(p_email_digest,4) OR NOT public.consume_unipathway_enquiry_quota(p_global_digest,20)
   THEN RETURN jsonb_build_object('allowed',false);END IF;
   IF p_channel='admissions' THEN
-   v_notes:=left('Subject: '||(p_payload->>'subject')||chr(10)||chr(10)||'Applicant message: '||(p_payload->>'message')||chr(10)||chr(10)||'Privacy notice acknowledged: yes',5500);
-   INSERT INTO public.applications(tenant_id,student_name,email,phone,source,stage,notes)
-   VALUES(v_tenant,p_payload->>'name',p_payload->>'email',nullif(left(p_payload->>'phone',20),''),'contact_form','lead',v_notes)
+   IF p_payload->>'subject' LIKE 'Course interest - %' THEN
+    v_course:=substr(p_payload->>'subject',length('Course interest - ')+1);
+    IF v_course ~ '^IELTS (general|academic|unsure)$' THEN
+     v_source:='ielts_preparation';
+    ELSIF v_course ~ '^University (UK|USA|Canada|Australia|Germany|Pakistan) / (OTHM|Qualifi|Direct entry|Unsure)$' THEN
+     v_source:='university_progression_'||lower(split_part(v_course,' ',2));
+    END IF;
+   END IF;
+   v_notes:=('Subject: '||(p_payload->>'subject')||chr(10)||chr(10)||'Applicant message: '||(p_payload->>'message')||chr(10)||chr(10)||'Privacy notice acknowledged: yes'||chr(10)||'Reference: '||p_request::text);
+   INSERT INTO public.applications(tenant_id,student_name,email,phone,programme_name,source,stage,notes)
+   VALUES(v_tenant,p_payload->>'name',p_payload->>'email',nullif(p_payload->>'phone',''),v_course,v_source,'lead',v_notes)
    RETURNING id INTO v_application;
   END IF;
   INSERT INTO unipathway_messages.intake(request_id,tenant_id,channel,payload,application_id)

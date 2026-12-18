@@ -26,7 +26,11 @@ export function FamilyEnquiry({ lead }: { lead: Lead }) {
   return (
     <details className="mt-2 max-w-md rounded-lg border bg-secondary/40 px-3 text-sm">
       <summary className="min-h-11 cursor-pointer py-3 font-semibold [overflow-wrap:anywhere]">
-        Course interest · {title}
+        {message.includes(' · Quote requested · ') ||
+        message.includes('Ask for a tailored quote')
+          ? 'Tuition quote'
+          : 'Course interest'}{' '}
+        · {title}
       </summary>
       <p className="whitespace-pre-wrap pb-3 [overflow-wrap:anywhere]">
         {message}
