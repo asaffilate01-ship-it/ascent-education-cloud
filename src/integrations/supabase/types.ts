@@ -7209,6 +7209,102 @@ export type Database = {
           },
         ]
       }
+      uni_classroom_host_assignments: {
+        Row: {
+          assigned_by: string
+          checks: NonNullable<Json>
+          ends_at: string
+          host_id: string
+          lesson_id: string
+          note: string
+          revision: number
+          room_name: string
+          starts_at: string
+          state: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_by: string
+          checks?: NonNullable<Json>
+          ends_at: string
+          host_id: string
+          lesson_id: string
+          note?: string
+          revision?: number
+          room_name: string
+          starts_at: string
+          state?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_by?: string
+          checks?: NonNullable<Json>
+          ends_at?: string
+          host_id?: string
+          lesson_id?: string
+          note?: string
+          revision?: number
+          room_name?: string
+          starts_at?: string
+          state?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_classroom_host_assignments_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: true
+            referencedRelation: "live_class_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_classroom_host_audit: {
+        Row: {
+          action: string
+          actor: string
+          after_state: NonNullable<Json>
+          before_state: Json | null
+          created_at: string
+          id: string
+          lesson_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor: string
+          after_state: NonNullable<Json>
+          before_state?: Json | null
+          created_at?: string
+          id?: string
+          lesson_id: string
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor?: string
+          after_state?: NonNullable<Json>
+          before_state?: Json | null
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_classroom_host_audit_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "live_class_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       uni_feedback_snippets: {
         Row: {
           body: string
@@ -11135,6 +11231,16 @@ export type Database = {
         }
         Returns: string
       }
+      advance_uni_workforce_project: {
+        Args: {
+          p_project: string
+          p_reference: string
+          p_revision: number
+          p_stage: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
       allocate_unipathway_independent_marker: {
         Args: {
           p_attempt: string
@@ -11169,6 +11275,10 @@ export type Database = {
       approve_unipathway_urgent_class_release: {
         Args: { p_reason: string; p_session: string }
         Returns: Json
+      }
+      assign_uni_room_host: {
+        Args: { p_host: string; p_lesson: string; p_revision: number }
+        Returns: number
       }
       assign_unipathway_appeal_reviewer: {
         Args: { p_appeal: string; p_reviewer: string }
@@ -11417,6 +11527,10 @@ export type Database = {
         Args: { p_intake?: string; p_route: string; p_student: string }
         Returns: string
       }
+      create_uni_workforce_project: {
+        Args: { p_payload: Json; p_request: string; p_tenant: string }
+        Returns: string
+      }
       create_unipathway_learning_plan: {
         Args: { p_goal: string; p_module: string; p_student: string }
         Returns: string
@@ -11468,8 +11582,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_my_uni_room_hosts: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_unipathway_office_workspace: {
         Args: { p_role: string }
+        Returns: Json
+      }
+      get_uni_agent_network: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_uni_agent_referral_review: {
+        Args: { p_id: string; p_role: string; p_tenant: string }
         Returns: Json
       }
       get_uni_employer_privacy_release: {
@@ -11484,7 +11607,16 @@ export type Database = {
         Args: { p_tenant: string }
         Returns: Json
       }
+      get_uni_room_host_plan: { Args: { p_lesson: string }; Returns: Json }
       get_uni_session_register: { Args: { p_session: string }; Returns: Json }
+      get_uni_workforce_evidence: {
+        Args: { p_project: string; p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_uni_workforce_projects: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
       get_unipathway_admission_options: {
         Args: { p_application: string }
         Returns: Json
@@ -11619,6 +11751,16 @@ export type Database = {
         Returns: string
       }
       list_attendance_corrections: { Args: { p_after?: string }; Returns: Json }
+      manage_uni_agent_network: {
+        Args: {
+          p_action: string
+          p_payload: Json
+          p_request: string
+          p_role: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
       mark_uni_session_attendance: {
         Args: {
           p_mark: string
@@ -11831,6 +11973,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      review_uni_workforce_evidence: {
+        Args: {
+          p_kind: string
+          p_project: string
+          p_project_revision: number
+          p_reference: string
+          p_revision: number
+          p_state: string
+          p_tenant: string
+          p_valid_until: string
+        }
+        Returns: Json
+      }
       review_unipathway_course_offer: {
         Args: {
           p_availability: string
@@ -11879,6 +12034,16 @@ export type Database = {
         Returns: boolean
       }
       same_tenant: { Args: { t: string }; Returns: boolean }
+      save_my_uni_room_host: {
+        Args: {
+          p_checks: Json
+          p_lesson: string
+          p_note: string
+          p_revision: number
+          p_state: string
+        }
+        Returns: number
+      }
       save_quiz_answers: {
         Args: { p_answers: Json; p_attempt_id: string }
         Returns: Json
