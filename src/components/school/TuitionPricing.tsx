@@ -33,35 +33,38 @@ export function WeeklyPrice({
               {tuitionMoney(quote.monthly)}{' '}
               <span className="text-sm font-medium">/ month</span>
             </strong>
-            {quote.discount > 0 && (
-              <span className="font-bold text-success">
-                {quote.discount}% off
-              </span>
-            )}
           </div>
-          {quote.saving > 0 && (
-            <p className="mt-1">
-              Save {tuitionMoney(quote.saving)} on{' '}
-              {tuitionMoney(quote.subtotal)} each month.
-            </p>
-          )}
           <p className="mt-1">
             {count} {count === 1 ? 'subject' : 'subjects'} · {quote.sessions}{' '}
             sessions a week · {sessionMinutes} min each
           </p>
         </>
-      ) : !rate ? (
+      ) : !rate || count > 0 ? (
         <>
-          <strong>Ask admissions for a tailored quote</strong>
+          <strong>
+            {count
+              ? count +
+                (count === 1 ? ' subject' : ' subjects') +
+                ' · Request a quote'
+              : 'Ask admissions for a tailored quote'}
+          </strong>
           <p>
-            {count * sessionsPerWeek} weekly sessions of {sessionMinutes}{' '}
-            minutes. Admissions will confirm your fee and timetable.
+            {count > 0 && (
+              <>
+                {count * sessionsPerWeek} weekly sessions of {sessionMinutes}{' '}
+                minutes.{' '}
+              </>
+            )}{' '}
+            Admissions will confirm your fee and timetable.
           </p>
         </>
       ) : (
         <>
           <strong>{tuitionBase(rate)}</strong>
-          <p>Select subjects to see your monthly fee and weekly schedule.</p>
+          <p>
+            Choose two subjects for this price or request a quote for one, three
+            or four.
+          </p>
         </>
       )}
     </div>
@@ -211,16 +214,14 @@ export function TuitionPricing({
           }
         >
           {[1, 2, 3, 4].map((count) => {
-            const q = tuitionQuote(count, rate)!;
+            const q = tuitionQuote(count, rate);
             return (
               <div
                 key={count}
                 className={
                   'grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-3 ' +
                   (full ? 'sm:block ' : '') +
-                  (count === 4
-                    ? 'border-success/40 bg-success/5'
-                    : 'bg-background')
+                  (q ? 'border-success/40 bg-success/5' : 'bg-background')
                 }
               >
                 <p className="text-sm font-semibold">
@@ -233,25 +234,27 @@ export function TuitionPricing({
                       : 'font-bold tabular-nums'
                   }
                 >
-                  {tuitionMoney(q.monthly)}
-                  <span className="text-xs font-normal"> / mo</span>
+                  {q ? (
+                    <>
+                      {tuitionMoney(q.monthly)}
+                      <span className="text-xs font-normal"> / mo</span>
+                    </>
+                  ) : (
+                    <span className="text-sm">On request</span>
+                  )}
                 </p>
                 <p className="col-span-2 text-sm font-semibold text-success">
-                  {q.discount ? q.discount + '% off' : 'Standard rate'}
+                  {count * sessionsPerWeek} sessions a week
                 </p>
-                {full && (
-                  <p className="col-span-2 w-full text-sm text-muted-foreground sm:mt-2">
-                    {q.sessions} sessions a week
-                    {q.saving ? ' · Save ' + tuitionMoney(q.saving) : ''}
-                  </p>
-                )}
               </div>
             );
           })}
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
-          The discount applies to the full monthly tuition fee for one learner.
-          Choose up to four subjects. External exam fees are separate.
+          The package covers two subjects for one learner. For one, three or
+          four subjects, select your subjects when registering interest and
+          admissions will confirm the monthly fee. External exam fees are
+          separate.
         </p>
         {full && (
           <div className="mt-5 grid gap-4 border-t pt-5 lg:grid-cols-3">

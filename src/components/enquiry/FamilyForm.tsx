@@ -226,7 +226,9 @@ export function FamilyForm(p: Props) {
           ? 'Sending…'
           : p.attempt
             ? 'Retry same enquiry'
-            : 'Send my interest'}
+            : selected && subjects.length !== 2
+              ? 'Request a tuition quote'
+              : 'Send my interest'}
       </Button>
       <p className="text-center text-muted-foreground">
         No payment or account needed.{' '}

@@ -78,7 +78,7 @@ export function estimate(
   id: string,
   mode: 'online' | 'centre',
   months: number,
-  count = 1,
+  count = 2,
 ) {
   const year = yearsFor(route).find((y) => y.id === id);
   if (!year || route.fees.includes('all') || ![1, 3, 6, 12].includes(months))

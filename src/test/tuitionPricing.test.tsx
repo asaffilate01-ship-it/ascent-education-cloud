@@ -5,7 +5,7 @@ import { TuitionPricing } from '@/components/school/TuitionPricing';
 import { feeOptions } from '@/lib/januaryFees';
 import { tuitionQuote } from '@/lib/tuitionPricing';
 
-it('prices every board and delivery mode per learner with one discount', () => {
+it('uses the advertised rate for two subjects only across every board and mode', () => {
   const matrix = [
     [3000, 4000],
     [3500, 4500],
@@ -17,19 +17,16 @@ it('prices every board and delivery mode per learner with one discount', () => {
     [10000, 14000],
   ];
   expect(feeOptions.tuition.map((o) => [o.online, o.centre])).toEqual(matrix);
+  for (const option of feeOptions.tuition)
+    expect(option.unit).toBe('month for 2 subjects');
   for (const rate of matrix.flat()) {
-    for (const count of [1, 2, 3, 4]) {
-      const monthly = (rate * [10, 18, 24, 28][count - 1]) / 10;
-      expect(tuitionQuote(count, rate)).toEqual({
-        count,
-        monthly,
-        discount: (count - 1) * 10,
-        subtotal: rate * count,
-        saving: rate * count - monthly,
-        sessions: count * 3,
-        minutes: 135 * count,
-      });
-    }
+    expect(tuitionQuote(2, rate)).toEqual({
+      count: 2,
+      monthly: rate,
+      sessions: 6,
+      minutes: 270,
+    });
+    for (const count of [1, 3, 4]) expect(tuitionQuote(count, rate)).toBeNull();
   }
   for (const count of [-1, 0, 1.5, 5, NaN])
     expect(tuitionQuote(count, 3000)).toBeNull();
@@ -40,15 +37,15 @@ it('keeps class and study mode in the enquiry link', () => {
       <TuitionPricing full />
     </MemoryRouter>,
   );
-  expect(screen.getByText('PKR 8,400')).toBeVisible();
+  expect(screen.getByText('PKR 3,000')).toBeVisible();
   fireEvent.change(screen.getByLabelText('Compare tuition by class'), {
     target: { value: 'intl12' },
   });
-  expect(screen.getByText('PKR 28,000')).toBeVisible();
+  expect(screen.getByText('PKR 10,000')).toBeVisible();
   fireEvent.change(screen.getByLabelText('Compare tuition by study mode'), {
     target: { value: 'centre' },
   });
-  expect(screen.getByText('PKR 39,200')).toBeVisible();
+  expect(screen.getByText('PKR 14,000')).toBeVisible();
   expect(screen.getByRole('link')).toHaveAttribute(
     'href',
     '/fees?programme=tuition&option=intl12&mode=centre',

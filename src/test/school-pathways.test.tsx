@@ -45,7 +45,7 @@ it('covers each school page with a valid band, board and SEO entry', () => {
     for (const y of yearsFor(r))
       expect(boardsFor(r, y.id).length).toBeGreaterThan(0);
   }
-  expect(estimate(route, 'intl9', 'centre', 6, 2)).toBe(86400);
+  expect(estimate(route, 'intl9', 'centre', 6, 2)).toBe(48000);
   expect(estimate(route, 'intl12', 'centre', 3)).toBeNull();
   expect(estimate(routes.at(-1)!, 'pk9', 'online', 3)).toBeNull();
   expect(estimate(route, 'intl9', 'online', -1)).toBeNull();

@@ -306,9 +306,9 @@ test('families can send an enquiry from a phone and retry without losing their c
  await dialog.getByLabel('Physics', {exact:true}).check();
  await dialog.getByLabel(/instalments/).check();
  await dialog.getByLabel(/I agree/).check();
- await dialog.getByText('Send my interest').click();
+ await dialog.getByText('Request a tuition quote').click();
  await expect(dialog.getByRole('alert')).toBeVisible();
- await dialog.getByText('Send my interest').click();
+ await dialog.getByText('Request a tuition quote').click();
  await expect(dialog.getByText('Interest registered')).toBeVisible();
  expect(requests).toHaveLength(2);
  expect(requests[1]).toEqual(requests[0]);

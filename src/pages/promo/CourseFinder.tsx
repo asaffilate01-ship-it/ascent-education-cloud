@@ -416,7 +416,7 @@ export default function CourseFinder() {
           {group === 1 && (
             <details className="mb-4 rounded-xl border bg-card px-4">
               <summary className="cursor-pointer py-4 font-semibold">
-                Compare monthly fees · Save 10%, 20% or 30%
+                Compare monthly fees and weekly sessions
               </summary>
               <TuitionPricing mode={mode} />
             </details>
