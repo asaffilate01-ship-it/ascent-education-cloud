@@ -18,3 +18,28 @@ test('check hosted credentials and folder access without fetching or sending',as
  await verifyHostedAccess(settings,settings.address,client,transport,true);
  assert.deepEqual(calls.slice(2),['login','verify','close','logout']);
 });
+
+import { mailboxPlan } from '../lib/domain-mail.mjs';
+test('Fasthosts pins both TLS endpoints and uses the full address', () => {
+  const account = {
+    provider: 'fasthosts', address: 'staff@unipathway.pk',
+    password: 'synthetic', owner: null,
+    folders: { INBOX: 'inbound', Sent: 'outbound' },
+  };
+  const { imap, smtp } = hostedMailConfig(account, account.address);
+  assert.deepEqual(mailboxPlan(account), imap);
+  assert.equal(imap.host, 'mail.livemail.co.uk');
+  assert.equal(imap.port, 993);
+  assert.equal(smtp.host, 'smtp.livemail.co.uk');
+  assert.equal(smtp.port, 465);
+  for (const endpoint of [imap, smtp]) {
+    assert.equal(endpoint.auth.user, account.address);
+    assert.equal(endpoint.secure, true);
+    assert.equal(endpoint.tls.rejectUnauthorized, true);
+  }
+  for (const override of [{imapHost:'example.invalid'}, {smtpHost:'example.invalid'},
+    {user:'other'}, {smtpPort:25}, {provider:'unknown'}]) {
+    assert.throws(() => hostedMailConfig({...account,...override},account.address));
+    assert.throws(() => mailboxPlan({...account,...override}));
+  }
+});

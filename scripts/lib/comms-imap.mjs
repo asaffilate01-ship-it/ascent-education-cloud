@@ -1,4 +1,6 @@
+import { resolveMailProvider } from './fasthosts.mjs';
 export function hostedMailConfig(config,address){
+ config=resolveMailProvider(config);
  if(!config||config.address!==address||!address.endsWith('@unipathway.pk'))throw Error('hosted_mailbox_configuration_missing');
  for(const field of ['imapHost','smtpHost'])if(typeof config[field]!=='string'||!/^[a-z0-9.-]+$/i.test(config[field])||!config[field].includes('.'))throw Error('invalid_mail_host');
  if(!config.user||!config.password||![465,587].includes(config.smtpPort||465))throw Error('invalid_mail_credentials_or_port');
