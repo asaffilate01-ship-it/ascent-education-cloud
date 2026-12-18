@@ -61,6 +61,7 @@ function MarketPage({market,programme}:{market:AcquisitionMarket;programme?:Acqu
     {local&&<p className="mt-3 text-sm text-muted-foreground">Your delivery preference stays in the page link when you refresh or share it.</p>}
     {selected?.id==='tuition'&&<TuitionPricing mode={mode}/>}
     {selected?.id==='tuition'&&<Link className="my-4 inline-flex min-h-12 items-center rounded-lg border px-4 py-2 font-semibold underline" to={'/tuition/plan?'+new URLSearchParams({mode,...(channel?{channel}:{})})}>Choose a board and your subjects</Link>}
+    {selected&&<Link className="my-3 inline-flex min-h-12 items-center rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground" to={'/find-a-course?area='+selected.id+'&mode='+mode+(channel?'&channel='+channel:'')}>Compare courses and register interest</Link>}
     {selected&&<ProgrammePreview key={selected.id} programme={selected.id} market={market} mode={mode} channel={channel}/>}
     <div className={selected?"mt-7 grid gap-4 max-w-2xl":"mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>{visibleOffers.map(({area,title,description,details,icon:Icon})=><article key={area} className="flex min-w-0 flex-col rounded-2xl border bg-card p-5">
      <div className="grid size-11 place-items-center rounded-xl bg-success/10 text-success"><Icon aria-hidden="true" className="size-5"/></div>

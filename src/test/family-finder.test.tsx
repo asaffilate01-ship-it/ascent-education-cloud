@@ -37,7 +37,9 @@ it('carries a parent’s class, fee, subjects and support request through the ad
   mount();
   fireEvent.click(screen.getByRole('button', { name: 'Jhelum' }));
   const card = within(
-    screen.getByRole('heading',{name:'Pakistan board · Class 10'}).closest('article')!,
+    screen
+      .getByRole('heading', { name: 'Pakistan board · Class 10' })
+      .closest('article')!,
   );
   expect(card.getByText(/PKR 4,500/)).toBeVisible();
   fireEvent.click(card.getByText('Register interest'));
@@ -108,3 +110,59 @@ it('distinguishes public interest from internal notes and displays submitted tex
   expect(screen.getByText(/<test>Physics/)).toBeInTheDocument();
   expect(screen.getByRole('link')).toHaveAttribute('href', 'tel:03001234567');
 });
+
+it.each([
+  [
+    'technology',
+    'Microsoft Office and Digital Skills',
+    'PKR 7,000',
+    '36 hours',
+    '',
+  ],
+  [
+    'trading',
+    'Professional Financial Markets & Trading',
+    'PKR 45,000',
+    'March 2027',
+    '',
+  ],
+  ['ielts', 'IELTS preparation', 'PKR 18,000', '36 hours', 'General Training'],
+  [
+    'acca',
+    'ACCA · BT, MA, FA',
+    'PKR 22,000',
+    '54 hours',
+    'MA · Management Accounting',
+  ],
+])(
+  'carries the %s Facebook offer through to registration',
+  (area, title, fee, duration, focus) => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          '/find-a-course?channel=facebook&area=' + area + '&mode=centre',
+        ]}
+      >
+        <CourseFinder />
+      </MemoryRouter>,
+    );
+    const card = within(
+      screen.getByRole('heading', { name: title }).closest('article')!,
+    );
+    if (focus)
+      fireEvent.change(card.getByRole('combobox'), {
+        target: { value: focus },
+      });
+    fireEvent.click(card.getByText('Register interest'));
+    const dialog = screen.getByRole('dialog');
+    for (const text of [
+      title,
+      fee,
+      duration,
+      focus,
+      'Facebook',
+      'Jhelum',
+    ].filter(Boolean))
+      expect(dialog).toHaveTextContent(text);
+  },
+);

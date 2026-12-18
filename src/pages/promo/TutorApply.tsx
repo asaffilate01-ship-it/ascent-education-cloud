@@ -1,6 +1,11 @@
+import {
+  forgetTutorDraft,
+  saveTutorDraft,
+  readTutorDraft,
+} from '@/lib/tutorDraft';
 import Seo from '@/components/Seo';
 import { TutorSummary } from '@/components/enquiry/TutorSummary';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-react';
 import {
@@ -33,7 +38,7 @@ const hints = [
   'Choose all that apply. Use the details box for specific papers and levels.',
   'Include teaching and industry work. Enter zero or “None” where you are just starting out.',
   'Select every window that works for you. Give exact limits below. These are preferences, not confirmed shifts.',
-  'Paste text only. Remove identity numbers, home address, date of birth and other people’s contact details.',
+  'Copy the text from your CV and paste it below. Leave out ID numbers, your home address, date of birth and other people’s contact details.',
   'Review your details and CV, then submit your application.',
 ];
 export default function TutorApply() {
@@ -45,12 +50,53 @@ export default function TutorApply() {
     [busy, lock] = useState(false),
     [notice, say] = useState(''),
     [receipt, done] = useState('');
+  const [pending, promptDraft] = useState(
+    () => configured && !!readTutorDraft(),
+  );
+  const [remember, keep] = useState(false);
+  const [storageIssue, warn] = useState('');
   const heading = useRef<HTMLHeadingElement>(null),
     request = useRef(''),
     sending = useRef(false);
   useEffect(() => {
     if (step || receipt) heading.current?.focus();
   }, [step, receipt]);
+  const storeDraft = useCallback(
+    (id: string) => {
+      if (!saveTutorDraft(a, step, id)) {
+        keep(false);
+        warn(
+          'This browser could not save a draft. Keep this page open while you apply.',
+        );
+      }
+    },
+    [a, step],
+  );
+  useEffect(() => {
+    if (remember && !receipt && !pending) storeDraft(request.current);
+    // Save only when answers or steps change. Never persist a challenge or signed declaration.
+  }, [remember, storeDraft, receipt, pending]);
+  function removeDraft() {
+    keep(false);
+    promptDraft(false);
+    warn(
+      forgetTutorDraft()
+        ? ''
+        : 'Could not remove the saved copy. Clear site data on this device.',
+    );
+  }
+  function resume() {
+    const draft = readTutorDraft();
+    promptDraft(false);
+    if (!draft) {
+      warn('This draft has expired or is unavailable. Please start again.');
+      return;
+    }
+    request.current = draft.request;
+    set(draft.answers);
+    keep(true);
+    move(draft.step);
+  }
   function move(i: number) {
     show({});
     say('');
@@ -59,7 +105,7 @@ export default function TutorApply() {
     requestAnimationFrame(() => heading.current?.focus());
   }
   function update(k: string, v: string | string[]) {
-    request.current = '';
+    if (k !== 'consent' && k !== 'signature') request.current = '';
     set((old) => ({ ...old, [k]: v }));
     show((old) => ({ ...old, [k]: '' }));
   }
@@ -86,6 +132,7 @@ export default function TutorApply() {
     say('');
     try {
       request.current ||= crypto.randomUUID();
+      if (remember) storeDraft(request.current);
       const { data, error } = await supabase.functions.invoke(
         'unipathway-tutor-apply',
         {
@@ -103,6 +150,7 @@ export default function TutorApply() {
         !/^UP-[A-F0-9]{12}$/.test(data?.reference)
       )
         throw Error();
+      if (remember) removeDraft();
       done(data.reference);
       set(emptyForm());
     } catch {
@@ -228,6 +276,11 @@ export default function TutorApply() {
               <>
                 <textarea
                   {...props}
+                  placeholder={
+                    k === 'cv'
+                      ? 'Paste your CV here, or type your education, teaching experience and subject expertise.'
+                      : undefined
+                  }
                   rows={k === 'cv' ? 13 : 4}
                   maxLength={k === 'cv' ? undefined : limit}
                   value={v}
@@ -248,6 +301,14 @@ export default function TutorApply() {
             ) : (
               <input
                 {...props}
+                autoComplete={
+                  (
+                    { name: 'name', email: 'email', phone: 'tel' } as Record<
+                      string,
+                      string
+                    >
+                  )[k] ?? 'off'
+                }
                 type={['tel', 'date', 'email'].includes(type) ? type : 'text'}
                 inputMode={
                   type === 'years'
@@ -290,31 +351,32 @@ export default function TutorApply() {
       <PublicNav />
       <main
         id="main-content"
-        className="tu mx-auto [overflow-wrap:anywhere] max-w-6xl px-4 py-6 md:px-8 md:py-12"
+        className="tu mx-auto [overflow-wrap:anywhere] max-w-6xl px-4 py-2 md:px-8 md:py-12"
         onDrop={(e) => e.preventDefault()}
         onDragOver={(e) => e.preventDefault()}
       >
         <Link
           to="/teach-with-us"
-          className="mb-5 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
+          className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
         >
           <ArrowLeft size={16} />
           Teaching careers
         </Link>
         <div className="overflow-hidden rounded-3xl border bg-card shadow-sm lg:grid lg:grid-cols-[19rem_1fr]">
-          <aside className="bg-gradient-to-br from-[#102e54] to-[#064739] p-6 text-white md:p-8">
+          <aside className="bg-gradient-to-br from-[#102e54] to-[#064739] p-4 text-white md:p-8">
             <p className="text-xs font-bold uppercase tracking-widest text-amber-200">
               Jhelum · Online
             </p>
-            <h1 className="my-3 text-2xl font-bold tracking-tight text-white md:text-3xl">
+            <h1 className="my-2 text-xl font-bold tracking-tight text-white md:text-3xl">
               Tutor &amp; lecturer application
             </h1>
-            {configured && !receipt && (
+            {configured && !receipt && !pending && (
               <>
-                <p className="my-4 text-sm text-white/90">
+                <p className="my-2 text-sm text-white/90">
                   Step {step + 1} of 6 · {steps[step]}
                 </p>
                 <progress
+                  aria-label="Application progress"
                   value={step + 1}
                   max={6}
                   className="block h-2 w-full accent-amber-300"
@@ -352,26 +414,56 @@ export default function TutorApply() {
                 </ol>
               </>
             )}
-            <p className="mt-6 flex gap-2 text-sm text-white/90">
-              <ShieldCheck className="shrink-0" size={19} />
-              Plain text only. No attachments.{' '}
-              {configured && !receipt && 'Leaving this page clears your draft.'}
-            </p>
+            {!receipt && (
+              <p className="mt-3 flex gap-2 text-sm text-white/90 lg:mt-6">
+                <ShieldCheck className="shrink-0" size={19} />
+                Paste or type your CV in step 5.
+              </p>
+            )}
           </aside>
-          <section className="min-w-0 p-5 md:p-9">
+          <section className="min-w-0 p-4 md:p-9">
             <h2
               ref={heading}
               tabIndex={-1}
-              className="text-2xl font-bold tracking-tight outline-none"
+              className="scroll-mt-24 text-2xl font-bold tracking-tight outline-none"
             >
-              {receipt
-                ? 'Application received'
-                : configured
-                  ? headings[step]
-                  : 'Applications temporarily unavailable'}
+              {pending
+                ? 'Saved application'
+                : receipt
+                  ? 'Application received'
+                  : configured
+                    ? headings[step]
+                    : 'Applications temporarily unavailable'}
             </h2>
+            {storageIssue && (
+              <p role="alert" className="mt-3 text-sm">
+                {storageIssue}
+              </p>
+            )}
             {!configured ? (
               <p role="status">Please try again later.</p>
+            ) : pending ? (
+              <div className="mt-5 space-y-4 rounded-xl border bg-secondary/40 p-4">
+                <h3 className="text-lg font-bold">
+                  Continue your application?
+                </h3>
+                <p className="text-sm">
+                  There’s an unfinished application in this tab. Resume it only
+                  if it’s yours. You’ll need to sign and confirm again.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Button onClick={resume} className="min-h-12">
+                    Resume draft
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-12"
+                    onClick={removeDraft}
+                  >
+                    Delete draft and start again
+                  </Button>
+                </div>
+              </div>
             ) : receipt ? (
               <p role="status" className="mt-5">
                 Thank you. Your application reference is{' '}
@@ -379,7 +471,32 @@ export default function TutorApply() {
               </p>
             ) : (
               <>
-                <p className="mb-6 mt-2 text-muted-foreground">{hints[step]}</p>
+                <p className="mb-4 mt-2 text-sm text-muted-foreground">
+                  {hints[step]}
+                </p>
+                <label className="mb-5 flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border bg-secondary/40 p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    disabled={busy}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        warn('');
+                        keep(true);
+                      } else removeDraft();
+                    }}
+                  />
+                  <span>
+                    <strong className="block">
+                      {remember
+                        ? 'Saving in this tab'
+                        : 'Save my progress in this tab'}
+                    </strong>
+                    {remember
+                      ? 'Return here within 24 hours. Uncheck to remove the saved copy. Your draft is cleared after submission.'
+                      : 'On a private device, save answers and CV for up to 24 hours. Leave off on shared devices.'}
+                  </span>
+                </label>
                 <form
                   noValidate
                   onSubmit={(e) => {
@@ -417,7 +534,7 @@ export default function TutorApply() {
                         {notice}
                       </p>
                     )}
-                    <div className="mt-7 flex flex-wrap justify-between gap-3 border-t pt-5">
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t pt-5">
                       {step > 0 && (
                         <Button
                           type="button"
@@ -430,7 +547,7 @@ export default function TutorApply() {
 
                       <Button
                         type="submit"
-                        className="ml-auto min-h-12"
+                        className="ml-auto min-h-12 px-3 sm:px-5"
                         disabled={busy || (step === 5 && !token)}
                       >
                         {busy

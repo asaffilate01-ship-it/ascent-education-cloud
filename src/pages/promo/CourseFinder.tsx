@@ -1,3 +1,9 @@
+import {
+  courseSchedule,
+  technologyTopics,
+  tradingPrice,
+} from '@/lib/courseCampaigns';
+import { PAKISTAN_ACADEMY_PROGRAMMES } from '@/lib/pakistanTradingAcademy';
 import { TuitionPricing } from '@/components/school/TuitionPricing';
 import { tuitionBase, tuitionSchedule } from '@/lib/tuitionPricing';
 import { useState } from 'react';
@@ -31,6 +37,7 @@ const groups = [
   'Technology',
   'Accounting',
   'More courses',
+  'Trading',
 ];
 type Course = {
   title: string;
@@ -41,6 +48,8 @@ type Course = {
   option?: string;
   keywords?: string;
   availability?: string;
+  tradingId?: string;
+  schedule?: string;
 };
 const primary: Course[] = [
   {
@@ -80,49 +89,66 @@ const primary: Course[] = [
 ];
 const courses: Course[] = [
   ...primary.flatMap((c) =>
-    feeOptions[c.programme!].map((o) => ({
-      ...c,
-      option: o.id,
-      availability: o.availability,
-      title:
-        c.group === 1
-          ? o.label
-          : c.group === 3
+    feeOptions[c.programme!]
+      .filter((o) => o.id !== 'cloud')
+      .map((o) => ({
+        ...c,
+        option: o.id,
+        schedule: courseSchedule(c.programme!),
+        description:
+          c.group === 3
+            ? (technologyTopics[o.id] ?? c.description)
+            : c.description,
+        availability: o.availability,
+        title:
+          c.group === 1
             ? o.label
-            : c.group === 4
-              ? 'ACCA · ' + o.label
-              : c.title,
-      keywords: [
-        c.keywords,
-        c.title,
-        o.label,
-        c.group === 4
-          ? accaPapers
-              .filter((p) => p.band === o.id)
-              .map((p) => p.label)
-              .join(' ')
-          : '',
-        o.id === 'ai'
-          ? 'AI'
-          : o.id === 'database'
-            ? 'SQL'
-            : o.id === 'python'
-              ? 'coding programming'
-              : '',
-      ].join(' '),
-    })),
+            : c.group === 3
+              ? o.label
+              : c.group === 4
+                ? 'ACCA · ' + o.label
+                : c.title,
+        keywords: [
+          c.keywords,
+          c.title,
+          o.label,
+          c.group === 4
+            ? accaPapers
+                .filter((p) => p.band === o.id)
+                .map((p) => p.label)
+                .join(' ')
+            : '',
+          o.id === 'ai'
+            ? 'AI'
+            : o.id === 'database'
+              ? 'SQL'
+              : o.id === 'python'
+                ? 'coding programming'
+                : '',
+        ].join(' '),
+      })),
   ),
+  ...PAKISTAN_ACADEMY_PROGRAMMES.map((p) => ({
+    group: 6,
+    title: p.title,
+    tradingId: p.id,
+    to: '/trading-academy#programme-' + p.id,
+    keywords: ['Quantminster', 'CISI ACI FMA', p.group, ...p.themes].join(' '),
+    description:
+      p.themes.slice(0, 3).join(' · ') +
+      '. Simulation only. CISI and ACI FMA exam preparation is optional.',
+    availability: 'Proposed March 2027 intake · register interest only',
+    schedule:
+      p.weeks +
+      ' weeks · 3 × 90 min weekly · ' +
+      p.weeks * 3 +
+      ' classes · ' +
+      p.weeks * 4.5 +
+      ' hours',
+  })),
   ...programmePriorities
     .filter((p) =>
-      [
-        'german',
-        'beauty',
-        'qs',
-        'trading',
-        'othm',
-        'qualifi',
-        'funded',
-      ].includes(p.id),
+      ['german', 'beauty', 'qs', 'othm', 'qualifi', 'funded'].includes(p.id),
     )
     .map((p) => ({ ...p, group: p.id === 'german' ? 2 : 5, keywords: p.id })),
   {
@@ -134,13 +160,31 @@ const courses: Course[] = [
   },
 ];
 const choice = { online: 'Online', centre: 'Jhelum' };
-function Result({ course, mode }: { course: Course; mode: FeeMode }) {
+function Result({
+  course,
+  mode,
+  facebook,
+}: {
+  course: Course;
+  mode: FeeMode;
+  facebook: boolean;
+}) {
   const band =
     course.programme &&
     feeOptions[course.programme].find((o) => o.id === course.option);
+  const [focus, setFocus] = useState('');
+  const variants =
+    course.programme === 'acca'
+      ? accaPapers
+          .filter((x) => x.band === course.option)
+          .map((x) => x.code + ' · ' + x.label)
+      : course.programme === 'ielts'
+        ? ['Academic', 'General Training']
+        : [];
   const phase = routePhase(course.to);
-  const price =
-    course.group === 1 && band
+  const price = course.tradingId
+    ? tradingPrice(course.tradingId, mode)
+    : course.group === 1 && band
       ? tuitionBase(band[mode])
       : band
         ? formatPkr(band[mode]) + ' / ' + band.unit
@@ -158,6 +202,24 @@ function Result({ course, mode }: { course: Course; mode: FeeMode }) {
       {course.group === 1 && (
         <p className="mt-2 text-sm font-semibold">{tuitionSchedule}</p>
       )}
+      {!!course.schedule && (
+        <p className="mt-3 text-sm font-semibold">{course.schedule}</p>
+      )}
+      {!!variants.length && (
+        <label className="mt-3 block text-sm font-semibold">
+          {course.programme === 'acca' ? 'Choose a paper' : 'IELTS route'}
+          <select
+            className="mt-1 block min-h-12 w-full min-w-0 rounded-xl border bg-background px-2 text-base font-normal"
+            value={focus}
+            onChange={(e) => setFocus(e.target.value)}
+          >
+            <option value="">Help me choose</option>
+            {variants.map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <p className="mb-4 mt-2 text-sm font-medium">{status}</p>
       <div className="mt-auto border-t pt-4">
         <p className="font-bold">{price}</p>
@@ -165,7 +227,16 @@ function Result({ course, mode }: { course: Course; mode: FeeMode }) {
           <RegisterInterest
             selection={{
               title: course.title,
-              details: choice[mode] + ' · ' + price,
+              details: [
+                focus,
+                choice[mode],
+                price,
+                course.schedule,
+                facebook ? 'Facebook' : '',
+                course.tradingId ? 'Proposed March 2027 intake' : '',
+              ]
+                .filter(Boolean)
+                .join(' · '),
               tuitionRate: course.group === 1 && band ? band[mode] : undefined,
               parent: course.group === 1,
             }}
@@ -183,11 +254,28 @@ function Result({ course, mode }: { course: Course; mode: FeeMode }) {
   );
 }
 export default function CourseFinder() {
-  const [params] = useSearchParams();
-  const [group, setGroup] = useState(params.get('area') === 'tuition' ? 1 : 0);
-  const [mode, setMode] = useState<FeeMode>(
-    params.get('mode') === 'centre' ? 'centre' : 'online',
-  );
+  const [params, changeParams] = useSearchParams();
+  const areas = [
+    'all',
+    'tuition',
+    'ielts',
+    'technology',
+    'acca',
+    'more',
+    'trading',
+  ];
+  const group = Math.max(0, areas.indexOf(params.get('area') ?? ''));
+  function setGroup(i: number) {
+    const next = new URLSearchParams(params);
+    next.set('area', areas[i]);
+    changeParams(next, { replace: true, preventScrollReset: true });
+  }
+  const mode = params.get('mode') === 'centre' ? 'centre' : 'online';
+  function setMode(m: FeeMode) {
+    const next = new URLSearchParams(params);
+    next.set('mode', m);
+    changeParams(next, { replace: true, preventScrollReset: true });
+  }
   const [query, setQuery] = useState('');
   const found = courses.filter(
     (c) =>
@@ -305,8 +393,9 @@ export default function CourseFinder() {
             </Link>
           </div>
           <p className="mb-4 text-sm text-muted-foreground">
-            January 2027 guide prices in PKR. Study location is a preference.
-            Funding and instalments depend on approval.
+            Indicative fees in PKR. Confirm intake dates with admissions.
+            External exam and certification fees are separate. Funding and
+            instalments depend on approval.
           </p>
           {(group !== 0 || query) && (
             <button
@@ -334,7 +423,15 @@ export default function CourseFinder() {
           )}
           <div className="grid gap-4 md:grid-cols-2">
             {results.map((c) => (
-              <Result key={c.to + c.title} course={c} mode={mode} />
+              <Result
+                key={c.to + c.title}
+                course={c}
+                mode={mode}
+                facebook={
+                  params.get('channel') === 'facebook' ||
+                  params.get('utm_source') === 'facebook'
+                }
+              />
             ))}
           </div>
           <aside className="my-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-secondary p-6">

@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 type WidgetState='loading'|'ready'|'unavailable'|'unconfigured';
 type TurnstileAPI={
  render:(container:HTMLElement,options:{
-  sitekey:string;action:string;
+  sitekey:string;action:string;size?:'normal'|'compact';
   callback:(token:string)=>void;
   'expired-callback':()=>void;
   'error-callback':()=>void;
@@ -23,7 +23,7 @@ function loadTurnstile():Promise<TurnstileAPI>{
    if(window.turnstile)resolve(window.turnstile);
    else reject(new Error('Turnstile API did not initialize'));
   };
-  const failed=()=>reject(new Error('Security challenge could not load'));
+  const failed=()=>{script?.remove();reject(new Error('Security challenge could not load'));};
   if(script){
    script.addEventListener('load',loaded,{once:true});
    script.addEventListener('error',failed,{once:true});
@@ -42,6 +42,7 @@ function loadTurnstile():Promise<TurnstileAPI>{
 export default function TurnstileChallenge({onToken,resetSignal}:{onToken:(token:string)=>void;resetSignal:number}){
  const siteKey=import.meta.env.VITE_TURNSTILE_SITE_KEY as string|undefined;
  const target=useRef<HTMLDivElement>(null);
+ const [retry,tryAgain]=useState(0);
  const [status,setStatus]=useState<WidgetState>(siteKey?'loading':'unconfigured');
  useEffect(()=>{
   let active=true;
@@ -52,9 +53,9 @@ export default function TurnstileChallenge({onToken,resetSignal}:{onToken:(token
   void loadTurnstile().then(api=>{
     if(!active||!target.current)return;
     widgetId=api.render(target.current,{
-      sitekey:siteKey,action:'unipathway-enquiry',
+      sitekey:siteKey,size:target.current.clientWidth<300?'compact':'normal',action:'unipathway-enquiry',
       callback:(token)=>{if(active){onToken(token);setStatus('ready');}},
-      'expired-callback':()=>{if(active){onToken('');setStatus('ready');}},
+      'expired-callback':()=>{if(active){onToken('');setStatus('unavailable');}},
       'error-callback':()=>{if(active){onToken('');setStatus('unavailable');}}
     });
     setStatus('ready');
@@ -65,14 +66,14 @@ export default function TurnstileChallenge({onToken,resetSignal}:{onToken:(token
     try{window.turnstile.remove(widgetId);}catch{/* widget may already be detached */}
    }
   };
- },[siteKey,onToken,resetSignal]);
+ },[siteKey,onToken,resetSignal,retry]);
  if(!siteKey)return null;
  return <div className="md:col-span-2 space-y-2" role="group" aria-label="Security verification">
     <p className="text-sm font-semibold">Security verification *</p>
    <div ref={target} aria-label="Human verification challenge" className="min-h-16"/>
    {status==='loading'&&<p role="status" className="text-xs text-muted-foreground">Preparing secure form verification…</p>}
    {status==='unavailable'&&<p role="alert" className="text-sm text-destructive">
-    Verification could not be completed. Please reload this page or contact admissions.
+    Verification could not be completed. <button type="button" className="min-h-11 font-semibold underline" onClick={()=>tryAgain(n=>n+1)}>Retry verification</button>
    </p>}
  </div>;
 }
