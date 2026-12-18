@@ -50,3 +50,12 @@ Tests: PostgreSQL RLS, cross-centre and same-centre isolation, membership remova
 This communications release does not complete Teams calendar invitations, live language-room audio/intercom, cloud desktop lifecycle, Pakistan gateway settlement, advanced offline/content compatibility or every specialist dashboard. The communications system provides the shared inbox/task/history layer those workflows can connect to; those integrations still require their own implementation and acceptance.
 
 References: https://imapflow.com/docs/api/imapflow-client/ ; https://nodemailer.com/smtp ; https://nodemailer.com/extras/mailparser ; https://learn.microsoft.com/en-us/graph/api/message-delta?view=graph-rest-1.0 ; https://learn.microsoft.com/en-us/graph/api/message-reply?view=graph-rest-1.0 .
+
+## Fasthosts mailbox commissioning
+
+The centre uses Fasthosts for incoming mail. Confirm that each address is a mailbox supporting IMAP before using the hosted worker. A forwarding address alone has no inbox to synchronise. Use the TLS server names and login specified for the individual mailbox in the hosting control panel. Keep the existing Resend transactional sender and domain records.
+
+1. Register admissions and recruitment separately as disabled hosted mailboxes. Grant each team access only to its own mailbox. Review director oversight before importing mail.
+2. Configure the worker secrets above on a trusted server. Begin with `"folders":["INBOX"]` inside each account entry to avoid importing private archives and deleted mail. The first sync reads existing messages in the chosen folders. Omitting the option retains the original all-folder behaviour.
+3. Run `node scripts/check-hosted-mail.mjs` with the worker secret store attached. It verifies IMAP login and folder selection without reading messages or using the database. Add `--smtp` to verify outbound authentication without sending a message.
+4. After import approval, enable only the intended mailbox and inbound worker. Confirm correct mailbox membership, cursor movement, thread visibility and cross-team isolation. Keep queued SMTP sending disabled until a controlled outbound test is approved. Stop the scheduler and disable the mailbox if ownership or routing is unclear.

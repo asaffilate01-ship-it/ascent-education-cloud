@@ -15,6 +15,22 @@ export function enquiryTitle(lead: Lead) {
   );
 }
 
+export function tuitionQuoteLead(lead: Lead) {
+  return (
+    !!enquiryTitle(lead) &&
+    !!(
+      lead.notes?.includes(' · Quote requested · ') ||
+      lead.notes?.includes('Ask for a tailored quote')
+    )
+  );
+}
+export function enquiryReference(lead: Lead) {
+  return (
+    /\nPrivacy notice acknowledged: yes\nReference: ([a-f0-9-]{36})$/i.exec(
+      lead.notes ?? '',
+    )?.[1] ?? ''
+  );
+}
 export function FamilyEnquiry({ lead }: { lead: Lead }) {
   const title = enquiryTitle(lead);
   if (!title) return null;
@@ -26,11 +42,7 @@ export function FamilyEnquiry({ lead }: { lead: Lead }) {
   return (
     <details className="mt-2 max-w-md rounded-lg border bg-secondary/40 px-3 text-sm">
       <summary className="min-h-11 cursor-pointer py-3 font-semibold [overflow-wrap:anywhere]">
-        {message.includes(' · Quote requested · ') ||
-        message.includes('Ask for a tailored quote')
-          ? 'Tuition quote'
-          : 'Course interest'}{' '}
-        · {title}
+        {tuitionQuoteLead(lead) ? 'Tuition quote' : 'Course interest'} · {title}
       </summary>
       <p className="whitespace-pre-wrap pb-3 [overflow-wrap:anywhere]">
         {message}

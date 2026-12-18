@@ -15,3 +15,26 @@ export function smtpMessage(job){
  const references=job.references?.startsWith('<')?job.references:undefined;
  return {from:job.mailbox.address,replyTo:job.mailbox.address,to:job.message.to_addresses.map(address=>({address})),subject:job.subject,text:job.message.body_text,messageId:`<${job.message.id}@unipathway.pk>`,references,inReplyTo:references,disableFileAccess:true,disableUrlAccess:true};
 }
+
+/** Limit a new mailbox to explicitly chosen folders. Preserve existing full imports by default. */
+export function selectedFolders(folders, selection) {
+  const usable=folders.filter(folder=>!folder.flags.has('\\Noselect'));
+  if(selection===undefined)return usable;
+  if(!Array.isArray(selection)||!selection.length||selection.some(path=>typeof path!=='string'||!usable.some(folder=>folder.path===path)))throw Error('mail_folder_unavailable');
+  return usable.filter(folder=>selection.includes(folder.path));
+}
+export async function verifyHostedAccess(config, address, createClient, createTransport, smtp=false){
+ const settings=hostedMailConfig(config,address);
+ const client=createClient(settings.imap);
+ client.on('error',()=>{});
+ try{
+  await client.connect();
+  const folders=selectedFolders(await client.list(),config.folders);
+  if(!folders.length)throw Error('mail_folder_unavailable');
+  if(smtp){
+   const transport=createTransport(settings.smtp);
+   try{await transport.verify()}finally{transport.close()}
+  }
+  return {folders:folders.length,smtp};
+ }finally{await client.logout().catch(()=>client.close())}
+}

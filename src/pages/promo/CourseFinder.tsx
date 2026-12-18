@@ -191,7 +191,7 @@ function Result({
         : 'Ask for fees';
   const status = band?.availability || (phase && launchPhaseLabel[phase]);
   return (
-    <article className="flex min-w-0 flex-col rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+    <article className="flex min-w-0 flex-col rounded-2xl border bg-card p-5 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-primary/30 hover:shadow-md sm:p-6">
       <p className="text-xs font-bold uppercase tracking-wider text-success">
         {groups[course.group]} · {choice[mode]}
       </p>
@@ -200,7 +200,7 @@ function Result({
         {course.description}
       </p>
       {course.group === 1 && (
-        <p className="mt-2 text-sm font-semibold">{tuitionSchedule}</p>
+        <p className="mt-3 rounded-xl bg-secondary/60 px-3 py-2 text-sm font-medium">{tuitionSchedule}</p>
       )}
       {!!course.schedule && (
         <p className="mt-3 text-sm font-semibold">{course.schedule}</p>
@@ -222,8 +222,8 @@ function Result({
       )}
       <p className="mb-4 mt-2 text-sm font-medium">{status}</p>
       <div className="mt-auto border-t pt-4">
-        <p className="font-bold">{price}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+        <p className="text-lg font-bold tracking-tight text-primary">{price}</p>
+        <div className="mt-3 grid items-center gap-1 sm:flex sm:flex-wrap sm:gap-x-4">
           <RegisterInterest
             selection={{
               title: course.title,
@@ -243,7 +243,7 @@ function Result({
           />
           <Link
             to={course.to}
-            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4"
+            className="inline-flex min-h-11 items-center justify-center gap-1 text-sm font-semibold underline underline-offset-4"
           >
             Course details{' '}
             <ArrowUpRight className="size-4" aria-hidden="true" />

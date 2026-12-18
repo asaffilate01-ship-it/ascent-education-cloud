@@ -71,7 +71,10 @@ export function FamilyForm(p: Props) {
   const sent = p.feedback?.kind === 'success';
   if (sent && !p.attempt)
     return (
-      <div role="status" className="space-y-3">
+      <div
+        role="status"
+        className="space-y-3 rounded-2xl border border-success/20 bg-success/5 p-4"
+      >
         <CheckCircle2 className="text-success" aria-hidden="true" />
         <h3 className="text-xl font-bold">Interest registered</h3>
         {p.secure && <p className="break-words">{p.feedback?.message}</p>}
@@ -122,53 +125,57 @@ export function FamilyForm(p: Props) {
             </label>
           </div>
         )}
-        {(['name', 'email', 'phone'] as const).map((key) => (
-          <label key={key} className="block font-medium">
-            {key === 'name'
-              ? parent
-                ? 'Parent or guardian name'
-                : 'Your name'
-              : key === 'email'
-                ? 'Your email'
-                : 'Phone or WhatsApp (optional)'}
-            <Input
-              className="mt-1 h-11 text-base"
-              autoComplete={key === 'phone' ? 'tel' : key}
-              required={key !== 'phone'}
-              type={key === 'name' ? 'text' : key === 'phone' ? 'tel' : 'email'}
-              pattern={
-                key === 'name'
-                  ? '.*\\S.*\\S.*'
-                  : key === 'phone'
-                    ? '(?=(?:[^0-9]*[0-9]){7})[+0-9 \\(\\)\\-]{7,20}'
-                    : undefined
-              }
-              maxLength={key === 'name' ? 100 : key === 'phone' ? 20 : 254}
-              value={p.details[key]}
-              onChange={(e) =>
-                p.change({ ...p.details, [key]: e.target.value })
-              }
-            />
+        <div className="grid min-w-0 items-end gap-3 sm:grid-cols-2">
+          {(['name', 'email', 'phone'] as const).map((key) => (
+            <label key={key} className="block font-medium">
+              {key === 'name'
+                ? parent
+                  ? 'Parent or guardian name'
+                  : 'Your name'
+                : key === 'email'
+                  ? 'Your email'
+                  : 'Phone or WhatsApp (optional)'}
+              <Input
+                className="mt-1 h-11 text-base"
+                autoComplete={key === 'phone' ? 'tel' : key}
+                required={key !== 'phone'}
+                type={
+                  key === 'name' ? 'text' : key === 'phone' ? 'tel' : 'email'
+                }
+                pattern={
+                  key === 'name'
+                    ? '.*\\S.*\\S.*'
+                    : key === 'phone'
+                      ? '(?=(?:[^0-9]*[0-9]){7})[+0-9 \\(\\)\\-]{7,20}'
+                      : undefined
+                }
+                maxLength={key === 'name' ? 100 : key === 'phone' ? 20 : 254}
+                value={p.details[key]}
+                onChange={(e) =>
+                  p.change({ ...p.details, [key]: e.target.value })
+                }
+              />
+            </label>
+          ))}
+          <label className="block min-w-0">
+            Preferred class time (PKT)
+            <select
+              className="mt-1 min-h-11 w-full rounded-lg border bg-background px-3 text-base"
+              value={when}
+              onChange={(e) => setWhen(e.target.value)}
+            >
+              {[
+                'Please suggest times',
+                'Morning',
+                'Afternoon',
+                'Evening',
+                'Weekend',
+              ].map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
           </label>
-        ))}
-        <label className="block">
-          Preferred class time (PKT)
-          <select
-            className="mt-1 min-h-11 w-full rounded-lg border bg-background px-3 text-base"
-            value={when}
-            onChange={(e) => setWhen(e.target.value)}
-          >
-            {[
-              'Please suggest times',
-              'Morning',
-              'Afternoon',
-              'Evening',
-              'Weekend',
-            ].map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
+        </div>
         <label className="flex min-h-11 items-center gap-3">
           <input
             type="checkbox"
@@ -213,6 +220,11 @@ export function FamilyForm(p: Props) {
       </fieldset>
       {p.secure && (
         <TurnstileChallenge onToken={p.onToken} resetSignal={p.revision} />
+      )}
+      {p.secure && !p.attempt && (
+        <p className="text-sm text-muted-foreground">
+          We’ll email your reference and send your request to admissions.
+        </p>
       )}
       {p.feedback && <p role="alert">{p.feedback.message}</p>}
       {p.attempt && <p className="break-all">Reference {p.attempt.id}</p>}

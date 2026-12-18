@@ -1,5 +1,6 @@
+import {useState,useEffect} from 'react';
 import {familySummary,validateChoice} from '@/lib/schoolPlanner';
-import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom';
+import {Link,useLocation,useNavigate,useNavigationType,useSearchParams} from 'react-router-dom';
 import {ArrowRight,CalendarDays,MapPin,Monitor,BookOpen} from 'lucide-react';
 import PublicNav from '@/components/PublicNav';
 import PublicFooter from '@/components/PublicFooter';
@@ -20,7 +21,10 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
  const course=visit?undefined:introductoryCourseOption(programme,params.get('intro_course'));
  const mode=visit||params.get('mode')==='centre'?'centre':'online';
  const family=programme==='tuition'?validateChoice(location.state?.family,course?.id):undefined;
- const draft=introductoryDraft(location.state);
+ const navigationType=useNavigationType();
+ // Immediate edits must not wait for a concurrent router transition.
+ const [draft,setDraft]=useState(()=>introductoryDraft(location.state));
+ useEffect(()=>{if(navigationType==='POP')setDraft(introductoryDraft(location.state))},[navigationType,location.key,location.state]);
  const {introductoryWindow:window,introductoryDate:date}=draft;
  const bounds=consultationDateBounds();
  const dateValid=!date||!!normaliseConsultationDate(date);
@@ -30,7 +34,9 @@ function RequestForm({kind}:{kind:IntroductoryKind}){
   navigate(introductoryLandingUrl(kind,nextProgramme,market,nextMode,channel,nextCourse)+location.hash,{replace:true,state:{...draft,family:nextProgramme===programme&&nextCourse===course?.id?family:undefined}});
  }
  function updateDraft(change:Partial<IntroductoryDraft>){
-  navigate({pathname:location.pathname,search:location.search,hash:location.hash},{replace:true,state:{...introductoryDraft({...draft,...change}),family}});
+  const next=introductoryDraft({...draft,...change});
+  setDraft(next);
+  navigate({pathname:location.pathname,search:location.search,hash:location.hash},{replace:true,state:{...next,family}});
  }
  const title=visit?'Request a visit to UniPathway Jhelum':'Try an introductory lesson';
  const enquiry=introductoryEnquiryUrl(kind,programme,market,mode,window,channel,course?.id);

@@ -102,7 +102,7 @@ it('keeps a failed read distinct from an empty list and offers the existing noti
   expect(await within(panel).findByRole('alert')).toHaveTextContent('Notifications could not be loaded.');
   expect(within(panel).queryByText('No notifications')).not.toBeInTheDocument();
   expect(within(panel).getByRole('link', { name: 'View all notifications' })).toHaveAttribute('href', '/notifications');
-  expect(mocks.reads).toEqual([{ table: 'notifications', filters: [['user_id', 'student-a']], limit: 10 }]);
+  expect(mocks.reads).toEqual([{ table: 'notifications', filters: [['user_id', 'student-a'],['tenant_id','centre-a']], limit: 10 }]);
   expect(mocks.writes).toEqual([]);
 });
 
@@ -124,7 +124,7 @@ it('retains unread state until the exact mark-read receipt is confirmed and perm
   expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
   expect(within(panel).queryByRole('alert')).not.toBeInTheDocument();
   expect(mocks.writes).toEqual(Array.from({ length: 2 }, () => ({
-    table: 'notifications', values: { read: true }, filters: [['id', notification.id], ['user_id', 'student-a']],
+    table: 'notifications', values: { read: true }, filters: [['user_id', 'student-a'],['tenant_id','centre-a'],['id', notification.id]],
   })));
 });
 
@@ -145,5 +145,13 @@ it('closes the old panel and ignores a late receipt after the signed-in account 
   expect(await within(panel).findByText('No notifications')).toBeInTheDocument();
   expect(within(panel).queryByText(notification.title)).not.toBeInTheDocument();
   expect(within(panel).queryByRole('alert')).not.toBeInTheDocument();
-  expect(mocks.reads.at(-1)?.filters).toEqual([['user_id', 'student-b']]);
+  expect(mocks.reads.at(-1)?.filters).toEqual([['user_id', 'student-b'],['tenant_id','centre-b']]);
+});
+
+it('refreshes after returning to the app even without realtime delivery',async()=>{
+ render(bell());
+ await screen.findByRole('button',{name:'Notifications, 1 unread'});
+ mocks.load.mockResolvedValueOnce({data:[notification,{...notification,id:'new'}],error:null});
+ fireEvent.focus(window);
+ expect(await screen.findByRole('button',{name:'Notifications, 2 unread'})).toBeVisible();
 });

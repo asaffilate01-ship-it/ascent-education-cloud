@@ -1,4 +1,5 @@
-import {FamilyEnquiry,enquiryTitle} from '@/components/admissions/FamilyEnquiry';
+import EmailReceipts from '@/components/admissions/EmailReceipts';
+import {FamilyEnquiry,enquiryTitle,tuitionQuoteLead,enquiryReference} from '@/components/admissions/FamilyEnquiry';
 import {TrialDesk} from '@/components/school/TrialTimes';
 import PrivateWhatsAppInbox from '@/components/admissions/PrivateWhatsAppInbox';
 import AdmissionsFollowUp from '@/components/admissions/AdmissionsFollowUp';
@@ -63,7 +64,7 @@ function AdmissionsWorkspace() {
   const search = (params.get('q') || '').slice(0, 120);
   const stageFilter = PIPELINE_STAGES.some(stage => stage.key === params.get('stage')) ? params.get('stage')! : 'all';
   const destFilter = ['pakistan', 'germany', 'uk', 'usa', 'canada', 'australia'].includes(params.get('destination') || '') ? params.get('destination')! : 'all';
-  const sourceFilter = ['family','ielts', 'university', 'consultation','introductory','centre-visit','agent'].includes(params.get('source') || '') ? params.get('source')! : 'all';
+  const sourceFilter = ['quotes','family','ielts', 'university', 'consultation','introductory','centre-visit','agent'].includes(params.get('source') || '') ? params.get('source')! : 'all';
   const setFilter = (key: 'q' | 'stage' | 'source' | 'destination' | 'view', value: string) => {
     setParams(current => {
       const next = new URLSearchParams(current);
@@ -95,6 +96,7 @@ function AdmissionsWorkspace() {
   const filtered = scoped.filter((app) => {
     if (stageFilter !== 'all' && app.stage !== stageFilter) return false;
     const source = (app.source || '').toLowerCase();
+    if (sourceFilter === 'quotes' && !tuitionQuoteLead(app)) return false;
     if (sourceFilter === 'family' && !enquiryTitle(app)) return false;
     if (sourceFilter === 'agent' && source !== 'agent_referral') return false;
     if (sourceFilter === 'consultation' && !parseConsultationLead(app)) return false;
@@ -106,7 +108,7 @@ function AdmissionsWorkspace() {
       const d = (app as any).destination || (source.startsWith('consultancy_') ? source.replace('consultancy_', '') : source.startsWith('university_progression_') ? source.replace('university_progression_', '') : 'pakistan');
       if (String(d).toLowerCase() !== destFilter) return false;
     }
-    if (search.trim()) return matchesLocalSearch([app.student_name,app.email,app.programme_name,app.counsellor,source,enquiryTitle(app)].filter(Boolean).join(' '),search);
+    if (search.trim()) return matchesLocalSearch([app.student_name,app.email,app.programme_name,app.counsellor,source,enquiryTitle(app),enquiryReference(app)].filter(Boolean).join(' '),search);
 
     return true;
   });
@@ -154,6 +156,10 @@ function AdmissionsWorkspace() {
         </div>
       }
     >
+      {import.meta.env.VITE_UNIPATHWAY_ADMISSIONS_RECEIPTS_ENABLED==='true'&&<EmailReceipts centre={tenant} find={reference=>{
+        setParams(current=>{const next=new URLSearchParams(current);for(const key of ['stage','source','destination','view'])next.delete(key);next.set('q',reference);return next;},{replace:true,preventScrollReset:true});
+        searchRef.current?.focus();
+      }}/>}
       <PrivateWhatsAppInbox/>
       <div className="text-sm"><section aria-label="Admissions work queue" className="mb-6 min-w-0 space-y-4">
       <div><h2 className="text-lg font-semibold">Find and review applications</h2><p className="mt-1 text-sm text-muted-foreground">Choose an application to review its documents, eligibility, offer or allocation. Stage labels describe recorded progress; each approval is checked separately.</p></div>
@@ -161,7 +167,7 @@ function AdmissionsWorkspace() {
       <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] items-end gap-3 rounded-xl border bg-card p-3 sm:p-4">
         <div className="relative min-w-0">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-          <Input ref={searchRef} type="search" aria-label="Search applications" placeholder="Search by name, email, programme..." value={search} onChange={(e) => setFilter('q', e.target.value)} maxLength={120} className="pl-9 h-11 text-sm" />
+          <Input ref={searchRef} type="search" aria-label="Search applications" placeholder="Name, email, course or reference" value={search} onChange={(e) => setFilter('q', e.target.value)} maxLength={120} className="pl-9 h-11 text-sm" />
         </div>
         <Select value={stageFilter} onValueChange={value => setFilter('stage', value)}>
           <SelectTrigger aria-label="Filter by application stage" className="h-auto min-h-11 w-full min-w-0 text-sm [&>span]:line-clamp-none [&>span]:whitespace-normal [&>span]:text-left">
@@ -178,6 +184,7 @@ function AdmissionsWorkspace() {
           <SelectTrigger aria-label="Filter by lead source" className="h-auto min-h-11 w-full min-w-0 text-sm [&>span]:line-clamp-none [&>span]:whitespace-normal [&>span]:text-left"><SelectValue placeholder="Lead source" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All lead sources</SelectItem>
+            <SelectItem value="quotes">Tuition quotes</SelectItem>
             <SelectItem value="family">Course and tuition interest</SelectItem>
             <SelectItem value="ielts">IELTS enquiries</SelectItem>
             <SelectItem value="university">University progression</SelectItem>

@@ -1,19 +1,9 @@
-import { useState, useEffect, useId, useRef } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { Bell, FileText, CreditCard, Settings, MessageSquare, X } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import {useWorkspaceNotifications} from '@/hooks/useWorkspaceNotifications';
+
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Link } from 'react-router-dom';
-
-interface Notification {
-  id: string;
-  title: string;
-  message: string;
-  type: string;
-  severity: string;
-  read: boolean;
-  created_at: string;
-}
 
 const ICON_MAP: Record<string, React.ElementType> = {
   academic: FileText,
@@ -32,66 +22,10 @@ function timeAgo(date: string): string {
 }
 
 export default function NotificationBell() {
-  const { user } = useAuth();
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [open, setOpen] = useState(false);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const generation = useRef(0);
-  const titleId = useId();
-  const descriptionId = useId();
-
-  useEffect(() => {
-    const token = ++generation.current;
-    setNotifications([]); setOpen(false); setError(''); setLoading(true);
-    if (!user?.id) return;
-    const current = () => generation.current === token;
-
-    const fetchNotifs = async () => {
-      const { data, error } = await supabase
-        .from('notifications')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(10);
-      if (!current()) return;
-      setLoading(false);
-      if (error) { setError('Notifications could not be loaded. Open the notification centre to retry.'); return; }
-      setError(''); setNotifications((data || []) as Notification[]);
-    };
-
-    void fetchNotifs().catch(() => { if (current()) { setLoading(false); setError('Notifications could not be loaded.'); } });
-
-    const channel = supabase
-      .channel('bell-notifications')
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'notifications',
-        filter: `user_id=eq.${user.id}`,
-      }, (payload) => {
-        if (!current() || payload.new.user_id !== user.id) return;
-        setNotifications((prev) => [payload.new as Notification, ...prev.filter(n => n.id !== payload.new.id)].slice(0, 10));
-      })
-      .subscribe();
-
-    return () => { generation.current++; supabase.removeChannel(channel); };
-  }, [user?.id, user?.tenantId]);
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  const markRead = async (id: string) => {
-    if (!user?.id) return;
-    const token = generation.current;
-    try {
-      const { data, error } = await supabase.from('notifications').update({ read: true }).eq('id', id).eq('user_id', user.id).select('id').single();
-      if (generation.current !== token) return;
-      if (error || data?.id !== id) throw Error('Unconfirmed update');
-      setError('');
-    } catch { if (generation.current === token) setError('Read status could not be confirmed. Please retry.'); return; }
-    setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, read: true } : n));
-  };
-
+  const {notifications,unreadCount,loading,error,markRead}=useWorkspaceNotifications(10);
+  const [open,setOpen]=useState(false);
+  const titleId=useId(),descriptionId=useId();
+  useEffect(()=>{if(loading)setOpen(false)},[loading]);
   const severityBg = (s: string) => {
     if (s === 'urgent' || s === 'warning') return 'bg-warning/10';
     if (s === 'success') return 'bg-success/10';
