@@ -127,10 +127,10 @@ export default function PublicNav() {
     return () => document.removeEventListener('keydown', containFocus);
   }, [open]);
   return <>{!open && !directContact && <WhatsAppWidget />}{!open && <PublicBottomNav />}<header ref={headerRef} className={cn('sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-shadow', scrolled ? 'border-border shadow-surface-lg' : 'border-transparent')}>
-    <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-2 xl:gap-x-5 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8">
+    <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-2 xl:gap-x-5 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8 lg:px-4 xl:px-8">
       <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-11 xl:h-14" /></Link>
       <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-1 lg:flex">
-        <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={linkCls(pathname === '/')}>Home</Link>
+        <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={cn(linkCls(pathname === '/'), 'hidden xl:inline-flex')}>Home</Link>
         <div>
           <button ref={coursesTrigger} type="button" aria-expanded={studyOpen} aria-current={courseSection ? 'location' : undefined} aria-controls="desktop-course-navigation" onClick={() => { setStudyOpen(!studyOpen); setDestinationsOpen(false); setCourseQuery(''); }} className={cn(linkCls(studyOpen || courseSection), 'inline-flex items-center gap-1')}>Courses <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', studyOpen && 'rotate-180')} /></button>
           {studyOpen && <div id="desktop-course-navigation" role="region" aria-label="Course options" className="absolute inset-x-4 top-full mx-auto w-[760px] max-w-[calc(100%_-_2rem)] pt-3 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"><div className="flex max-h-[min(60dvh,40rem)] flex-wrap overflow-y-auto rounded-2xl border border-border bg-card shadow-surface-xl">
@@ -151,7 +151,7 @@ export default function PublicNav() {
         <Link to="/about" aria-current={pathname === '/about' || pathname === '/tenant/unipathway/about' ? 'page' : undefined} className={linkCls(pathname === '/about' || pathname === '/tenant/unipathway/about')}>About</Link>
         <Link to="/contact" aria-current={pathname === '/contact' || pathname === '/tenant/unipathway/contact' ? 'page' : undefined} className={linkCls(pathname === '/contact' || pathname === '/tenant/unipathway/contact')}>Contact</Link>
       </nav>
-      <div className="hidden items-center gap-2 lg:flex"><Button variant="ghost" className="rounded-full font-semibold" asChild><Link to="/login">Sign in</Link></Button>{!teaching && <Button className="rounded-full px-5 shadow-surface-lg" asChild><Link to="/apply">Apply now <ArrowRight /></Link></Button>}</div>
+      <div className="hidden items-center gap-2 lg:flex"><Button variant="ghost" className="rounded-full px-2 xl:px-4 font-semibold" asChild><Link to="/login">Sign in</Link></Button>{!teaching && <Button className="rounded-full px-3 xl:px-5 shadow-surface-lg" asChild><Link to="/apply">Apply now <ArrowRight /></Link></Button>}</div>
       {!teaching && <Link to="/teach-with-us" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#07543e] px-3 text-xs font-bold text-white hover:bg-[#063e32] lg:hidden">Teach with us</Link>}
       <Button ref={mobileTrigger} variant="outline" size="icon" className="shrink-0 rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-public-navigation" onClick={() => {setOpen(!open);setCourseQuery('');}}>{open ? <X /> : <Menu />}</Button>
     </div>
