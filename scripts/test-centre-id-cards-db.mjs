@@ -1,3 +1,4 @@
+import {installStaffFixture} from './hosted-staff-services.mjs';
 // Isolated database rehearsal; no hosted database or actual student data.
 import {PGlite} from '@electric-sql/pglite';
 import assert from 'node:assert/strict';
@@ -27,7 +28,7 @@ try{
  await db.query('INSERT INTO public.modules VALUES($1,$2,$3,$4),($5,$2,$6,$7),($8,$9,$3,$7)',[mod,t,prog,teacher,otherMod,otherProg,otherTeacher,foreignMod,b]);
  const evidence=(n,u,centre,status='verified',by=director,created='2026-01-01T00:00:00Z')=>db.query("INSERT INTO public.kyc_documents VALUES($1,$2,$3,'passport',$4,$5,$6,$5,NULL)",[id(n),u,centre,status,created,by]);
  await evidence(30,learner,t);await evidence(31,peer,t);await evidence(32,teacher,t);await evidence(33,foreign,b,'verified',otherDirector);await evidence(34,inactive,t);await evidence(35,otherTeacher,t,'pending');
- await db.exec(readFileSync('scripts/activation/unipathway-centre-id-cards-forward.sql','utf8'));
+ await installStaffFixture(db,'unipathway-centre-id-cards-forward.sql');
  const today=(await db.query("SELECT (now() AT TIME ZONE 'Asia/Karachi')::date::text d")).rows[0].d;
  const expiry=(await db.query("SELECT ((now() AT TIME ZONE 'Asia/Karachi')::date+30)::text d")).rows[0].d;
  async function actor(u,sql,args=[],role='authenticated'){await db.query("select set_config('test.uid',$1,false)",[u||'']);await db.exec('SET ROLE '+role);try{return await db.query(sql,args)}finally{await db.exec('RESET ROLE');}}

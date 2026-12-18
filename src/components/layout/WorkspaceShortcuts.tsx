@@ -90,7 +90,7 @@ function RoleActions({
   if (!guide) return null;
   return (
     <section
-      className="mb-4 min-w-0 rounded-xl border bg-card px-3 py-2 sm:px-4"
+      className="mb-5 min-w-0 rounded-2xl border bg-card p-3 shadow-sm sm:p-4"
       aria-label="Dashboard next steps"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -115,7 +115,7 @@ function RoleActions({
       </div>
       <nav
         aria-label="Dashboard quick actions"
-        className="mt-1 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))]"
+        className="mt-1 grid grid-cols-2 gap-2 md:[grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]"
       >
         {entries.map(({ label, to, i }) => {
           const Icon = icons[guide.icons[i] || 'grid'];
@@ -123,14 +123,14 @@ function RoleActions({
             <Link
               key={to}
               to={workspacePath(to, search)}
-              className="group flex min-h-12 min-w-0 items-center gap-2 rounded-lg border bg-background px-2 py-2 text-sm font-semibold first:border-primary first:bg-primary first:text-primary-foreground hover:border-primary/40 hover:bg-secondary first:hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="group flex min-h-12 min-w-0 items-center gap-2 rounded-xl border bg-background p-2 max-[359px]:flex-col max-[359px]:items-start sm:p-3 text-sm font-semibold first:border-primary first:bg-primary first:text-primary-foreground hover:border-primary/40 hover:bg-secondary first:hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span className="flex shrink-0 items-center justify-center text-primary group-first:text-primary-foreground">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1 break-words">{label}</span>
               <ArrowUpRight
-                className="hidden size-4 shrink-0 text-muted-foreground group-first:text-primary-foreground lg:block"
+                className="hidden size-4 shrink-0 text-muted-foreground group-first:text-primary-foreground 2xl:block"
                 aria-hidden="true"
               />
             </Link>
@@ -206,7 +206,7 @@ function RoleActions({
           {notice}
         </span>
       </details>
-      <p className="mb-1 flex flex-wrap items-center gap-2 text-xs leading-relaxed text-muted-foreground">
+      <p className="mb-1 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>{guide.scope}</span>
         {role === 'student' && (

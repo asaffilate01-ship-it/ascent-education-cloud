@@ -1,3 +1,4 @@
+import {installStaffFixture} from './hosted-staff-services.mjs';
 // Isolated synthetic PostgreSQL rehearsal. Never connects to a hosted project.
 import {PGlite} from '@electric-sql/pglite';
 import assert from 'node:assert/strict';
@@ -28,7 +29,7 @@ try{
  for(const [s,c,mod,u,from,to,active] of [[slot,t,m,lecturer,'09:00','09:45',true],[second,t,m,lecturer,'10:00','11:30',true],[otherSlot,t,m2,peer,'09:00','10:30',true],[foreignSlot,foreign,fm,otherDirector,'09:00','09:45',true],[overlap,t,m,lecturer,'09:15','10:15',true],[cancelled,t,m,lecturer,'12:00','12:45',false]]){
   await db.query("INSERT INTO public.scheduled_lectures VALUES($1,$2,$3,$4,1,$5,$6,'weekly',$7,'2026-01-01',NULL,$8)",[s,c,mod,u,from,to,active,version]);
  }
- await db.exec(readFileSync('scripts/activation/unipathway-teaching-timesheets-forward.sql','utf8'));
+ await installStaffFixture(db,'unipathway-teaching-timesheets-forward.sql');
  async function actor(u,sql,args=[],role='authenticated'){
   await db.query("SELECT set_config('test.uid',$1,false)",[u||'']);await db.exec('SET ROLE '+role);
   try{return await db.query(sql,args)}finally{await db.exec('RESET ROLE');}

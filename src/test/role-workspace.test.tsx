@@ -91,3 +91,18 @@ it('restores the assigned role directory after a verified role selection',()=>{
  expect(screen.queryByRole('alert')).toBeNull();
  expect(screen.getByRole('heading',{name:'Find your next task'})).toBeInTheDocument();
 });
+
+it('filters favourites by verified membership and never follows a stored arbitrary path',()=>{
+ sessionStorage.clear();
+ const key=JSON.stringify(['workspace-favourites-v1','user','centre','student']);
+ sessionStorage.setItem(key,JSON.stringify(['/landlord','https://example.invalid']));
+ const view=render(<MemoryRouter><RoleWorkspace/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:/Favourite Fees, paid and outstanding/}));
+ fireEvent.click(screen.getByRole('button',{name:'Favourites (1)'}));
+ expect(screen.getByRole('link',{name:/Fees, paid/})).toBeVisible();
+ expect(screen.queryByRole('link',{name:/Identity and certificates/})).toBeNull();
+ expect(view.container.querySelector('a[href="/landlord"]')).toBeNull();
+ mock.role='lecturer';view.rerender(<MemoryRouter><RoleWorkspace/></MemoryRouter>);
+ expect(screen.getByRole('button',{name:'Favourites (0)'})).toBeInTheDocument();
+ sessionStorage.clear();
+},15000);

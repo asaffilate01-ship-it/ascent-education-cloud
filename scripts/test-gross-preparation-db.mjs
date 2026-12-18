@@ -1,3 +1,4 @@
+import {installStaffFixture} from './hosted-staff-services.mjs';
 // Isolated PGlite test: exact timesheet and remuneration forward SQL; no hosted access.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -24,7 +25,7 @@ try{
  }
  await db.query("INSERT INTO public.modules VALUES($1,$2,$3,'Maths')",[m,t,lecturer]);
  await db.query("INSERT INTO public.scheduled_lectures VALUES($1,$2,$3,$4,1,'09:00','09:45','weekly',true,'2026-01-01',NULL,'2026-01-01T00:00:00Z'),($5,$2,$3,$6,1,'10:00','10:45','weekly',true,'2026-01-01',NULL,'2026-01-01T00:00:00Z')",[slot,t,m,lecturer,peerSlot,peer]);
- for(const f of ['unipathway-teaching-timesheets-forward.sql','unipathway-teaching-rates-forward.sql','unipathway-gross-preparation-forward.sql'])await db.exec(readFileSync('scripts/activation/'+f,'utf8'));
+ for(const f of ['unipathway-teaching-timesheets-forward.sql','unipathway-teaching-rates-forward.sql','unipathway-gross-preparation-forward.sql'])await installStaffFixture(db,f);
  async function actor(u,sql,args=[],role='authenticated'){await db.query("SELECT set_config('test.uid',$1,false)",[u||'']);await db.exec('SET ROLE '+role);try{return await db.query(sql,args);}finally{await db.exec('RESET ROLE');}}
  async function denied(fn){await assert.rejects(fn);checks++;}
  const val=async(u,sql,args=[],role='authenticated')=>(await actor(u,sql,args,role)).rows[0].value;

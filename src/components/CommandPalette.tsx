@@ -19,7 +19,7 @@ function WorkspaceSearch({onOpenChange}:Pick<Props,'onOpenChange'>){
  const [query,setQuery]=useState(''),[term,setTerm]=useState('');
  const verified=!!user&&activeRoleVerified(user);
  const canSearch=verified&&!!user?.tenantId&&['student','lecturer'].includes(user.role);
- const pages=useMemo(()=>searchNavigation(verified?user?.role:undefined).filter(p=>verified&&matchesSearch(`${p.label} ${p.section}`,query)),[user?.role,query,verified]);
+ const pages=useMemo(()=>searchNavigation(verified?user?.role:undefined).filter(p=>verified&&matchesSearch(`${p.label} ${p.section} ${p.keywords}`,query)),[user?.role,query,verified]);
  useEffect(()=>{const timer=setTimeout(()=>setTerm(query.trim()),250);return()=>clearTimeout(timer);},[query]);
  const records=useQuery({queryKey:['workspace-search',user?.id,user?.tenantId,user?.role,term],enabled:canSearch&&term.length>=2,gcTime:0,staleTime:0,retry:false,
   queryFn:({signal})=>searchWorkspace({id:user!.id,tenantId:user!.tenantId!,role:user!.role},term,signal)});
@@ -42,7 +42,7 @@ function WorkspaceSearch({onOpenChange}:Pick<Props,'onOpenChange'>){
     {rows.slice(0,SEARCH_LIMIT).map(row=><CommandItem key={row.id} value={`${kind}:${row.id}`} onSelect={()=>go(row.path,false)}><span className="min-w-0 break-words">{row.title}<span className="block text-xs text-muted-foreground">{row.detail}</span></span></CommandItem>)}
     {rows.length>SEARCH_LIMIT&&<p className="px-2 py-2 text-xs text-muted-foreground">Showing the first {SEARCH_LIMIT} matches. Add more words to narrow your search.</p>}
    </CommandGroup>)}
-   {pages.length>0&&<CommandGroup heading="Your pages">{pages.map(item=><CommandItem key={item.path} value={item.path} onSelect={()=>go(item.path)}><item.icon className="mr-3 size-4 shrink-0" aria-hidden="true"/><span>{item.label}<span className="block text-xs text-muted-foreground">{item.section}</span></span></CommandItem>)}</CommandGroup>}
+   {pages.length>0&&<CommandGroup heading="Your pages">{pages.map(item=><CommandItem key={item.path} value={item.path} onSelect={()=>go(item.path)}><item.icon className="mr-3 size-4 shrink-0 text-primary" aria-hidden="true"/><span className="min-w-0 break-words">{item.label}<span className="block text-xs text-muted-foreground">{item.section}</span></span></CommandItem>)}</CommandGroup>}
   </CommandList>
   <p className="border-t px-4 py-3 text-xs text-muted-foreground">↑ ↓ Choose · Enter Open · Esc Close</p>
  </CommandDialog>;
