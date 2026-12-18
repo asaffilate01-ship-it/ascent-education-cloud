@@ -15270,6 +15270,10 @@ export type Database = {
         Args: { p_plan: string }
         Returns: Json
       }
+      get_unipathway_login_audit: {
+        Args: { p_centre: string; p_days: number; p_email?: string }
+        Returns: Json
+      }
       get_unipathway_my_fee_invoices: {
         Args: Record<PropertyKey, never>
         Returns: {
