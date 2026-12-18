@@ -1,16 +1,11 @@
-import { createClient } from '@supabase/supabase-js';
+import { archiveClient } from './lib/archive-client.mjs';
 import { ImapFlow } from 'imapflow';
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { mailboxPlan, syncFolder } from './lib/domain-mail.mjs';
 
 const env = process.env;
-if (
-  env.UNIPATHWAY_ARCHIVE_ENABLED !== 'true' ||
-  !env.STATE_DIRECTORY ||
-  !env.SUPABASE_SERVICE_ROLE_KEY ||
-  !/^https:\/\/sthrhcmjypwuorlbscfw\.supabase\.co\/?$/.test(env.SUPABASE_URL)
-)
+if (env.UNIPATHWAY_ARCHIVE_ENABLED !== 'true' || !env.STATE_DIRECTORY)
   throw Error('Domain archive disabled or missing server configuration');
 let accounts;
 try {
@@ -24,9 +19,9 @@ if (
   new Set(accounts.map((a) => a.address)).size !== accounts.length
 )
   throw Error('Check mailbox inventory');
-const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
-});
+const { probe, capture } = archiveClient(env);
+await probe();
+console.log('Archive endpoint authenticated');
 const file = join(env.STATE_DIRECTORY, 'cursors.json');
 const state = JSON.parse(
   await readFile(file, 'utf8').catch((err) => {
@@ -35,10 +30,6 @@ const state = JSON.parse(
     throw Error('Missing archive checkpoint. Review before initialisation');
   }),
 );
-async function capture(p_event) {
-  const { data, error } = await db.rpc('capture_uni_email', { p_event });
-  if (error || !data) throw Error('Archive rejected message');
-}
 for (const [index, account] of accounts.entries()) {
   let client;
   try {
