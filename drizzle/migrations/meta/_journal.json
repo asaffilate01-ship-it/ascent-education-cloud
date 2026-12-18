@@ -351,6 +351,13 @@
       "when": 1797609192851,
       "tag": "0049_dashboard_review_and_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797609397668,
+      "tag": "0050_dashboard_site_and_planning",
+      "breakpoints": true
     }
   ]
 }

@@ -720,6 +720,261 @@ export type Database = {
           },
         ]
       }
+      cctv_cameras: {
+        Row: {
+          audio_enabled: boolean
+          camera_code: string
+          display_name: string
+          id: string
+          last_health_at: string | null
+          location_description: string | null
+          nvr_channel: string | null
+          recording_enabled: boolean
+          retention_days: number
+          status: string
+          stream_reference: string | null
+          tenant_id: string
+          zone_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          audio_enabled?: boolean
+          camera_code: string
+          display_name: string
+          id?: string
+          last_health_at?: string | null
+          location_description?: string | null
+          nvr_channel?: string | null
+          recording_enabled?: boolean
+          retention_days?: number
+          status?: string
+          stream_reference?: string | null
+          tenant_id: string
+          zone_id?: string | null
+        }
+        Update: {
+          audio_enabled?: boolean
+          camera_code?: string
+          display_name?: string
+          id?: string
+          last_health_at?: string | null
+          location_description?: string | null
+          nvr_channel?: string | null
+          recording_enabled?: boolean
+          retention_days?: number
+          status?: string
+          stream_reference?: string | null
+          tenant_id?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cctv_cameras_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "centre_security_zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cctv_view_sessions: {
+        Row: {
+          camera_id: string
+          ended_at: string | null
+          export_reason: string | null
+          exported: boolean
+          id: string
+          playback_from: string | null
+          playback_to: string | null
+          purpose: string
+          started_at: string
+          tenant_id: string
+          viewer_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          camera_id: string
+          ended_at?: string | null
+          export_reason?: string | null
+          exported?: boolean
+          id?: string
+          playback_from?: string | null
+          playback_to?: string | null
+          purpose: string
+          started_at?: string
+          tenant_id: string
+          viewer_user_id: string
+        }
+        Update: {
+          camera_id?: string
+          ended_at?: string | null
+          export_reason?: string | null
+          exported?: boolean
+          id?: string
+          playback_from?: string | null
+          playback_to?: string | null
+          purpose?: string
+          started_at?: string
+          tenant_id?: string
+          viewer_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cctv_view_sessions_camera_id_fkey"
+            columns: ["camera_id"]
+            isOneToOne: false
+            referencedRelation: "cctv_cameras"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      centre_access_credentials: {
+        Row: {
+          credential_reference_hash: string
+          credential_type: string
+          holder_type: string
+          holder_user_id: string | null
+          id: string
+          status: string
+          tenant_id: string
+          valid_from: string
+          valid_until: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          credential_reference_hash: string
+          credential_type: string
+          holder_type: string
+          holder_user_id?: string | null
+          id?: string
+          status?: string
+          tenant_id: string
+          valid_from?: string
+          valid_until?: string | null
+        }
+        Update: {
+          credential_reference_hash?: string
+          credential_type?: string
+          holder_type?: string
+          holder_user_id?: string | null
+          id?: string
+          status?: string
+          tenant_id?: string
+          valid_from?: string
+          valid_until?: string | null
+        }
+        Relationships: []
+      }
+      centre_access_events: {
+        Row: {
+          credential_id: string | null
+          decision: string
+          device_reference: string | null
+          direction: string
+          gate_id: string
+          id: string
+          metadata: NonNullable<Json>
+          occurred_at: string
+          reason: string | null
+          security_user_id: string | null
+          tenant_id: string
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          credential_id?: string | null
+          decision: string
+          device_reference?: string | null
+          direction: string
+          gate_id: string
+          id?: string
+          metadata?: NonNullable<Json>
+          occurred_at?: string
+          reason?: string | null
+          security_user_id?: string | null
+          tenant_id: string
+          visitor_id?: string | null
+        }
+        Update: {
+          credential_id?: string | null
+          decision?: string
+          device_reference?: string | null
+          direction?: string
+          gate_id?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          occurred_at?: string
+          reason?: string | null
+          security_user_id?: string | null
+          tenant_id?: string
+          visitor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "centre_access_events_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "centre_access_credentials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "centre_access_events_visitor_id_fkey"
+            columns: ["visitor_id"]
+            isOneToOne: false
+            referencedRelation: "centre_visitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      centre_access_zone_permissions: {
+        Row: {
+          credential_id: string
+          granted_by: string
+          id: string
+          status: string
+          tenant_id: string
+          valid_from: string
+          valid_until: string | null
+          zone_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          credential_id: string
+          granted_by: string
+          id?: string
+          status?: string
+          tenant_id: string
+          valid_from?: string
+          valid_until?: string | null
+          zone_id: string
+        }
+        Update: {
+          credential_id?: string
+          granted_by?: string
+          id?: string
+          status?: string
+          tenant_id?: string
+          valid_from?: string
+          valid_until?: string | null
+          zone_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "centre_access_zone_permissions_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "centre_access_credentials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "centre_access_zone_permissions_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "centre_security_zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       centre_fee_accrual_receipts: {
         Row: {
           accrued_at: string
@@ -985,6 +1240,114 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      centre_occupancy: {
+        Row: {
+          in_building: boolean
+          last_event_at: string | null
+          last_gate_id: string | null
+          person_key: string
+          person_type: string
+          tenant_id: string
+          user_id: string | null
+          visitor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          in_building?: boolean
+          last_event_at?: string | null
+          last_gate_id?: string | null
+          person_key: string
+          person_type: string
+          tenant_id: string
+          user_id?: string | null
+          visitor_id?: string | null
+        }
+        Update: {
+          in_building?: boolean
+          last_event_at?: string | null
+          last_gate_id?: string | null
+          person_key?: string
+          person_type?: string
+          tenant_id?: string
+          user_id?: string | null
+          visitor_id?: string | null
+        }
+        Relationships: []
+      }
+      centre_security_zones: {
+        Row: {
+          access_roles: string[]
+          active: boolean
+          id: string
+          name: string
+          risk_level: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_roles?: string[]
+          active?: boolean
+          id?: string
+          name: string
+          risk_level?: string
+          tenant_id: string
+        }
+        Update: {
+          access_roles?: string[]
+          active?: boolean
+          id?: string
+          name?: string
+          risk_level?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      centre_visitors: {
+        Row: {
+          checked_in_at: string | null
+          checked_out_at: string | null
+          created_at: string
+          full_name: string
+          host_user_id: string | null
+          id: string
+          id_reference_masked: string | null
+          id_type: string | null
+          pass_number: string
+          purpose: string | null
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_in_at?: string | null
+          checked_out_at?: string | null
+          created_at?: string
+          full_name: string
+          host_user_id?: string | null
+          id?: string
+          id_reference_masked?: string | null
+          id_type?: string | null
+          pass_number: string
+          purpose?: string | null
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          checked_in_at?: string | null
+          checked_out_at?: string | null
+          created_at?: string
+          full_name?: string
+          host_user_id?: string | null
+          id?: string
+          id_reference_masked?: string | null
+          id_type?: string | null
+          pass_number?: string
+          purpose?: string | null
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: []
       }
       certificate_verifications: {
         Row: {
@@ -1576,6 +1939,85 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emergency_muster_events: {
+        Row: {
+          ended_at: string | null
+          event_type: string
+          id: string
+          started_at: string
+          started_by: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ended_at?: string | null
+          event_type: string
+          id?: string
+          started_at?: string
+          started_by: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          ended_at?: string | null
+          event_type?: string
+          id?: string
+          started_at?: string
+          started_by?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
+      emergency_muster_status: {
+        Row: {
+          confirmed_at: string | null
+          confirmed_by: string | null
+          expected_inside: boolean
+          id: string
+          muster_event_id: string
+          muster_point: string | null
+          person_key: string
+          person_type: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          expected_inside?: boolean
+          id?: string
+          muster_event_id: string
+          muster_point?: string | null
+          person_key: string
+          person_type: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          expected_inside?: boolean
+          id?: string
+          muster_event_id?: string
+          muster_point?: string | null
+          person_key?: string
+          person_type?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emergency_muster_status_muster_event_id_fkey"
+            columns: ["muster_event_id"]
+            isOneToOne: false
+            referencedRelation: "emergency_muster_events"
             referencedColumns: ["id"]
           },
         ]
@@ -7163,6 +7605,118 @@ export type Database = {
           },
         ]
       }
+      security_devices: {
+        Row: {
+          device_code: string
+          device_type: string
+          endpoint_reference: string | null
+          id: string
+          last_health_at: string | null
+          metadata: NonNullable<Json>
+          status: string
+          tenant_id: string
+          zone_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          device_code: string
+          device_type: string
+          endpoint_reference?: string | null
+          id?: string
+          last_health_at?: string | null
+          metadata?: NonNullable<Json>
+          status?: string
+          tenant_id: string
+          zone_id?: string | null
+        }
+        Update: {
+          device_code?: string
+          device_type?: string
+          endpoint_reference?: string | null
+          id?: string
+          last_health_at?: string | null
+          metadata?: NonNullable<Json>
+          status?: string
+          tenant_id?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_devices_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "centre_security_zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      security_incidents: {
+        Row: {
+          access_event_id: string | null
+          camera_ids: string[]
+          closed_at: string | null
+          closed_by: string | null
+          description: string | null
+          id: string
+          incident_type: string
+          occurred_at: string
+          reported_by: string | null
+          resolution: string | null
+          severity: string
+          status: string
+          tenant_id: string
+          zone_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          access_event_id?: string | null
+          camera_ids?: string[]
+          closed_at?: string | null
+          closed_by?: string | null
+          description?: string | null
+          id?: string
+          incident_type: string
+          occurred_at?: string
+          reported_by?: string | null
+          resolution?: string | null
+          severity?: string
+          status?: string
+          tenant_id: string
+          zone_id?: string | null
+        }
+        Update: {
+          access_event_id?: string | null
+          camera_ids?: string[]
+          closed_at?: string | null
+          closed_by?: string | null
+          description?: string | null
+          id?: string
+          incident_type?: string
+          occurred_at?: string
+          reported_by?: string | null
+          resolution?: string | null
+          severity?: string
+          status?: string
+          tenant_id?: string
+          zone_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "security_incidents_access_event_id_fkey"
+            columns: ["access_event_id"]
+            isOneToOne: false
+            referencedRelation: "centre_access_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "security_incidents_zone_id_fkey"
+            columns: ["zone_id"]
+            isOneToOne: false
+            referencedRelation: "centre_security_zones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stemcoach_centre_links: {
         Row: {
           created_at: string
@@ -8461,6 +9015,669 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants_public"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_franchise_commercial_records: {
+        Row: {
+          amount_minor: number
+          basis: string
+          created_at: string
+          created_by: string
+          ends_on: string | null
+          id: string
+          plan_id: string
+          record_kind: string
+          record_ref: string
+          starts_on: string | null
+          tenant_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor?: number
+          basis: string
+          created_at?: string
+          created_by?: string
+          ends_on?: string | null
+          id?: string
+          plan_id: string
+          record_kind: string
+          record_ref: string
+          starts_on?: string | null
+          tenant_id: string
+          version: number
+        }
+        Update: {
+          amount_minor?: number
+          basis?: string
+          created_at?: string
+          created_by?: string
+          ends_on?: string | null
+          id?: string
+          plan_id?: string
+          record_kind?: string
+          record_ref?: string
+          starts_on?: string | null
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_commercial_records_tenant_id_plan_id_fkey"
+            columns: ["tenant_id", "plan_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_plans"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      uni_franchise_delivery_reviews: {
+        Row: {
+          decision: string
+          delivery_id: string
+          id: string
+          plan_id: string
+          request_id: string
+          review_ref: string
+          reviewed_at: string
+          reviewed_by: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          decision: string
+          delivery_id: string
+          id?: string
+          plan_id: string
+          request_id: string
+          review_ref: string
+          reviewed_at?: string
+          reviewed_by?: string
+          tenant_id: string
+        }
+        Update: {
+          decision?: string
+          delivery_id?: string
+          id?: string
+          plan_id?: string
+          request_id?: string
+          review_ref?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_delivery_review_tenant_id_plan_id_request_id_fkey"
+            columns: ["tenant_id", "plan_id", "request_id", "delivery_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_service_deliveries"
+            referencedColumns: ["tenant_id", "plan_id", "request_id", "id"]
+          },
+        ]
+      }
+      uni_franchise_evidence: {
+        Row: {
+          check_key: string
+          created_at: string
+          created_by: string
+          evidence_ref: string
+          id: string
+          plan_id: string
+          tenant_id: string
+          valid_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          check_key: string
+          created_at?: string
+          created_by?: string
+          evidence_ref: string
+          id?: string
+          plan_id: string
+          tenant_id: string
+          valid_until: string
+        }
+        Update: {
+          check_key?: string
+          created_at?: string
+          created_by?: string
+          evidence_ref?: string
+          id?: string
+          plan_id?: string
+          tenant_id?: string
+          valid_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_evidence_tenant_id_plan_id_fkey"
+            columns: ["tenant_id", "plan_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_plans"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      uni_franchise_monthly_returns: {
+        Row: {
+          agent_minor: number | null
+          classroom_minor: number
+          consultancy_minor: number
+          created_at: string
+          created_by: string
+          evidence_ref: string
+          hr_minor: number
+          hybrid_minor: number
+          id: string
+          lecturer_minor: number
+          month_start: string
+          online_eligible_minor: number | null
+          online_excluded_minor: number
+          online_minor: number
+          online_refunds_minor: number
+          other_minor: number
+          physical_eligible_minor: number | null
+          physical_excluded_minor: number
+          physical_refunds_minor: number
+          plan_id: string
+          rent_minor: number
+          revision: number
+          royalty_minor: number | null
+          staff_minor: number
+          tenant_id: string
+          utilities_minor: number
+        }
+        ComputedFields: never
+        Insert: {
+          agent_minor?: never
+          classroom_minor: number
+          consultancy_minor: number
+          created_at?: string
+          created_by?: string
+          evidence_ref: string
+          hr_minor: number
+          hybrid_minor: number
+          id?: string
+          lecturer_minor: number
+          month_start: string
+          online_eligible_minor?: never
+          online_excluded_minor: number
+          online_minor: number
+          online_refunds_minor: number
+          other_minor: number
+          physical_eligible_minor?: never
+          physical_excluded_minor: number
+          physical_refunds_minor: number
+          plan_id: string
+          rent_minor: number
+          revision: number
+          royalty_minor?: never
+          staff_minor: number
+          tenant_id: string
+          utilities_minor: number
+        }
+        Update: {
+          agent_minor?: never
+          classroom_minor?: number
+          consultancy_minor?: number
+          created_at?: string
+          created_by?: string
+          evidence_ref?: string
+          hr_minor?: number
+          hybrid_minor?: number
+          id?: string
+          lecturer_minor?: number
+          month_start?: string
+          online_eligible_minor?: never
+          online_excluded_minor?: number
+          online_minor?: number
+          online_refunds_minor?: number
+          other_minor?: number
+          physical_eligible_minor?: never
+          physical_excluded_minor?: number
+          physical_refunds_minor?: number
+          plan_id?: string
+          rent_minor?: number
+          revision?: number
+          royalty_minor?: never
+          staff_minor?: number
+          tenant_id?: string
+          utilities_minor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_monthly_returns_tenant_id_plan_id_fkey"
+            columns: ["tenant_id", "plan_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_plans"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      uni_franchise_plans: {
+        Row: {
+          centre_gross_minor: number
+          city: string
+          compliance_ref: string
+          consultancy_minor: number
+          created_at: string
+          created_by: string
+          deposit_minor: number
+          head_end: string | null
+          head_start: string | null
+          hr_minor: number
+          id: string
+          jurisdiction: string
+          landlord_ref: string
+          lecturer_minor: number
+          legal_ref: string
+          online_referrals_minor: number
+          operator_name: string
+          other_minor: number
+          package: string
+          pass_through_minor: number
+          property_model: string
+          refunds_minor: number
+          rent_minor: number
+          review_status: string
+          revision: number
+          setup_minor: number
+          staff_minor: number
+          sub_end: string | null
+          sub_start: string | null
+          taxes_minor: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          centre_gross_minor: number
+          city: string
+          compliance_ref?: string
+          consultancy_minor: number
+          created_at?: string
+          created_by?: string
+          deposit_minor: number
+          head_end?: string | null
+          head_start?: string | null
+          hr_minor: number
+          id?: string
+          jurisdiction: string
+          landlord_ref?: string
+          lecturer_minor: number
+          legal_ref?: string
+          online_referrals_minor: number
+          operator_name: string
+          other_minor: number
+          package: string
+          pass_through_minor: number
+          property_model: string
+          refunds_minor: number
+          rent_minor: number
+          review_status?: string
+          revision: number
+          setup_minor: number
+          staff_minor: number
+          sub_end?: string | null
+          sub_start?: string | null
+          taxes_minor: number
+          tenant_id: string
+        }
+        Update: {
+          centre_gross_minor?: number
+          city?: string
+          compliance_ref?: string
+          consultancy_minor?: number
+          created_at?: string
+          created_by?: string
+          deposit_minor?: number
+          head_end?: string | null
+          head_start?: string | null
+          hr_minor?: number
+          id?: string
+          jurisdiction?: string
+          landlord_ref?: string
+          lecturer_minor?: number
+          legal_ref?: string
+          online_referrals_minor?: number
+          operator_name?: string
+          other_minor?: number
+          package?: string
+          pass_through_minor?: number
+          property_model?: string
+          refunds_minor?: number
+          rent_minor?: number
+          review_status?: string
+          revision?: number
+          setup_minor?: number
+          staff_minor?: number
+          sub_end?: string | null
+          sub_start?: string | null
+          taxes_minor?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_franchise_plans_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_franchise_return_reviews: {
+        Row: {
+          decision: string
+          id: string
+          plan_id: string
+          return_id: string
+          review_ref: string
+          reviewed_at: string
+          reviewed_by: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          decision: string
+          id?: string
+          plan_id: string
+          return_id: string
+          review_ref: string
+          reviewed_at?: string
+          reviewed_by?: string
+          tenant_id: string
+        }
+        Update: {
+          decision?: string
+          id?: string
+          plan_id?: string
+          return_id?: string
+          review_ref?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_return_reviews_tenant_id_plan_id_return_id_fkey"
+            columns: ["tenant_id", "plan_id", "return_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_monthly_returns"
+            referencedColumns: ["tenant_id", "plan_id", "id"]
+          },
+        ]
+      }
+      uni_franchise_reviews: {
+        Row: {
+          decision: string
+          id: string
+          plan_id: string
+          review_ref: string
+          reviewed_at: string
+          reviewed_by: string
+          submission_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          decision: string
+          id?: string
+          plan_id: string
+          review_ref: string
+          reviewed_at?: string
+          reviewed_by?: string
+          submission_id: string
+          tenant_id: string
+        }
+        Update: {
+          decision?: string
+          id?: string
+          plan_id?: string
+          review_ref?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          submission_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_reviews_tenant_id_plan_id_submission_id_fkey"
+            columns: ["tenant_id", "plan_id", "submission_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_evidence"
+            referencedColumns: ["tenant_id", "plan_id", "id"]
+          },
+        ]
+      }
+      uni_franchise_service_acceptances: {
+        Row: {
+          created_at: string
+          created_by: string
+          decision: string
+          evidence_ref: string
+          id: string
+          plan_id: string
+          quote_id: string
+          request_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          decision: string
+          evidence_ref: string
+          id?: string
+          plan_id: string
+          quote_id: string
+          request_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          decision?: string
+          evidence_ref?: string
+          id?: string
+          plan_id?: string
+          quote_id?: string
+          request_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_service_accepta_tenant_id_plan_id_request_id_fkey"
+            columns: ["tenant_id", "plan_id", "request_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_service_requests"
+            referencedColumns: ["tenant_id", "plan_id", "id"]
+          },
+          {
+            foreignKeyName: "uni_franchise_service_acceptances_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_service_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_franchise_service_deliveries: {
+        Row: {
+          acceptance_id: string
+          actual_minutes: number
+          actual_students: number
+          charge_minor: number | null
+          created_at: string
+          created_by: string
+          evidence_ref: string
+          id: string
+          plan_id: string
+          rate_minor: number
+          request_id: string
+          service_kind: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acceptance_id: string
+          actual_minutes: number
+          actual_students: number
+          charge_minor?: never
+          created_at?: string
+          created_by?: string
+          evidence_ref: string
+          id?: string
+          plan_id: string
+          rate_minor: number
+          request_id: string
+          service_kind: string
+          tenant_id: string
+        }
+        Update: {
+          acceptance_id?: string
+          actual_minutes?: number
+          actual_students?: number
+          charge_minor?: never
+          created_at?: string
+          created_by?: string
+          evidence_ref?: string
+          id?: string
+          plan_id?: string
+          rate_minor?: number
+          request_id?: string
+          service_kind?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_service_deliver_tenant_id_plan_id_request_id_fkey"
+            columns: ["tenant_id", "plan_id", "request_id", "acceptance_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_service_acceptances"
+            referencedColumns: ["tenant_id", "plan_id", "request_id", "id"]
+          },
+        ]
+      }
+      uni_franchise_service_requests: {
+        Row: {
+          active_students: number
+          created_at: string
+          created_by: string
+          id: string
+          period_end: string
+          period_start: string
+          plan_id: string
+          programme_id: string | null
+          programme_title: string | null
+          request_ref: string
+          requested_minutes: number
+          requested_students: number
+          service_kind: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_students: number
+          created_at?: string
+          created_by: string
+          id: string
+          period_end: string
+          period_start: string
+          plan_id: string
+          programme_id?: string | null
+          programme_title?: string | null
+          request_ref: string
+          requested_minutes: number
+          requested_students: number
+          service_kind: string
+          tenant_id: string
+        }
+        Update: {
+          active_students?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          plan_id?: string
+          programme_id?: string | null
+          programme_title?: string | null
+          request_ref?: string
+          requested_minutes?: number
+          requested_students?: number
+          service_kind?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_service_requests_programme_id_fkey"
+            columns: ["programme_id"]
+            isOneToOne: false
+            referencedRelation: "programmes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_franchise_service_requests_tenant_id_plan_id_fkey"
+            columns: ["tenant_id", "plan_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_plans"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      uni_franchise_service_reviews: {
+        Row: {
+          decision: string
+          id: string
+          plan_id: string
+          quoted_minor: number
+          rate_minor: number
+          request_id: string
+          review_ref: string
+          reviewed_at: string
+          reviewed_by: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          decision: string
+          id?: string
+          plan_id: string
+          quoted_minor: number
+          rate_minor: number
+          request_id: string
+          review_ref: string
+          reviewed_at?: string
+          reviewed_by: string
+          tenant_id: string
+        }
+        Update: {
+          decision?: string
+          id?: string
+          plan_id?: string
+          quoted_minor?: number
+          rate_minor?: number
+          request_id?: string
+          review_ref?: string
+          reviewed_at?: string
+          reviewed_by?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_franchise_service_reviews_tenant_id_plan_id_request_id_fkey"
+            columns: ["tenant_id", "plan_id", "request_id"]
+            isOneToOne: false
+            referencedRelation: "uni_franchise_service_requests"
+            referencedColumns: ["tenant_id", "plan_id", "id"]
           },
         ]
       }
@@ -10907,6 +12124,100 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "modules"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_facilities_assets: {
+        Row: {
+          asset_code: string
+          category: string
+          created_at: string
+          created_by: string
+          id: string
+          location: string
+          planned_inspection_date: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_code: string
+          category: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          location: string
+          planned_inspection_date: string
+          tenant_id: string
+        }
+        Update: {
+          asset_code?: string
+          category?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          location?: string
+          planned_inspection_date?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_facilities_assets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_facilities_assets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_facilities_inspections: {
+        Row: {
+          asset_id: string
+          id: string
+          inspected_on: string
+          next_due_date: string | null
+          notes: string
+          outcome: string
+          recorded_at: string
+          recorded_by: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          asset_id: string
+          id?: string
+          inspected_on: string
+          next_due_date?: string | null
+          notes: string
+          outcome: string
+          recorded_at?: string
+          recorded_by?: string
+          tenant_id: string
+        }
+        Update: {
+          asset_id?: string
+          id?: string
+          inspected_on?: string
+          next_due_date?: string | null
+          notes?: string
+          outcome?: string
+          recorded_at?: string
+          recorded_by?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_facilities_inspections_tenant_id_asset_id_fkey"
+            columns: ["tenant_id", "asset_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_facilities_assets"
+            referencedColumns: ["tenant_id", "id"]
           },
         ]
       }
@@ -13645,6 +14956,17 @@ export type Database = {
         }
         Returns: Json
       }
+      close_unipathway_witnessed_muster: {
+        Args: {
+          p_authorised: boolean
+          p_event: string
+          p_note: string
+          p_request: string
+          p_tenant: string
+          p_unresolved: number
+        }
+        Returns: Json
+      }
       complete_unipathway_admission: {
         Args: {
           p_application: string
@@ -13854,6 +15176,10 @@ export type Database = {
         Args: { p_role: string; p_tenant: string }
         Returns: Json
       }
+      get_uni_franchise_service_programmes: {
+        Args: { p_plan: string; p_tenant: string }
+        Returns: Json
+      }
       get_uni_lab_lesson: { Args: { p_lab: string }; Returns: string }
       get_uni_lesson_labs: { Args: { p_lesson: string }; Returns: Json }
       get_uni_public_vacancies: {
@@ -13894,6 +15220,14 @@ export type Database = {
       }
       get_unipathway_exam_session_plans: {
         Args: { p_limit?: number; p_offset?: number; p_tenant: string }
+        Returns: Json
+      }
+      get_unipathway_facilities_followups: {
+        Args: { p_tenant: string }
+        Returns: Json
+      }
+      get_unipathway_facilities_register: {
+        Args: { p_tenant: string }
         Returns: Json
       }
       get_unipathway_gross_preparation: {
@@ -13959,6 +15293,24 @@ export type Database = {
         Args: { p_lecturer?: string; p_module: string }
         Returns: Json
       }
+      get_unipathway_security_camera_inventory: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
+      get_unipathway_security_operations_rows: {
+        Args: {
+          p_event_id?: string
+          p_kind: string
+          p_limit?: number
+          p_offset?: number
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      get_unipathway_site_operations: {
+        Args: { p_kind: string; p_tenant: string }
+        Returns: Json
+      }
       get_unipathway_staff_access: {
         Args: { p_role: string; p_target: string }
         Returns: Json
@@ -13999,6 +15351,10 @@ export type Database = {
       }
       get_unipathway_welfare_queue: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_unipathway_witnessed_muster: {
+        Args: { p_tenant: string }
         Returns: Json
       }
       get_user_tenant_id: { Args: { _user_id: string }; Returns: string }
@@ -14092,6 +15448,10 @@ export type Database = {
           id: string
           name: string
         }[]
+      }
+      list_unipathway_security_centres: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       lock_uni_agent_fee_attribution: {
         Args: { p_referral: string; p_tenant: string }
@@ -14232,6 +15592,31 @@ export type Database = {
           p_revision: number
         }
         Returns: number
+      }
+      observe_unipathway_access_card: {
+        Args: {
+          p_direction: string
+          p_gate: string
+          p_observed: boolean
+          p_reference: string
+          p_request: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      observe_unipathway_witnessed_muster: {
+        Args: {
+          p_event: string
+          p_note: string
+          p_person: string
+          p_point: string
+          p_request: string
+          p_revision: number
+          p_status: string
+          p_tenant: string
+          p_witnessed: boolean
+        }
+        Returns: Json
       }
       open_interactive_lab: {
         Args: { p_kind: string; p_title: string }
@@ -14395,6 +15780,25 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_unipathway_facility_check: {
+        Args: {
+          p_asset: string
+          p_code: string
+          p_condition: string
+          p_floor: string
+          p_location: string
+          p_next: string
+          p_note: string
+          p_plan: string
+          p_previous: string
+          p_request: string
+          p_tenant: string
+          p_type: string
+          p_x: number
+          p_y: number
+        }
+        Returns: Json
+      }
       record_unipathway_human_mark: {
         Args: { p_attempt: string; p_criteria: Json; p_feedback: string }
         Returns: number
@@ -14418,6 +15822,17 @@ export type Database = {
       register_uni_mail_document: {
         Args: { p_name: string; p_path: string; p_thread: string }
         Returns: string
+      }
+      register_unipathway_access_card: {
+        Args: {
+          p_holder: string
+          p_note: string
+          p_reference: string
+          p_request: string
+          p_tenant: string
+          p_until: string
+        }
+        Returns: Json
       }
       register_unipathway_native_device: {
         Args: { p_id: string; p_platform: string; p_token: string }
@@ -14606,6 +16021,17 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      review_uni_franchise_service_request: {
+        Args: {
+          p_decision: string
+          p_plan: string
+          p_rate: number
+          p_ref: string
+          p_request: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
       review_uni_mark_revision: {
         Args: {
           p_action: string
@@ -14715,6 +16141,15 @@ export type Database = {
           p_internal_note: string
           p_request: string
           p_status: string
+        }
+        Returns: Json
+      }
+      revoke_unipathway_access_card: {
+        Args: {
+          p_card: string
+          p_note: string
+          p_request: string
+          p_tenant: string
         }
         Returns: Json
       }
@@ -15063,10 +16498,34 @@ export type Database = {
         }
         Returns: Json
       }
+      sign_unipathway_visitor: {
+        Args: {
+          p_accept: boolean
+          p_gate: string
+          p_host: string
+          p_kind: string
+          p_name: string
+          p_purpose: string
+          p_request: string
+          p_signature: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
       start_quiz_attempt: { Args: { p_quiz_id: string }; Returns: Json }
       start_unipathway_direct_conversation: {
         Args: { p_recipient: string }
         Returns: string
+      }
+      start_unipathway_witnessed_muster: {
+        Args: {
+          p_kind: string
+          p_reference: string
+          p_reported: boolean
+          p_request: string
+          p_tenant: string
+        }
+        Returns: Json
       }
       submit_my_unipathway_welfare_request: {
         Args: { p_category: string; p_message: string; p_urgency: string }
@@ -15074,6 +16533,21 @@ export type Database = {
       }
       submit_quiz_attempt: {
         Args: { p_answers: Json; p_attempt_id: string }
+        Returns: Json
+      }
+      submit_uni_franchise_service_request: {
+        Args: {
+          p_end: string
+          p_kind: string
+          p_minutes: number
+          p_plan: string
+          p_programme: string
+          p_ref: string
+          p_request: string
+          p_start: string
+          p_students: number
+          p_tenant: string
+        }
         Returns: Json
       }
       submit_unipathway_assessment: {
@@ -15162,6 +16636,15 @@ export type Database = {
         }
         Returns: Json
       }
+      unipathway_checkout_centre_visitor: {
+        Args: {
+          p_gate: string
+          p_request_id: string
+          p_tenant: string
+          p_visitor: string
+        }
+        Returns: Json
+      }
       unipathway_conversation_members: {
         Args: { p_conversation: string }
         Returns: {
@@ -15225,6 +16708,35 @@ export type Database = {
       unipathway_private_attachment_allowed: {
         Args: { p_path: string }
         Returns: boolean
+      }
+      unipathway_record_facilities_followup: {
+        Args: {
+          p_kind: string
+          p_payload: Json
+          p_request: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      unipathway_record_facilities_item: {
+        Args: {
+          p_kind: string
+          p_payload: Json
+          p_request_id: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      unipathway_register_centre_visitor: {
+        Args: {
+          p_gate: string
+          p_id_attested: boolean
+          p_name: string
+          p_purpose: string
+          p_request_id: string
+          p_tenant: string
+        }
+        Returns: Json
       }
       unipathway_save_exam_session_plan: {
         Args: {
