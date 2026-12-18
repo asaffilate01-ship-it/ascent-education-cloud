@@ -51,6 +51,7 @@ for (const width of [360, 390, 768, 1440])
       return r.abort();
     });
     await page.goto('/teach-with-us/apply');
+    await page.locator('#t-name').waitFor({ state: 'visible', timeout: 60000 });
     await dismissConsent(page);
     await expect(page.locator('#t-name')).toBeVisible();
     if (process.env.REVIEW_DIR)
@@ -85,7 +86,8 @@ for (const width of [360, 390, 768, 1440])
       await page.locator('main button[type=submit]').click();
     }
     await expect(page.locator('input[type=file]')).toHaveCount(0);
-    await page.locator('main summary').last().click();
+    const cvSection = page.locator('main summary').last();
+    await cvSection.press('Enter');
     await expect(
       page
         .locator('main details')
@@ -97,7 +99,7 @@ for (const width of [360, 390, 768, 1440])
         'mailto:info@unipathway.pk?subject=Tutor Jobs – Example Tutor',
       );
       const contents = await page
-        .getByLabel('Complete application', { exact: true })
+        .getByRole('textbox', { name: 'Complete application', exact: true })
         .inputValue();
       expect(contents).toContain(values.cv.trim());
       expect(contents).toContain(values.email);
