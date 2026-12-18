@@ -1,8 +1,9 @@
+import { resolveMailProvider } from './fasthosts.mjs';
 import { createHash } from 'node:crypto';
 import { simpleParser } from 'mailparser';
 
 export function mailboxPlan(account) {
-  const { address, owner, folders, password, imapHost } = account;
+  const { address, owner, folders, password, imapHost } = resolveMailProvider(account);
   if (
     !/^[a-z0-9._+-]+@unipathway\.pk$/.test(address) ||
     !password ||

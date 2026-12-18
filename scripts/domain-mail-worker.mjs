@@ -12,7 +12,12 @@ if (
   !/^https:\/\/sthrhcmjypwuorlbscfw\.supabase\.co\/?$/.test(env.SUPABASE_URL)
 )
   throw Error('Domain archive disabled or missing server configuration');
-const accounts = JSON.parse(env.UNIPATHWAY_ARCHIVE_ACCOUNTS_JSON);
+let accounts;
+try {
+  accounts = JSON.parse(env.UNIPATHWAY_ARCHIVE_ACCOUNTS_JSON);
+} catch {
+  throw Error('Invalid private mailbox inventory');
+}
 if (
   !Array.isArray(accounts) ||
   !accounts.length ||
@@ -45,6 +50,8 @@ for (const [index, account] of accounts.entries()) {
       try {
         if (!state[key] && !process.argv.includes('--initialise'))
           throw Error('New folder needs initialisation');
+        // Existing folders must never import during a setup-only pass.
+        if (state[key] && process.argv.includes('--initialise')) continue;
         await syncFolder(
           client,
           account,

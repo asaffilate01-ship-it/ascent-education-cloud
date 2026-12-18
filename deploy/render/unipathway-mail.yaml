@@ -1,0 +1,25 @@
+services:
+  - type: worker
+    name: unipathway-mail-archive
+    runtime: node
+    region: frankfurt
+    branch: main
+    plan: 0.5c-512mb
+    autoDeployTrigger: "off"
+    buildCommand: npm ci --ignore-scripts --omit=dev --no-audit
+    startCommand: node scripts/cloud-mail.mjs
+    disk:
+      name: mail-checkpoints
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: STATE_DIRECTORY
+        value: /var/data
+      - key: SUPABASE_URL
+        value: https://sthrhcmjypwuorlbscfw.supabase.co
+      - key: UNIPATHWAY_ARCHIVE_ACCOUNTS_JSON
+        sync: false
