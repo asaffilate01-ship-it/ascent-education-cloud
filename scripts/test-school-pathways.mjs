@@ -65,7 +65,7 @@ try {
     await page.getByRole('button', { name: /Jhelum centre PKR/ }).click();
     await page.getByLabel('Preferred class time').selectOption('evening');
     await page.getByLabel('Budget period').selectOption('6');
-    await expect(page.getByText(/Estimated total · PKR 86,400/)).toBeVisible();
+    await expect(page.getByText(/Estimated total · PKR 48,000/)).toBeVisible();
     await fits();
     await button('Continue').click();
     await page
@@ -79,7 +79,7 @@ try {
     );
     await page.getByRole('link', { name: 'Review enquiry' }).click();
     await expect(page.getByLabel('Message *')).toHaveValue(
-      /Mathematics \+ Physics.*PKR 14,400/,
+      /Mathematics \+ Physics.*PKR 8,000/,
     );
     assert(!/Physics|guardian|Mathematics/i.test(page.url()));
     await page

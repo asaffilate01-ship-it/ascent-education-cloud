@@ -482,15 +482,7 @@ function Planner({ route }: { route: SchoolRoute }) {
                   </select>
                 </label>
                 <p className="font-bold">Estimated total · {amount(total)}</p>
-                <p className="text-sm">
-                  {quote!.discount > 0 && (
-                    <>
-                      Save {amount(quote!.saving * months)} over this period
-                      with {quote!.discount}% off.{' '}
-                    </>
-                  )}
-                  External exam fees are separate.
-                </p>
+                <p className="text-sm">External exam fees are separate.</p>
               </>
             ) : (
               <strong>

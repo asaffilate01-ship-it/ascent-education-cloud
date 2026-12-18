@@ -48,10 +48,18 @@ it('carries a parent’s class, fee, subjects and support request through the ad
     fireEvent.change(d.getByLabelText(label), { target: { value } });
   enter(/Parent or guardian name/, 'Synthetic Parent');
   enter(/Your email/, 'test@example.invalid');
-  for (const subject of ['Physics', 'English', 'Mathematics', 'Biology'])
-    fireEvent.click(d.getByLabelText(subject));
+  fireEvent.click(d.getByLabelText('Physics'));
+  expect(d.getByText(/1 subject · Request a quote/)).toBeVisible();
+  fireEvent.click(d.getByLabelText('English'));
+  expect(d.getByRole('status')).toHaveTextContent('PKR 4,500 / month');
+  expect(d.getByRole('status')).toHaveTextContent('6 sessions a week');
+  expect(d.getByText('Send my interest')).toBeVisible();
+  fireEvent.click(d.getByLabelText('Mathematics'));
+  expect(d.getByText(/3 subjects · Request a quote/)).toBeVisible();
+  fireEvent.click(d.getByLabelText('Biology'));
   expect(d.getByLabelText('Chemistry')).toBeDisabled();
-  expect(d.getByText(/PKR 12,600/)).toBeVisible();
+  expect(d.getByText(/4 subjects · Request a quote/)).toBeVisible();
+  expect(d.getByText(/12 weekly sessions/)).toBeVisible();
   fireEvent.click(d.getByLabelText(/instalments/));
   fireEvent.click(d.getByLabelText(/I agree/));
   const insertLead = vi.fn(async () => 'record');
@@ -66,17 +74,17 @@ it('carries a parent’s class, fee, subjects and support request through the ad
       });
       return { data: result.body };
     });
-  fireEvent.click(d.getByText('Send my interest'));
+  fireEvent.click(d.getByText('Request a tuition quote'));
   await d.findByRole('alert');
   expect(d.getByLabelText(/Your email/)).toHaveValue('test@example.invalid');
-  fireEvent.click(d.getByText('Send my interest'));
+  fireEvent.click(d.getByText('Request a tuition quote'));
   await d.findByText('Interest registered');
   expect(insertLead).toHaveBeenCalledWith(
     expect.objectContaining({
       tenant_id: 'tenant',
       stage: 'lead',
       notes: expect.stringMatching(
-        /Class 10[\s\S]+Parent or guardian[\s\S]+Jhelum[\s\S]+4,500[\s\S]+Physics[\s\S]+12,600[\s\S]+30% off[\s\S]+instalments/,
+        /Class 10[\s\S]+Parent or guardian[\s\S]+Jhelum[\s\S]+4,500[\s\S]+Physics[\s\S]+Quote requested[\s\S]+12 × 45 min weekly[\s\S]+instalments/,
       ),
     }),
   );

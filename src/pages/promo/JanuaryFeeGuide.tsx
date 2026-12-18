@@ -73,7 +73,7 @@ export default function JanuaryFeeGuide(){
      {programme==='tuition'&&<TuitionPricing optionId={optionId} mode={mode}/>}
      <h3 className="mt-6 font-semibold">What to confirm before enrolling</h3>
      <ul className="mt-3 space-y-3 text-sm text-muted-foreground">{[
-      'School tuition is priced per subject. Multi-subject discounts apply to the monthly total.',
+      'The monthly tuition package covers two subjects per learner. Request a quote for one, three or four subjects.',
       'IELTS and technology prices are for an eight-week course. ACCA prices are per paper for a twelve-week course.',
       'External examination, registration, subscription and certification fees are not included.',
       'Courses are subject to launch availability, eligibility and timetable confirmation. This guide does not reserve a place or collect a payment.',

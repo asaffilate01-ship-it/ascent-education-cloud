@@ -4,14 +4,14 @@ export type FeeProgramme='tuition'|'ielts'|'acca'|'technology';
 export type FeeOption={id:string;label:string;online:number;centre:number;unit:string;availability?:string};
 export const feeOptions:Record<FeeProgramme,readonly FeeOption[]>={
  tuition:[
-  {id:'pk9',label:'Pakistan board · Class 9',online:3000,centre:4000,unit:'month per subject'},
-  {id:'pk10',label:'Pakistan board · Class 10',online:3500,centre:4500,unit:'month per subject'},
-  {id:'pk11',label:'Pakistan board · Class 11',online:4000,centre:5000,unit:'month per subject'},
-  {id:'pk12',label:'Pakistan board · Class 12',online:4500,centre:5500,unit:'month per subject'},
-  {id:'intl9',label:'International board · Class 9 / O Level',online:6000,centre:8000,unit:'month per subject'},
-  {id:'intl10',label:'International board · Class 10 / IGCSE',online:7000,centre:11000,unit:'month per subject'},
-  {id:'intl11',label:'International board · Class 11 / AS',online:9000,centre:13000,unit:'month per subject'},
-  {id:'intl12',label:'International board · Class 12 / A Level',online:10000,centre:14000,unit:'month per subject'},
+  {id:'pk9',label:'Pakistan board · Class 9',online:3000,centre:4000,unit:'month for 2 subjects'},
+  {id:'pk10',label:'Pakistan board · Class 10',online:3500,centre:4500,unit:'month for 2 subjects'},
+  {id:'pk11',label:'Pakistan board · Class 11',online:4000,centre:5000,unit:'month for 2 subjects'},
+  {id:'pk12',label:'Pakistan board · Class 12',online:4500,centre:5500,unit:'month for 2 subjects'},
+  {id:'intl9',label:'International board · Class 9 / O Level',online:6000,centre:8000,unit:'month for 2 subjects'},
+  {id:'intl10',label:'International board · Class 10 / IGCSE',online:7000,centre:11000,unit:'month for 2 subjects'},
+  {id:'intl11',label:'International board · Class 11 / AS',online:9000,centre:13000,unit:'month for 2 subjects'},
+  {id:'intl12',label:'International board · Class 12 / A Level',online:10000,centre:14000,unit:'month for 2 subjects'},
  ],
  ielts:[{id:'ielts8',label:'Academic or General Training · 8 weeks',online:14000,centre:18000,unit:'8-week course'}],
  acca:[
