@@ -22,7 +22,7 @@ it('pauses and resumes the decorative background without moving the course links
  expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled();
  fireEvent.click(screen.getByRole('button',{name:'Play background animation'}));
  expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2);
- expect(screen.getByRole('link',{name:'Find your course'})).toHaveAttribute('href','#study');
+ expect(screen.getByRole('link',{name:'Find your course'})).toHaveAttribute('href','/find-a-course');
  expect(screen.getByRole('link',{name:'Plan your application'})).toHaveAttribute('href','/apply');
 });
 it('does not attach a video source for reduced motion, including preference changes',async()=>{

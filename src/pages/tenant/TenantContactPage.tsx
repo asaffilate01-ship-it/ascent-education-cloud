@@ -22,6 +22,7 @@ import Seo from '@/components/Seo';
 import TurnstileChallenge from '@/components/enquiry/TurnstileChallenge';
 import RecruitmentFields,{emptyCandidate} from '@/components/enquiry/RecruitmentFields';
 import {readCandidateProfile} from '../../../supabase/functions/_shared/recruitment-profile';
+import {FamilyForm,type FamilySelection} from '@/components/enquiry/FamilyForm';
 export default function TenantContactPage() {
   const {slug}=useParams();
   const [query]=useSearchParams();
@@ -29,8 +30,9 @@ export default function TenantContactPage() {
   const interestKey=['course','area','mode','level','advice','request','campaign','interest','market','channel','fee_programme','fee_option','intro','intro_course','window'].map(key=>query.get(key)||'').join(':');
   return <ContactWorkspace key={`${slug||'unipathway'}:${interestKey}:${location.key}`} slug={slug}/>;
 }
-function ContactWorkspace({slug}:{slug?:string}) {
-  const [params] = useSearchParams();
+export function ContactWorkspace({slug,family,onBusy}:{slug?:string;family?:FamilySelection;onBusy?:(v:boolean)=>void}) {
+  const [query] = useSearchParams();
+  const params=family?new URLSearchParams():query;
   const interest=courseEnquiryPrefill(params);
   const campaign=(slug||'unipathway')==='unipathway'?campaignPrefill(params):null;
   const location=useLocation();
@@ -46,7 +48,7 @@ function ContactWorkspace({slug}:{slug?:string}) {
   const [privacyAcknowledged,setPrivacyAcknowledged]=useState(false);
   const [captchaToken,setCaptchaToken]=useState('');
   const [challengeRevision,setChallengeRevision]=useState(0);
-  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: campaign?.subject??advice?.subject??interest.subject, message: campaign?.kind==='study'&&acquisition ? campaign.message+feeEnquiryNote(params)+(intro?.note||'') : campaign?.message??advice?.message??interest.message });
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: family?'Course interest - '+family.title:campaign?.subject??advice?.subject??interest.subject, message: family?'':campaign?.kind==='study'&&acquisition ? campaign.message+feeEnquiryNote(params)+(intro?.note||'') : campaign?.message??advice?.message??interest.message });
   const [candidate,setCandidate]=useState(emptyCandidate);
   const [sending, setSending] = useState(false);
   const pending=useRef(false),alive=useRef(true);
@@ -54,10 +56,12 @@ function ContactWorkspace({slug}:{slug?:string}) {
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
   const { brandName, primaryColor } = useTenantBranding();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if(pending.current||mailAttempt?.retry===false)return;
-    if (!formData.name || !formData.email || !formData.message) {
+    const submission=family?{...formData,message:String(new FormData(e.currentTarget).get('enquiry')||'')}:formData;
+    if(family&&!privacyAcknowledged)return;
+    if (!formData.name || !formData.email || !submission.message) {
       toast.error('Please fill in all required fields');
       return;
     }
@@ -65,14 +69,14 @@ function ContactWorkspace({slug}:{slug?:string}) {
     if(recruitment&&!profile){toast.error('Please complete all required academic profile fields.');return;}
     if(secureContact&&!privacyAcknowledged){toast.error('Please read the privacy notice before sending.');return;}
     if(secureContact&&!captchaToken){toast.error('Complete security verification before sending.');return;}
-    pending.current=true;setSending(true);setFeedback(null);
+    pending.current=true;onBusy?.(true);setSending(true);setFeedback(null);
     try {
       const endpoint=mailRouting?'unipathway-public-message':secureContact?'unipathway-secure-contact':'contact-form';
       const attempt=mailRouting?(mailAttempt??{id:crypto.randomUUID(),retry:true}):null;
       if(attempt)setMailAttempt(attempt);
       const body=secureContact
-        ? {...formData,...(recruitment?{subject:'Recruitment Enquiry',candidate_profile:profile}:{}),tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken,...(attempt?{request_id:attempt.id,channel:'admissions'}:{})}
-        : {...formData,tenant_slug:slug||'unipathway'};
+        ? {...submission,...(recruitment?{subject:'Recruitment Enquiry',candidate_profile:profile}:{}),tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken,...(attempt?{request_id:attempt.id,channel:'admissions'}:{})}
+        : {...submission,tenant_slug:slug||'unipathway'};
       const {data,error}=await supabase.functions.invoke(endpoint,{body});
       if(!alive.current)return;
       if(error||(secureContact?data?.ok!==true:data?.success!==true)||(recruitment&&(data?.kind!=='recruitment'||data?.profile_version!==1)))throw new Error('Your message could not be confirmed. Please try again.');
@@ -89,12 +93,15 @@ function ContactWorkspace({slug}:{slug?:string}) {
       const message=mailRouting?'Your message could not be confirmed. Keep this reference and retry the original details after another security check, or contact admissions.':recruitment?'Your recruitment enquiry could not be confirmed. Your details are still here. Please retry or contact info@unipathway.pk.':'Your message could not be confirmed. Your details are still here. Please retry or contact admissions by email.';
       setFeedback({kind:'error',message});toast.error(message);
     } finally {
-      pending.current=false;
+      pending.current=false;onBusy?.(false);
       if(secureContact){setCaptchaToken('');setChallengeRevision(v=>v+1);}
       if(alive.current)setSending(false);
     }
   };
 
+  if(family)return <FamilyForm selection={family} details={formData} change={setFormData} onSubmit={handleSubmit}
+    sending={sending} attempt={mailAttempt} feedback={feedback} secure={secureContact} onToken={setCaptchaToken}
+    revision={challengeRevision} token={captchaToken} consent={privacyAcknowledged} agree={setPrivacyAcknowledged}/>;
   return (
     <div className="public-site min-h-dvh bg-background">
       <Seo title="Contact UniPathway — Talk to an Admissions Adviser" description="Speak to a UniPathway adviser about UK and Germany study pathways, diplomas, language courses and visa guidance. Ask about online and in-class learning." canonical="/contact" />
