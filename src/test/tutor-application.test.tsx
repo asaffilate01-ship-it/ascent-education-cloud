@@ -41,6 +41,8 @@ it('rejects files, broken data, forged fields and absent consent', () => {
     { file: 'x' },
     { cv: '%PDF-' + 'A'.repeat(200) },
     { whatsapp: 'invalid' },
+    { email: 'x@a.pk,y@b.pk' },
+    { email: 'x,y@b.pk' },
     { consent: 'no' },
     { years: '-1' },
     { start: '2027-02-29' },

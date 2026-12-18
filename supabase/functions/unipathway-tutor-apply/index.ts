@@ -93,7 +93,10 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const notify = (id: string) =>
+  const notify = (
+    id: string,
+    applicant?: { email: string; reference: string },
+  ) =>
     notifyTutorTeam(
       id,
       Deno.env.get('RESEND_API_KEY'),
@@ -106,6 +109,8 @@ Deno.serve(async (req: Request) => {
         if (result.error) throw Error();
         return result.data;
       },
+      fetch,
+      applicant,
     );
   if (
     typeof input?.retry_mail === 'string' &&
@@ -163,7 +168,7 @@ Deno.serve(async (req: Request) => {
     });
     if (error || typeof data !== 'string' || !/^UP-[A-F0-9]{12}$/.test(data))
       return unavailable();
-    await notify(id);
+    await notify(id, { email: String(a.email), reference: data });
     return json({ kind: 'tutor-v1', request_id: id, reference: data });
   } catch {
     return unavailable();
