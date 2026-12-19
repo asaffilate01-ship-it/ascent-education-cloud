@@ -16660,6 +16660,24 @@ export type Database = {
       uni_calendar_candidates: { Args: { p_module: string }; Returns: Json }
       uni_calendar_manage: { Args: { p_session: string }; Returns: boolean }
       uni_calendar_read: { Args: { p_session: string }; Returns: boolean }
+      uni_case_transport: {
+        Args: {
+          p_action: string
+          p_id: string
+          p_nonce: string
+          p_sender: string
+        }
+        Returns: Json
+      }
+      uni_case_work: {
+        Args: {
+          p_action: string
+          p_args?: Json
+          p_centre: string
+          p_role: string
+        }
+        Returns: Json
+      }
       uni_email_history: {
         Args: {
           p_audit?: boolean
