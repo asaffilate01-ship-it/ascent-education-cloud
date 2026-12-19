@@ -80,6 +80,7 @@ export default function TeachWithUs() {
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </Button>
+          <p className="mt-3"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" to="/january/tutor">Build a CV as you apply for January</Link></p>
         </PublicHero>
         <section
           className="grid gap-3 md:grid-cols-3"

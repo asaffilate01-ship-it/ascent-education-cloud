@@ -1,3 +1,4 @@
+import {familyReturn} from '@/lib/januaryNavigation';
 import {useEffect,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {ArrowRight,Search,ShieldCheck} from 'lucide-react';
@@ -43,6 +44,7 @@ export default function WorkspaceRolePicker(){
  return <Picker key={JSON.stringify([identity,user?.tenantId,roles])} roles={roles} activeRole={user?.role} loading={!!loading} hint={params.get('role')} onRole={setRole} onLogout={logout} navigate={navigate}/>;
 }
 function Picker({roles,activeRole,loading,hint,onRole,onLogout,navigate}:{roles:UserRole[];activeRole?:UserRole;loading:boolean;hint:string|null;onRole:(r:UserRole)=>void;onLogout:()=>Promise<void>;navigate:ReturnType<typeof useNavigate>}){
+ const [routeParams]=useSearchParams();
  const [search,setSearch]=useState(''),[family,setFamily]=useState('all');
  const [requested,setRequested]=useState<UserRole|null>(null);
  const [selected,setSelected]=useState<UserRole|null>(()=>roles.find(r=>r===hint)||null);
@@ -52,8 +54,8 @@ function Picker({roles,activeRole,loading,hint,onRole,onLogout,navigate}:{roles:
  useEffect(()=>{
   if(loading||signingOut||!activeRole||!roles.includes(activeRole))return;
   const next=requested||(roles.length===1?roles[0]:null);
-  if(next&&roles.includes(next)&&next===activeRole)navigate(ROLE_HOME[next],{replace:true});
- },[activeRole,loading,requested,roles,navigate,signingOut]);
+  if(next&&roles.includes(next)&&next===activeRole)navigate(familyReturn(routeParams,next) ?? ROLE_HOME[next],{replace:true});
+ },[activeRole,loading,requested,roles,navigate,signingOut,routeParams]);
  function open(){
   if(loading||signingOut||requested||!selectedRole||!roles.includes(selectedRole))return;
   setError('');setRequested(selectedRole);try{onRole(selectedRole);}catch{setRequested(null);setError('The selected role could not be opened. Please retry.');}

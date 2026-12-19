@@ -6,6 +6,7 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/react";
+import { familyReturn } from "@/lib/januaryNavigation";
 import { MemoryRouter } from "react-router-dom";
 import January from "@/pages/planning/January";
 import { feeOptions } from "@/lib/januaryFees";
@@ -14,7 +15,9 @@ import { readFileSync } from "node:fs";
 const { rpc, auth } = vi.hoisted(() => ({ rpc: vi.fn(), auth: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: { rpc } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: auth }));
-vi.mock("@/components/layout/DashboardLayout", () => ({ default: () => null }));
+vi.mock("@/components/layout/DashboardLayout", () => ({
+  default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 vi.mock("@/components/PublicNav", () => ({ default: () => null }));
 vi.mock("@/components/PublicFooter", () => ({ default: () => null }));
 afterEach(() => {
@@ -116,4 +119,112 @@ it("keeps the January course allowlist in step with the catalogue", () => {
       .flat()
       .map((c) => c.id),
   );
+});
+
+it("carries only catalogue fields through sign-in and never redirects staff", async () => {
+  auth.mockReturnValue({ user: null });
+  const route =
+    "/january?programme=acca&option=skills&paper=TX&mode=hybrid&request=Admissions&name=Private&url=https://example.invalid";
+  render(
+    <MemoryRouter initialEntries={[route]}>
+      <January />
+    </MemoryRouter>,
+  );
+  const href = screen
+    .getByRole("link", { name: "Sign in to continue" })
+    .getAttribute("href")!;
+  const link = new URL(href, "https://example.test");
+  expect(link.pathname).toBe("/login");
+  expect(href).not.toMatch(/Private|invalid/);
+  expect((screen.getByLabelText(/ACCA paper/) as HTMLSelectElement).value).toBe(
+    "TX",
+  );
+  link.searchParams.set("next", "//example.invalid");
+  expect(familyReturn(link.searchParams, "parent_guardian")).toBe(
+    "/january?programme=acca&option=skills&mode=hybrid&paper=TX&request=Admissions",
+  );
+  expect(familyReturn(link.searchParams, "centre_director")).toBeNull();
+  expect(familyReturn(link.searchParams, "superadmin")).toBeNull();
+  link.searchParams.set("option", "other");
+  expect(familyReturn(link.searchParams, "student")).not.toMatch(/other|TX/);
+  expect(
+    screen.getByText(/Compare the in-class fee/).getAttribute("href"),
+  ).toContain("option=skills&mode=centre&paper=TX");
+});
+const record = {
+  id: "r",
+  learner: "a",
+  nickname: "One",
+  course: "pk9",
+  mode: "centre",
+  state: "Requested",
+  kind: "Trial",
+  preference: "Thursday",
+  submitted: "2026-12-19T09:00:00Z",
+};
+it("blocks a second open trial for that learner only, including across modes", async () => {
+  auth.mockReturnValue({ user: family });
+  rpc.mockImplementation(async (name) => ({
+    data: name === "school_trial_times" ? [] : { ...data, items: [record] },
+  }));
+  render(
+    <MemoryRouter>
+      <January />
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByText("Plan for One"));
+  fireEvent.click(screen.getByRole("button", { name: /Online PKR/ }));
+  expect(screen.getByText(/already has an open/)).toBeTruthy();
+  expect(screen.queryByText("Send trial request")).toBeNull();
+  fireEvent.click(screen.getByText("Plan for Two"));
+  expect(screen.getByText("Send trial request")).toBeTruthy();
+  expect(screen.queryByText(/already has an open/)).toBeNull();
+  expect(
+    rpc.mock.calls.every(
+      ([name, args]) =>
+        name === "school_trial_times" || args.p_action === "list",
+    ),
+  ).toBe(true);
+});
+it("filters the loaded staff page and cancels status changes without a write", async () => {
+  auth.mockReturnValue({
+    user: { ...family, role: "admissions_admin", roles: ["admissions_admin"] },
+  });
+  rpc.mockResolvedValue({
+    data: {
+      ...data,
+      learners: null,
+      items: [
+        record,
+        {
+          ...record,
+          id: "v",
+          nickname: "Two",
+          state: "Closed",
+          kind: "Admissions",
+          mode: "online",
+        },
+      ],
+    },
+  });
+  render(
+    <MemoryRouter>
+      <January staff />
+    </MemoryRouter>,
+  );
+  fireEvent.change(await screen.findByLabelText("Status"), {
+    target: { value: "Requested" },
+  });
+  expect(screen.getByText(/1 of 2 shown/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Search this page"), {
+    target: { value: "Two" },
+  });
+  expect(screen.getByText(/No matches/)).toBeTruthy();
+  fireEvent.click(screen.getByText("Clear filters"));
+  expect(screen.getByText(/2 of 2 shown/)).toBeTruthy();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  fireEvent.click(screen.getByText("Start review"));
+  expect(confirm).toHaveBeenCalledOnce();
+  confirm.mockRestore();
+  expect(rpc).toHaveBeenCalledTimes(1);
 });

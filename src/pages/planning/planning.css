@@ -67,3 +67,49 @@
 .jan :is(input, button, select) {
   scroll-margin-block: 6rem;
 }
+.jan-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.35rem;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  border-radius: 1rem;
+}
+.jan-jump a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex: 1 1 8rem;
+  min-height: 2.9rem;
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.jan-jump a:first-child,
+.jan-jump a:hover {
+  background: hsl(var(--muted));
+}
+.jan [id] {
+  scroll-margin-block-start: 7rem;
+}
+.jan [data-stage="Requested"],
+.jan [data-stage="Reviewing"] {
+  background: hsl(var(--success) / 0.12);
+}
+.jan :is(select, input, button, a) {
+  max-width: 100%;
+}
+.jan-mode[aria-pressed="true"] b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 30rem) {
+  .jan-mode {
+    font-size: 0.875rem;
+  }
+  .jan .jan-panel {
+    padding: 1rem;
+  }
+}
