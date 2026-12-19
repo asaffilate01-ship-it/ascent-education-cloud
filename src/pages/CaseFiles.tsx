@@ -153,7 +153,7 @@ function Files({centre,id,role,email}:Actor){
  <a href="#find-record" className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-semibold hover:bg-muted">Find a record</a>
  </div>
  <form className="flex gap-2" onSubmit={e=>{e.preventDefault();void run(()=>list(fileSearch,0))}}>
- <Input type="search" aria-label="Search files" value={fileSearch} placeholder="Search files by name" onChange={e=>setFileSearch(e.target.value)}/><Button disabled={busy}>Search</Button></form>
+ <Input className="min-w-0 flex-1" type="search" aria-label="Search files" value={fileSearch} placeholder="Search files by name" onChange={e=>setFileSearch(e.target.value)}/><Button className="shrink-0" disabled={busy}>Search</Button></form>
  <div className="flex flex-wrap items-center justify-between gap-2">
  <select aria-label="Filter files on this page" value={typeFilter} onChange={e=>filterFiles(e.target.value)} className="min-h-11 rounded-lg border bg-background px-3 text-sm">
  <option value="all">All record types</option>
