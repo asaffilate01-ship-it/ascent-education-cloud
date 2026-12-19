@@ -271,8 +271,8 @@ function Files({centre,id,role,email}:Actor){
  {detail.sender&&<label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={signature} onChange={e=>sign(e.target.checked)}/>Include UniPathway signature</label>}
  {detail.sender&&signature&&<p className="whitespace-pre-line border-l-2 border-primary pl-3 text-sm">{signedBody('x',detail.sender).slice(3)}</p>}
  {detail.documents&&<div className="grid min-w-0 gap-2">
- <label>Attach one PDF, PNG or JPEG (up to 1 MB)
- <Input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{attach(e.target.files?.[0]);invalid('');e.target.value=''}}/></label>
+ {!attachment&&<label>Attach one PDF, PNG or JPEG (up to 1 MB)
+ <Input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{attach(e.target.files?.[0]);invalid('');e.target.value=''}}/></label>}
  {attachment&&<Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={()=>{attach(undefined);invalid('')}}>Remove {attachment.name}</Button>}
  </div>}
  {validation&&<p role="alert">{validation}</p>}
