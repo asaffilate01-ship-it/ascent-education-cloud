@@ -16678,6 +16678,16 @@ export type Database = {
         }
         Returns: Json
       }
+      uni_department_mail: {
+        Args: {
+          p_centre: string
+          p_message?: string
+          p_page?: number
+          p_role: string
+          p_search?: string
+        }
+        Returns: Json
+      }
       uni_email_history: {
         Args: {
           p_audit?: boolean
@@ -16709,6 +16719,10 @@ export type Database = {
       uni_mail_thread_access: {
         Args: { p_send?: boolean; p_thread: string }
         Returns: boolean
+      }
+      uni_overdue_count: {
+        Args: { p_centre: string; p_role: string }
+        Returns: number
       }
       unipathway_approve_exam_session_plan: {
         Args: {
