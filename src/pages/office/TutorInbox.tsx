@@ -46,18 +46,21 @@ const states = ['New', 'Reviewing', 'Contacted', 'Closed'];
 const control =
   'mt-1 block w-full rounded-lg border bg-background px-3 min-h-11';
 function Matching({
+  criteria,
   item,
   save,
 }: {
+  criteria: Record<string,string>;
   item: Application;
   save: (p: Proposal) => void;
 }) {
   const { form: a, proposal: p } = item;
+  const exact = (key:string,field:string) => (a[field] as string[]).find(x=>x.toLowerCase()===criteria[key]?.trim().toLowerCase()) ?? '';
   const [selection, choose] = useState({
-    subject: p?.subject ?? '',
-    skill: p?.skill ?? '',
-    mode: p?.mode ?? '',
-    slot: p?.slot ?? '',
+    subject: p?.subject ?? exact('subject','subjects'),
+    skill: p?.skill ?? exact('skill','skills'),
+    mode: p?.mode ?? exact('mode','modes'),
+    slot: p?.slot ?? exact('slot','slots'),
   });
   const selectors = {
     subject: 'subjects',
@@ -66,9 +69,9 @@ function Matching({
     slot: 'slots',
   } as const;
   const m = tutorMatch(a),
-    [unit, change] = useState<keyof typeof rates>(p?.unit ?? 'tuition'),
-    [low, min] = useState(p?.low ?? ''),
-    [high, max] = useState(p?.high ?? '');
+    [unit, change] = useState<keyof typeof rates>(p?.unit ?? (criteria.unit==='professional'||criteria.unit==='remote'?criteria.unit:'tuition')),
+    [low, min] = useState(p?.low ?? criteria.min ?? ''),
+    [high, max] = useState(p?.high ?? criteria.max ?? '');
   return (
     <section className="space-y-3 rounded-xl border bg-muted/40 p-4 text-sm [overflow-wrap:anywhere]">
       <h3 className="font-bold text-base">Teaching options for review</h3>
@@ -104,6 +107,7 @@ function Matching({
       </ul>
       <p>{a.restrictions}</p>
       <h4 className="font-bold">Proposed teaching allocation</h4>
+      {!p&&Object.entries(criteria).some(([k,v])=>k!=='unit'&&k!=='state'&&!!v)&&<p className="rounded-xl bg-card p-3">Exact teaching choices and pay limits from your search are suggested below. Verify availability and the approved band before saving.</p>}
       {p && (
         <p className="rounded-lg bg-card p-3">
           Saved for review · {p.subject} · {p.skill} · {p.mode} · {p.slot} ·{' '}
@@ -299,7 +303,7 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
   }
   return (
     <section className="mb-6 min-w-0 space-y-4 rounded-2xl border bg-card p-5 [overflow-wrap:anywhere]">
-      <h2 className="text-xl font-bold">Tutor applications</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Tutor applications</h2><Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to="/january/tutor">View applicant form</Link></div>
       <p className="text-sm">
         Private CV and application register. Each detailed view is logged.
       </p>
@@ -309,8 +313,9 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
       ) : item ? (
         <>
           <Button variant="outline" onClick={() => show(null)}>
-            Back to results
+            Back to results · Page {offset/20+1}
           </Button>
+          {rows?.find(r=>r.id===item.id)?.related&&<p role="status" className="rounded-xl border bg-muted p-3">Another application uses this email. Compare both records before contacting the applicant. A shared address alone does not establish identity.</p>}
           <h3 className="font-bold">
             {item.form.name} · {item.reference} · {item.state}
           </h3>
@@ -346,7 +351,7 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
             )}
           </div>
           <CandidateNotes key={item.id} candidate={item.id} tenant={tenant} />
-          <Matching
+          <Matching criteria={criteria}
             item={item}
             save={(plan) =>
               void load(offset, applied, item.id, 'propose', plan)
@@ -415,7 +420,8 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
               <p>
                 Page {offset / 20 + 1} · {applied || 'All tutor applications'}
               </p>
-              {!rows.length && <p>No matching applications.</p>}
+              <div className="flex flex-wrap gap-2 text-sm" aria-label="Applied filters">{Object.entries(criteria).filter(([key,value])=>value&&(key!=='unit'||criteria.min||criteria.max)).map(([key,value])=><span className="rounded-lg bg-muted px-3 py-2" key={key}>{({slot:'Availability',min:'Minimum PKR',max:'Maximum PKR',years:'Years or more',unit:'Session',city:'Location',state:'Status'} as Record<string,string>)[key]||key} · {key==='unit'?rates[value as keyof typeof rates]:value}</span>)}</div>
+              {!rows.length && <p>No matching applications. Try removing a filter or widening the pay range.</p>}
               {rows.slice(0, 20).map((r) => (
                 <button
                   className="block w-full rounded-xl border p-3 text-left hover:bg-muted"

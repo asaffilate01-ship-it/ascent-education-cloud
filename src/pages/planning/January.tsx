@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   GraduationCap,
@@ -18,6 +18,9 @@ import {
   feeOptions,
   feeProgrammes,
   formatPkr,
+  accaPapers,
+  feeGuideSearchParams,
+  readFeeGuideSelection,
   type FeeProgramme,
 } from "@/lib/januaryFees";
 import "./planning.css";
@@ -261,7 +264,10 @@ function RecordLine({
           {row.nickname} ·{" "}
           {courses.find((c) => c.id === row.course)?.label || row.course}
         </strong>
-        <span className="rounded-lg bg-muted px-2 py-1 text-sm">
+        <span
+          className="rounded-lg bg-muted px-2 py-1 text-sm font-semibold"
+          data-stage={row.state}
+        >
           {row.state}
         </span>
       </div>
@@ -274,7 +280,14 @@ function RecordLine({
       {staff && row.email && (
         <a
           className="block py-2 underline"
-          href={"mailto:" + encodeURIComponent(row.email).replace("%40", "@")}
+          href={
+            "mailto:" +
+            encodeURIComponent(row.email).replace("%40", "@") +
+            "?subject=" +
+            encodeURIComponent(
+              "UniPathway · January " + row.kind.toLowerCase() + " request",
+            )
+          }
         >
           {row.email}
         </a>
@@ -284,25 +297,53 @@ function RecordLine({
           variant="outline"
           disabled={busy}
           onClick={() => {
-            if (staff)
-              void run("update", { id: row.id, before: row.state, next });
-            else if (
+            if (staff) {
+              if (
+                window.confirm(
+                  (next === "Contacted"
+                    ? "Confirm you have contacted the family of "
+                    : next === "Closed"
+                      ? "Close this request for "
+                      : "Start reviewing the request for ") +
+                    row.nickname +
+                    "? This changes the status only. No email will be sent.",
+                )
+              )
+                void run("update", { id: row.id, before: row.state, next });
+            } else if (
               window.confirm("Withdraw this request for " + row.nickname + "?")
             )
               void run("withdraw", { id: row.id });
           }}
         >
-          {staff ? "Mark " + next : "Withdraw request"}
+          {staff
+            ? next === "Reviewing"
+              ? "Start review"
+              : next === "Contacted"
+                ? "Mark as contacted"
+                : "Close request"
+            : "Withdraw request"}
         </Button>
       )}
     </article>
   );
 }
 function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
-  const [group, category] = useState<FeeProgramme>("tuition"),
-    [course, choose] = useState("pk9"),
-    [mode, format] = useState<Mode>("centre"),
-    [kind, intent] = useState("Trial"),
+  const [params] = useSearchParams();
+  const initial = readFeeGuideSelection(params);
+  const [group, category] = useState<FeeProgramme>(initial.programme),
+    [course, choose] = useState(initial.optionId),
+    [mode, format] = useState<Mode>(
+      params.get("mode") === "hybrid"
+        ? "hybrid"
+        : params.get("mode") === "online"
+          ? "online"
+          : "centre",
+    ),
+    [paper, setPaper] = useState(initial.paperCode),
+    [kind, intent] = useState(
+      params.get("request") === "Admissions" ? "Admissions" : "Trial",
+    ),
     [preference, pick] = useState(""),
     [learner, select] = useState(""),
     [name, rename] = useState(""),
@@ -310,6 +351,22 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
   const { data, run, busy, status } = usePlanner(member);
   const option = feeOptions[group].find((x) => x.id === course)!;
   const child = data?.learners.find((l) => l.id === learner);
+  const active =
+    data?.items.filter((r) => Object.hasOwn(following, r.state)) ?? [];
+  const duplicate = active.find(
+    (r) => r.learner === learner && r.course === course && r.kind === kind,
+  );
+  const guide = feeGuideSearchParams(new URLSearchParams(), {
+    programme: group,
+    optionId: course,
+    mode: mode === "hybrid" ? "centre" : mode,
+    paperCode: paper,
+  });
+  const login = new URLSearchParams(guide);
+  login.set("continue", "january");
+  login.set("mode", mode);
+  login.set("request", kind);
+  const prefix = paper ? paper + " · " : "";
   function reset() {
     pick("");
     agree(false);
@@ -361,8 +418,20 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
             <circle cx="241" cy="137" r="6" fill="#edb65a" />
           </svg>
         </header>
+        <nav aria-label="Planner sections" className="jan-jump">
+          <a href="#course-options">Courses &amp; fees</a>
+          <a href="#family-request">Make a request</a>
+          {data && (
+            <a href="#family-history">My requests ({active.length} open)</a>
+          )}
+          <Link to="/january/tutor">Teach with us</Link>
+        </nav>
         <div className="grid items-start gap-5 lg:grid-cols-[1.4fr_1fr]">
-          <section className="jan-panel space-y-5">
+          <section
+            id="course-options"
+            tabIndex={-1}
+            className="jan-panel space-y-5"
+          >
             <h2 className="flex items-center gap-2 text-xl font-bold">
               <BookOpen size={22} /> Courses & fees
             </h2>
@@ -372,6 +441,7 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                 value={group}
                 onChange={(e) => {
                   const g = e.target.value as FeeProgramme;
+                  setPaper("");
                   category(g);
                   choose(feeOptions[g][0].id);
                   reset();
@@ -389,6 +459,7 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
               <select
                 value={course}
                 onChange={(e) => {
+                  setPaper("");
                   choose(e.target.value);
                   reset();
                 }}
@@ -400,6 +471,27 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                 ))}
               </select>
             </label>
+            {group === "acca" && (
+              <label>
+                ACCA paper (optional)
+                <select
+                  value={paper}
+                  onChange={(e) => {
+                    setPaper(e.target.value);
+                    reset();
+                  }}
+                >
+                  <option value="">Discuss with admissions</option>
+                  {accaPapers
+                    .filter((p) => p.band === course)
+                    .map((p) => (
+                      <option key={p.code} value={p.code}>
+                        {p.code} · {p.label}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
             <fieldset>
               <legend className="mb-2 font-bold">Study format</legend>
               <div className="grid grid-cols-3 gap-2">
@@ -412,6 +504,7 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                       aria-pressed={mode === m}
                       className="jan-mode"
                       onClick={() => {
+                        if (mode === m) return;
                         format(m);
                         reset();
                       }}
@@ -451,11 +544,20 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                 agree(false);
               }}
             />
-            <a href="/fees" className="inline-block underline">
-              Full January fee guide
-            </a>
+            <Link
+              to={"/fees?" + guide.toString()}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {mode === "hybrid"
+                ? "Compare the in-class fee for this course"
+                : "Full January fee guide"}
+            </Link>
           </section>
-          <aside className="jan-panel space-y-4">
+          <aside
+            id="family-request"
+            tabIndex={-1}
+            className="jan-panel space-y-4"
+          >
             <h2 className="text-xl font-bold">Admissions &amp; trials</h2>
             <label>
               What would you like to do?
@@ -489,8 +591,14 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                     Sign in to keep each learner’s choices and follow-up
                     separate.
                   </p>
+                  <p className="text-sm text-muted-foreground">
+                    Your course and format will carry over when you sign in as a
+                    parent or student. Choose a time again after signing in.
+                  </p>
                   <Button asChild>
-                    <Link to="/login">Sign in</Link>
+                    <Link to={"/login?" + login.toString()}>
+                      Sign in to continue
+                    </Link>
                   </Button>{" "}
                   <Link className="underline" to="/register">
                     Create an account
@@ -552,18 +660,46 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                       </select>
                     </label>
                   )}
-                  {child && (
+                  {child && duplicate && (
+                    <div
+                      role="status"
+                      className="rounded-xl border bg-muted p-4"
+                    >
+                      <strong>
+                        {child.name} already has an open{" "}
+                        {kind === "Trial"
+                          ? "trial request"
+                          : "admissions enquiry"}{" "}
+                        for this course.
+                      </strong>
+                      <p className="my-2">
+                        {modes[duplicate.mode]} · {duplicate.preference} ·{" "}
+                        {duplicate.state}
+                      </p>
+                      <a href="#family-history" className="underline">
+                        Review or withdraw this request
+                      </a>
+                    </div>
+                  )}
+                  {child && !duplicate && (
                     <form
                       className="space-y-4"
                       onSubmit={async (e) => {
                         e.preventDefault();
+                        if (
+                          !consent ||
+                          !child ||
+                          busy ||
+                          preference.trim().length < 2
+                        )
+                          return;
                         if (
                           await run("request", {
                             learner,
                             kind,
                             course,
                             mode,
-                            preference,
+                            preference: prefix + preference.trim(),
                             consent,
                           })
                         )
@@ -577,7 +713,7 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                         <input
                           required
                           minLength={2}
-                          maxLength={140}
+                          maxLength={140 - prefix.length}
                           placeholder={
                             kind === "Trial"
                               ? "e.g. Monday after 4 pm"
@@ -591,7 +727,8 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                         />
                       </label>
                       <p className="font-bold">
-                        {child.name} · {option.label} · {modes[mode]}
+                        {child.name} · {prefix}
+                        {option.label} · {modes[mode]}
                       </p>
                       <label className="flex gap-3 text-sm">
                         <input
@@ -626,26 +763,84 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                       </Button>
                     </form>
                   )}
-                  {child && (
-                    <section>
-                      <h3 className="mb-3 font-bold">
-                        Requests for {child.name}
-                      </h3>
-                      {!data.items.some((r) => r.learner === learner) && (
-                        <p>No requests yet.</p>
-                      )}
-                      {data.items
-                        .filter((r) => r.learner === learner)
-                        .map((row) => (
-                          <RecordLine key={row.id} {...{ row, run, busy }} />
-                        ))}
-                    </section>
-                  )}
                 </>
               )
             )}
           </aside>
         </div>
+        {data && (
+          <section
+            id="family-history"
+            tabIndex={-1}
+            className="jan-panel space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-bold">My requests</h2>
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => void run()}
+              >
+                Refresh requests
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Admissions will follow up by email. Withdrawing a request closes
+              it for this learner only.
+            </p>
+            {!data.learners.length && <p>Add a learner to start a request.</p>}
+            <div className="grid gap-4 md:grid-cols-2">
+              {data.learners.map((l) => {
+                const rows = data.items.filter((r) => r.learner === l.id);
+                const pending = rows.filter((r) =>
+                  Object.hasOwn(following, r.state),
+                );
+                const past = rows.filter(
+                  (r) => !Object.hasOwn(following, r.state),
+                );
+                return (
+                  <article
+                    key={l.id}
+                    className="min-w-0 rounded-2xl border p-4"
+                  >
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-bold">
+                        {l.name} · {pending.length} open
+                      </h3>
+                      <button
+                        className="min-h-11 text-sm font-semibold underline"
+                        disabled={busy}
+                        onClick={() => {
+                          if (learner !== l.id) {
+                            select(l.id);
+                            if (learner) reset();
+                          }
+                          document.getElementById("family-request")?.focus();
+                        }}
+                      >
+                        Plan for {l.name}
+                      </button>
+                    </div>
+                    {!rows.length && <p>No requests yet.</p>}
+                    {pending.map((row) => (
+                      <RecordLine key={row.id} {...{ row, run, busy }} />
+                    ))}
+                    {!!past.length && (
+                      <details>
+                        <summary className="cursor-pointer py-3 text-sm font-semibold">
+                          Closed and withdrawn ({past.length})
+                        </summary>
+                        {past.map((row) => (
+                          <RecordLine key={row.id} {...{ row, run, busy }} />
+                        ))}
+                      </details>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
         <section className="jan-panel flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="font-bold">Interested in teaching?</h2>
@@ -663,6 +858,32 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
 function Team({ user }: { user: Member }) {
   const { data, busy, status, run, offset } = usePlanner(user);
   const owner = user.role === "superadmin";
+  const [query, search] = useState(""),
+    [stage, filter] = useState(""),
+    [kind, scope] = useState(""),
+    [delivery, format] = useState("");
+  const page = data?.items?.slice(0, 30) ?? [];
+  const matching = page.filter(
+    (row) =>
+      (!stage || stage === row.state) &&
+      (!kind || kind === row.kind) &&
+      (!delivery || delivery === row.mode) &&
+      [
+        row.nickname,
+        row.email,
+        row.preference,
+        courses.find((c) => c.id === row.course)?.label,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const reset = () => {
+    search("");
+    filter("");
+    scope("");
+    format("");
+  };
   return (
     <DashboardLayout
       title={
@@ -674,11 +895,32 @@ function Team({ user }: { user: Member }) {
           January 2027 · Planning only. Availability, fees and payments require
           separate approval.
         </p>
-        {user.role === "centre_director" && (
-          <Button asChild>
-            <Link to="/office/recruitment">Review tutor matches</Link>
+        <nav aria-label="Related work" className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link
+              to={
+                owner
+                  ? "/landlord"
+                  : user.role === "centre_director"
+                    ? "/director/admissions"
+                    : "/admissions"
+              }
+            >
+              {owner ? "Platform overview" : "Admissions pipeline"}
+            </Link>
           </Button>
-        )}
+          <Button variant="outline" asChild>
+            <Link to="/january">Family planner</Link>
+          </Button>
+          {user.role === "centre_director" && (
+            <Button asChild>
+              <Link to="/office/recruitment">Review tutor matches</Link>
+            </Button>
+          )}
+          <Button disabled={busy} variant="outline" onClick={() => void run()}>
+            Refresh
+          </Button>
+        </nav>
         {status}
         {data &&
           (owner ? (
@@ -691,8 +933,78 @@ function Team({ user }: { user: Member }) {
             </div>
           ) : (
             <div className="jan-panel">
-              {!data.items.length && <p>No requests on this page.</p>}
-              {data.items.slice(0, 30).map((row) => (
+              <div className="space-y-4 pb-4">
+                <h2 className="font-bold text-xl">
+                  Family requests · Page {offset / 30 + 1}
+                </h2>
+                <label>
+                  Search this page
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                    placeholder="Learner, email, course or preference"
+                    maxLength={140}
+                  />
+                </label>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <label>
+                    Status
+                    <select
+                      value={stage}
+                      onChange={(e) => filter(e.target.value)}
+                    >
+                      <option value="">All statuses</option>
+                      {[...Object.keys(following), "Closed", "Withdrawn"].map(
+                        (x) => (
+                          <option key={x}>{x}</option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    Request type
+                    <select
+                      value={kind}
+                      onChange={(e) => scope(e.target.value)}
+                    >
+                      <option value="">All types</option>
+                      <option>Trial</option>
+                      <option>Admissions</option>
+                    </select>
+                  </label>
+                  <label>
+                    Format
+                    <select
+                      value={delivery}
+                      onChange={(e) => format(e.target.value)}
+                    >
+                      <option value="">All formats</option>
+                      {Object.entries(modes).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p role="status">
+                    {matching.length} of {page.length} shown on this page
+                  </p>
+                  <Button variant="outline" onClick={reset}>
+                    Clear filters
+                  </Button>
+                </div>
+                {!matching.length && (
+                  <p>
+                    {page.length
+                      ? "No matches on this page. Change filters or check another page."
+                      : "No requests on this page."}
+                  </p>
+                )}
+              </div>
+              {matching.map((row) => (
                 <RecordLine staff key={row.id} {...{ row, busy, run }} />
               ))}
               <div className="flex gap-3">

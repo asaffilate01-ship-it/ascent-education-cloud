@@ -520,6 +520,21 @@ export default function TutorApply({ guided = false }: { guided?: boolean }) {
                   autoComplete="off"
                 >
                   <fieldset disabled={busy} className="min-w-0">
+                    {guided && Object.values(errors).some(Boolean) && (
+                      <section className="mb-5 rounded-xl border border-destructive p-4" aria-label="Application corrections">
+                        <h3 className="font-semibold">Check these answers</h3>
+                        <ul>
+                          {fields.filter(f => errors[f.key]).map(f => (
+                            <li key={f.key}>
+                              <button type="button" className="min-h-11 py-2 text-left underline underline-offset-4" onClick={()=>{
+                                go(f.step);
+                                requestAnimationFrame(()=>document.getElementById('t-'+f.key)?.focus());
+                              }}>{steps[f.step]} · {f.key==='consent'?'Declaration':f.label} — {errors[f.key]}</button>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
                     <div className="grid gap-5 sm:grid-cols-2">
                       {fields.filter((f) => f.step === step).map(field)}
                     </div>
