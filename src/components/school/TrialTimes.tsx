@@ -1,316 +1,104 @@
-import TrialAgenda from '@/components/school/TrialAgenda';
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/lib/db';
 import { routes } from '@/lib/schoolPlanner';
 import { Button } from '@/components/ui/button';
+import TrialAgenda from '@/components/school/TrialAgenda';
 import StudyReminder from '@/components/StudyReminder';
-import { parseZonedAcademicTimestamp } from '@/lib/academicTime';
+import TrialLearnerPicker from '@/components/school/TrialLearnerPicker';
+import { formatTrialTime, validTrialSlots, validTrialAgenda, type TrialSlot } from '@/lib/schoolTrialReview';
 
-type Slot = {
-  id: string;
-  starts: string;
-  tutor: string;
-  bio: string;
-  available: number;
-  mine: boolean;
-};
-const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-function validTimes(rows: unknown): rows is Slot[] {
-  return (
-    Array.isArray(rows) &&
-    rows.length <= 100 &&
-    new Set(rows.map((s) => s?.id)).size === rows.length &&
-    rows.every(
-      (s) =>
-        s &&
-        typeof s.id === 'string' &&
-        uuid.test(s.id) &&
-        parseZonedAcademicTimestamp(s.starts) !== null &&
-        typeof s.tutor === 'string' &&
-        s.tutor.length <= 70 &&
-        typeof s.bio === 'string' &&
-        s.bio.length <= 220 &&
-        typeof s.mine === 'boolean' &&
-        Number.isInteger(s.available) &&
-        s.available >= 0 &&
-        s.available <= 20,
-    )
-  );
-}
-type Props = { track: string; mode: string; staff?: boolean };
+type Props = {track: string; mode: string; staff?: boolean};
 export function TrialDesk() {
-  const [track, set] = useState(routes[0].slug),
-    [mode, delivery] = useState('online');
-  return (
-    <details className="trial-controls mb-5 rounded-xl border bg-card p-4">
-      <summary className="cursor-pointer py-3 font-semibold">
-        Manage school trials and tutor introductions
-      </summary>
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
-        <label>
-          Tuition route
-          <select
-            className="block w-full rounded-lg border bg-background p-3"
-            value={track}
-            onChange={(e) => set(e.target.value)}
-          >
-            {routes.map((r) => (
-              <option key={r.slug} value={r.slug}>
-                {r.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Delivery
-          <select
-            className="block w-full rounded-lg border bg-background p-3"
-            value={mode}
-            onChange={(e) => delivery(e.target.value)}
-          >
-            <option value="online">Online</option>
-            <option value="centre">Jhelum centre</option>
-          </select>
-        </label>
-      </div>
-      <TrialAgenda staff />
-      <TrialTimes track={track} mode={mode} staff />
-    </details>
-  );
+  return <details className="mb-5 rounded-xl border bg-card p-4">
+    <summary className="cursor-pointer py-3 font-semibold">Manage school trials and tutor introductions</summary>
+    <p className="text-sm">Only pre-approved rooms, tutors and timetable entries can be published. Ask the timetable owner to prepare or correct slots.</p>
+    <TrialAgenda staff/>
+  </details>;
 }
 export default function TrialTimes(props: Props) {
-  const { user } = useAuth();
-  const role = user?.role || '';
-  const verified =
-    !!user?.id && !!user.tenantId && user.roles?.includes(user.role);
-  if (
-    props.staff &&
-    (!verified || !['centre_director', 'admissions_admin'].includes(role))
-  )
-    return null;
-  return (
-    <Times
-      key={JSON.stringify([
-        props.track,
-        props.mode,
-        user?.id,
-        user?.tenantId,
-        user?.roles,
-        role,
-      ])}
-      {...props}
-      member={!!verified && ['student', 'parent_guardian'].includes(role)}
-    />
-  );
+  const {user}=useAuth();
+  const role=user?.role||'';
+  const verified=!!user?.id&&!!user.tenantId&&user.roles?.includes(user.role);
+  if(props.staff)return verified&&['centre_director','admissions_admin'].includes(role)?<TrialAgenda staff/>:null;
+  return <Times key={JSON.stringify([props.track,props.mode,user?.id,user?.tenantId,user?.roles,role])}
+    {...props} member={!!verified&&['student','parent_guardian'].includes(role)}/>;
 }
-function Times({ track, mode, staff, member }: Props & { member: boolean }) {
-  const [slots, set] = useState<Slot[]>([]),
-    [status, say] = useState(''),
-    [zone, tz] = useState('Asia/Karachi');
-  const [busy, wait] = useState(false),
-    lock = useRef(false),
-    active = useRef(true);
-  const [confirm, ask] = useState('');
-  useEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-    };
-  }, []);
-  async function run(
-    action = 'list',
-    id?: string,
-    values?: Record<string, unknown>,
-  ) {
-    if (lock.current) return;
-    lock.current = true;
-    wait(true);
-    ask('');
-    say('Checking availability…');
-    let success = '';
-    try {
-      if (action !== 'list') {
-        const { data, error } = await db.rpc('school_trial_change', {
-          p_action: action,
-          p_id: id ?? null,
-          ...values,
-        });
-        if (error || !uuid.test(data) || (id && id !== data)) throw Error();
-        success = (
-          {
-            reserve: 'Trial reserved.',
-            cancel: 'Reservation cancelled.',
-            publish: 'Trial published.',
-            withdraw: 'Trial withdrawn.',
-          } as Record<string, string>
-        )[action];
-      }
-      if (!active.current) return;
-      const { data, error } = await db.rpc('school_trial_times', {
-        p_track: track,
-        p_delivery: mode,
-      });
-      if (error || !validTimes(data)) throw Error();
-      const future = data.filter((x) => Date.parse(x.starts) > Date.now());
-      if (active.current) {
-        set(future);
-        say(
-          [success, future.length ? '' : 'No future trials are listed.'].join(
-            ' ',
-          ),
-        );
-      }
-    } catch {
-      if (active.current) {
-        set([]);
-        say(
-          success
-            ? success + ' Refresh to check the timetable.'
-            : action === 'list'
-              ? 'Availability could not be verified. Use the trial request for staff confirmation.'
-              : 'Change unverified. Refresh before trying again or contact admissions.',
-        );
-      }
-    } finally {
-      lock.current = false;
-      if (active.current) wait(false);
-    }
+function Times({track,mode,member}:Props&{member:boolean}) {
+  const [slots,setSlots]=useState<TrialSlot[]>([]);
+  const [mine,setMine]=useState<string[]>([]);
+  const [status,say]=useState('');
+  const [zone,tz]=useState('Asia/Karachi');
+  const [learner,setLearner]=useState('');
+  const [checked,setChecked]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [confirm,ask]=useState<{id:string;action:'reserve'|'cancel'}|null>(null);
+  const active=useRef(true), lock=useRef(false);
+  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
+  function select(value:string) {
+    setLearner(value);setMine([]);setChecked(false);setSlots([]);ask(null);say('');
   }
-  return (
-    <section
-      id="trial-times"
-      className="scroll-mt-28 space-y-3 rounded-2xl border bg-card p-5 text-sm print:hidden"
-    >
-      <h2 className="text-xl font-bold">Trial timetable</h2>
-      <p>
-        30 minutes · {mode === 'centre' ? 'Jhelum centre' : 'Online'} ·{' '}
-        {routes.find((r) => r.slug === track)?.name}
-      </p>
-      {!staff && !member && (
-        <p>
-          Families can request a lesson above. Verified students and guardians
-          can reserve a published place when signed in.
-        </p>
-      )}
-      {staff && (
-        <form
-          className="grid gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            void run('publish', undefined, {
-              p_track: track,
-              p_delivery: mode,
-              p_starts: data.get('time') + ':00+05:00',
-              p_seats: Number(data.get('seats')),
-              p_tutor: data.get('tutor'),
-              p_bio: data.get('bio'),
-            });
-          }}
-        >
-          <label>
-            Start in Pakistan time · on the hour or half hour
-            <input type="datetime-local" name="time" step="1800" required />
-          </label>
-          <label>
-            Seats
-            <input type="number" name="seats" min="1" max="20" required />
-          </label>
-          <label>
-            Public tutor name
-            <input name="tutor" minLength={2} maxLength={70} required />
-          </label>
-          <label>
-            Approved tutor introduction
-            <input name="bio" minLength={10} maxLength={220} required />
-          </label>
-          <label>
-            <input type="checkbox" required /> I have confirmed tutor consent,
-            qualifications, capacity and timetable. These details will be
-            public.
-          </label>
-          <Button disabled={busy}>Publish trial</Button>
-        </form>
-      )}
-      <Button
-        type="button"
-        disabled={busy}
-        variant="outline"
-        onClick={() => void run()}
-      >
-        Check trial times
-      </Button>
-      <p role="status">{status}</p>
-      {slots.length > 0 && (
-        <label>
-          Show times in
-          <select value={zone} onChange={(e) => tz(e.target.value)}>
-            {['Asia/Karachi', 'Europe/London', 'Asia/Dubai', 'Asia/Riyadh'].map(
-              (z) => (
-                <option key={z}>{z}</option>
-              ),
-            )}
-          </select>
-        </label>
-      )}
-      {slots.map((s) => {
-        const when = new Intl.DateTimeFormat('en-GB', {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-          timeZone: zone,
-        }).format(new Date(s.starts));
-        const action = staff ? 'withdraw' : s.mine ? 'cancel' : 'reserve';
-        return (
-          <article
-            key={s.id}
-            className="space-y-2 border-t py-4 [overflow-wrap:anywhere]"
-          >
-            <strong>
-              {when} · {s.tutor}
-            </strong>
-            <p>{s.bio}</p>
-            <p>{s.mine ? 'Your reservation' : s.available + ' places left'}</p>
-            {s.mine && (
-              <StudyReminder
-                kind="class"
-                start={s.starts}
-                end={new Date(Date.parse(s.starts) + 1800000).toISOString()}
-              />
-            )}
-            {(staff || member) &&
-              (s.available || s.mine || staff ? (
-                confirm === s.id ? (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      disabled={busy}
-                      onClick={() => void run(action, s.id)}
-                    >
-                      Confirm {action}
-                    </Button>
-                    <Button variant="outline" onClick={() => ask('')}>
-                      Go back
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => ask(s.id)}
-                  >
-                    {staff
-                      ? 'Withdraw empty trial'
-                      : s.mine
-                        ? 'Cancel reservation'
-                        : 'Reserve one place'}
-                  </Button>
-                )
-              ) : (
-                <p>Session full</p>
-              ))}
-          </article>
-        );
-      })}
-    </section>
-  );
+  async function run(action:'list'|'reserve'|'cancel'='list',id?:string) {
+    if(lock.current||(action!=='list'&&(!member||!learner||!id||!checked)))return;
+    lock.current=true;setBusy(true);ask(null);setChecked(false);say('Checking availability…');
+    let success='';
+    try {
+      if(action!=='list'){
+        const {data,error}=await db.rpc('school_trial_v2_change',{p_action:action,p_id:id,p_learner:learner});
+        if(error||data!==id)throw Error();
+        success=action==='reserve'?'Reservation confirmed for selected learner.':'Reservation cancelled for selected learner.';
+      }
+      if(!active.current)return;
+      const {data,error}=await db.rpc('school_trial_v2_times',{p_track:track,p_delivery:mode});
+      if(error||!validTrialSlots(data))throw Error();
+      let booked:string[]=[];
+      if(member&&learner){
+        const a=await db.rpc('school_trial_v2_agenda',{p_learner:learner});
+        if(a.error||!validTrialAgenda(a.data))throw Error();
+        booked=a.data.map(x=>x.id);
+      }
+      if(active.current){
+        const future=data.filter(x=>Date.parse(x.starts)>Date.now());
+        setSlots(future);setMine(booked);setChecked(true);
+        say([success,future.length?'':'No future trials are listed. Use the trial request for staff confirmation.'].filter(Boolean).join(' '));
+      }
+    }catch{
+      if(active.current){setSlots([]);setMine([]);say(success?success+' Refresh before making another change.':
+        action==='list'?'Availability could not be verified. Use the trial request for staff confirmation.':
+        'Change unverified. Refresh before trying again or contact admissions.');}
+    }finally{lock.current=false;if(active.current)setBusy(false);}
+  }
+  return <section id="trial-times" className="scroll-mt-28 space-y-3 rounded-2xl border bg-card p-4 text-sm print:hidden">
+    <h2 className="text-xl font-bold">Trial timetable</h2>
+    <p>30 minutes · {mode==='centre'?'Jhelum centre':'Online'} · {routes.find(r=>r.slug===track)?.name}</p>
+    <p>{member?'Select and check each learner separately before reserving.':'Families can request a lesson above. Verified learners and guardians can reserve a published place when signed in.'}</p>
+    {member&&<TrialLearnerPicker selected={learner} onSelect={select} disabled={busy}/>}
+    <Button type="button" disabled={busy} variant="outline" onClick={()=>void run()}>Check trial times</Button>
+    <p role="status">{status}</p>
+    {slots.length>0&&<label className="block">Show times in
+      <select className="block min-h-11 w-full rounded-lg border bg-background p-2" value={zone} onChange={e=>tz(e.target.value)}>
+        {['Asia/Karachi','Europe/London','Asia/Dubai','Asia/Riyadh'].map(z=><option key={z}>{z}</option>)}
+      </select>
+    </label>}
+    {slots.map(s=>{
+      const booked=mine.includes(s.id),action=booked?'cancel':'reserve';
+      const when=formatTrialTime(s.starts,zone);
+      return <article key={s.id} className="space-y-2 border-t py-4 [overflow-wrap:anywhere]">
+        <strong>{when} ({zone}) · {s.tutor}</strong><p>{s.bio}</p>
+        <p>{booked?'Reserved for selected learner':s.available===0?'Session full':s.available+' places left'}</p>
+        {booked&&<StudyReminder kind="class" start={s.starts} end={new Date(Date.parse(s.starts)+1800000).toISOString()}/>}
+        {member&&learner&&checked&&(booked||s.available>0)&&(
+          confirm?.id===s.id?<div className="space-y-2">
+            <p>Confirm {action} for the selected learner only, {when} ({zone}).</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" disabled={busy} onClick={()=>void run(confirm.action,s.id)}>Confirm {action}</Button>
+              <Button type="button" variant="outline" onClick={()=>ask(null)}>Go back</Button>
+            </div>
+          </div>:<Button type="button" variant="outline" disabled={busy} onClick={()=>ask({id:s.id,action})}>
+            {booked?'Cancel selected learner’s reservation':'Reserve one place'}
+          </Button>
+        )}
+      </article>;
+    })}
+  </section>;
 }
