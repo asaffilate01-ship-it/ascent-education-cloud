@@ -36,6 +36,11 @@ function StaffWorkspace(){
  const allowed=(c:StaffCapability)=>!!data?.capabilities.includes(c);
  return <DashboardLayout title={role==='hr_officer'?'Recruitment and staff':role==='secretary'?'Schedule and tasks':'Office operations'} subtitle={role==='hr_officer'?'Review candidates and manage assigned staff tasks.':'Check your tasks and centre schedule.'}>
   <div className="space-y-5">
+   {authorised&&role==='hr_officer'&&<nav aria-label="Recruitment work" className="flex flex-wrap gap-2">
+    <Button asChild><Link to="/office/recruitment">Review tutor applications</Link></Button>
+    <Button asChild variant="outline"><Link to="/communications">Email inbox</Link></Button>
+    <Button asChild variant="outline"><Link to="/office/recruitment-evidence">Review recruitment evidence</Link></Button>
+   </nav>}
    {!authorised?<section role="alert" className="rounded-xl border bg-card p-5">A verified active Office Administrator, HR Officer or Secretary role and centre membership are required.</section>:
     !enabled?<section role="status" className="rounded-xl border bg-card p-6 space-y-3">
      <h2 className="text-lg font-semibold">Office access pending</h2>

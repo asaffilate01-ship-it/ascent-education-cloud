@@ -112,3 +112,36 @@ it('shows the audit history only in the authorised audit view', async () => {
     expect.objectContaining({ p_audit: true, p_message: 'mail' }),
   );
 });
+
+it('refreshes an assigned inbox without replaying message opens and clears revoked mail', async () => {
+  const msg = {
+    id: 'job',
+    subject: 'Interview time',
+    direction: 'inbound',
+    occurred: new Date().toISOString(),
+    sender: 'fixture@example.invalid',
+  };
+  const list = {
+    items: [msg],
+    unread: 1,
+    assignedInbox: 'jobs@unipathway.pk',
+    canAudit: false,
+  };
+  rpc
+    .mockResolvedValueOnce({ data: list })
+    .mockResolvedValueOnce({ data: { ...msg, body: 'Example body' } })
+    .mockResolvedValueOnce({ data: list })
+    .mockResolvedValueOnce({ error: { code: '42501' } });
+  render(<DomainMail centre="one" />);
+  expect(await screen.findByText('jobs@unipathway.pk')).toBeVisible();
+  expect(screen.queryByText('Domain archive')).toBeNull();
+  fireEvent.click(screen.getByText(/Interview time/));
+  expect(await screen.findByText('Example body')).toBeVisible();
+  fireEvent(document, new Event('visibilitychange'));
+  expect(rpc).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByText('Back to list'));
+  expect(await screen.findByText(/Interview time/)).toBeVisible();
+  fireEvent(document, new Event('visibilitychange'));
+  expect(await screen.findByRole('alert')).toHaveTextContent('two-step');
+  expect(screen.queryByText(/Interview time/)).toBeNull();
+});

@@ -71,8 +71,8 @@ function CommsWorkspace(){
   {domainMailEnabled&&user?.tenantId&&<VerifySession mail><DomainMail centre={user.tenantId}/></VerifySession>}
   <section aria-label="Communication channels" className="mb-5 grid gap-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
     <div aria-live="polite">
-      <h2 className="font-bold">{loading?'Checking mailbox access…':error?'Mailbox status unavailable':boxes.some(b=>b.enabled)?'Email workspace':boxes.length?'Mailbox sync is off':domainMailEnabled?'No shared mailbox assigned':'No mailbox assigned'}</h2>
-      {!error&&!loading&&<p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{boxes.some(b=>b.enabled)?'Review conversations, assign follow-ups and check queued replies below.':admin?'Use mailbox setup below to assign an existing @unipathway.pk inbox. Incoming email needs an active connector.':'You can use internal chat and notifications now. Ask your centre director if you need access to a shared inbox.'}</p>}
+      <h2 className="font-bold">{loading?'Checking mailbox access…':error?'Mailbox status unavailable':boxes.some(b=>b.enabled)?'Email workspace':boxes.length?'Mailbox sync is off':domainMailEnabled?'Shared conversations':'No mailbox assigned'}</h2>
+      {!error&&!loading&&<p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{boxes.some(b=>b.enabled)?'Review conversations, assign follow-ups and check queued replies below.':domainMailEnabled&&!boxes.length?'No team inbox is assigned here. Read synced email above. Internal chat and notifications are separate.':admin?'Use mailbox setup below to assign an existing @unipathway.pk inbox. Incoming email needs an active connector.':'You can use internal chat and notifications now. Ask your centre director if you need access to a shared inbox.'}</p>}
     </div>
     <nav className="flex flex-wrap gap-2" aria-label="Message channels">
       <Button asChild><Link to="/messaging">Open internal chat</Link></Button>
