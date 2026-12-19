@@ -8,7 +8,7 @@ import WorkspaceOptions from './WorkspaceOptions';
 import { activeRoleVerified } from '@/lib/roleMembership';
 import { ReactNode } from 'react';
 import DashboardSidebar from './DashboardSidebar';
-import { ArrowLeft, Search, LayoutGrid } from 'lucide-react';
+import { ArrowLeft, Search, LayoutGrid, Mail, MessagesSquare, Bell, FolderOpen } from 'lucide-react';
 import { useAuth, ROLE_HOME, ROLE_LABELS } from '@/contexts/AuthContext';
 import { useLocation, Link } from 'react-router-dom';
 import AdvancedSearch from '@/components/AdvancedSearch';
@@ -71,7 +71,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
               <span className="hidden lg:inline">Search workspace</span>
               <kbd className="hidden rounded border border-border/60 bg-muted px-1.5 py-0.5 font-mono text-xs xl:inline" aria-hidden="true">Ctrl K</kbd>
             </button>
-            <CommsBadge />
+            <CommsBadge showFollowUps={verified && [homePath,'/communications','/case-files','/notifications','/messaging'].includes(location.pathname)} />
             <NotificationBell />
             <WorkspaceOptions />
           </div>
@@ -90,13 +90,30 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
             {verified&&!showBreadcrumb&&<Link to={workspacePath('/workspace',location.search)} className="hidden min-h-11 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-semibold shadow-sm transition-colors hover:bg-accent md:inline-flex"><LayoutGrid className="size-4 text-primary" aria-hidden="true"/>All services</Link>}
             </div>}</div>{showShortcuts && <WorkspaceShortcuts />}{!!workspaceLinks.length && <nav aria-label="Learning workspace" className="mb-5 flex flex-wrap gap-2">{workspaceLinks.map(([label,to])=><Link key={to} to={workspacePath(to,location.search)} aria-current={location.pathname===to?'page':undefined} className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-medium ${location.pathname===to?'bg-primary text-primary-foreground':'bg-card hover:bg-accent'}`}>{label}</Link>)}</nav>}
             {verified&&homePath&&<RoleRail role={user.role} home={homePath} search={()=>setCmdOpen(true)}/>}
-            {verified&&user&&homePath===location.pathname&&<nav aria-label="Dashboard tools" className="mb-4 flex flex-wrap gap-x-5 rounded-xl border bg-card px-4 text-sm font-semibold">
-              <Link className="inline-flex min-h-11 items-center hover:underline" to="/workspace">Workspace &amp; roles</Link>
-              <Link className="inline-flex min-h-11 items-center hover:underline" to="/communications">Email</Link>
-              {caseRoles.includes(user.role)&&user.tenantId&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/case-files">Case files &amp; tasks</Link>}
-              {user.role==='superadmin'&&user.roles.includes('admissions_admin')&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions">Admissions workspace</Link>}
-              {user.role==='admissions_admin'&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions/agent-referrals">Agent referrals</Link>}
-            </nav>}
+            {verified && user && (homePath === location.pathname ||
+              ['/communications','/case-files','/messaging','/notifications'].includes(location.pathname)) && (
+              <nav aria-label="Dashboard tools" className="mb-5 rounded-2xl border bg-card p-1.5 shadow-sm">
+                <div className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap">
+                  {[
+                    {to:'/communications',label:'Email',Icon:Mail},
+                    ...(caseRoles.includes(user.role) && user.tenantId
+                      ? [{to:'/case-files',label:'Case files & tasks',Icon:FolderOpen}] : []),
+                    {to:'/messaging',label:'Internal chat',Icon:MessagesSquare},
+                    {to:'/notifications',label:'Notifications',Icon:Bell},
+                  ].map(({to,label,Icon}) => (
+                    <Link key={to} to={to} aria-current={location.pathname===to?'page':undefined}
+                      className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2 text-sm font-semibold hover:bg-muted focus-visible:ring-2 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-4">
+                      <Icon aria-hidden className="size-4 shrink-0"/>{label}
+                    </Link>
+                  ))}
+                </div>
+                {homePath===location.pathname && <div className="mt-1 flex flex-wrap gap-x-5 border-t px-2 text-sm">
+                  <Link className="inline-flex min-h-11 items-center hover:underline" to="/workspace">Workspace &amp; roles</Link>
+                  {user.role==='superadmin'&&user.roles.includes('admissions_admin')&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions">Admissions workspace</Link>}
+                  {user.role==='admissions_admin'&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions/agent-referrals">Agent referrals</Link>}
+                </div>}
+              </nav>
+            )}
             <SectionJump key={location.pathname} />{children}<ClassroomDashboardEntry /></div>
         </motion.main>
       </div>

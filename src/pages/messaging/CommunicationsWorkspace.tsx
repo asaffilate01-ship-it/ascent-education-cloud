@@ -1,3 +1,4 @@
+import {DepartmentMail} from '@/components/DepartmentMail';
 import {caseRoles} from '@/lib/caseRoles';
 import VerifySession from '@/components/auth/RecruitmentVerification';
 import {DomainMail,domainMailEnabled} from '@/components/DomainMail';
@@ -26,6 +27,7 @@ function CommsWorkspace(){
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[search,setSearch]=useState(''),[filter,setFilter]=useState('all');
  const [box,setBox]=useState(''),[to,setTo]=useState(''),[subject,setSubject]=useState(''),[body,setBody]=useState(''),[newTask,setNewTask]=useState(''),[taskOwner,setTaskOwner]=useState(''),[taskDue,setTaskDue]=useState(''),[ai,setAi]=useState('');
  const [mailAddress,setMailAddress]=useState(''),[provider,setProvider]=useState('imap'),[graphId,setGraphId]=useState(''),[memberId,setMemberId]=useState(''),[enable,setEnable]=useState(false),[allowSend,setAllowSend]=useState(false);
+ const [department,setDepartment]=useState(false);
  const admin=!!user&&['centre_director','superadmin'].includes(user.role)&&user.roles?.includes(user.role)===true;
  const thread=threads.find(t=>t.id===selected),mailbox=boxes.find(b=>b.id===thread?.mailbox_id);
  const canSend=!!thread&&members.some(m=>m.mailbox_id===thread.mailbox_id&&m.user_id===user?.id&&m.can_send);
@@ -68,17 +70,23 @@ function CommsWorkspace(){
  async function update(values:Row){await rpc('update_uni_mail_thread',{p_thread:selected,p_assignee:thread?.assigned_to||null,p_status:thread?.status,p_priority:thread?.priority,p_due:thread?.due_at||null,...values});}
  const visible=threads.filter(t=>(filter==='all'||t.status===filter)&&(ownerFilter==='all'||ownerFilter==='mine'&&t.assigned_to===user?.id||ownerFilter==='unassigned'&&!t.assigned_to||ownerFilter==='overdue'&&t.status!=='completed'&&t.due_at&&Date.parse(t.due_at)<Date.now())&&`${t.subject} ${boxes.find(b=>b.id===t.mailbox_id)?.address||''}`.toLowerCase().includes(search.toLowerCase()));
  const currentPage=Math.min(page,Math.max(0,Math.ceil(visible.length/25)-1));
- return <DashboardLayout title="Communications" subtitle="UniPathway email, actions and correspondence history" actions={<Button variant="outline" disabled={loading||busy} onClick={()=>void action(async()=>{})}>Refresh</Button>}>
-  {domainMailEnabled&&user?.tenantId&&<VerifySession mail><DomainMail centre={user.tenantId} canFile={user.roles?.includes(user.role)&&caseRoles.includes(user.role)}/></VerifySession>}
+ return <DashboardLayout title="Communications" showShortcuts={false} subtitle="Email and shared conversations" actions={<Button variant="outline" disabled={loading||busy} onClick={()=>void action(async()=>{})} aria-label="Refresh team inbox">Refresh</Button>}>
+  {user?.role==='superadmin' && user.roles?.includes('superadmin') && user.roles.includes('admissions_admin') &&
+    <p className="mb-4 rounded-xl border-l-4 border-primary bg-muted p-3 text-sm">
+      You’re using Platform Owner. <Link className="font-semibold underline" to="/admissions">Switch to Admissions</Link> to file mail and write from a centre case.
+    </p>}
+  {!selected&&domainMailEnabled&&user?.tenantId&&<VerifySession mail>
+  {user.roles?.includes(user.role)&&['admissions_admin','hr_officer'].includes(user.role)&&
+  <Button className="mb-3" variant="outline" onClick={()=>setDepartment(!department)}>{department?'Return to my email':'Open department inbox'}</Button>}
+  {department?<DepartmentMail centre={user.tenantId} role={user.role}/>:<DomainMail centre={user.tenantId} canFile={user.roles?.includes(user.role)&&caseRoles.includes(user.role)}/> }
+  </VerifySession>}
+  {selected&&<Button className="mb-4" variant="outline" disabled={busy} onClick={()=>selectThread('')}>Back to all email</Button>}
   <section aria-label="Communication channels" className="mb-5 grid gap-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
     <div aria-live="polite">
       <h2 className="font-bold">{loading?'Checking mailbox access…':error?'Mailbox status unavailable':boxes.some(b=>b.enabled)?'Email workspace':boxes.length?'Mailbox sync is off':domainMailEnabled?'Shared conversations':'No mailbox assigned'}</h2>
-      {!error&&!loading&&<p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{boxes.some(b=>b.enabled)?'Review conversations, assign follow-ups and check queued replies below.':domainMailEnabled&&!boxes.length?'No team inbox is assigned here. Read synced email above. Internal chat and notifications are separate.':admin?'Use mailbox setup below to assign an existing @unipathway.pk inbox. Incoming email needs an active connector.':'You can use internal chat and notifications now. Ask your centre director if you need access to a shared inbox.'}</p>}
+      {!error&&!loading&&<p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{boxes.some(b=>b.enabled)?'Review conversations, assign follow-ups and check queued replies below.':domainMailEnabled&&!boxes.length?'No shared inbox is assigned to this role.':admin?'Use mailbox setup below to assign an existing @unipathway.pk inbox. Incoming email needs an active connector.':'You can use internal chat and notifications now. Ask your centre director if you need access to a shared inbox.'}</p>}
     </div>
     <nav className="flex flex-wrap gap-2" aria-label="Message channels">
-      {user?.roles?.includes(user.role)&&caseRoles.includes(user.role)&&<Button asChild><Link to="/case-files">Case files &amp; tasks</Link></Button>}
-      <Button asChild><Link to="/messaging">Open internal chat</Link></Button>
-      <Button asChild variant="outline"><Link to="/notifications">Notifications</Link></Button>
       {user?.roles?.includes(user.role)&&['centre_director','admissions_admin'].includes(user.role)&&<Button asChild variant="outline"><Link to={user.role==='centre_director'?'/director/admissions':'/admissions/applications'}>Admissions</Link></Button>}
       {user?.roles?.includes(user.role)&&['centre_director','hr_officer'].includes(user.role)&&<Button asChild variant="outline"><Link to="/office/recruitment">Tutor applications</Link></Button>}
     </nav>
