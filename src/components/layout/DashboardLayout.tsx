@@ -71,7 +71,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
               <span className="hidden lg:inline">Search workspace</span>
               <kbd className="hidden rounded border border-border/60 bg-muted px-1.5 py-0.5 font-mono text-xs xl:inline" aria-hidden="true">Ctrl K</kbd>
             </button>
-            <CommsBadge />
+            <CommsBadge showFollowUps={verified && [homePath,'/communications','/case-files','/notifications','/messaging'].includes(location.pathname)} />
             <NotificationBell />
             <WorkspaceOptions />
           </div>
