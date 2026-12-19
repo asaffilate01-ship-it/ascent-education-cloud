@@ -219,6 +219,7 @@ const GermanPreparation = lazy(() => import("./pages/promo/GermanPreparation"));
 const FundedCourses = lazy(() => import("./pages/promo/FundedCourses"));
 const Careers = lazy(() => import("./pages/promo/Careers"));
 const Jobs = lazy(() => import("./pages/promo/Jobs"));
+const January = lazy(() => import("./pages/planning/January"));
 const TutorApply = lazy(() => import("./pages/promo/TutorApply"));
 const TeachWithUs = lazy(() => import("./pages/promo/TeachWithUs"));
 const StudentSupport = lazy(() => import("./pages/promo/StudentSupport"));
@@ -367,6 +368,10 @@ function AppRoutes() {
         <Route path="/" element={<PromoHome />} />
         <Route path="/find-a-course" element={<CourseFinder />} />
         <Route path="/fees" element={<JanuaryFeeGuide />} />
+        <Route path="/january" element={<January />} />
+        <Route path="/january/tutor" element={<TutorApply guided />} />
+        <Route path="/admissions/trial-requests" element={<RoleGuard allowed={['admissions_admin','centre_director']}><January staff /></RoleGuard>} />
+        <Route path="/landlord/january" element={<Landlord><January staff /></Landlord>} />
         <Route path="/free-trial" element={<IntroductoryLearning kind="trial" />} />
         <Route path="/jhelum/open-day" element={<IntroductoryLearning kind="visit" />} />
         <Route path="/online" element={<AcquisitionLanding market="pakistan" />} />

@@ -1,3 +1,4 @@
+import CandidateNotes from './CandidateNotes';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useRef, useState } from 'react';
@@ -5,7 +6,7 @@ import { db } from '@/lib/db';
 import { Button } from '@/components/ui/button';
 import { TutorSummary } from '@/components/enquiry/TutorSummary';
 import {
-  readTutor,
+  modes, slots, subjects, readTutor,
   rates,
   type TutorForm,
 } from '../../../supabase/functions/_shared/tutor-form';
@@ -36,6 +37,11 @@ type Application = Pick<Row, 'id' | 'reference' | 'state' | 'received'> & {
   proposal: Proposal | null;
   revision: number;
 };
+function whatsappNumber(value:string){
+  const raw=value.replace(/[ ()-]/g,'')
+  const digits=/^03[0-9]{9}$/.test(raw)?'92'+raw.slice(1):/^92[0-9]{10}$/.test(raw)?raw:raw.replace(/^(?:[+]|00)/,'')
+  return (/^(?:[+]|00|03|92)/.test(raw)&&/^[1-9][0-9]{7,14}$/.test(digits))?digits:''
+}
 const states = ['New', 'Reviewing', 'Contacted', 'Closed'];
 const control =
   'mt-1 block w-full rounded-lg border bg-background px-3 min-h-11';
@@ -188,6 +194,7 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
     [item, show] = useState<Application | null>(null),
     [error, fail] = useState(''),
     [busy, set] = useState(false);
+  const [criteria, applyCriteria] = useState<Record<string,string>>({});
   const pending = useRef(false);
   async function retryMail(id: string) {
     if (pending.current) return;
@@ -221,6 +228,7 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
     id?: string,
     action = 'view',
     plan?: Proposal,
+    filters = criteria,
   ) {
     if (pending.current) return;
     pending.current = true;
@@ -229,7 +237,8 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
     show(null);
     if (!id) list(null);
     try {
-      const { data, error } = await db.rpc('review_tutor_intake', {
+      const advanced = !id && Object.entries(filters).some(([k,v]) => k !== 'unit' && v);
+      const { data, error } = advanced ? await db.rpc('january_tutor_search', {p_offset:start,p_query:q,p_filters:filters}) : await db.rpc('review_tutor_intake', {
         p_id: id ?? null,
         p_offset: start,
         p_action: action,
@@ -273,6 +282,7 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
           )
         )
           throw Error();
+        applyCriteria(filters);
         page(start);
         filter(q);
         list(data.items);
@@ -305,6 +315,11 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
             {item.form.name} · {item.reference} · {item.state}
           </h3>
           <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4" to="/case-files" state={{caseRecord:{kind:'candidate',record:item.id,title:item.reference}}}>Case file</Link>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild variant="outline"><a href={'mailto:'+encodeURIComponent(String(item.form.email)).replace('%40','@')}>Email</a></Button>
+            <Button asChild variant="outline"><a href={'tel:'+String(item.form.phone).replace(/[^+0-9]/g,'')}>Call</a></Button>
+            {whatsappNumber(String(item.form.whatsapp)) ? <Button asChild variant="outline"><a target="_blank" rel="noreferrer" href={'https://wa.me/'+whatsappNumber(String(item.form.whatsapp))}>WhatsApp (new tab)</a></Button> : <span>Confirm the WhatsApp country code first.</span>}
+          </div>
           <p>
             {item.form.email} · Mobile {item.form.phone} · WhatsApp{' '}
             {item.form.whatsapp}
@@ -330,6 +345,7 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
               </>
             )}
           </div>
+          <CandidateNotes key={item.id} candidate={item.id} tenant={tenant} />
           <Matching
             item={item}
             save={(plan) =>
@@ -364,7 +380,9 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
             className="flex flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
-              void load();
+              const filters=Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>
+              if(filters.min && filters.max && Number(filters.min)>Number(filters.max)){fail('Maximum pay must be at least the minimum.');return}
+              void load(0,query,undefined,'view',undefined,filters);
             }}
           >
             <label className="min-w-0 flex-1 text-sm">
@@ -376,7 +394,21 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
                 onChange={(e) => search(e.target.value)}
               />
             </label>
+            <details className="w-full" open={Object.entries(criteria).some(([key,v])=>key!=='unit'&&!!v)}>
+              <summary className="min-h-11 cursor-pointer font-semibold">Filter by teaching need</summary>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {([['subject','Subject',Object.values(subjects).flat()],['mode','Teaching format',modes],['slot','Availability (PKT)',slots],['state','Status',states]] as const).map(([key,title,values])=>
+                <label key={key}>{title}<select className={control} name={key} defaultValue={criteria[key]}><option value="">Any</option>{values.map(v=><option key={v}>{v}</option>)}</select></label>)}
+              <label>Skill<input className={control} name="skill" maxLength={80} defaultValue={criteria.skill}/></label>
+              <label>Location<input className={control} name="city" maxLength={80} defaultValue={criteria.city}/></label>
+              <label>Minimum years teaching<input className={control} name="years" type="number" min="0" max="80" step=".1" defaultValue={criteria.years}/></label>
+              <label>Pay basis<select className={control} name="unit" defaultValue={criteria.unit}>{Object.entries(rates).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+              {['min','max'].map(key=><label key={key}>{key==='min'?'Minimum':'Maximum'} PKR<input className={control} name={key} type="number" min="1" max="9999999" defaultValue={criteria[key]}/></label>)}
+              </div>
+              <p className="mt-3 text-sm">A pay limit excludes applicants who left that rate open for discussion.</p>
+            </details>
             <Button type="submit">Find applications</Button>
+            <Button type="button" variant="outline" onClick={()=>{search('');void load(0,'',undefined,'view',undefined,{})}}>Clear filters</Button>
           </form>
           {rows && (
             <>

@@ -148,6 +148,7 @@ function AdmissionsWorkspace() {
               <List className="w-3.5 h-3.5" />
             </button>
           </div>
+          <Button asChild variant="outline"><Link to="/admissions/trial-requests">Family requests</Link></Button>
           <Button asChild variant="outline"><Link to="/communications">Email inbox</Link></Button>
           <Button asChild variant="outline"><Link to={user?.role==='centre_director'?'/director/agent-referrals':'/admissions/agent-referrals'}>Review agent referrals</Link></Button>
           <Button variant="outline" onClick={() => void refetch()}>Refresh applications</Button>
