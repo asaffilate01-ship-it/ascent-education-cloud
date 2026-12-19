@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Mail, RefreshCw, Search } from 'lucide-react';
+import { ArrowLeft, Mail, RefreshCw, Search, ArrowDownLeft, ArrowUpRight, FolderPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { db } from '@/lib/db';
@@ -33,7 +33,7 @@ type Results = {
 const date = (stamp: string) =>
   new Date(stamp).toLocaleString('en-GB', {
     dateStyle: 'medium',
-    timeStyle: 'short',
+    timeStyle: 'short', timeZone: 'Asia/Karachi',
   });
 const filters = [
   ['all', 'All mail'],
@@ -143,12 +143,15 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
               {query.audit
                 ? 'Restricted access · Opens are logged'
                 : list
-                  ? list.unread + ' unread · Synced copies'
+                  ? list.unread + ' unread · Pakistan time'
                   : 'UniPathway correspondence'}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {canFile && !query.audit && !query.id && list && (
+            <Button asChild><a href="/case-files?compose=1">Write from case</a></Button>
+          )}
           {(query.audit || list?.canAudit) && (
             <Button
               variant="outline"
@@ -185,8 +188,7 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
       </header>
       {list?.assignedInbox && !query.audit && (
         <p className="border-b bg-muted/40 px-5 py-3 text-sm">
-          <strong>{list.assignedInbox}</strong> · Read-only copies. Use webmail
-          to reply.
+          <strong>{list.assignedInbox}</strong> · {canFile ? 'File a message to reply or assign a follow-up.' : 'Synced copies · Open webmail to reply.'}
         </p>
       )}
       {!query.id && (
@@ -277,12 +279,16 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
             return (
               <button
                 type="button"
-                className="block w-full border-t px-5 py-4 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-3 border-t p-4 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-5" 
                 key={item.id}
                 onClick={() => setQuery({ ...query, id: item.id })}
               >
+                <span aria-hidden className={`rounded-full p-2 ${unread?'bg-primary text-primary-foreground':'bg-muted text-muted-foreground'}`}>
+                  {incoming?<ArrowDownLeft size={16}/>:<ArrowUpRight size={16}/>}
+                </span>
+                <span className="min-w-0">
                 <span className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span className="min-w-0 truncate">
+                  <span className="min-w-0 font-semibold">
                     {incoming ? 'From ' + item.sender : 'To ' + item.addresses}
                   </span>
                   <time>{date(item.occurred)}</time>
@@ -303,6 +309,7 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
                     {item.mailbox} · {item.source}
                   </span>
                 )}
+                </span>
               </button>
             );
           })}
@@ -340,12 +347,17 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
               {detail.source === 'imap' ? 'Mailbox copy' : 'Provider accepted'}
             </p>
           </div>
+          {canFile && !query.audit && (
+            <div className="my-4 flex flex-wrap items-center gap-3 border-y py-3">
+              <Button asChild><a href={'/case-files?message=' + encodeURIComponent(detail.id)}>
+                <FolderPlus aria-hidden className="mr-2 size-4"/>File email
+              </a></Button>
+              <span className="text-sm text-muted-foreground">Choose a case to reply, forward text or assign a task.</span>
+            </div>
+          )}
           <p className="my-5 whitespace-pre-wrap text-sm leading-7">
             {detail.body || 'No plain text available.'}
           </p>
-          {canFile && !query.audit && (
-            <a className="my-3 inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted" href={'/case-files?message=' + encodeURIComponent(detail.id)}>File email</a>
-          )}
           {detail.attachments > 0 && (
             <p>Open the original in webmail for attachments.</p>
           )}
@@ -362,7 +374,7 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
                 Access history
               </summary>
               <p className="mt-2 text-xs text-muted-foreground">
-                Last 100 opens, including this review. Times are local.
+                Last 100 opens, including this review. Times are in Pakistan.
               </p>
               <ol className="mt-3 divide-y">
                 {detail.history.map((entry, index) => (
