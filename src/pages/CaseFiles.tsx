@@ -1,0 +1,177 @@
+import {useEffect, useRef, useState} from 'react';
+import {Link, useSearchParams} from 'react-router-dom';
+import {ArrowLeft, FolderOpen, Mail, ListChecks, Search} from 'lucide-react';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import VerifySession from '@/components/auth/RecruitmentVerification';
+import {useAuth} from '@/contexts/AuthContext';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {db} from '@/lib/db';
+import {caseRoles} from '@/lib/caseRoles';
+import {activeRoleVerified} from '@/lib/roleMembership';
+
+const labels = {student:'Student',application:'Application',course:'Course',module:'Module',tutor:'Tutor / lecturer',staff:'Staff'};
+type Kind=keyof typeof labels;
+type FileRow={id:string;kind:Kind;title:string;record_id:string;updated:string};
+type Task={id:string;instruction:string;due:string;completed?:string;assignee:string};
+type MailRow={id:string;subject:string;sender:string;addresses:string;direction:string;occurred:string};
+type Message=MailRow&{body:string};
+type Draft={id:string;subject:string;recipient:string;state:string;created:string};
+type Detail={file:string;messages:MailRow[];tasks:Task[];outbox:Draft[];events:{id:number;actor:string;action:string;item:string;happened:string}[];sender:string|null};
+type Inbox={files:FileRow[];tasks:Task[];sender:string|null};
+type Actor={id:string;role:string;centre:string;email:string};
+const date=(s:string)=>new Date(s).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Karachi'});
+const input='min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-sm';
+const panel='min-w-0 rounded-2xl border bg-card p-4 sm:p-5 space-y-4';
+const row='flex w-full min-h-12 items-center justify-between gap-3 rounded-lg border px-3 py-3 text-left text-sm hover:bg-muted focus-visible:ring-2';
+const categories=Object.keys(labels) as Kind[];
+export default function CaseFiles(){
+ const {user}=useAuth();
+ return <DashboardLayout title="Case files" subtitle="Correspondence, assigned work and history" showShortcuts={false}
+ actions={<Button asChild variant="outline"><Link to="/communications"><Mail className="mr-2 size-4"/>All email</Link></Button>}>
+ {user?.tenantId&&activeRoleVerified(user)&&caseRoles.includes(user.role)?
+ <VerifySession mail><Files key={[user.id,user.tenantId,user.role].join('/')} id={user.id} centre={user.tenantId} role={user.role} email={user.email}/></VerifySession>:
+ <p role="alert">Select a verified centre staff role to open case files.</p>}
+ </DashboardLayout>
+}
+function Files({centre,id,role,email}:Actor){
+ const [params,change]=useSearchParams();
+ const message=params.get('message')||'';
+ const [index,setIndex]=useState<Inbox>(),[selected,select]=useState<FileRow>(),[detail,show]=useState<Detail>();
+ const [kind,setKind]=useState<Kind>('student'),[hits,results]=useState<{id:string;name:string}[]>([]);
+ const [query,search]=useState(''),[fileSearch,setFileSearch]=useState(''),[page,setPage]=useState(0),[mailPage,setMailPage]=useState(0);
+ const [mode,switchTab]=useState<'Mail'|'Tasks'|'History'|'Compose'>('Mail');
+ const [opened,read]=useState<Message>(),[preview,review]=useState<(Draft&{body:string;sender:string})>();
+ const [to,setTo]=useState(''),[subject,setSubject]=useState(''),[body,setBody]=useState('');
+ const [busy,loading]=useState(false),[error,fail]=useState(''),[notice,tell]=useState('');
+ const lock=useRef(false),alive=useRef(true);
+ async function rpc(action:string,args:Record<string,unknown>={}){
+  const {data,error}=await db.rpc('uni_case_work',{p_centre:centre,p_role:role,p_action:action,p_args:args});
+  if(error||!data)throw Error();
+  return data;
+ }
+ async function run(work:()=>Promise<void>){
+  if(lock.current)return;
+  lock.current=true;loading(true);fail('');tell('');
+  try{await work()}catch{
+   show(undefined);read(undefined);review(undefined);setIndex(undefined);results([]);
+   fail('Unable to verify the request. Refresh before retrying. Check your centre access, two-step sign-in and case service availability.');
+  }finally{if(alive.current){loading(false);lock.current=false}}
+ }
+ async function list(q=fileSearch,n=page){
+  const data=await rpc('list',{search:q,offset:n*100});
+  if(!Array.isArray(data.files)||!Array.isArray(data.tasks))throw Error();
+  setIndex(data);setPage(n);
+ }
+ useEffect(()=>{alive.current=true;void run(()=>list());return()=>{alive.current=false}},[centre,id,role]);
+ async function load(file:string,n=0){
+  const data=await rpc('detail',{file,offset:n*100});
+  if(data.file!==file||!Array.isArray(data.messages))throw Error();
+  show(data);setMailPage(n);
+ }
+ async function choose(f:FileRow){
+  read(undefined);review(undefined);show(undefined);select(f);switchTab('Mail');setTo('');setSubject('');setBody('');
+  await load(f.id);
+ }
+ async function find(){
+  results([]);
+  const term=query.trim().replace(/[%_\\]/g,'');
+  if(term.length<2){tell('Enter at least two letters or digits.');return}
+  const [table,key,title]=kind==='application'?['applications','id','student_name']:kind==='course'?['programmes','id','title']:kind==='module'?['modules','id','title']:['profiles','user_id','full_name'];
+  // Use the signed-in browser client's row policies. No privileged directory endpoint.
+  const r=await db.from(table).select(key+','+title).eq('tenant_id',centre).ilike(title,'%'+term+'%').order(title).limit(20);
+  if(r.error)throw Error();
+  const found=(r.data??[]).map((v:Record<string,string>)=>({id:v[key],name:v[title]}));
+  results(found);if(!found.length)tell('No accessible records match this search.');
+ }
+ async function openMessage(mid:string){
+  const r=await db.rpc('uni_email_history',{p_centre:centre,p_message:mid,p_audit:false});
+  if(r.error||r.data?.id!==mid)throw Error();
+  read(r.data);window.dispatchEvent(new Event('uni:mail-refresh'));
+ }
+ function compose(m?:Message,forward=false){
+  review(undefined);setTo(!m||forward?'':m.direction==='inbound'?m.sender.match(/<([^>]+)>/)?.[1]||m.sender:m.addresses);
+  setSubject(m?(forward?'Fwd: ':'Re: ')+m.subject:'');
+  setBody(m&&forward?'\n\nForwarded message from '+m.sender+'\n'+m.body:'');switchTab('Compose');
+ }
+ const file=selected?.id;
+ const changeFile=async(action:string,payload:Record<string,unknown>,note:string)=>{
+  if(!file)return;
+  await rpc(action,{file,...payload});await load(file);await list();tell(note);
+ };
+ const pages=(n:number,more:boolean,go:(next:number)=>Promise<void>)=>(n>0||more)&&<div className="flex flex-wrap items-center justify-between gap-2">
+ <Button variant="outline" disabled={!n||busy} onClick={()=>void run(()=>go(n-1))}>Previous</Button> Page {n+1}
+ <Button variant="outline" disabled={!more||busy} onClick={()=>void run(()=>go(n+1))}>Next</Button></div>;
+ return <div className="space-y-4 [overflow-wrap:anywhere]">
+ <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+ {selected?<Button variant="outline" disabled={busy} onClick={()=>{if(body&&!window.confirm('Discard the unsaved message?'))return;select(undefined);show(undefined);read(undefined);review(undefined);setBody('');void run(()=>list())}}><ArrowLeft className="mr-2 size-4"/>All files</Button>:<p>Private to your current role · Times in Pakistan</p>}
+ <Button variant="outline" disabled={busy} onClick={()=>void run(async()=>{await list();if(file)await load(file,mailPage)})}>Refresh files</Button></div>
+ {error&&<p className="rounded-lg border border-destructive p-4" role="alert">{error}</p>}
+ {busy&&<p role="status">Checking case records…</p>}
+ {notice&&<p role="status">{notice}</p>}
+ {message&&<section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted p-4 text-sm">
+ <p>{file?'Confirm this file before linking the selected email.':'Choose an existing file or find a record to link the email.'}</p>
+ <div className="flex gap-2">{file&&detail&&<Button disabled={busy} onClick={()=>void run(async()=>{await changeFile('link',{message},'Email linked.');change({},{replace:true});switchTab('Mail')})}>Link email</Button>}
+ <Button variant="outline" onClick={()=>change({},{replace:true})}>Cancel link</Button></div></section>}
+ {!selected&&index&&<div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)]">
+ <section className={panel}><h2 className="flex items-center gap-2 font-semibold"><FolderOpen size={18}/>My files</h2>
+ <form className="flex gap-2" onSubmit={e=>{e.preventDefault();void run(()=>list(fileSearch,0))}}>
+ <Input type="search" aria-label="Search files" value={fileSearch} placeholder="Search files by name" onChange={e=>setFileSearch(e.target.value)}/><Button disabled={busy}>Search</Button></form>
+ {index.files.slice(0,100).map(f=><button key={f.id} disabled={busy} className={row} onClick={()=>void run(()=>choose(f))}><span><strong>{f.title}</strong><br/>{labels[f.kind]} · {f.record_id.slice(0,8)}</span><span className="text-xs text-muted-foreground">{date(f.updated)}</span></button>)}
+ {!index.files.length&&<p className="text-sm text-muted-foreground">No matching files. Find a centre record below to start one.</p>}
+ {pages(page,index.files.length>100,n=>list(fileSearch,n))}
+ <h3 className="border-t pt-4 font-semibold">Find a record</h3>
+ <form className="grid gap-2 sm:grid-cols-[9rem_1fr_auto]" onSubmit={e=>{e.preventDefault();void run(find)}}>
+ <select aria-label="Record type" className={input} value={kind} disabled={busy} onChange={e=>{setKind(e.target.value as Kind);results([])}}>
+ {categories.filter(k=>k!=='application'||['admissions_admin','centre_director'].includes(role)).map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>
+ <Input required minLength={2} disabled={busy} placeholder="Name or title" aria-label="Record name" value={query} onChange={e=>{search(e.target.value);results([])}}/><Button disabled={busy}><Search size={16} className="mr-2"/>Find</Button></form>
+ <p className="text-xs text-muted-foreground">People search uses your centre directory. The server checks the selected role before opening a file.</p>
+ {hits.map(h=><button key={h.id} className={row} disabled={busy} onClick={()=>void run(async()=>{
+ const title=h.name.slice(0,120);const created=await rpc('create',{kind,record:h.id,title});
+ await choose({id:created.file,kind,title,record_id:h.id,updated:''});results([]);
+ })}>{h.name} · {h.id.slice(0,8)} <strong>Open file</strong></button>)}</section>
+ <section className={panel}><h2 className="flex items-center gap-2 font-semibold"><ListChecks size={18}/>Assigned to me</h2>
+ {!index.tasks.length&&<p className="text-sm">No open tasks.</p>}
+ {index.tasks.map(t=><div key={t.id} className="space-y-2 border-t pt-3 text-sm"><strong>{t.instruction}</strong><p>Due {t.due}</p><Button variant="outline" disabled={busy} onClick={()=>void run(async()=>{await rpc('complete',{task:t.id});await list();tell('Task completed.')})}>Mark complete</Button></div>)}</section>
+ </div>}
+ {selected&&detail&&<section className={panel}>
+ <div className="flex flex-wrap justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{labels[selected.kind]} · {selected.record_id.slice(0,8)}</p><h2 className="text-xl font-bold">{selected.title}</h2></div>
+ <Button variant="outline" onClick={()=>switchTab('Compose')}>Write email</Button></div>
+ <div className="flex flex-wrap gap-2 border-b pb-3">{(['Mail','Tasks','History','Compose'] as const).map(t=><Button key={t} aria-pressed={mode===t} variant={mode===t?'default':'ghost'} onClick={()=>switchTab(t)}>{t}</Button>)}</div>
+ {mode==='Mail'&&<>
+ {!opened&&<><p className="text-sm">To add correspondence, open a message in <Link className="underline" to="/communications">Email</Link> and choose “File email”.</p>
+ {detail.messages.slice(0,100).map(m=><button key={m.id} className={row} disabled={busy} onClick={()=>void run(()=>openMessage(m.id))}><span><strong>{m.subject||'No subject'}</strong><br/>{m.direction==='inbound'?'From '+m.sender:'To '+m.addresses}</span><span className="text-xs">{date(m.occurred)}</span></button>)}
+ {pages(mailPage,detail.messages.length>100,n=>load(selected.id,n))}
+ {!detail.messages.length&&<p className="text-sm text-muted-foreground">No visible messages on this page.</p>}</>}
+ {opened&&<article className="space-y-3"><Button variant="outline" onClick={()=>read(undefined)}>Back to correspondence</Button>
+ <h3 className="font-semibold">{opened.subject}</h3><p className="text-sm">From {opened.sender} · To {opened.addresses}</p>
+ <p className="whitespace-pre-wrap">{opened.body}</p><div className="flex flex-wrap gap-2">
+ <Button onClick={()=>compose(opened)}>Reply</Button><Button variant="outline" onClick={()=>compose(opened,true)}>Forward text</Button>
+ <Button variant="ghost" disabled={busy} onClick={()=>void run(async()=>{await changeFile('unlink',{message:opened.id},'Link removed. The original email is retained.');read(undefined)})}>Remove link</Button></div></article>}
+ </>}
+ {mode==='Tasks'&&<>
+ <form className="grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const values=Object.fromEntries(new FormData(form));void run(async()=>{await changeFile('task',values,'Task assigned.');form.reset()})}}>
+ <label>Staff email<Input name="assignee" type="email" defaultValue={email} required/></label><label>Due date<Input name="due" type="date" required/></label>
+ <label className="sm:col-span-2">Follow-up instruction<Input name="instruction" required maxLength={300}/></label>
+ <p className="text-sm">Only the instruction and due date are shared. Keep confidential details in the file.</p>
+ <Button disabled={busy}>Assign task</Button></form>
+ {detail.tasks.map(t=><p key={t.id} className="border-t pt-3 text-sm">{t.instruction} · {t.assignee===id?'Me':t.assignee.slice(0,8)} · {t.completed?'Completed '+date(t.completed):'Due '+t.due}</p>)}</>}
+ {mode==='History'&&<><p className="text-sm">Latest 100 file events. Email opens are logged separately in the domain archive.</p>
+ <ol className="divide-y">{detail.events.map(e=><li key={e.id} className="py-3 text-sm"><strong>{e.action.replaceAll('_',' ')}</strong> · {date(e.happened)} · {e.actor===id?'Me':e.actor.slice(0,8)} {e.item&&'· '+e.item.slice(0,8)}</li>)}</ol></>}
+ {mode==='Compose'&&<>
+ <p className="text-sm">{detail.sender?'Sending as '+detail.sender:'Sending is disabled. You can save drafts for review.'}</p>
+ <form className="grid gap-3" onSubmit={e=>{e.preventDefault();const request=crypto.randomUUID();void run(async()=>{await changeFile('draft',{recipient:to,subject,body,request},'Draft saved. Open it below to review.');setTo('');setSubject('');setBody('');review(undefined)})}}>
+ <label>To<Input required type="email" maxLength={254} value={to} onChange={e=>setTo(e.target.value)}/></label>
+ <label>Subject<Input required maxLength={200} value={subject} onChange={e=>setSubject(e.target.value)}/></label>
+ <label>Message<textarea required rows={7} className={input} maxLength={50000} value={body} onChange={e=>setBody(e.target.value)}/></label>
+ <Button disabled={busy} className="justify-self-start">Save draft</Button></form>
+ <h3 className="font-semibold">Drafts and outgoing mail</h3>
+ {detail.outbox.map(d=><button className={row} key={d.id} disabled={busy} onClick={()=>void run(async()=>{const v=await rpc('preview',{file,draft:d.id});review({...v,id:d.id})})}>{d.subject} · {d.recipient}<strong>{d.state}</strong></button>)}
+ {preview&&<article className="space-y-3 rounded-xl border p-4"><p>From {preview.sender} · To {preview.recipient}</p><strong>{preview.subject}</strong><p className="whitespace-pre-wrap">{preview.body}</p>
+ {detail.sender&&preview.state==='draft'&&<Button disabled={busy} onClick={()=>void run(async()=>{await changeFile('queue',{draft:preview.id},'Queued for sending.');review(undefined)})}>Confirm and queue email</Button>}
+ {['draft','queued'].includes(preview.state)&&<Button variant="outline" disabled={busy} onClick={()=>void run(async()=>{await changeFile('cancel',{draft:preview.id},'Cancelled.');review(undefined)})}>Cancel message</Button>}
+ {['unknown','sending'].includes(preview.state)&&<p>Check delivery with the provider before attempting another send.</p>}</article>}
+ </>}
+ </section>}
+ </div>
+}

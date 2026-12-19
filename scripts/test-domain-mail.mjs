@@ -137,6 +137,7 @@ assert.equal((await list(c, { audit: true })).items.length, 3);
 assert.equal((await list(c, { id, audit: true })).history.length, 2);
 await assert.rejects(() => list(b, { audit: true }));
 await db.exec('reset role');
+import { verifyCases } from "./tests/case-check.mjs";
 const jobs = crypto.randomUUID();
 await db.exec(`
   insert into auth.users values ('${jobs}','jobs@unipathway.pk',now(),null);
@@ -174,6 +175,7 @@ await db.exec(`set test.actor='${admin}'`);
 assert.equal((await list(c)).items[0].id, other);
 await assert.rejects(() => list(c, { id: existing }));
 assert.equal((await list(c, { id: existing, audit: true })).history.length, 2);
+await verifyCases(db,{jobs,admin,existing,other,c,b,a});
 await db.exec(
   `reset role;delete from user_roles where user_id='${jobs}';insert into user_roles values ('${jobs}','${c}','student');set role authenticated;set test.actor='${jobs}'`,
 );

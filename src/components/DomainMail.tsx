@@ -41,7 +41,7 @@ const filters = [
   ['outbound', 'Sent'],
   ['unread', 'Unread'],
 ];
-export function DomainMail({ centre }: { centre: string }) {
+export function DomainMail({ centre, canFile = false }: { centre: string; canFile?: boolean }) {
   const [query, setQuery] = useState({
     folder: 'all',
     search: '',
@@ -343,6 +343,9 @@ export function DomainMail({ centre }: { centre: string }) {
           <p className="my-5 whitespace-pre-wrap text-sm leading-7">
             {detail.body || 'No plain text available.'}
           </p>
+          {canFile && !query.audit && (
+            <a className="my-3 inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-muted" href={'/case-files?message=' + encodeURIComponent(detail.id)}>File email</a>
+          )}
           {detail.attachments > 0 && (
             <p>Open the original in webmail for attachments.</p>
           )}

@@ -1,3 +1,4 @@
+import RoleDirectory from '@/components/layout/RoleDirectory';
 import {NAV_CONFIG} from '@/components/layout/DashboardSidebar';
 import {workspacePath} from '@/lib/workspaceContext';
 import StaffTaskBoard from '@/components/StaffTaskBoard';
@@ -64,6 +65,7 @@ function Workspace(){
  return <DashboardLayout title="My workspace" subtitle={user?ROLE_LABELS[user.role]:'Sign in'}>
  <div className="space-y-6">
 
+  <RoleDirectory/>
   <section className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm sm:p-5" aria-labelledby="workspace-intro">
    <div className="flex flex-wrap items-start justify-between gap-4">
     <div className="max-w-2xl">

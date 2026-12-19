@@ -36,13 +36,14 @@ function Workspace({actor,tenant,role}:{actor:string;tenant:string;role:string})
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  async function load(){
   const q=await db.rpc('get_uni_agent_network',{p_tenant:tenant,p_role:role});
+  if(q.error?.code==='42501')throw new Error('access');
   if(q.error||q.data?.tenant!==tenant||q.data?.actor!==actor||q.data?.role!==role||typeof q.data?.enabled!=='boolean')throw Error();
   if(q.data.enabled&&!['entries','referrals','expenses','recommendations'].every(k=>Array.isArray(q.data[k])))throw Error();
   if(alive.current)setData(q.data as Snapshot);
  }
  async function refresh(){
   if(lock.current)return;lock.current=true;setBusy(true);setError('');setData(null);setReview(null);setSelected('');
-  try{await load();}catch{if(alive.current)setError('The hosted recruitment workspace is unavailable or not verified. Existing assigned applications remain in the pipeline.');}
+  try{await load();}catch(e){if(alive.current)setError(e instanceof Error&&e.message==='access'?'Verify your two-step sign-in and active centre role, then refresh the workspace.':'The hosted recruitment workspace is unavailable or not verified. Existing assigned applications remain in the pipeline.');}
   finally{lock.current=false;if(alive.current)setBusy(false);}
  }
  useEffect(()=>{void refresh();},[tenant,role]); // workspace key isolates identity
@@ -64,18 +65,23 @@ function Workspace({actor,tenant,role}:{actor:string;tenant:string;role:string})
   finally{lock.current=false;if(alive.current)setBusy(false);}
  }
  const disabled=busy||uncertain||!data?.enabled;
- const centreMatches=(data?.referrals||[]).filter(r=>(reviewFilter==='all'||r.state===reviewFilter)&&[r.student_name,r.programme].some(value=>value.toLowerCase().includes(reviewSearch.trim().toLowerCase())));
+ const centreMatches=(data?.referrals||[]).filter(r=>(reviewFilter==='all'||r.state===reviewFilter)&&[r.student_name,r.programme].some(value=>String(value??'').toLowerCase().includes(reviewSearch.trim().toLowerCase())));
  const reviewPages=Math.max(1,Math.ceil(centreMatches.length/15)),currentReviewPage=Math.min(reviewPage,reviewPages-1);
- const selectedReferral=data?.referrals.find(r=>r.id===review?.id);
+ const selectedReferral=data?.referrals?.find(r=>r.id===review?.id);
  const handoff=selectedReferral?agentReferralReviewPath(role,selectedReferral):null;
  const heading=tab==='network'?'Recruitment network':tab==='finance'?'Agent financials':tab==='review'?'Agent referral review':'Student referrals';
  return <DashboardLayout title={heading} subtitle="UniPathway · authorised centre recruitment" showShortcuts={false}>
   <div className="space-y-5 min-w-0">
+   {!agent&&<nav aria-label="Referral follow-up" className="flex flex-wrap gap-2">
+    <Link className={linkClass} to={role==='centre_director'?'/director/admissions':'/admissions/applications'}>Admissions pipeline</Link>
+    <Link className={linkClass} to="/communications">Email</Link>
+    <Link className={linkClass} to="/case-files">Case files</Link>
+   </nav>}
    {agent&&<nav aria-label="Recruitment workspace" className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[['Pipeline','/agent'],['Network','/agent/network'],['Referrals','/agent/referrals'],['Financials','/agent/financials']].map(([label,to])=><Link key={to} to={to} aria-current={(tab==='network'&&to==='/agent/network'||tab==='finance'&&to==='/agent/financials'||tab==='referrals'&&to==='/agent/referrals')?(pathname===to?'page':'location'):undefined} className={linkClass+((tab==='network'&&to==='/agent/network'||tab==='finance'&&to==='/agent/financials'||tab==='referrals'&&to==='/agent/referrals')?' bg-primary text-primary-foreground':' bg-card')}>{label}</Link>)}</nav>}
    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Your recorded scope only. No inferred approvals or payouts.</p><Button variant="outline" onClick={()=>void refresh()} disabled={busy}>Refresh workspace</Button></div>
    {busy&&!data&&<p role="status">Checking centre access…</p>}{error&&<p role="alert" className="rounded-lg border p-3 text-sm">{error}</p>}{notice&&<p role="status">{notice}</p>}
    {uncertain&&<div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={()=>{if(pending.current)void execute(pending.current);}}>Retry exact request</Button><Button variant="outline" disabled={busy||!data?.enabled} onClick={()=>{if(window.confirm('Have you reconciled the recorded request and confirmed that a new request is appropriate?')){pending.current=null;setUncertain(false);setError('');}}}>Reconciled records</Button></div>}
-   {data&&!data.enabled&&<p role="status" className="rounded-xl border bg-card p-5">Recruitment network is not activated for this centre. The approved forward migration and centre gate are required.</p>}
+   {data&&!data.enabled&&<p role="status" className="rounded-xl border bg-card p-5">Recruitment network is not activated for this centre. Ask the centre director to enable referrals. Existing applications remain available in the pipeline.</p>}
    {data?.enabled&&<>
     {tab==='network'&&<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
      <section className="rounded-xl border bg-card p-4 space-y-4"><h2 className="font-semibold">Add a recruitment source</h2>

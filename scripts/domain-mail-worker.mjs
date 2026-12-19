@@ -74,3 +74,13 @@ for (const [index, account] of accounts.entries()) {
     if (client) await client.logout().catch(() => client.close());
   }
 }
+
+// Never send during preflight or initialisation. The optional relay uses a separate signing key.
+if (!process.argv.includes('--initialise') && env.UNIPATHWAY_CASE_SEND_ENABLED === 'true' && !process.exitCode) {
+  const {deliverCaseMail}=await import('./lib/case-transport.mjs');
+  const {default:nodemailer}=await import('nodemailer');
+  for (const [index,account] of accounts.entries()) {
+    try { await deliverCaseMail(account,env,nodemailer.createTransport); }
+    catch { process.exitCode=1; console.error('Case delivery needs review',index); }
+  }
+}

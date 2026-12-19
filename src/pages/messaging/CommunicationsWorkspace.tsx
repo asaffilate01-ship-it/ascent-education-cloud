@@ -1,3 +1,4 @@
+import {caseRoles} from '@/lib/caseRoles';
 import VerifySession from '@/components/auth/RecruitmentVerification';
 import {DomainMail,domainMailEnabled} from '@/components/DomainMail';
 import {pagedRows,rowsByIds} from '@/lib/pagedRows';
@@ -68,13 +69,14 @@ function CommsWorkspace(){
  const visible=threads.filter(t=>(filter==='all'||t.status===filter)&&(ownerFilter==='all'||ownerFilter==='mine'&&t.assigned_to===user?.id||ownerFilter==='unassigned'&&!t.assigned_to||ownerFilter==='overdue'&&t.status!=='completed'&&t.due_at&&Date.parse(t.due_at)<Date.now())&&`${t.subject} ${boxes.find(b=>b.id===t.mailbox_id)?.address||''}`.toLowerCase().includes(search.toLowerCase()));
  const currentPage=Math.min(page,Math.max(0,Math.ceil(visible.length/25)-1));
  return <DashboardLayout title="Communications" subtitle="UniPathway email, actions and correspondence history" actions={<Button variant="outline" disabled={loading||busy} onClick={()=>void action(async()=>{})}>Refresh</Button>}>
-  {domainMailEnabled&&user?.tenantId&&<VerifySession mail><DomainMail centre={user.tenantId}/></VerifySession>}
+  {domainMailEnabled&&user?.tenantId&&<VerifySession mail><DomainMail centre={user.tenantId} canFile={user.roles?.includes(user.role)&&caseRoles.includes(user.role)}/></VerifySession>}
   <section aria-label="Communication channels" className="mb-5 grid gap-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center">
     <div aria-live="polite">
       <h2 className="font-bold">{loading?'Checking mailbox access…':error?'Mailbox status unavailable':boxes.some(b=>b.enabled)?'Email workspace':boxes.length?'Mailbox sync is off':domainMailEnabled?'Shared conversations':'No mailbox assigned'}</h2>
       {!error&&!loading&&<p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{boxes.some(b=>b.enabled)?'Review conversations, assign follow-ups and check queued replies below.':domainMailEnabled&&!boxes.length?'No team inbox is assigned here. Read synced email above. Internal chat and notifications are separate.':admin?'Use mailbox setup below to assign an existing @unipathway.pk inbox. Incoming email needs an active connector.':'You can use internal chat and notifications now. Ask your centre director if you need access to a shared inbox.'}</p>}
     </div>
     <nav className="flex flex-wrap gap-2" aria-label="Message channels">
+      {user?.roles?.includes(user.role)&&caseRoles.includes(user.role)&&<Button asChild><Link to="/case-files">Case files &amp; tasks</Link></Button>}
       <Button asChild><Link to="/messaging">Open internal chat</Link></Button>
       <Button asChild variant="outline"><Link to="/notifications">Notifications</Link></Button>
       {user?.roles?.includes(user.role)&&['centre_director','admissions_admin'].includes(user.role)&&<Button asChild variant="outline"><Link to={user.role==='centre_director'?'/director/admissions':'/admissions/applications'}>Admissions</Link></Button>}

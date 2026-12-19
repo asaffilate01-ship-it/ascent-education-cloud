@@ -105,6 +105,7 @@ const GlobalEducationPartners = lazy(() => import("./pages/progression/GlobalEdu
 const WorkforceProjectsPage = lazy(() => import("./pages/progression/WorkforceProjectsPage"));
 const EducationPartnershipReadiness = lazy(() => import("./pages/progression/EducationPartnershipReadiness"));
 const Placements = lazy(() => import("./pages/careers/Placements"));
+const CaseFiles = lazy(() => import("./pages/CaseFiles"));
 const RoleWorkspace = lazy(() => import("./pages/RoleWorkspace"));
 const AttendanceCorrections = lazy(() => import("./pages/attendance/AttendanceCorrections"));
 const AttendanceDashboard = lazy(() => import("./pages/attendance/AttendanceDashboard"));
@@ -758,6 +759,7 @@ function AppRoutes() {
         <Route path="/director/placements" element={<Director><Placements /></Director>} />
         <Route path="/programme/placements" element={<Programme><Placements /></Programme>} />
         <Route path="/landlord/placements" element={<Landlord><Placements /></Landlord>} />
+        <Route path="/case-files" element={<P><CaseFiles /></P>} />
         <Route path="/workspace" element={<P><RoleWorkspace /></P>} />
         <Route path="/onboarding" element={<P><StudentOnboarding /></P>} />
         <Route path="/onboarding/lecturer" element={<LecturerR><LecturerOnboarding /></LecturerR>} />
