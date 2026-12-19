@@ -17,7 +17,7 @@ export default function CommsBadge({showFollowUps=false}:{showFollowUps?:boolean
   let active=true;
   async function check(){
    try{
-    const {data,error}=await db.rpc('uni_case_work',{p_centre:user?.tenantId,p_role:user?.role,p_action:'overdue',p_args:{}});
+    const {data,error}=await (db as unknown as {rpc:(name:string,args:Record<string,unknown>,options:{get:true})=>Promise<{data:number;error:unknown}>}).rpc('uni_overdue_count',{p_centre:user?.tenantId,p_role:user?.role},{get:true});
     if(active)setFollow({scope,count:!error&&Number.isSafeInteger(data)?data:0});
    }catch{if(active)setFollow({scope,count:0})}
   }

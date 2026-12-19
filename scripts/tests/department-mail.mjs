@@ -43,7 +43,7 @@ for(const file of ['unipathway-case-files','unipathway-mail-tools'])await db.exe
 await db.exec(`insert into uni_archive.case_senders values('${c}','${u}',true);
 insert into uni_archive.cases(id,centre,creator,role_name,kind,record_id,title) values('${f}','${c}','${u}','admissions_admin','student','${student}','Test');
 insert into uni_archive.case_tasks(file,assignee,instruction,due) values('${f}','${u}','Late',current_date-2),('${f}','${delegate}','Private',current_date-2)`);
-assert.equal(await work('overdue'),1);
+assert.equal(await query(`public.uni_overdue_count('${c}','admissions_admin')`),1);
 assert.deepEqual((await work('matches',{message:m})).map(x=>x.kind).sort(),['application','student']);
 assert.equal(await query('(select count(*) from uni_archive.case_links)'),0);
 assert.equal((await team()).items.length,1);

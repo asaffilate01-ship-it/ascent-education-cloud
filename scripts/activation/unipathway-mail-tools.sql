@@ -60,10 +60,6 @@ begin
  or not uni_archive.case_staff(p_centre,me,p_role) then raise exception 'Access denied' using errcode='42501'; end if;
  select lower(email) into strict viewer from auth.users where id=me;
  sender_address:=uni_archive.case_sender(p_centre,me,p_role);
- if p_action='overdue' then
-  return (select to_jsonb(count(*)) from uni_archive.case_tasks a join uni_archive.cases b on b.id=a.file
-    where a.assignee=me and b.centre=p_centre and a.completed is null and a.due<(now() at time zone 'Asia/Karachi')::date);
- end if;
  if p_action='matches' then
   if sender_address is null or p_role not in ('admissions_admin','hr_officer') or p_args->>'message' is null then return '[]'::jsonb; end if;
   -- Never match an address supplied by the caller. Verify personal access to the archived message.
@@ -195,3 +191,14 @@ end $$;
 revoke all on function public.uni_case_transport(text,text,uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.uni_case_transport(text,text,uuid,uuid) to service_role;
 
+
+create function public.uni_overdue_count(p_centre uuid,p_role text) returns integer
+language sql stable security definer set search_path='' as $$
+ select count(*)::integer from uni_archive.case_tasks a join uni_archive.cases b on b.id=a.file
+ where p_role is not null and unipathway_identity.session_approved() is true
+ and uni_archive.case_staff(p_centre,auth.uid(),p_role)
+ and a.assignee=auth.uid() and b.centre=p_centre and a.completed is null
+ and a.due<(now() at time zone 'Asia/Karachi')::date
+$$;
+revoke all on function public.uni_overdue_count(uuid,text) from public,anon,service_role;
+grant execute on function public.uni_overdue_count(uuid,text) to authenticated;
