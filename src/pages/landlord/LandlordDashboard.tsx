@@ -87,6 +87,7 @@ export default function LandlordDashboard() {
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={()=>{void refetch();void refreshInvoices();void refreshApplications();void enrolments.refetch();}}>Refresh platform records</Button>
           <Button variant="outline" size="sm" onClick={() => downloadText('platform-invoice-summary.csv', directorReport(invoices), 'text/csv;charset=utf-8')}><FileText className="w-3.5 h-3.5 mr-1.5" />Export invoice summary</Button>
+          <Button asChild size="sm" variant="outline"><Link to="/landlord/january">January planning</Link></Button>
           <Button asChild size="sm"><Link to="/landlord/centres">Manage centres</Link></Button>
           {franchiseManagementEnabled() && <Button asChild variant="outline" size="sm"><Link to="/landlord/franchises">Franchise planning</Link></Button>}
         </div>

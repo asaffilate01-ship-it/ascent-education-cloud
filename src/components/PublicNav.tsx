@@ -15,6 +15,7 @@ const acquisitionLinks=[
   {label:'Online across Pakistan',detail:'Online tuition, IELTS, ACCA and technology programmes',to:'/online',icon:Globe2},
   {label:'Jhelum centre',detail:'In-class and online learning at 10 Civil Lines',to:'/jhelum',icon:School},
   {label:'Compare course fees',detail:'Monthly tuition and short-course fee guide',to:'/fees',icon:BookOpen},
+  {label:'January family planner',detail:'Compare fees and request trials for each learner',to:'/january',icon:School},
   {label:'Introductory lesson request',detail:'Ask about a free trial lesson before enrolling',to:'/free-trial',icon:GraduationCap},
   {label:'Centre visit request',detail:'Ask about a Jhelum open day or visit',to:'/jhelum/open-day',icon:School},
 ];

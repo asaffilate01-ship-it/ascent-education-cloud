@@ -41,7 +41,7 @@ const hints = [
   'Copy the text from your CV and paste it below. Leave out ID numbers, your home address, date of birth and other people’s contact details.',
   'Review your details and CV, then submit your application.',
 ];
-export default function TutorApply() {
+export default function TutorApply({ guided = false }: { guided?: boolean }) {
   const [a, set] = useState(emptyForm),
     [step, go] = useState(0),
     [errors, show] = useState<Record<string, string>>({}),
@@ -230,7 +230,7 @@ export default function TutorApply() {
                 </div>
               ))
             ) : (
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className={guided && k === 'modes' ? 'mt-2 grid grid-cols-2 items-stretch gap-2 sm:grid-cols-3' : 'mt-2 flex flex-wrap gap-2'}>
                 {options?.map((x) => chip(x))}
               </div>
             )}
@@ -261,6 +261,20 @@ export default function TutorApply() {
               {label}
               {optional ? ' (optional)' : ''}
             </label>
+            {guided && k === 'cv' && (
+              <div className="my-3 space-y-2 rounded-xl bg-muted p-4">
+                <p>Paste your own CV below or build an editable draft from your experience answers. Leave out identity numbers, home addresses and student details.</p>
+                <Button type="button" variant="outline" onClick={() => {
+                  if (String(v).trim() && !window.confirm('Replace the text below with your latest answers?')) return;
+                  update('cv', ['name', 'subjects', 'skills', 'education', 'certificates', 'employment', 'history', 'tools']
+                    .filter(key => String(a[key] || '').trim())
+                    .map(key => fields.find(f => f.key === key)?.label + '\n' + (Array.isArray(a[key]) ? (a[key] as string[]).join(', ') : a[key]))
+                    .join('\n\n'));
+                  document.getElementById(id)?.focus();
+                }}>Build CV from my answers</Button>
+                <p className="text-sm">Review the draft before signing. Rebuild it if you change your earlier answers.</p>
+              </div>
+            )}
             {type === 'select' ? (
               <select
                 {...props}
@@ -356,11 +370,11 @@ export default function TutorApply() {
         onDragOver={(e) => e.preventDefault()}
       >
         <Link
-          to="/teach-with-us"
+          to={guided ? '/january' : '/teach-with-us'}
           className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"
         >
           <ArrowLeft size={16} />
-          Teaching careers
+          {guided ? 'January planning' : 'Teaching careers'}
         </Link>
         <div className="overflow-hidden rounded-3xl border bg-card shadow-sm lg:grid lg:grid-cols-[19rem_1fr]">
           <aside className="bg-gradient-to-br from-[#102e54] to-[#064739] p-4 text-white md:p-8">
