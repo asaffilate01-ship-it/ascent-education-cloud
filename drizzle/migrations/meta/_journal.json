@@ -386,6 +386,13 @@
       "when": 1797626544209,
       "tag": "0054_uni_domain_mail",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797662786225,
+      "tag": "0055_uni_inbox_readers",
+      "breakpoints": true
     }
   ]
 }
