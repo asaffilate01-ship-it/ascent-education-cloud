@@ -121,7 +121,7 @@ function ProgrammeWorkspace(){
                   <span className="text-[10px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{awardingBodyLabel(selected.awarding_body)}</span>
                   <span className="text-[10px] text-muted-foreground">{selected.level}</span>
                 </div>
-                <h2 className="text-lg font-bold">{selected.title}</h2>
+                <h2 className="text-lg font-bold">{selected.title}</h2><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4" to="/case-files" state={{caseRecord:{kind:'course',record:selected.id,title:selected.title}}}>Case file</Link>
               </div>
 
             </div>
@@ -147,7 +147,7 @@ function ProgrammeWorkspace(){
               {selectedModules.map((mod) => (
                 <div key={mod.id} className="flex flex-wrap items-center justify-between p-2.5 surface-data rounded-lg">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium">{mod.title}</span>
+                    <span className="text-xs font-medium">{mod.title}</span><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4" to="/case-files" state={{caseRecord:{kind:'module',record:mod.id,title:mod.title}}}>Case file</Link>
                     <span className="text-[9px] text-muted-foreground">({isIndependentPreparation(selected.awarding_body)?'Non-credit':(mod.credits||0)+' credits'})</span>
                   </div>
                   <div className="flex items-center gap-2">

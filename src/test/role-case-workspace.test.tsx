@@ -40,3 +40,9 @@ it('opens private case records and cannot queue mail without sender approval',as
  expect(screen.getByText(/Sending is disabled/)).toBeVisible();
  expect(screen.queryByText(/Confirm and queue/)).toBeNull();
 });
+it('shows an empty verified review queue separately from disabled access', async()=>{
+ session.rpc.mockResolvedValue({data:{tenant:'tenant',actor:'actor',role:'admissions_admin',enabled:true,referralsOnly:true,entries:[],referrals:[],expenses:[],recommendations:[]}});
+ render(<MemoryRouter initialEntries={['/admissions/agent-referrals']}><AgentNetworkWorkspace/></MemoryRouter>);
+ expect(await screen.findByText(/No referrals match/)).toBeVisible();
+ expect(screen.queryByText(/not activated/)).toBeNull();
+});

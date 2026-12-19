@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {Link, useSearchParams} from 'react-router-dom';
+import {Link, useLocation, useSearchParams} from 'react-router-dom';
 import {ArrowLeft, FolderOpen, Mail, ListChecks, Search} from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import VerifySession from '@/components/auth/RecruitmentVerification';
@@ -10,7 +10,7 @@ import {db} from '@/lib/db';
 import {caseRoles} from '@/lib/caseRoles';
 import {activeRoleVerified} from '@/lib/roleMembership';
 
-const labels = {student:'Student',application:'Application',course:'Course',module:'Module',tutor:'Tutor / lecturer',staff:'Staff'};
+const labels = {candidate:'Tutor applicant',student:'Student',application:'Application',course:'Course',module:'Module',tutor:'Tutor / lecturer',staff:'Staff'};
 type Kind=keyof typeof labels;
 type FileRow={id:string;kind:Kind;title:string;record_id:string;updated:string};
 type Task={id:string;instruction:string;due:string;completed?:string;assignee:string};
@@ -24,7 +24,7 @@ const date=(s:string)=>new Date(s).toLocaleString('en-GB',{dateStyle:'medium',ti
 const input='min-h-11 w-full rounded-lg border bg-background px-3 py-2 text-sm';
 const panel='min-w-0 rounded-2xl border bg-card p-4 sm:p-5 space-y-4';
 const row='flex w-full min-h-12 items-center justify-between gap-3 rounded-lg border px-3 py-3 text-left text-sm hover:bg-muted focus-visible:ring-2';
-const categories=Object.keys(labels) as Kind[];
+const categories=(Object.keys(labels) as Kind[]).filter(k=>k!=='candidate');
 export default function CaseFiles(){
  const {user}=useAuth();
  return <DashboardLayout title="Case files" subtitle="Correspondence, assigned work and history" showShortcuts={false}
@@ -36,6 +36,8 @@ export default function CaseFiles(){
 }
 function Files({centre,id,role,email}:Actor){
  const [params,change]=useSearchParams();
+ const location=useLocation();
+ const ref=location.state?.caseRecord as {record:string;title:string;kind:Kind}|undefined;
  const message=params.get('message')||'';
  const [index,setIndex]=useState<Inbox>(),[selected,select]=useState<FileRow>(),[detail,show]=useState<Detail>();
  const [kind,setKind]=useState<Kind>('student'),[hits,results]=useState<{id:string;name:string}[]>([]);
@@ -90,6 +92,7 @@ function Files({centre,id,role,email}:Actor){
   read(r.data);window.dispatchEvent(new Event('uni:mail-refresh'));
  }
  function compose(m?:Message,forward=false){
+  if((to||subject||body)&&!window.confirm('Replace the unsaved draft?'))return;
   review(undefined);setTo(!m||forward?'':m.direction==='inbound'?m.sender.match(/<([^>]+)>/)?.[1]||m.sender:m.addresses);
   setSubject(m?(forward?'Fwd: ':'Re: ')+m.subject:'');
   setBody(m&&forward?'\n\nForwarded message from '+m.sender+'\n'+m.body:'');switchTab('Compose');
@@ -113,6 +116,14 @@ function Files({centre,id,role,email}:Actor){
  <p>{file?'Confirm this file before linking the selected email.':'Choose an existing file or find a record to link the email.'}</p>
  <div className="flex gap-2">{file&&detail&&<Button disabled={busy} onClick={()=>void run(async()=>{await changeFile('link',{message},'Email linked.');change({},{replace:true});switchTab('Mail')})}>Link email</Button>}
  <Button variant="outline" onClick={()=>change({},{replace:true})}>Cancel link</Button></div></section>}
+ {!selected&&index&&ref&&Object.hasOwn(labels,ref.kind)&&typeof ref.title==='string'&&typeof ref.record==='string'&&
+ <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted p-4">
+ <span><strong>{labels[ref.kind]}</strong> · {ref.title} · {ref.record.slice(0,8)}</span>
+ <Button disabled={busy} onClick={()=>void run(async()=>{
+ const title=ref.title.slice(0,120);
+ const created=await rpc('create',{kind:ref.kind,record:ref.record,title});
+ await choose({id:created.file,kind:ref.kind,title,record_id:ref.record,updated:''});
+ })}>Open or create file</Button></div>}
  {!selected&&index&&<div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)]">
  <section className={panel}><h2 className="flex items-center gap-2 font-semibold"><FolderOpen size={18}/>My files</h2>
  <form className="flex gap-2" onSubmit={e=>{e.preventDefault();void run(()=>list(fileSearch,0))}}>

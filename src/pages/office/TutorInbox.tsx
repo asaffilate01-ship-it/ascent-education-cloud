@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useRef, useState } from 'react';
 import { db } from '@/lib/db';
@@ -303,6 +304,7 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
           <h3 className="font-bold">
             {item.form.name} · {item.reference} · {item.state}
           </h3>
+          <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4" to="/case-files" state={{caseRecord:{kind:'candidate',record:item.id,title:item.reference}}}>Case file</Link>
           <p>
             {item.form.email} · Mobile {item.form.phone} · WhatsApp{' '}
             {item.form.whatsapp}

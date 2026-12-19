@@ -75,7 +75,7 @@ function ScopedStaffDirectory(){
  const filtered=staff.filter(s=>(roleFilter==='all'||s.roles.includes(roleFilter))&&matchesLocalSearch([s.name,s.email,s.roleLabels,s.tenantId||''].join(' '),search));
  const pages=Math.max(1,Math.ceil(filtered.length/20)),current=Math.min(page,pages-1);
  const columns=[
-  {key:'name',label:'Staff member',render:(s:StaffMember)=><div><p className="font-semibold">{s.name}</p><p className="text-xs text-muted-foreground">{s.email}</p></div>},
+  {key:'name',label:'Staff member',render:(s:StaffMember)=><div><p className="font-semibold">{s.name}</p><p className="text-xs text-muted-foreground">{s.email}</p>{scoped&&<Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4" to="/case-files" state={{caseRecord:{kind:s.roles.includes('lecturer')?'tutor':'staff',record:s.id,title:s.name}}}>Case file</Link>}</div>},
   {key:'roles',label:'Verified role memberships',render:(s:StaffMember)=><span className="text-sm">{s.roleLabels}</span>},
   {key:'modules',label:'Assigned modules',render:(s:StaffMember)=><span>{s.moduleCount}</span>},
   {key:'centre',label:'Centre',render:(s:StaffMember)=><span className="text-xs">{s.tenantId||'Global / legacy membership'}</span>},

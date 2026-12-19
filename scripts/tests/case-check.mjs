@@ -3,6 +3,9 @@ import {readFileSync} from 'node:fs';
 export async function verifyCases(db,{jobs,admin,existing,other,c,b,a}) {
  const course=crypto.randomUUID(),mod=crypto.randomUUID(),app=crypto.randomUUID();
  await db.exec(`reset role;
+ create schema tutor_intake;
+ create table tutor_intake.applications(id uuid,tenant uuid);
+ insert into tutor_intake.applications values ('${app}','${c}');
  create table programmes(id uuid,tenant_id uuid);
  create table modules(id uuid,tenant_id uuid);
  create table applications(id uuid,tenant_id uuid);
@@ -23,7 +26,7 @@ export async function verifyCases(db,{jobs,admin,existing,other,c,b,a}) {
  await db.exec('set test.approved=false');
  await assert.rejects(()=>call('list'));
  await db.exec('set test.approved=true');
- for(const [kind,record] of [['student',a],['module',mod],['staff',admin],['tutor',b]]) assert.ok((await call('create',{kind,record,title:kind})).file);
+ for(const [kind,record] of [['candidate',app],['student',a],['module',mod],['staff',admin],['tutor',b]]) assert.ok((await call('create',{kind,record,title:kind})).file);
  const {file}=await call('create',{kind:'course',record:course,title:'Course'});
  await assert.rejects(()=>call('link',{file,message:other}));
  await call('link',{file,message:existing});

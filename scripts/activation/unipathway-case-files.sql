@@ -1,7 +1,7 @@
 -- Additive. Requires the approved inbox readers migration. No senders enabled on installation.
 create table uni_archive.cases (
  id uuid primary key default gen_random_uuid(), centre uuid not null, creator uuid not null, role_name text not null,
- kind text not null check(kind in ('application','student','course','module','tutor','staff')),
+ kind text not null check(kind in ('candidate','application','student','course','module','tutor','staff')),
  record_id uuid not null, title text not null check(length(trim(title)) between 1 and 120),
  updated timestamptz not null default now(), unique(centre,creator,role_name,kind,record_id)
 );
@@ -80,6 +80,7 @@ begin
  end if;
  if p_action='create' then
   ok:=case k
+   when 'candidate' then p_role in ('hr_officer','centre_director') and exists(select 1 from tutor_intake.applications where id=target and tenant=p_centre)
    when 'course' then exists(select 1 from public.programmes where id=target and tenant_id=p_centre)
    when 'module' then exists(select 1 from public.modules where id=target and tenant_id=p_centre)
    when 'application' then p_role in ('admissions_admin','centre_director') and exists(select 1 from public.applications where id=target and tenant_id=p_centre)
