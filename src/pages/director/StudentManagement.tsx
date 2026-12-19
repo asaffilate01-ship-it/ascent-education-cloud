@@ -85,7 +85,7 @@ function ScopedStudentRegistry(){
  const pages=Math.max(1,Math.ceil(count/20));
  const current=Math.min(page,pages-1);
  const columns=[
-  {key:'name',label:'Learner',render:(s:StudentRow)=><div><p className="text-sm font-semibold">{s.name}</p><p className="text-xs text-muted-foreground">{s.email}</p></div>},
+  {key:'name',label:'Learner',render:(s:StudentRow)=><div><p className="text-sm font-semibold">{s.name}</p><p className="text-xs text-muted-foreground">{s.email}</p>{user?.role!=='superadmin'&&<Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4" to="/case-files" state={{caseRecord:{kind:'student',record:s.studentId,title:s.name}}}>Case file</Link>}</div>},
   {key:'programme',label:'Programme',render:(s:StudentRow)=><span className="text-sm">{s.programme}</span>},
   {key:'modules',label:'Programme modules',render:(s:StudentRow)=><div><details><summary className="cursor-pointer text-sm">{s.modules.length} curriculum modules</summary><ul className="mt-2 space-y-1 text-xs">{s.modules.map((m,i)=><li key={i}>{m}</li>)}</ul><p className="mt-2 text-xs text-muted-foreground">Programme curriculum, not individually confirmed module registrations.</p></details><ModuleRegistrationEditor key={s.id} enrolmentId={s.id} tenantId={tenant!} programmeId={s.programmeId} active={s.status==='active'}/></div>},
   {key:'attendance',label:'Recorded attendance',render:(s:StudentRow)=><span className="text-sm">{s.attendanceRate===null?'Not available':s.attendanceRate+'%'}</span>},

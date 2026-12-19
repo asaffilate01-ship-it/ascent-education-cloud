@@ -217,7 +217,7 @@ function AdmissionsWorkspace() {
         <h2 className="font-semibold">Applications ({filtered.length})</h2>
         {filtered.length===0&&<p className="text-muted-foreground">{scoped.length ? 'No applications match your filters.' : 'No applications have been recorded for this centre.'}</p>}
         {visible.map(app=><article key={app.id} className="surface-card p-4 space-y-2 min-w-0 break-words">
-          <h3 className="font-semibold">{app.student_name}</h3><p className="text-sm text-muted-foreground">{app.email}</p><FamilyEnquiry lead={app}/>
+          <h3 className="font-semibold">{app.student_name}</h3><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4" to="/case-files" state={{caseRecord:{kind:'application',record:app.id,title:app.student_name}}}>Case file</Link><p className="text-sm text-muted-foreground">{app.email}</p><FamilyEnquiry lead={app}/>
           <p>{app.programme_name||'Programme not yet assigned'}</p>
           <StatusBadge status={app.stage.replace(/_/g,' ')} variant={stageVariant(app.stage)}/>
           <p className="text-sm">{['unconditional_offer','deposit_paid'].includes(app.stage)?'Next: use Academic enrolment review to verify the account and programme.':app.stage==='enrolled'?'Next: verify class allocation, timetable and learning materials.':app.stage==='lost'?'Application closed.':app.stage==='conditional_offer'?'Next: verify outstanding offer conditions and supporting documents.':'Next: review the application and record the follow-up with your admissions team.'}</p>
@@ -257,7 +257,7 @@ function AdmissionsWorkspace() {
                   {visible.map((app) => (
                     <tr key={app.id} className="border-t border-border/50 hover:bg-secondary/50 transition-default">
                       <td className="px-4 py-3">
-                        <p className="text-sm font-medium">{app.student_name}</p>
+                        <p className="text-sm font-medium">{app.student_name}</p><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4" to="/case-files" state={{caseRecord:{kind:'application',record:app.id,title:app.student_name}}}>Case file</Link>
                         <p className="text-xs text-muted-foreground">{app.email}</p><FamilyEnquiry lead={app}/>
                       </td>
                       <td className="px-4 py-3 text-sm hidden md:table-cell">{app.programme_name || '—'}</td>

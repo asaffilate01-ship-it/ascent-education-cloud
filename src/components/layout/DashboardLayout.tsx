@@ -1,3 +1,4 @@
+import {caseRoles} from '@/lib/caseRoles';
 import RoleRail from '@/components/school/RoleRail';
 import { SectionJump } from '@/components/SectionJump';
 import {workspacePath} from '@/lib/workspaceContext';
@@ -89,6 +90,13 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
             {verified&&!showBreadcrumb&&<Link to={workspacePath('/workspace',location.search)} className="hidden min-h-11 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-semibold shadow-sm transition-colors hover:bg-accent md:inline-flex"><LayoutGrid className="size-4 text-primary" aria-hidden="true"/>All services</Link>}
             </div>}</div>{showShortcuts && <WorkspaceShortcuts />}{!!workspaceLinks.length && <nav aria-label="Learning workspace" className="mb-5 flex flex-wrap gap-2">{workspaceLinks.map(([label,to])=><Link key={to} to={workspacePath(to,location.search)} aria-current={location.pathname===to?'page':undefined} className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-medium ${location.pathname===to?'bg-primary text-primary-foreground':'bg-card hover:bg-accent'}`}>{label}</Link>)}</nav>}
             {verified&&homePath&&<RoleRail role={user.role} home={homePath} search={()=>setCmdOpen(true)}/>}
+            {verified&&user&&homePath===location.pathname&&<nav aria-label="Dashboard tools" className="mb-4 flex flex-wrap gap-x-5 rounded-xl border bg-card px-4 text-sm font-semibold">
+              <Link className="inline-flex min-h-11 items-center hover:underline" to="/workspace">Workspace &amp; roles</Link>
+              <Link className="inline-flex min-h-11 items-center hover:underline" to="/communications">Email</Link>
+              {caseRoles.includes(user.role)&&user.tenantId&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/case-files">Case files &amp; tasks</Link>}
+              {user.role==='superadmin'&&user.roles.includes('admissions_admin')&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions">Admissions workspace</Link>}
+              {user.role==='admissions_admin'&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions/agent-referrals">Agent referrals</Link>}
+            </nav>}
             <SectionJump key={location.pathname} />{children}<ClassroomDashboardEntry /></div>
         </motion.main>
       </div>

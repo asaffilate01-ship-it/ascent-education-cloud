@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom';
 import { it, expect } from 'vitest';
 import {
   fields,
@@ -106,11 +107,12 @@ it('keeps CV details behind an explicit scoped read, saves only a proposed alloc
     .mockResolvedValueOnce({
       data: { tenant: 'one', ...row, form, proposal: plan, revision: 2 },
     });
-  render(<TutorInbox tenant="one" />);
+  render(<MemoryRouter><TutorInbox tenant="one" /></MemoryRouter>);
   expect(rpc).not.toHaveBeenCalled();
   fireEvent.click(screen.getByText('Find applications'));
   fireEvent.click(await screen.findByRole('button', { name: /Example/ }));
   await screen.findByText('Teaching options for review');
+  expect(screen.getByRole('link',{name:'Case file'})).toHaveAttribute('href','/case-files');
   for (const [k, value] of Object.entries(plan).slice(0, 4)) {
     fireEvent.change(screen.getByLabelText('Proposed ' + k), {
       target: { value },
@@ -135,7 +137,7 @@ it('keeps CV details behind an explicit scoped read, saves only a proposed alloc
 });
 it('hides mismatched tenant results', async () => {
   rpc.mockResolvedValueOnce({ data: { tenant: 'two', items: [] } });
-  render(<TutorInbox tenant="one" />);
+  render(<MemoryRouter><TutorInbox tenant="one" /></MemoryRouter>);
   fireEvent.click(screen.getByText('Find applications'));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Unable to verify',

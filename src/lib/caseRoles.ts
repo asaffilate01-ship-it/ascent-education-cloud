@@ -1,0 +1,1 @@
+export const caseRoles = ['admissions_admin','centre_director','office_admin','hr_officer','secretary','lecturer','programme_leader','iqa_officer','assessor','exams_officer','finance_officer','marketing_officer','welfare_officer'];
