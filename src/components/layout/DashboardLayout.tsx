@@ -94,6 +94,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
               <Link className="inline-flex min-h-11 items-center hover:underline" to="/workspace">Workspace &amp; roles</Link>
               <Link className="inline-flex min-h-11 items-center hover:underline" to="/communications">Email</Link>
               {caseRoles.includes(user.role)&&user.tenantId&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/case-files">Case files &amp; tasks</Link>}
+              {user.role==='superadmin'&&user.roles.includes('admissions_admin')&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions">Admissions workspace</Link>}
               {user.role==='admissions_admin'&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions/agent-referrals">Agent referrals</Link>}
             </nav>}
             <SectionJump key={location.pathname} />{children}<ClassroomDashboardEntry /></div>

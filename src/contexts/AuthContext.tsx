@@ -30,7 +30,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  superadmin: 'Super Admin',
+  superadmin: 'Platform Owner',
   centre_director: 'Centre Director',
   admissions_admin: 'Admissions Admin',
   office_admin: 'Office Administrator',
@@ -104,7 +104,8 @@ async function fetchAuthUser(supaUser: User): Promise<AuthUser> {
     .eq('user_id', supaUser.id);
   if (rolesError) throw Error('Role membership could not be verified');
   const roles = verifiedRoleMemberships(rolesData, profile.tenant_id);
-  const primaryRole = roles[0];
+  // An explicit, verified global owner membership takes precedence over centre roles.
+  const primaryRole = roles.includes('superadmin') ? 'superadmin' : roles[0];
 
   return {
     id: supaUser.id,
@@ -122,12 +123,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const authGeneration = useRef(0);
+  const selectedWorkspace = useRef<{id:string;centre?:string;role:UserRole}|null>(null);
   const activeIdentity = useRef<string|null>(null);
 
   const loadUser = async (supaSession: Session | null) => {
     const generation = ++authGeneration.current;
     const identityChanged=activeIdentity.current !== (supaSession?.user.id || null);
     if (identityChanged) {
+      selectedWorkspace.current = null;
       activeIdentity.current = supaSession?.user.id || null;
       setUser(null);
     }
@@ -153,8 +156,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (generation !== authGeneration.current) return;
       await setLearningAccount(authUser.tenantId ? { id: authUser.id, tenantId: authUser.tenantId } : null).catch(() => {});
       if (generation !== authGeneration.current) return;
-      setUser(previous=>previous?.id===authUser.id && previous.tenantId===authUser.tenantId
-        &&authUser.roles.includes(previous.role)?{...authUser,role:previous.role}:authUser);
+      const choice=selectedWorkspace.current;
+      if(choice?.id===authUser.id && choice.centre===authUser.tenantId && authUser.roles.includes(choice.role)){
+        setUser({...authUser,role:choice.role});
+      }else{
+        selectedWorkspace.current=null;
+        setUser(authUser);
+      }
     } catch {
       if (generation !== authGeneration.current) return;
       setUser(null);
@@ -181,10 +189,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setRole = (role: UserRole) => {
-    setUser(previous=>previous&&previous.roles.includes(role)?{...previous,role}:previous);
+    if(!user?.roles.includes(role))return;
+    selectedWorkspace.current={id:user.id,centre:user.tenantId,role};
+    setUser(previous=>previous?.id===user.id&&previous.roles.includes(role)?{...previous,role}:previous);
   };
 
   const logout = async () => {
+    selectedWorkspace.current=null;
     authGeneration.current++;
     try { clearCourseworkResumeHints(); } catch { /* Storage may be disabled. */ }
     await setLearningAccount(null).catch(() => {});
@@ -204,8 +215,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (generation !== authGeneration.current) return;
       await setLearningAccount(authUser.tenantId ? { id: authUser.id, tenantId: authUser.tenantId } : null).catch(() => {});
       if (generation !== authGeneration.current) return;
-      setUser(previous=>previous?.id===authUser.id && previous.tenantId===authUser.tenantId
-        &&authUser.roles.includes(previous.role)?{...authUser,role:previous.role}:authUser);
+      const choice=selectedWorkspace.current;
+      if(choice?.id===authUser.id && choice.centre===authUser.tenantId && authUser.roles.includes(choice.role)){
+        setUser({...authUser,role:choice.role});
+      }else{
+        selectedWorkspace.current=null;
+        setUser(authUser);
+      }
     } catch {
       // A revoked or unreadable membership must not preserve a privileged stale UI session.
       if (generation === authGeneration.current) setUser(null);

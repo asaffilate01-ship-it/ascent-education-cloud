@@ -12,7 +12,7 @@ interface RoleGuardProps {
 }
 
 export default function RoleGuard({ children, allowed }: RoleGuardProps) {
-  const { user, loading } = useAuth();
+  const { user, loading, setRole } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -35,6 +35,16 @@ export default function RoleGuard({ children, allowed }: RoleGuardProps) {
   if (!activeRoleVerified(user)) {
     return <main tabIndex={-1} className="mx-auto max-w-xl p-6">
       <p role="alert">Your active role could not be verified. Refresh your account or contact your centre.</p>
+    </main>;
+  }
+  if (user.role==='superadmin' && allowed.includes('admissions_admin') && /^\/admissions(?:\/(?:agent-referrals|applications))?\/?$/.test(location.pathname)) {
+    return <main className="mx-auto max-w-xl space-y-4 px-5 py-16">
+      <h1 className="text-xl font-bold">Admissions workspace</h1>
+      <p>You are using Platform Owner. Admissions staff review applications and referrals in a separate centre workspace.</p>
+      {user.roles.includes('admissions_admin')&&user.tenantId
+        ? <button className="min-h-11 rounded-xl bg-primary px-4 text-primary-foreground" onClick={()=>setRole('admissions_admin')}>Switch to Admissions Admin</button>
+        : <p role="status">Your account needs a centre Admissions Admin assignment to work in this queue.</p>}
+      <a className="block min-h-11 py-3 underline" href="/landlord">Back to Platform Owner</a>
     </main>;
   }
   if (!canUseActiveRole(user,allowed)) {

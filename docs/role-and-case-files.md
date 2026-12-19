@@ -1,10 +1,10 @@
 # UniPathway dashboard directory
 
-All 21 roles use the assigned role in the workspace menu. Office Administrator, HR Officer and Secretary share a URL with different work areas. The Admin mailbox currently belongs to Admissions Admin. Jobs belongs to HR Officer. Administrator audit access is independent of the selected dashboard. A route is not proof of live authorisation.
+All 21 roles use the assigned role in the workspace menu. Office Administrator, HR Officer and Secretary share a URL with different work areas. Platform Owner manages the platform across centres. Admissions Admin manages the centre pipeline. Jobs belongs to HR Officer. Mailbox names never grant permissions. Administrator audit access is independent of the selected dashboard. A route is not proof of live authorisation.
 
 | Role | Home | Responsibility | First actions |
 |---|---|---|---|
-| Super Admin | `/landlord` | Review centre configuration, accounts and operational readiness. | Centres, Accounts, Readiness, Finance |
+| Platform Owner | `/landlord` | Review centre configuration, accounts and operational readiness. | Centres, Accounts, Readiness, Finance |
 | Centre Director | `/director` | Oversee admissions, learner support, staff and teaching delivery. | Admissions, Students, Staff, Schedule |
 | Admissions Admin | `/admissions` | Check application records, supporting evidence and communications. | Applications, Documents, Email hub, Messages |
 | Office Administrator | `/office` | Review approved capabilities and open assigned administrative tools. | My permissions, Email hub, Messages |
