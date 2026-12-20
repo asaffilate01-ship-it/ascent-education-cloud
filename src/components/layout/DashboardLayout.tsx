@@ -1,3 +1,4 @@
+import PersonalBooks from '../tuition/PersonalBooks';
 import CampusDesk from './CampusDesk';
 import {caseRoles} from '@/lib/caseRoles';
 import {canRequestDomainMail} from '@/lib/domainMailAccess';
@@ -116,6 +117,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
                 </div>}
               </nav>
             )}
+            {verified && user && user.tenantId && (user.role==='student'||user.role==='lecturer') && <PersonalBooks key={JSON.stringify([user.id,user.tenantId,user.role])} role={user.role}/>}
             {verified&&user&&homePath===location.pathname&&<CampusDesk key={JSON.stringify([user.id,user.tenantId,user.role])} role={user.role}/>}<SectionJump key={location.pathname} />{children}<ClassroomDashboardEntry /></div>
         </motion.main>
       </div>
@@ -124,4 +126,5 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
     </div>
   );
 }
+
 
