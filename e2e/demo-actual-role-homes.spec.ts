@@ -123,10 +123,24 @@ test('published release assets and PWA offline launch',async({request,browser})=
   const page=await ctx.newPage();
   await page.goto(origin+'/');
   await expect(page.locator('a[href="/login"]').first()).toBeAttached();
-  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.active,null,{timeout:90000});
+  page.on('console',msg=>{if(['error','warning'].includes(msg.type()))console.log('browser',msg.text().slice(0,100))});
+  const status=()=>page.evaluate(async()=>{
+   const r=await navigator.serviceWorker.getRegistration();
+   return {active:r?.active?.state,scope:r?.scope,installing:r?.installing?.state,controller:navigator.serviceWorker.controller?.scriptURL,
+    cached:!!await caches.match('/offline.html',{ignoreSearch:true}),names:await caches.keys()};
+  });
+  console.log('initial status',await status());
+  await expect.poll(async()=> (await status()).active,{timeout:90000,intervals:[500,1000,3000]}).toBe('activated');
+  console.log('activated',await status());
   await page.goto(origin+'/offline.html');
   await expect(page).toHaveTitle(/Saved learning/);
+  console.log('reader status',await status());
+  await expect.poll(async()=> (await status()).controller).toBe(origin+'/sw.js');
   await ctx.setOffline(true);
+  const fresh=await ctx.newPage();
+  await fresh.goto(origin+'/offline.html');
+  await expect(fresh.locator('body')).toContainText(/saved|offline/i);
+  console.log('offline cold start successful',await fresh.title());
   await page.reload();
   await expect(page).toHaveTitle(/Saved learning/);
   await expect(page.locator('body')).toContainText(/saved|offline/i);
