@@ -107,3 +107,17 @@ it.each(["student", "lecturer"] as const)(
     expect(screen.queryByText("Send saved notebook")).toBeNull();
   },
 );
+
+it.each(["Ruled", "Grid", "Plain"])("restores %s paper under saved eraser marks", async (paper) => {
+  const ink = ["navy", "eraser", "red"].map(color => ({ color, points: "10,20 60,70" }));
+  rpc.mockResolvedValueOnce({ data: { revision: 2, pages: [{ paper, ink, text: "" }] } });
+  render(<TaskNotebook task="lesson" />);
+  fireEvent.click(screen.getByText("Open my notebook"));
+  const sheet = (await screen.findByLabelText("Notebook paper")).querySelector("svg")!;
+  const pattern = sheet.querySelector("pattern")!;
+  expect(pattern.getAttribute("patternUnits")).toBe("userSpaceOnUse");
+  const paint = "url(#" + pattern.id + ")";
+  expect(sheet.querySelector("svg > rect")?.getAttribute("fill")).toBe(paint);
+  expect(Array.from(sheet.querySelectorAll("polyline"), line => line.getAttribute("stroke")))
+    .toEqual(["#133358", paint, "#ae2346"]);
+});
