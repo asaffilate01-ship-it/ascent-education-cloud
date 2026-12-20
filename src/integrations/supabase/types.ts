@@ -9807,6 +9807,46 @@ export type Database = {
           },
         ]
       }
+      uni_learning_comments: {
+        Row: {
+          author: string
+          body: string
+          centre: string
+          id: string
+          kind: string
+          learner: string
+          personal: boolean
+          sent_at: string
+          target: string
+          tutor: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          body: string
+          centre: string
+          id: string
+          kind: string
+          learner: string
+          personal: boolean
+          sent_at?: string
+          target: string
+          tutor: string
+        }
+        Update: {
+          author?: string
+          body?: string
+          centre?: string
+          id?: string
+          kind?: string
+          learner?: string
+          personal?: boolean
+          sent_at?: string
+          target?: string
+          tutor?: string
+        }
+        Relationships: []
+      }
       uni_lesson_labs: {
         Row: {
           created_at: string
@@ -16873,6 +16913,18 @@ export type Database = {
           p_message?: string
           p_page?: number
           p_search?: string
+        }
+        Returns: Json
+      }
+      uni_learning_thread: {
+        Args: {
+          p_body?: string
+          p_id?: string
+          p_kind: string
+          p_learner?: string
+          p_personal?: boolean
+          p_target: string
+          p_teacher: boolean
         }
         Returns: Json
       }
