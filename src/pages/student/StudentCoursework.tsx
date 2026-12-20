@@ -1,3 +1,4 @@
+import LearningThread from '@/components/tuition/LearningThread';
 import {Link,useSearchParams} from 'react-router-dom';
 import ModuleJourney from '@/components/assessment/ModuleJourney';
 import CourseworkFiles from '@/components/assessment/CourseworkFiles';
@@ -211,6 +212,7 @@ function CourseworkWorkspace({moduleId}:{moduleId?:string}){
       <h2 className="mt-2 break-words text-xl font-bold">{b.title}</h2>
      </div><span className="rounded-lg border px-3 py-2 text-xs font-semibold text-foreground">{uncertain[b.id]?'Submission not confirmed':state.stage==='action'?'Ready for submission':state.stage==='review'?'Awaiting independent review':state.stage==='released'?'Approved feedback available':'Submission window closed'}</span>
     </div>
+    <LearningThread key={scope+':'+b.id} kind="assignment" target={b.id} teacher={false}/>
     <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><Clock className="size-4"/>Due {formatPakistanAcademicDate(b.due_at)}</span>
       <span>Final cutoff {formatPakistanAcademicDate(b.submission_cutoff)}</span><span>Attempts: {list.length}/{b.max_attempts}</span></div>
     <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(18rem,calc(50%_-_0.375rem))),1fr))] gap-3">
