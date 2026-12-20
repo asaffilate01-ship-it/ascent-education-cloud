@@ -1,3 +1,4 @@
+import ContentStudio, { studioRoles } from "./ContentStudio";
 import FibrePlanner from "./FibrePlanner";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -294,6 +295,7 @@ export default function CampusDesk({ role }: { role: string }) {
           </Link>
         ))}
       </div>
+      {studioRoles.includes(role) && <ContentStudio key={role} role={role} />}
       {role === "centre_director" && <Operations />}
     </section>
   );
