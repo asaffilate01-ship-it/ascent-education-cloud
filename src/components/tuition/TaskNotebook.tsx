@@ -18,6 +18,12 @@ const palette = {
 type Tool = keyof typeof palette;
 type Stroke = { color: Tool; points: string; width?: number };
 type Page = { paper: string; text: string; ink: Stroke[] };
+export type PrivateBook = {
+  role: "student" | "lecturer";
+  title: string;
+  pages: Page[] | null;
+  revision: number;
+};
 const blank = (): Page => ({ paper: "Ruled", text: "", ink: [] });
 const style =
   "min-h-11 rounded-lg border bg-background px-3 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50 aria-pressed:bg-primary aria-pressed:text-primary-foreground";
@@ -101,12 +107,16 @@ function PlanSummary({ plan }: { plan: PlanContext }) {
   );
 }
 export default function TaskNotebook({
+  personal,
+  onClose,
   task,
   attempt,
   onSubmitted,
   canSubmit = false,
   plan,
 }: {
+  personal?: PrivateBook;
+  onClose?: () => void;
   task: string;
   attempt?: string;
   onSubmitted?: () => void;
@@ -116,10 +126,12 @@ export default function TaskNotebook({
   const [mode, setMode] = useState("free");
   const [zoom, setZoom] = useState(100);
   const [pan, setPan] = useState(false);
-  const [open, setOpen] = useState(false),
-    [pages, setPages] = useState<Page[]>([]),
+  const [open, setOpen] = useState(!!personal),
+    [pages, setPages] = useState<Page[]>(
+      personal?.pages ?? (personal ? [blank()] : []),
+    ),
     [index, select] = useState(0),
-    [revision, setRevision] = useState(0),
+    [revision, setRevision] = useState(personal?.revision ?? 0),
     [tool, setTool] = useState<Tool>("navy"),
     [undo, setUndo] = useState<Stroke[][]>([]),
     [redo, setRedo] = useState<Stroke[][]>([]),
@@ -159,17 +171,29 @@ export default function TaskNotebook({
       message("Saving draft…");
       void (async () => {
         try {
-          const { data, error } = await db.rpc("uni_notebook", {
-            p_task: task,
-            p_action: "save",
-            p_revision: revision,
-            p_pages: pages,
-          });
+          const { data, error } = personal
+            ? await db.rpc("uni_personal_book", {
+                p_role: personal.role,
+                p_title: personal.title,
+                p_action: "save",
+                p_revision: revision,
+                p_pages: pages,
+              })
+            : await db.rpc("uni_notebook", {
+                p_task: task,
+                p_action: "save",
+                p_revision: revision,
+                p_pages: pages,
+              });
           if (error || data?.revision !== revision + 1) throw Error();
           setRevision(data.revision);
           if (generation === editNumber.current) {
             change(false);
-            message("Saved in your learning plan • revision " + data.revision);
+            message(
+              (personal
+                ? "Saved privately • revision "
+                : "Saved in your learning plan • revision ") + data.revision,
+            );
           }
         } catch {
           failedAuto.current = true;
@@ -183,25 +207,34 @@ export default function TaskNotebook({
       })();
     }, 2000);
     return () => window.clearTimeout(timer);
-  }, [dirty, busy, attempt, task, pages, revision, pulse]);
+  }, [dirty, busy, attempt, task, pages, revision, pulse, personal]);
   async function run(action: "read" | "save" | "submit") {
     if (busy || autoSaving.current) return;
     lock(true);
-    message("Checking your learning plan…");
+    message(personal ? "Saving privately…" : "Checking your learning plan…");
     try {
-      const { data, error } = await db.rpc("uni_notebook", {
-        p_task: task,
-        p_action: attempt ? "snapshot" : action,
-        p_attempt: attempt ?? null,
-        p_revision: revision,
-        p_pages: action === "save" ? pages : null,
-        p_help: help,
-      });
+      if (personal && action !== "save") return;
+      const { data, error } = personal
+        ? await db.rpc("uni_personal_book", {
+            p_role: personal.role,
+            p_title: personal.title,
+            p_action: action,
+            p_revision: revision,
+            p_pages: pages,
+          })
+        : await db.rpc("uni_notebook", {
+            p_task: task,
+            p_action: attempt ? "snapshot" : action,
+            p_attempt: attempt ?? null,
+            p_revision: revision,
+            p_pages: action === "save" ? pages : null,
+            p_help: help,
+          });
       if (error || !data) {
         message(
           error?.code === "40001"
             ? "Another session saved a newer copy. Print this version before reopening."
-            : "Could not confirm this action. Check access and connectivity. Your typed practice form is still available.",
+            : "Could not confirm this action. Check access and connectivity. Keep this page open or print a copy.",
         );
         return;
       }
@@ -227,11 +260,15 @@ export default function TaskNotebook({
         attempt
           ? "Submitted copy • revision " + data.revision
           : data.revision
-            ? "Saved in your learning plan • revision " + data.revision
+            ? (personal
+                ? "Saved privately • revision "
+                : "Saved in your learning plan • revision ") + data.revision
             : "New private draft",
       );
     } catch {
-      message("No confirmation received. Recheck your plan before retrying.");
+      message(
+        "No confirmation received. Recheck your notebook before retrying.",
+      );
     } finally {
       lock(false);
     }
@@ -386,9 +423,13 @@ export default function TaskNotebook({
   return (
     <div className="my-3 min-w-0 space-y-3 rounded-xl border bg-muted/30 p-2 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <strong className="mr-auto">
-          {attempt ? "Submitted notebook" : "My notebook"} · {index + 1} /{" "}
-          {pages.length}
+        <strong className="mr-auto min-w-0 [overflow-wrap:anywhere]">
+          {personal
+            ? "Private · " + personal.title
+            : attempt
+              ? "Submitted notebook"
+              : "My notebook"}{" "}
+          · {index + 1} / {pages.length}
         </strong>
         {pages.length > 1 && (
           <button
@@ -413,6 +454,7 @@ export default function TaskNotebook({
             ) {
               change(false);
               setOpen(false);
+              onClose?.();
               setPages([]);
             }
           }}
@@ -707,7 +749,7 @@ export default function TaskNotebook({
             </>
           )}
         </div>
-        {!attempt && canSubmit && (
+        {!personal && !attempt && canSubmit && (
           <div className="flex flex-wrap items-center gap-3">
             <label>
               <input
@@ -744,7 +786,8 @@ export default function TaskNotebook({
           {pages.map((p, i) => (
             <article key={i}>
               <h3>
-                UniPathway · Practice · {i + 1} / {pages.length}
+                UniPathway · {personal?.title ?? "Practice"} · {i + 1} /{" "}
+                {pages.length}
               </h3>
 
               <Sheet page={p} />
