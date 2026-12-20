@@ -10397,6 +10397,37 @@ export type Database = {
           },
         ]
       }
+      uni_personal_books: {
+        Row: {
+          author: string
+          centre: string
+          pages: NonNullable<Json>
+          persona: string
+          revision: number
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          centre: string
+          pages: NonNullable<Json>
+          persona: string
+          revision: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author?: string
+          centre?: string
+          pages?: NonNullable<Json>
+          persona?: string
+          revision?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       uni_probe_principal: {
         Row: {
           centre: string
@@ -16963,6 +16994,16 @@ export type Database = {
       uni_overdue_count: {
         Args: { p_centre: string; p_role: string }
         Returns: number
+      }
+      uni_personal_book: {
+        Args: {
+          p_action: string
+          p_pages?: Json
+          p_revision?: number
+          p_role: string
+          p_title?: string
+        }
+        Returns: Json
       }
       uni_report_link: {
         Args: { p_latency: number; p_link: string; p_loss: number }
