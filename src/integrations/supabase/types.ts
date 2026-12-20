@@ -9901,6 +9901,45 @@ export type Database = {
           },
         ]
       }
+      uni_lab_subjects: {
+        Row: {
+          by_user: string
+          changed_at: string
+          enabled: boolean
+          member: string
+          persona: string
+          subject: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          by_user: string
+          changed_at?: string
+          enabled: boolean
+          member: string
+          persona: string
+          subject: string
+          tenant_id: string
+        }
+        Update: {
+          by_user?: string
+          changed_at?: string
+          enabled?: boolean
+          member?: string
+          persona?: string
+          subject?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_lab_subjects_member_fkey"
+            columns: ["member"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       uni_learning_comments: {
         Row: {
           author: string
@@ -17062,6 +17101,34 @@ export type Database = {
           p_search?: string
         }
         Returns: Json
+      }
+      uni_join_subject_lab: {
+        Args: {
+          p_code: string
+          p_kind: string
+          p_location: string
+          p_role: string
+        }
+        Returns: string
+      }
+      uni_lab_allowed: {
+        Args: { k: string; persona_filter?: string; teaching?: boolean }
+        Returns: boolean
+      }
+      uni_lab_permissions: {
+        Args: {
+          p_action?: string
+          p_enabled?: boolean
+          p_kind?: string
+          p_member?: string
+          p_persona?: string
+          p_role: string
+        }
+        Returns: Json
+      }
+      uni_lab_session_scope: {
+        Args: { k?: string; sid: string; t: string; teacher: boolean }
+        Returns: boolean
       }
       uni_learning_thread: {
         Args: {
