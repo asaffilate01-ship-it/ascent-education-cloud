@@ -2,54 +2,7 @@ import FibrePlanner from "./FibrePlanner";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { db } from "@/lib/db";
-const paths: Record<string, string[][]> = {
-  student: [
-    ["My notebook", "/student/learning-plan"],
-    ["Join class", "/student/classroom"],
-    ["Recordings", "/student/lesson-archive"],
-    ["Materials", "/student/materials"],
-    ["Technology", "/labs/tech"],
-    ["Languages", "/labs/language"],
-    ["Trading practice", "/student/trading-lab"],
-    ["Coursework", "/student/assignments"],
-    ["Results", "/student/grades"],
-    ["Appeals", "/student/appeals"],
-  ],
-  lecturer: [
-    ["Review notebooks", "/lecturer/learning-plans"],
-    ["Prepare screen", "/classroom-screen"],
-    ["Schedule", "/lecturer/class-scheduler"],
-    ["Teach", "/lecturer/classroom"],
-    ["Whiteboards", "/lecturer/whiteboards"],
-    ["Run a lab", "/labs/teach"],
-    ["Release lessons", "/lecturer/class-release"],
-    ["Marking", "/lecturer/marking"],
-  ],
-  parent_guardian: [
-    ["Shared progress", "/parent/learning"],
-    ["Attendance", "/parent/attendance"],
-    ["Schedule", "/parent/schedule"],
-  ],
-  centre_director: [
-    ["Register devices", "/director/classroom-devices"],
-    ["Facilities", "/security/facilities"],
-    ["Microsoft setup", "/director/microsoft-education"],
-    ["Cloud labs", "/director/cloud-lab-operations"],
-    ["Tuition", "/director/tuition-progress"],
-    ["Readiness", "/director/readiness"],
-  ],
-  superadmin: [
-    ["Centre security", "/security/centre"],
-    ["Facilities", "/security/facilities"],
-    ["Teaching display", "/classroom-screen"],
-    ["Tuition catalogue", "/director/tuition-academy"],
-  ],
-  iqa_officer: [
-    ["Review assessments", "/qa/assessment-approval"],
-    ["Compliance", "/compliance"],
-  ],
-  assessor: [["Assessment queue", "/assessor/queue"]],
-};
+import { campusLinks } from "@/lib/campusPaths";
 const control =
   "inline-flex min-h-11 max-w-full items-center justify-center rounded-lg border bg-background px-3 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50";
 type Device = {
@@ -283,8 +236,12 @@ function Operations() {
   );
 }
 export default function CampusDesk({ role }: { role: string }) {
-  const links = paths[role];
-  if (!links) return null;
+  const links = campusLinks(role);
+  const [query, setQuery] = useState("");
+  if (!links.length) return null;
+  const visible = links.filter(([label]) =>
+    label.toLowerCase().includes(query.trim().toLowerCase()),
+  );
   return (
     <section
       aria-label="Campus shortcuts"
@@ -297,9 +254,42 @@ export default function CampusDesk({ role }: { role: string }) {
             ? "Teach and review"
             : "Campus services"}
       </h2>
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        {links.map(([title, path]) => (
-          <Link key={path} to={path} className={control}>
+      {links.length > 5 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            className="min-h-11 min-w-0 flex-1 rounded-lg border bg-background px-3"
+            placeholder="Find a shortcut"
+            aria-label="Filter campus shortcuts"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query && (
+            <button
+              className={control}
+              type="button"
+              onClick={() => setQuery("")}
+            >
+              Clear filter
+            </button>
+          )}
+        </div>
+      )}
+      {!visible.length && (
+        <p role="status">
+          No matching shortcut. Try another word or clear the filter.
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+        {visible.map(([title, path]) => (
+          <Link
+            key={path}
+            to={path}
+            className={
+              control +
+              " justify-start text-left focus-visible:ring-2 focus-visible:ring-ring"
+            }
+          >
             {title}
           </Link>
         ))}
