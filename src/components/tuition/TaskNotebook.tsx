@@ -70,6 +70,10 @@ export default function TaskNotebook({
   const [status, message] = useState(""),
     [dirty, change] = useState(false),
     [busy, lock] = useState(false);
+  const editNumber = useRef(0),
+    autoSaving = useRef(false),
+    failedAuto = useRef(false);
+  const [pulse, refresh] = useState(0);
   const active = useRef<number | null>(null),
     page = pages[index];
   useEffect(() => {
@@ -81,8 +85,46 @@ export default function TaskNotebook({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+  useEffect(() => {
+    if (!dirty || busy || attempt || failedAuto.current) return;
+    const timer = window.setTimeout(() => {
+      if (active.current !== null) {
+        refresh((n) => n + 1);
+        return;
+      }
+      if (autoSaving.current) return;
+      autoSaving.current = true;
+      const generation = editNumber.current;
+      message("Saving draft…");
+      void (async () => {
+        try {
+          const { data, error } = await db.rpc("uni_notebook", {
+            p_task: task,
+            p_action: "save",
+            p_revision: revision,
+            p_pages: pages,
+          });
+          if (error || data?.revision !== revision + 1) throw Error();
+          setRevision(data.revision);
+          if (generation === editNumber.current) {
+            change(false);
+            message("Saved in your learning plan • revision " + data.revision);
+          }
+        } catch {
+          failedAuto.current = true;
+          message(
+            "Autosave not confirmed. Keep this page open and save manually or print a copy.",
+          );
+        } finally {
+          autoSaving.current = false;
+          refresh((n) => n + 1);
+        }
+      })();
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [dirty, busy, attempt, task, pages, revision, pulse]);
   async function run(action: "read" | "save" | "submit") {
-    if (busy) return;
+    if (busy || autoSaving.current) return;
     lock(true);
     message("Checking your learning plan…");
     try {
@@ -107,12 +149,15 @@ export default function TaskNotebook({
         setPages(data.pages ?? [blank()]);
         select(0);
         setOpen(true);
+        setRedo([]);
+        setHelp(false);
       } else if (action === "submit") {
         if (!data.attempt) throw Error();
         message("Sent for tutor review");
         onSubmitted?.();
         return;
       }
+      failedAuto.current = false;
       setRevision(data.revision);
       change(false);
       message(
@@ -129,6 +174,7 @@ export default function TaskNotebook({
     }
   }
   function edit(patch: Partial<Page>) {
+    editNumber.current++;
     change(true);
     message("Unsaved changes • save before switching activities");
     setPages((old) =>
@@ -215,8 +261,17 @@ export default function TaskNotebook({
         <button
           type="button"
           className={style}
-          disabled={busy || dirty}
-          onClick={() => setOpen(false)}
+          disabled={busy}
+          onClick={() => {
+            if (
+              !autoSaving.current &&
+              (!dirty || confirm("Discard unsaved changes?"))
+            ) {
+              change(false);
+              setOpen(false);
+              setPages([]);
+            }
+          }}
         >
           Close
         </button>
@@ -332,6 +387,7 @@ export default function TaskNotebook({
                   setRedo([]);
                   select(pages.length);
                   setPages([...pages, blank()]);
+                  editNumber.current++;
                   change(true);
                   message("New page • save your draft");
                 }}
