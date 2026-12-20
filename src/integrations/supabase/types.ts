@@ -8975,6 +8975,100 @@ export type Database = {
           },
         ]
       }
+      uni_course_creators: {
+        Row: {
+          assigned_by: string
+          centre: string
+          changed_at: string
+          enabled: boolean
+          member: string
+          module_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_by: string
+          centre: string
+          changed_at?: string
+          enabled: boolean
+          member: string
+          module_id: string
+        }
+        Update: {
+          assigned_by?: string
+          centre?: string
+          changed_at?: string
+          enabled?: boolean
+          member?: string
+          module_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_course_creators_member_fkey"
+            columns: ["member"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "uni_course_creators_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_course_drafts: {
+        Row: {
+          author: string
+          body: string
+          centre: string
+          feedback: string | null
+          id: string
+          module_id: string
+          reviewer: string | null
+          revision: number
+          stage: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          body: string
+          centre: string
+          feedback?: string | null
+          id?: string
+          module_id: string
+          reviewer?: string | null
+          revision?: number
+          stage: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author?: string
+          body?: string
+          centre?: string
+          feedback?: string | null
+          id?: string
+          module_id?: string
+          reviewer?: string | null
+          revision?: number
+          stage?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_course_drafts_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       uni_device_loan: {
         Row: {
           centre: string
@@ -16931,6 +17025,20 @@ export type Database = {
           p_args?: Json
           p_centre: string
           p_role: string
+        }
+        Returns: Json
+      }
+      uni_course_studio: {
+        Args: {
+          p_action: string
+          p_body?: string
+          p_id?: string
+          p_member?: string
+          p_module?: string
+          p_note?: string
+          p_revision?: number
+          p_role: string
+          p_title?: string
         }
         Returns: Json
       }
