@@ -78,7 +78,7 @@ export const campusPaths: Record<UserRole, [string, string][]> = {
     ["Internships", "/employer/internships"],
   ],
   student: [
-    ["My notebook", "/student/learning-plan"],
+    ["Learning plan & tasks", "/student/learning-plan"],
     ["Join class", "/student/classroom"],
     ["Recordings", "/student/lesson-archive"],
     ["Materials", "/student/materials"],
