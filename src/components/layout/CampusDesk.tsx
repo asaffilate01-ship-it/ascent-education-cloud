@@ -1,3 +1,4 @@
+import {SubjectCards} from '@/components/labs/SubjectDesk';
 import ContentStudio, { studioRoles } from "./ContentStudio";
 import FibrePlanner from "./FibrePlanner";
 import { useEffect, useState } from "react";
@@ -237,7 +238,7 @@ function Operations() {
   );
 }
 export default function CampusDesk({ role }: { role: string }) {
-  const links = campusLinks(role);
+  const links = campusLinks(role).filter(([,path])=>!path.startsWith("/labs/")&&path!=="/classroom-screen");
   const [query, setQuery] = useState("");
   if (!links.length) return null;
   const visible = links.filter(([label]) =>
@@ -248,6 +249,7 @@ export default function CampusDesk({ role }: { role: string }) {
       aria-label="Campus shortcuts"
       className="mb-5 min-w-0 rounded-2xl border bg-card p-3 sm:p-4"
     >
+      <SubjectCards role={role}/>
       <h2 className="mb-3 font-bold">
         {role === "student"
           ? "Study and practise"
@@ -288,7 +290,7 @@ export default function CampusDesk({ role }: { role: string }) {
             to={path}
             className={
               control +
-              " justify-start text-left focus-visible:ring-2 focus-visible:ring-ring"
+              " justify-start text-left shadow-sm transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring"
             }
           >
             {title}

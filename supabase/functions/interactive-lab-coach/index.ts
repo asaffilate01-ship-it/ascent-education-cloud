@@ -28,6 +28,9 @@ Deno.serve(async (req) => {
   const scoped = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization")! } },
   });
+  const subject = (input.action==="conversation"||input.action==="speaking_feedback")?"language":"tech";
+  const permission = await scoped.rpc("uni_lab_allowed", {k:subject});
+  if (permission.error || (permission.data !== true && !(input.action==="playground" && (await scoped.rpc("uni_lab_allowed", {k:"language"})).data===true))) return json({error:"An active assignment for this lab is required."},403);
   const quota = await scoped.rpc("consume_interactive_lab_ai", { p_daily_limit: DAILY_LIMIT });
   if (quota.error) return json({ error: "Your AI allowance could not be checked. Please try again." }, 503);
   if (quota.data !== true) return json({ error: `You have used today's ${DAILY_LIMIT} AI coach requests. They reset at midnight Pakistan time.` }, 429);

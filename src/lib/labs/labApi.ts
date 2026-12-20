@@ -1,3 +1,4 @@
+import {db} from '@/lib/db';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
@@ -103,7 +104,7 @@ export function useLiveLab(kind: LabKind, scope:LabScope) {
    const current=()=>active.current&&generation.current===token;
    setError('');
    try{
-    const {data,error:e}=await supabase.rpc('join_interactive_lab',{p_code:code.trim().toUpperCase(),p_location:location});
+    const {data,error:e}=await db.rpc('uni_join_subject_lab',{p_kind:kind,p_role:role,p_code:code.trim().toUpperCase(),p_location:location});
     if(!current())return false;
     if(e||!validLabSessionId(data)){setError('That code did not work. Check it with your teacher.');return false;}
     const result=await supabase.from('interactive_lab_sessions').select(SESSION_COLUMNS).eq('id',data).eq('tenant_id',tenantId).maybeSingle();

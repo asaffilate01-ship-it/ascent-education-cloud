@@ -1,3 +1,6 @@
+import {RoomLinks} from '@/components/labs/SubjectDesk';
+import {useAuth} from '@/contexts/AuthContext';
+import {teachingRoles} from '@/lib/labs/subjectAccess';
 import TradingPracticeLab from '@/components/finance/TradingPracticeLab';
 import AssignedBoard from '@/components/labs/interactive/AssignedBoard';
 import { useEffect, useRef, useState } from 'react';
@@ -15,32 +18,18 @@ const deliveryModes = [
 ] as const;
 type DeliveryMode = typeof deliveryModes[number]['id'];
 
-const linkClass = 'inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-semibold hover:bg-accent';
+
 
 export default function ClassroomScreenSetup() {
   const system = panelSystem(navigator.userAgent);
   const [mode, setMode] = useState<DeliveryMode>('hybrid');
+  const {user}=useAuth();
+  if(!user?.id||!user.roles?.includes(user.role)||!teachingRoles.includes(user.role))return <DashboardLayout title="Classroom screen"><p role="alert">A verified teaching role is required.</p></DashboardLayout>;
   const selectedMode = deliveryModes.find(item => item.id === mode)!;
   return (
     <DashboardLayout title="Classroom screen" subtitle="Set up a Windows touchscreen, Teams lessons, recordings, live labs and whiteboard teaching">
       <div className="space-y-6">
-        <AssignedBoard />
-        <details className="rounded-xl border bg-card p-4 sm:p-5">
-          <summary className="cursor-pointer py-3 font-semibold">Trading tutor · three-screen practice</summary>
-          <p className="my-3 text-sm">Connect three independent video outputs and three USB overlays. In Tablet PC Settings, use Setup to map each touch input. Check all four corners on each screen. Share only the simulation windows and keep the class list private.</p>
-          <TradingPracticeLab multi />
-        </details>
-        <section className="rounded-xl border bg-card p-4 sm:p-5">
-          <h2 className="flex items-center gap-2 font-semibold"><MonitorSmartphone className="size-5" />How one screen covers every kind of lesson</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Use either an interactive panel or a 43-inch 4K TV with a matching USB infrared touch frame and Windows mini-PC. Connect HDMI for display, USB for touch, and a camera and room audio device for Teams. Students in the room and at home use their own LMS accounts for labs. Touch response, palm rejection and recording performance depend on the actual equipment.</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link className={linkClass} to="/labs/teach">Run a live lab</Link>
-            <Link className={linkClass} to="/lecturer/classroom">Teams classes</Link>
-            <Link className={linkClass} to="/lecturer/whiteboards">Whiteboards</Link>
-            <Link className={linkClass} to="/lecturer/lesson-archive">Recorded lessons</Link>
-          </div>
-        </section>
-
+        <RoomLinks mode={mode}/>
         <section className="rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="delivery-setup">
           <h2 id="delivery-setup" className="font-semibold">Teaching mode setup</h2>
           <p className="mt-1 text-sm text-muted-foreground">Choose a local equipment checklist. This does not change the timetable, invitations or recording permissions.</p>
@@ -52,12 +41,13 @@ export default function ClassroomScreenSetup() {
             </label>)}
           </fieldset>
           <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm">{selectedMode.steps.map(step => <li key={step}>{step}</li>)}</ol>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {mode !== 'in_class' && <Link className={linkClass} to="/lecturer/classroom">Open Teams classes</Link>}
-            <Link className={linkClass} to="/lecturer/whiteboards">Open whiteboards</Link>
-            <Link className={linkClass} to="/labs/teach">Open live labs</Link>
-          </div>
         </section>
+        <AssignedBoard />
+        <details className="rounded-xl border bg-card p-4 sm:p-5">
+          <summary className="cursor-pointer py-3 font-semibold">Trading tutor · three-screen practice</summary>
+          <p className="my-3 text-sm">Connect three independent video outputs and three USB overlays. In Tablet PC Settings, use Setup to map each touch input. Check all four corners on each screen. Share only the simulation windows and keep the class list private.</p>
+          <TradingPracticeLab multi />
+        </details>
         <section className="rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="hardware-setup">
           <h2 id="hardware-setup" className="font-semibold">Windows classroom hardware</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">
@@ -86,7 +76,7 @@ export default function ClassroomScreenSetup() {
               'Use the Teams app on the Windows mini-PC or OPS computer and sign in with the teacher’s school Microsoft account.',
               'In Teams settings › Devices, choose the connected room camera, microphone and speakers. Use auto-framing if supported.',
               'Open the class from Teams classes in this site and join the meeting. Home learners join the same meeting from their own Teams classes page.',
-              'Share the screen in Teams when you write on the board or show a lab, so home learners see exactly what the room sees.',
+              'Share only the teaching window in Teams when you write on the board or show a lab, so home learners see exactly what the room sees.',
             ]} />
             <Guide icon={Radio} title="Recording a lesson" steps={[
               'Tell the class before you start, and record only lessons that the class has been told are recorded.',

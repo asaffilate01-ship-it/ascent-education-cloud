@@ -1,6 +1,7 @@
+import {useCheckSubjects,SubjectCards,AccessNotice,LabBanner} from '@/components/labs/SubjectDesk';
 import LabRoster from '@/components/labs/LabRoster';
 import LabPlanner from '@/components/labs/interactive/LabPlanner';
-import PaperFloor from '@/components/labs/interactive/PaperFloor';
+import {useSearchParams} from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {useAuth} from '@/contexts/AuthContext';
 import {activeRoleVerified} from '@/lib/roleMembership';
@@ -31,47 +32,50 @@ const activityName = (id: string | null) => {
 
 export default function LabTeachingConsole() {
   const { sessionId } = useParams();
+  const access=useCheckSubjects(); const [params]=useSearchParams();const selected=params.get('subject');
   const {user}=useAuth();
-  if(!user?.id||!user.tenantId||!activeRoleVerified(user)||!['lecturer','programme_leader','centre_director','superadmin','assessor'].includes(user.role))return <DashboardLayout title="Live labs"><p role="alert">Verified teaching role and centre required.</p></DashboardLayout>;
-  const key=JSON.stringify([user.id,user.tenantId,user.role,user.roles,sessionId]);
-  return sessionId ? <SessionMonitor key={key} sessionId={sessionId} tenant={user.tenantId} /> : <SessionList key={key} tenant={user.tenantId} />;
+  if(!user?.id||!user.tenantId||!activeRoleVerified(user)||!['lecturer','programme_leader','centre_director','superadmin'].includes(user.role))return <DashboardLayout title="Live labs"><p role="alert">Verified teaching role and centre required.</p></DashboardLayout>;
+  if (!access.allowed.length||(!sessionId&&selected!==null&&!access.allowed.some(k=>k===selected)))return <DashboardLayout title="Teaching labs"><AccessNotice status={access.status}/></DashboardLayout>;
+  const key=JSON.stringify([user.id,user.tenantId,user.role,user.roles,sessionId,selected,access.allowed]);
+  return sessionId ? <SessionMonitor allowed={access.allowed} member={user.id} key={key} sessionId={sessionId} tenant={user.tenantId} /> : <SessionList member={user.id} allowed={access.allowed} initial={access.allowed.find(k=>k===selected)??(access.allowed.length===1?access.allowed[0]:null)} key={key} tenant={user.tenantId} />;
 }
 
-function SessionList({tenant}:{tenant:string}) {
+function SessionList({tenant,initial,allowed,member}:{tenant:string;initial:LabKind|null;allowed:LabKind[];member:string}) {
   const navigate = useNavigate();
   const [sessions, setSessions] = useState<LiveSession[] | null>(null);
   const [error, setError] = useState('');
-  const [kind, setKind] = useState<LabKind>('tech');
+  const kind=initial;
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    let active=true;
+    if(!kind)return;let active=true;
     void (async()=>{try{
-      const {data,error:e}=await supabase.from('interactive_lab_sessions').select(SESSION_COLUMNS).eq('tenant_id',tenant).order('created_at',{ascending:false}).limit(30);
+      const {data,error:e}=await supabase.from('interactive_lab_sessions').select(SESSION_COLUMNS).eq('tenant_id',tenant).eq('created_by',member).eq('kind',kind).order('created_at',{ascending:false}).limit(30);
       if(e||!Array.isArray(data)||data.some(row=>row.tenant_id!==tenant))throw Error();
       if(active)setSessions(data as unknown as LiveSession[]);
     }catch{if(active)setError('Lab sessions could not be verified.');}})();
     return()=>{active=false;};
-  }, [tenant]);
+  }, [tenant,member,kind]);
   const open = async () => {
-    if (title.trim().length < 3 || busy) return;
+    if (!kind || title.trim().length < 3 || busy) return;
     setBusy(true);
     const { data, error: e } = await supabase.rpc('open_interactive_lab', { p_kind: kind, p_title: title.trim() });
     setBusy(false);
     if (e || !data || data.tenant_id!==tenant || data.kind!==kind || typeof data.id!=='string') { toast.error('Lab creation could not be confirmed. Refresh before retrying.'); return; }
     navigate(`/labs/teach/${data.id}`);
   };
+  if(!kind)return <DashboardLayout title="Choose a teaching lab" subtitle="Select the class you are teaching today."><SubjectCards role="lecturer"/></DashboardLayout>;
   const liveRows = sessions?.filter(s => s.status === 'live') || [];
   const past = sessions?.filter(s => s.status === 'ended').slice(0, 10) || [];
   return (
-    <DashboardLayout title="Run a live lab" subtitle="Open a tech or language lab for your class. Students join with a code from the classroom or from home, and you see everyone’s progress here."
+    <DashboardLayout title={kind==="language"?"Teach · Language Lab":"Teach · Tech Lab"} subtitle="Run a session for assigned learners in the classroom and online."
       actions={<Button asChild variant="outline" className="min-h-11"><Link to="/classroom-screen"><MonitorSmartphone className="mr-2 size-4" />Classroom screen setup</Link></Button>}>
-      <PaperFloor tutor/>
+      <LabBanner kind={kind} teacher consoleView/>
       <section className="mb-6 rounded-xl border bg-card p-4 sm:p-5" aria-label="Open a new session">
         <h2 className="font-semibold">Open a new session</h2>
         <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void open(); }}>
           <fieldset className="flex gap-2" aria-label="Lab type">
-            {(['tech', 'language'] as const).map(k => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} className="min-h-11" onClick={() => setKind(k)}>{k === 'tech' ? 'Tech lab' : 'Language lab'}</Button>)}
+            {allowed.map(k => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} className="min-h-11" onClick={() => navigate('/labs/teach?subject='+k)}>{k === 'tech' ? 'Tech lab' : 'Language lab'}</Button>)}
           </fieldset>
           <label className="min-w-0 flex-1 basis-64 text-sm font-medium">Session title
             <Input className="mt-1 h-11" maxLength={140} value={title} onChange={e => setTitle(e.target.value)} placeholder={kind === 'tech' ? 'e.g. L4 Computing — Python loops' : 'e.g. IELTS group B — speaking Part 2'} />
@@ -88,7 +92,7 @@ function SessionList({tenant}:{tenant:string}) {
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">{s.kind === 'tech' ? 'Tech lab' : 'Language lab'} · code {s.join_code}</p>
           <p className="mt-1 font-semibold">{s.title}</p>
           <p className="text-sm text-muted-foreground">Opened {new Date(s.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
-        </Link></li>)}</ul> : <p className="mb-6 text-sm text-muted-foreground">No live sessions at your centre.</p>}
+        </Link></li>)}</ul> : <p className="mb-6 text-sm text-muted-foreground">You have no live sessions for this subject.</p>}
         {past.length > 0 && <><h2 className="mb-2 font-semibold">Recent sessions</h2>
           <ul className="divide-y rounded-xl border bg-card">{past.map(s => <li key={s.id}><Link to={`/labs/teach/${s.id}`} className="flex flex-wrap justify-between gap-2 p-3 text-sm hover:bg-accent"><span className="font-medium">{s.title}</span><span className="text-muted-foreground">{s.kind === 'tech' ? 'Tech' : 'Language'} · {new Date(s.created_at).toLocaleDateString('en-GB')}</span></Link></li>)}</ul></>}
       </>}
@@ -96,7 +100,7 @@ function SessionList({tenant}:{tenant:string}) {
   );
 }
 
-function SessionMonitor({ sessionId,tenant }: { sessionId: string;tenant:string }) {
+function SessionMonitor({ sessionId,tenant,allowed,member }: { sessionId: string;tenant:string;allowed:LabKind[];member:string }) {
   const [lesson,setLesson]=useState<string|null>(null);
   const active=useRef(false),loading=useRef(false),epoch=useRef(0);
   const [session, setSession] = useState<LiveSession | null>(null);
@@ -120,12 +124,12 @@ function SessionMonitor({ sessionId,tenant }: { sessionId: string;tenant:string 
         supabase.from('interactive_lab_participants').select('*').eq('session_id',sessionId).eq('tenant_id',tenant).order('display_name'),
         supabase.from('interactive_lab_attempts').select('id,tenant_id,user_id,session_id,lab_kind,activity_id,content,score,passed,result,audio_path,teacher_feedback,feedback_at,created_at').eq('session_id',sessionId).eq('tenant_id',tenant).order('created_at',{ascending:false}).limit(200),
       ]);
-      if(s.error||p.error||a.error||!s.data||s.data.id!==sessionId||s.data.tenant_id!==tenant||!Array.isArray(p.data)||!Array.isArray(a.data)||p.data.some(row=>row.session_id!==sessionId||row.tenant_id!==tenant)||a.data.some(row=>row.session_id!==sessionId||row.tenant_id!==tenant||row.lab_kind!==s.data!.kind))throw Error();
+      if(s.error||p.error||a.error||!s.data||s.data.created_by!==member||!allowed.some(k=>k===s.data!.kind)||s.data.id!==sessionId||s.data.tenant_id!==tenant||!Array.isArray(p.data)||!Array.isArray(a.data)||p.data.some(row=>row.session_id!==sessionId||row.tenant_id!==tenant)||a.data.some(row=>row.session_id!==sessionId||row.tenant_id!==tenant||row.lab_kind!==s.data!.kind))throw Error();
       if(!current())return;
       setError('');setSession(s.data as unknown as LiveSession);setPeople(p.data as Participant[]);setAttempts(a.data as unknown as Attempt[]);
     }catch{if(current()){setSession(null);setPeople([]);setAttempts([]);setProjector(false);setError('Session, learner access or submitted work could not be verified.');}}
     finally{if(current())loading.current=false;}
-  }, [sessionId,tenant]);
+  }, [sessionId,tenant,member,allowed]);
   useEffect(()=>{
     active.current=true;const generation=++epoch.current;loading.current=false;void load();
     const t=setInterval(load,4000);return()=>{active.current=false;epoch.current=generation+1;clearInterval(t);};

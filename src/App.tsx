@@ -306,10 +306,10 @@ const AgentR = ({ children }: { children: React.ReactNode }) => (
   <RoleGuard allowed={['agent', 'centre_director', 'superadmin']}>{children}</RoleGuard>
 );
 const LabLearnerR = ({ children }: { children: React.ReactNode }) => (
-  <RoleGuard allowed={['student', 'lecturer', 'programme_leader', 'assessor', 'centre_director', 'superadmin']}>{children}</RoleGuard>
+  <RoleGuard allowed={['student', 'lecturer', 'programme_leader', 'centre_director', 'superadmin']}>{children}</RoleGuard>
 );
 const LabTeacherR = ({ children }: { children: React.ReactNode }) => (
-  <RoleGuard allowed={['lecturer', 'programme_leader', 'assessor', 'centre_director', 'superadmin']}>{children}</RoleGuard>
+  <RoleGuard allowed={['lecturer', 'programme_leader', 'centre_director', 'superadmin']}>{children}</RoleGuard>
 );
 const StudentR = ({ children }: { children: React.ReactNode }) => (
   <RoleGuard allowed={['student', 'centre_director', 'superadmin']}>{children}</RoleGuard>
