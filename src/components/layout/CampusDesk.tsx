@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { db } from "@/lib/db";
 const paths: Record<string, string[][]> = {
@@ -75,6 +75,11 @@ function Operations() {
     [busy, lock] = useState(false),
     [status, set] = useState(""),
     [filter, search] = useState("");
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => tick(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
   async function act(action: string, d?: Device, form?: FormData) {
     if (busy) return;
     lock(true);
@@ -103,6 +108,7 @@ function Operations() {
       )
         throw Error();
       setView(data);
+      tick(Date.now());
       set(
         (d ? "Recorded. " : "") +
           "Checked " +
@@ -133,12 +139,15 @@ function Operations() {
       </span>
       {view && (
         <>
+          <h3 className="font-semibold">Carrier readings</h3>
+          <p className="text-sm">
+            These checks show probe response time and packet loss. Test upload
+            and download separately before starting simultaneous classes.
+          </p>
           <div className="grid gap-2 sm:grid-cols-3">
             {["StormFiber", "PTCL Flash Fiber", "LTE"].map((name) => {
               const sample = view.links.find((l) => l.link === name),
-                age = sample
-                  ? Date.now() - Date.parse(sample.observed_at)
-                  : Infinity;
+                age = sample ? now - Date.parse(sample.observed_at) : Infinity;
               return (
                 <div
                   className="rounded-xl border bg-background p-3 text-sm"
@@ -164,6 +173,18 @@ function Operations() {
               );
             })}
           </div>
+          <h3 className="font-semibold">Loan pool</h3>
+          <p className="text-sm">
+            {view.devices.filter((d) => d.ready && !d.loan).length} ready ·{" "}
+            {view.devices.filter((d) => d.loan && !d.returned).length} issued ·{" "}
+            {view.devices.filter((d) => d.returned).length} awaiting reset ·{" "}
+            {
+              view.devices.filter(
+                (d) => d.due && !d.returned && Date.parse(d.due) < now,
+              ).length
+            }{" "}
+            overdue
+          </p>
           <p className="text-sm">
             Register loan computers and tablets with a LOAN- tag in Classroom
             devices. Verify the learner’s centre ID before issuing. Clear
@@ -195,9 +216,8 @@ function Operations() {
                     {d.borrower} ·{" "}
                     {d.returned
                       ? "Awaiting reset"
-                      : (Date.parse(d.due!) < Date.now()
-                          ? "Overdue "
-                          : "Due ") + new Date(d.due!).toLocaleString()}
+                      : (Date.parse(d.due!) < now ? "Overdue " : "Due ") +
+                        new Date(d.due!).toLocaleString()}
                     <button
                       type="button"
                       className={control}
