@@ -8975,6 +8975,57 @@ export type Database = {
           },
         ]
       }
+      uni_device_loan: {
+        Row: {
+          centre: string
+          cleared_at: string | null
+          cleared_by: string | null
+          device: string
+          due_at: string
+          id: string
+          issued_at: string
+          issued_by: string
+          learner: string
+          returned_at: string | null
+          returned_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          centre: string
+          cleared_at?: string | null
+          cleared_by?: string | null
+          device: string
+          due_at: string
+          id?: string
+          issued_at?: string
+          issued_by: string
+          learner: string
+          returned_at?: string | null
+          returned_by?: string | null
+        }
+        Update: {
+          centre?: string
+          cleared_at?: string | null
+          cleared_by?: string | null
+          device?: string
+          due_at?: string
+          id?: string
+          issued_at?: string
+          issued_by?: string
+          learner?: string
+          returned_at?: string | null
+          returned_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_device_loan_device_fkey"
+            columns: ["device"]
+            isOneToOne: false
+            referencedRelation: "uni_classroom_devices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       uni_feedback_snippets: {
         Row: {
           body: string
@@ -9681,6 +9732,81 @@ export type Database = {
           },
         ]
       }
+      uni_ink: {
+        Row: {
+          centre: string
+          learner: string
+          pages: NonNullable<Json>
+          revision: number
+          task: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          centre: string
+          learner: string
+          pages: NonNullable<Json>
+          revision: number
+          task: string
+          updated_at?: string
+        }
+        Update: {
+          centre?: string
+          learner?: string
+          pages?: NonNullable<Json>
+          revision?: number
+          task?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_ink_task_fkey"
+            columns: ["task"]
+            isOneToOne: false
+            referencedRelation: "unipathway_learning_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      uni_ink_submissions: {
+        Row: {
+          attempt: string
+          centre: string
+          learner: string
+          pages: NonNullable<Json>
+          revision: number
+          submitted_at: string
+          task: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempt: string
+          centre: string
+          learner: string
+          pages: NonNullable<Json>
+          revision: number
+          submitted_at?: string
+          task: string
+        }
+        Update: {
+          attempt?: string
+          centre?: string
+          learner?: string
+          pages?: NonNullable<Json>
+          revision?: number
+          submitted_at?: string
+          task?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_ink_submissions_attempt_fkey"
+            columns: ["attempt"]
+            isOneToOne: true
+            referencedRelation: "unipathway_learning_attempts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       uni_lesson_labs: {
         Row: {
           created_at: string
@@ -9723,6 +9849,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      uni_link_sample: {
+        Row: {
+          centre: string
+          latency_ms: number | null
+          link: string
+          loss: number
+          observed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          centre: string
+          latency_ms?: number | null
+          link: string
+          loss: number
+          observed_at?: string
+        }
+        Update: {
+          centre?: string
+          latency_ms?: number | null
+          link?: string
+          loss?: number
+          observed_at?: string
+        }
+        Relationships: []
       }
       uni_mail_alerts: {
         Row: {
@@ -10205,6 +10356,22 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      uni_probe_principal: {
+        Row: {
+          centre: string
+          login_name: unknown
+        }
+        ComputedFields: never
+        Insert: {
+          centre: string
+          login_name: unknown
+        }
+        Update: {
+          centre?: string
+          login_name?: unknown
+        }
+        Relationships: []
       }
       uni_recruitment_evidence: {
         Row: {
@@ -16660,6 +16827,16 @@ export type Database = {
       uni_calendar_candidates: { Args: { p_module: string }; Returns: Json }
       uni_calendar_manage: { Args: { p_session: string }; Returns: boolean }
       uni_calendar_read: { Args: { p_session: string }; Returns: boolean }
+      uni_campus: {
+        Args: {
+          p_action: string
+          p_asset?: string
+          p_due?: string
+          p_loan?: string
+          p_student?: string
+        }
+        Returns: Json
+      }
       uni_case_transport: {
         Args: {
           p_action: string
@@ -16720,9 +16897,24 @@ export type Database = {
         Args: { p_send?: boolean; p_thread: string }
         Returns: boolean
       }
+      uni_notebook: {
+        Args: {
+          p_action: string
+          p_attempt?: string
+          p_help?: boolean
+          p_pages?: Json
+          p_revision?: number
+          p_task: string
+        }
+        Returns: Json
+      }
       uni_overdue_count: {
         Args: { p_centre: string; p_role: string }
         Returns: number
+      }
+      uni_report_link: {
+        Args: { p_latency: number; p_link: string; p_loss: number }
+        Returns: undefined
       }
       unipathway_approve_exam_session_plan: {
         Args: {
