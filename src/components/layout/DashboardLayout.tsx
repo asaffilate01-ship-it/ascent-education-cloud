@@ -1,3 +1,4 @@
+import CampusDesk from './CampusDesk';
 import {caseRoles} from '@/lib/caseRoles';
 import {canRequestDomainMail} from '@/lib/domainMailAccess';
 import RoleRail from '@/components/school/RoleRail';
@@ -115,7 +116,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
                 </div>}
               </nav>
             )}
-            <SectionJump key={location.pathname} />{children}<ClassroomDashboardEntry /></div>
+            {verified&&user&&homePath===location.pathname&&<CampusDesk key={JSON.stringify([user.id,user.tenantId,user.role])} role={user.role}/>}<SectionJump key={location.pathname} />{children}<ClassroomDashboardEntry /></div>
         </motion.main>
       </div>
 
@@ -123,3 +124,4 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
     </div>
   );
 }
+
