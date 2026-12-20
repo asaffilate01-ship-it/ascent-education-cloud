@@ -68,9 +68,14 @@ ${legacy.slice(legacy.indexOf("CREATE FUNCTION public.submit_unipathway_learning
     await db.query("insert into profiles values($1,$2,'Test')", [u, c]);
     await db.query("insert into user_roles values($1,$2,$3)", [u, c, role]);
   }
-  await db.exec(read("./activation/unipathway-campus-forward.sql"));
+  await db.exec(read("../drizzle/migrations/0058_uni_notebook_and_campus.sql"));
   await db.exec(
     `insert into uni_link_sample(centre,link,latency_ms,loss) values('${centre}','StormFiber',32,0)`,
+  );
+  await db.exec(`create schema unipathway_identity;
+  create function unipathway_identity.session_approved() returns boolean language sql as $$select current_setting('test.approved',true)='yes'$$;`);
+  await db.exec(
+    read("../drizzle/migrations/0059_uni_notebook_campus_session_guard.sql"),
   );
   const note = (...args) => call("uni_notebook", task, ...args),
     desk = (...args) => call("uni_campus", ...args);
@@ -84,6 +89,11 @@ ${legacy.slice(legacy.indexOf("CREATE FUNCTION public.submit_unipathway_learning
   await db.exec("set role anon");
   await deny(note("read"));
   await db.exec("set role authenticated");
+  await as(learner);
+  await deny(note("read"));
+  await as(boss);
+  await deny(desk("view"));
+  await db.exec("set test.approved='yes'");
   await as(learner);
   assert.equal((await note("read")).revision, 0);
   await deny(db.exec("select * from uni_ink"));
