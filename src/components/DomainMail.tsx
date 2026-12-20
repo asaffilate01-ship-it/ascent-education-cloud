@@ -207,7 +207,7 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
             ))}
           </div>
           <form
-            className="flex w-full min-w-0 gap-1 sm:w-80"
+            className="flex w-full min-w-0 gap-1 sm:w-96"
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
@@ -234,6 +234,7 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
             >
               <Search aria-hidden />
             </Button>
+            {(input||query.search)&&<Button type="button" variant="ghost" onClick={()=>{setInput('');setQuery({...query,page:0,search:''})}}>Clear</Button>}
           </form>
         </div>
       )}
@@ -302,7 +303,7 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
                   {unread && (
                     <span className="mr-2 text-primary">Unread ·</span>
                   )}
-                  {item.subject || '(No subject)'}
+                  <bdi>{item.subject || '(No subject)'}</bdi>
                 </span>
                 {query.audit && (
                   <span className="text-xs">
@@ -339,7 +340,7 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
           <h3 className="text-lg font-semibold">
             {detail.subject || '(No subject)'}
           </h3>
-          <div className="mt-2 text-sm text-muted-foreground">
+          <div className="mt-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
             <p>From {detail.sender}</p>
             <p>To {detail.addresses}</p>
             <p>
@@ -355,7 +356,7 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
               <span className="text-sm text-muted-foreground">Choose a case to reply, forward text or assign a task.</span>
             </div>
           )}
-          <p className="my-5 whitespace-pre-wrap text-sm leading-7">
+          <p dir="auto" className="my-5 whitespace-pre-wrap text-base leading-7 [overflow-wrap:anywhere]">
             {detail.body || 'No plain text available.'}
           </p>
           {detail.attachments > 0 && (
@@ -396,3 +397,4 @@ export function DomainMail({ centre, canFile = false }: { centre: string; canFil
     </section>
   );
 }
+
