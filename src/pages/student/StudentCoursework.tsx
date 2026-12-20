@@ -179,6 +179,10 @@ function CourseworkWorkspace({moduleId}:{moduleId?:string}){
  const hasUnsentLaterEdits=(briefId:string)=>!!confirmedBriefs[briefId]&&!!drafts[briefId]&&(!uncertain[briefId]||drafts[briefId]!==uncertain[briefId].rawDraft);
  if(!permitted)return <DashboardLayout title="Assignments" subtitle="Your tasks, submissions and released feedback">{authLoading?<p role="status">Checking your student access…</p>:<p role="alert">An active, verified Student role and assigned centre are required to open coursework.</p>}</DashboardLayout>;
  return <DashboardLayout title="Assignments" subtitle="Your tasks, submissions and released feedback">
+ <details className="mb-4 rounded-xl border bg-card px-4"><summary className="cursor-pointer py-3 font-semibold">Before submitting assessed work</summary>
+ <p>Check the brief for permitted tools. Cite your sources, declare any required AI assistance and retain your original drafts. Sending notebook practice to a tutor does not submit an assignment.</p>
+ <div className="flex flex-wrap gap-x-5"><Link className="py-3 underline" to="/student/materials">Review materials</Link><Link className="py-3 underline" to="/student/support">Ask for help</Link><Link className="py-3 underline" to="/student/grades">Released results</Link><Link className="py-3 underline" to="/student/appeals">Assessment appeals</Link></div>
+ </details>
   <ModuleJourney moduleId={moduleId}/>
   {receipt&&<section role="status" aria-label="Submission receipt" className="mb-5 space-y-3 rounded-xl border border-success/40 bg-card p-5 max-sm:p-[16px]"><h2 ref={receiptHeading} tabIndex={-1} className="text-lg font-semibold">Submission confirmed</h2><p><strong>{receipt.reviewed.title}</strong> · attempt {receipt.reviewed.attemptNo}</p><p className="text-sm">Your reviewed evidence was received. Results become available after independent marking and approval.</p><p className="break-all text-xs text-muted-foreground">Submission reference: {receipt.attemptId}</p>{hasUnsentLaterEdits(receipt.reviewed.briefId)&&<UnsentLaterEdits value={drafts[receipt.reviewed.briefId]}/>}</section>}
   <section className="mb-5 rounded-xl border bg-primary/5 p-4 max-sm:p-[16px]"><h2 className="flex items-center gap-2 text-base font-semibold"><ShieldCheck className="size-5"/>Fair marking and protected student evidence</h2>
@@ -263,3 +267,4 @@ function ReleasedFeedback({result,amendment}:{result:Released;amendment?:Amendme
   {amendment&&<p className="mt-2 text-xs">Original released score: {amendment.original_final_score}/100. Amended {formatPakistanAcademicDate(amendment.recorded_at)}. <Link className="underline" to="/student/appeals">Read independent appeal decision</Link></p>}
  </div>;
 }
+
