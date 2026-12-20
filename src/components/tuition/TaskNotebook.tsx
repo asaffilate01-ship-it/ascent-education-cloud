@@ -8,7 +8,7 @@ const palette = {
   eraser: "#fff",
 };
 type Tool = keyof typeof palette;
-type Stroke = { color: Tool; points: string };
+type Stroke = { color: Tool; points: string; width?: number };
 type Page = { paper: string; text: string; ink: Stroke[] };
 const blank = (): Page => ({ paper: "Ruled", text: "", ink: [] });
 const style =
@@ -33,14 +33,22 @@ function Sheet({ page }: { page: Page }) {
             stroke="#d6e1e8"
           />
         ))}
-      {page.ink.map(({ color, points }, i) => (
+      {page.ink.map(({ color, points, width }, i) => (
         <polyline
           key={i}
           points={points}
           fill="none"
           stroke={palette[color]}
           opacity={color === "highlight" ? 0.35 : 1}
-          strokeWidth={color === "eraser" ? 24 : color === "highlight" ? 17 : 3}
+          strokeWidth={
+            color === "eraser"
+              ? 24
+              : color === "highlight"
+                ? 17
+                : width === 1.5 || width === 6
+                  ? width
+                  : 3
+          }
           strokeLinejoin="round"
           strokeLinecap="round"
         />
@@ -65,6 +73,7 @@ export default function TaskNotebook({
     [revision, setRevision] = useState(0),
     [tool, setTool] = useState<Tool>("navy"),
     [redo, setRedo] = useState<Stroke[]>([]),
+    [width, setWidth] = useState(3),
     [pen, setPen] = useState(false),
     [help, setHelp] = useState(false);
   const [status, message] = useState(""),
@@ -191,12 +200,16 @@ export default function TaskNotebook({
       "," +
       coord((e.clientY - r.top) / r.height, 600);
     if (start) {
-      if (active.current !== null || page.ink.length >= 1500) return;
+      if (active.current !== null) return;
+      if (page.ink.length >= 1500) {
+        message("This page is full. Add another page to continue drawing.");
+        return;
+      }
       active.current = e.pointerId;
       e.currentTarget.setPointerCapture(e.pointerId);
       setRedo([]);
       edit({
-        ink: [...page.ink, { color: tool, points: point + " " + point }],
+        ink: [...page.ink, { color: tool, width, points: point + " " + point }],
       });
     } else if (e.pointerId === active.current) {
       setPages((old) =>
@@ -215,6 +228,26 @@ export default function TaskNotebook({
       );
     }
   }
+  function arrange(next: number, remove = false) {
+    if (active.current !== null || busy || attempt) return;
+    if (
+      remove &&
+      !confirm(
+        "Delete this page from the draft? Submitted copies stay unchanged.",
+      )
+    )
+      return;
+    const reordered = [...pages];
+    const [moved] = reordered.splice(index, 1);
+    if (!remove) reordered.splice(next, 0, moved);
+    if (!reordered.length) reordered.push(blank());
+    select(Math.min(next, reordered.length - 1));
+    setPages(reordered);
+    setRedo([]);
+    editNumber.current++;
+    change(true);
+    message("Draft changed • waiting to save");
+  }
   function printPages() {
     const w = window.open("", "_blank");
     if (!w) {
@@ -228,6 +261,7 @@ export default function TaskNotebook({
       "article{break-after:page;white-space:pre-wrap;overflow-wrap:anywhere;font:16px system-ui}article:last-child{break-after:auto}svg{width:100%}";
     w.document.head.append(sheet);
     if (print.current) w.document.body.append(print.current.cloneNode(true));
+
     w.focus();
     w.print();
   }
@@ -314,6 +348,16 @@ export default function TaskNotebook({
             </button>
             <select
               className={style}
+              aria-label="Pen width"
+              value={width}
+              onChange={(e) => setWidth(Number(e.target.value))}
+            >
+              <option value={1.5}>Fine</option>
+              <option value={3}>Medium</option>
+              <option value={6}>Bold</option>
+            </select>
+            <select
+              className={style}
               aria-label="Paper"
               value={page.paper}
               onChange={(e) => edit({ paper: e.target.value })}
@@ -342,6 +386,38 @@ export default function TaskNotebook({
         >
           <Sheet page={page} />
         </div>
+        {!attempt && (
+          <details className="text-sm">
+            <summary className="cursor-pointer py-3 font-semibold">
+              Organise pages
+            </summary>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={style}
+                disabled={index === 0}
+                onClick={() => arrange(index - 1)}
+              >
+                Move earlier
+              </button>
+              <button
+                type="button"
+                className={style}
+                disabled={index === pages.length - 1}
+                onClick={() => arrange(index + 1)}
+              >
+                Move later
+              </button>
+              <button
+                type="button"
+                className={style}
+                onClick={() => arrange(index, true)}
+              >
+                Delete page
+              </button>
+            </div>
+          </details>
+        )}
         <label className="block text-sm font-medium">
           Typed working
           <textarea
