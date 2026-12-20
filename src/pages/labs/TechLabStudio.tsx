@@ -1,3 +1,4 @@
+import {AccessNotice,useCheckSubjects,LabBanner} from '@/components/labs/SubjectDesk';
 import PracticeRound from '@/components/labs/PracticeRound';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -19,7 +20,9 @@ const TRACK_ICONS: Record<TrackId, typeof Brain> = { ai: Brain, python: Terminal
 export default function TechLabStudio(){
   const {user,loading}=useAuth();
   const scope=verifiedLabScope(user);
+  const access=useCheckSubjects();
   if(loading||!scope)return <DashboardLayout title="Tech Lab"><p role="status">{loading?'Checking lab access…':'A verified account and centre assignment are required.'}</p></DashboardLayout>;
+  if(!access.allowed.includes('tech'))return <DashboardLayout title="Tech Lab"><AccessNotice status={access.status}/></DashboardLayout>;
   return <TechLabWorkspace key={labPrincipalKey(scope)} scope={scope}/>;
 }
 function TechLabWorkspace({scope}:{scope:LabScope}){
@@ -85,6 +88,7 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
 
   return (
     <DashboardLayout title="Tech Lab" subtitle="AI, coding, web, databases, data and cyber security — marked instantly in your browser, in class or at home.">
+ <LabBanner kind="tech" teacher={scope.role!=='student'}/>
  <PracticeRound topic="tech"/>
       <LiveLabBar live={live} label="tech lab" />
       {exercise ? (

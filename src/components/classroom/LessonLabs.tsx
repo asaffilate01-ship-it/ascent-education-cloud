@@ -1,3 +1,4 @@
+import {useSubjects} from '@/components/labs/SubjectDesk';
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Button} from '@/components/ui/button';
@@ -19,6 +20,7 @@ export default function LessonLabs({sessionId,title}:{sessionId:string;title:str
  return centre?<Panel key={JSON.stringify([sessionId,user?.id,centre,user?.role,user?.roles])} sessionId={sessionId} title={title} teacher={teacher}/>:null;
 }
 function Panel({sessionId,title,teacher}:{sessionId:string;title:string;teacher:boolean}){
+ const access=useSubjects();
  const [data,setData]=useState<Snapshot|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const mounted=useRef(true),lock=useRef(false);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
@@ -42,7 +44,8 @@ function Panel({sessionId,title,teacher}:{sessionId:string;title:string;teacher:
  return <section className="rounded-xl border bg-card p-4 sm:p-5 space-y-3" aria-labelledby="lesson-labs-heading">
   <div className="flex flex-wrap justify-between gap-2"><div><h2 id="lesson-labs-heading" className="font-semibold">Connected lesson labs</h2><p className="text-sm text-muted-foreground">Technology and language practice linked to this class invitation.</p></div><Button variant="outline" disabled={busy} onClick={()=>void run()}>{busy?'Checking…':'Check lesson labs'}</Button></div>
   {error&&<p role="alert" className="text-sm">{error}</p>}{notice&&<p role="status" className="text-sm">{notice}</p>}
-  {data&&<div className="grid gap-3 sm:grid-cols-2">{(['tech','language'] as const).map(kind=>{const lab=data.rows.find(r=>r.kind===kind),Icon=kind==='tech'?Code2:Headphones;
+  {data&&!access.allowed.length&&<p role="status">No verified lab assignment for this role. Check with your centre director.</p>}
+  {data&&<div className="grid gap-3 sm:grid-cols-2">{access.allowed.map(kind=>{const lab=data.rows.find(r=>r.kind===kind),Icon=kind==='tech'?Code2:Headphones;
    return <article key={kind} className="rounded-lg border p-3 space-y-2"><h3 className="flex items-center gap-2 font-medium"><Icon aria-hidden="true" className="size-4"/>{kind==='tech'?'Technology lab':'Language lab'}</h3>
     {lab?<><p className="text-sm break-words">{lab.title} · {lab.status}{lab.locked?' · joining closed':''}</p>
      {data.can_manage?<Button asChild variant="outline"><Link to={'/labs/teach/'+lab.id}>Open instructor console</Link></Button>:lab.code&&lab.status==='live'?<Button asChild><Link to={'/labs/'+kind+'?'+new URLSearchParams({code:lab.code,location:data.allocation||'remote'})}>Open invited lab</Link></Button>:<p className="text-sm text-muted-foreground">No active joining window. You can practise independently.</p>}</>:

@@ -1,3 +1,5 @@
+import {useSubjects} from '@/components/labs/SubjectDesk';
+import {labVisible} from '@/lib/labs/subjectAccess';
 import BrandLogo from '@/components/BrandLogo';
 import {tuitionReportsEnabled} from '@/lib/tuitionReports';
 import {franchiseManagementEnabled} from '@/lib/franchiseRelease';
@@ -603,6 +605,7 @@ export { NAV_CONFIG };
 
 export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedChange}: {collapsed?:boolean;onCollapsedChange?:(value:boolean)=>void} = {}) {
   const { user, setRole, logout } = useAuth();
+  const access=useSubjects();
   const [localCollapsed, setLocalCollapsed] = useState(false);
   const collapsed=collapsedProp??localCollapsed;
   const setCollapsed=(value:boolean)=>{setLocalCollapsed(value);onCollapsedChange?.(value);};
@@ -686,7 +689,7 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
 
   if (!user || !Array.isArray(user.roles) || !user.roles.includes(user.role)) return null;
 
-  const sections = getNavigationSections(user.role, navSearch);
+  const sections = getNavigationSections(user.role, navSearch).map(section=>({...section,items:section.items.filter(item=>labVisible(item.path,access.allowed,user.role))})).filter(section=>section.items.length);
   const isLandlord = user.role === 'superadmin';
 
   const sidebarContent = (

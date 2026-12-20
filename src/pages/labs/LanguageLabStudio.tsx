@@ -1,3 +1,4 @@
+import {AccessNotice,useCheckSubjects,LabBanner} from '@/components/labs/SubjectDesk';
 import PracticeRound from '@/components/labs/PracticeRound';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -26,7 +27,9 @@ type Mode = typeof MODES[number]['id'];
 export default function LanguageLabStudio(){
   const {user,loading}=useAuth();
   const scope=verifiedLabScope(user);
+  const access=useCheckSubjects();
   if(loading||!scope)return <DashboardLayout title="Language Lab"><p role="status">{loading?'Checking lab access…':'A verified account and centre assignment are required.'}</p></DashboardLayout>;
+  if(!access.allowed.includes('language'))return <DashboardLayout title="Language Lab"><AccessNotice status={access.status}/></DashboardLayout>;
   return <LanguageLabWorkspace key={labPrincipalKey(scope)} scope={scope}/>;
 }
 function LanguageLabWorkspace({scope}:{scope:LabScope}){
@@ -49,19 +52,20 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
 
   return (
     <DashboardLayout title="Language Lab" subtitle="Listen, repeat, write and speak with instant feedback — on your own or in a live class led by your teacher.">
+ <LabBanner kind="language" teacher={scope.role!=='student'}/>
  <PracticeRound topic="language"/>
       <details className="mb-4 rounded-xl border bg-card p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Check headphones and microphone before practice</summary><AudioReadinessCheck/></details>
       <LiveLabBar live={live} label="language lab" />
       {live.session?.status === 'live' && <TeacherBroadcast key={live.session.id} live={live} />}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
         <fieldset className="flex flex-wrap gap-2" aria-label="Language">
           {LAB_LANGUAGES.map(l => <Button key={l.id} variant={l.id === lang ? 'default' : 'outline'} aria-pressed={l.id === lang} className="min-h-11" onClick={() => set('lang', l.id)}>{l.label}</Button>)}
         </fieldset>
         <p className="flex items-center gap-1 text-sm text-muted-foreground"><Headphones className="size-4" />Use headphones in class so you don’t disturb others.</p>
       </div>
-      <nav aria-label="Activities" className="mb-4 flex gap-2 overflow-x-auto pb-1">
-        {MODES.map(m => <Button key={m.id} variant={m.id === mode ? 'default' : 'outline'} aria-pressed={m.id === mode} className="min-h-11 shrink-0" onClick={() => set('mode', m.id)}>{m.label}</Button>)}
+      <nav aria-label="Activities" className="mb-5 grid grid-cols-2 gap-2 rounded-2xl border bg-muted/40 p-2 sm:flex sm:flex-wrap">
+        {MODES.map(m => <Button key={m.id} variant={m.id === mode ? 'default' : 'outline'} aria-pressed={m.id === mode} className="min-h-12 h-auto flex-1 whitespace-normal rounded-xl px-3 py-2" onClick={() => set('mode', m.id)}>{m.label}</Button>)}
       </nav>
 
       <section className="rounded-xl border bg-card p-4 sm:p-5">

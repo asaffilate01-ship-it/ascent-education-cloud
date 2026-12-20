@@ -1,3 +1,4 @@
+import {SubjectProvider} from '@/components/labs/SubjectDesk';
 import PersonalBooks from '../tuition/PersonalBooks';
 import CampusDesk from './CampusDesk';
 import {caseRoles} from '@/lib/caseRoles';
@@ -46,7 +47,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
     : verified && user?.role === 'lecturer' && ['/lecturer/classroom','/lecturer/class-scheduler','/lecturer/materials','/lecturer/lesson-archive','/lecturer/whiteboards','/lecturer/attendance'].includes(location.pathname)
     ? [['Classes','/lecturer/classroom'],['Schedule','/lecturer/class-scheduler'],['Attendance','/lecturer/attendance'],['Materials','/lecturer/materials'],['Recordings','/lecturer/lesson-archive'],['Whiteboards','/lecturer/whiteboards']] : [];
   return (
-    <div className="min-h-dvh bg-secondary/40">
+    <SubjectProvider><div className="min-h-dvh bg-secondary/40">
       <a href="#dashboard-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-card focus:p-3">Skip to dashboard content</a>
       <DashboardSidebar collapsed={navCollapsed} onCollapsedChange={setNavCollapsed} />
       <div className={`min-w-0 pl-0 transition-[padding] duration-300 motion-reduce:transition-none ${navCollapsed ? 'lg:pl-16' : 'lg:pl-60'}`}>
@@ -89,7 +90,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
           transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.25, 0.1, 0.25, 1] }}
           className="min-w-0 px-3 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pt-8 pb-8 lg:pb-10"
         >
-          <div className="page-shell min-w-0 [overflow-wrap:anywhere]">{showBreadcrumb&&<Link to={homePath} aria-label={`Return to ${roleLabel} dashboard`} className="mb-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"><ArrowLeft className="size-4 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">Back to dashboard</span></Link>}<div data-home={verified&&!showBreadcrumb} className="workspace-mast mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3 sm:pb-4"><div className="min-w-0 flex-[1_1_24rem]">{verified && <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-primary">{roleLabel} workspace</p>}<h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl [overflow-wrap:anywhere]">{title}</h1>{subtitle && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{subtitle}</p>}</div>{(actions || (verified&&!showBreadcrumb)) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}
+          <div className="page-shell min-w-0 [overflow-wrap:anywhere]">{showBreadcrumb&&<Link to={homePath} aria-label={`Return to ${roleLabel} dashboard`} className="mb-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"><ArrowLeft className="size-4 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">Back to dashboard</span></Link>}<div data-home={verified&&!showBreadcrumb} className="workspace-mast mb-5 rounded-2xl border bg-gradient-to-r from-card to-primary/5 px-4 pt-4 shadow-sm sm:px-6 flex flex-wrap items-center justify-between gap-2 border-b pb-3 sm:pb-4"><div className="min-w-0 flex-[1_1_24rem]">{verified && <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-primary">{roleLabel} workspace</p>}<h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl [overflow-wrap:anywhere]">{title}</h1>{subtitle && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted-foreground">{subtitle}</p>}</div>{(actions || (verified&&!showBreadcrumb)) && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}
             {verified&&!showBreadcrumb&&<Link to={workspacePath('/workspace',location.search)} className="hidden min-h-11 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-semibold shadow-sm transition-colors hover:bg-accent md:inline-flex"><LayoutGrid className="size-4 text-primary" aria-hidden="true"/>All services</Link>}
             </div>}</div>{showShortcuts && <WorkspaceShortcuts />}{!!workspaceLinks.length && <nav aria-label="Learning workspace" className="mb-5 flex flex-wrap gap-2">{workspaceLinks.map(([label,to])=><Link key={to} to={workspacePath(to,location.search)} aria-current={location.pathname===to?'page':undefined} className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-medium ${location.pathname===to?'bg-primary text-primary-foreground':'bg-card hover:bg-accent'}`}>{label}</Link>)}</nav>}
             {verified&&homePath&&<RoleRail role={user.role} home={homePath} search={()=>setCmdOpen(true)}/>}
@@ -123,7 +124,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
       </div>
 
       <AdvancedSearch open={cmdOpen} onOpenChange={setCmdOpen} />
-    </div>
+    </div></SubjectProvider>
   );
 }
 
