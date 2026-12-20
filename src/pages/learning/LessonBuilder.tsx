@@ -26,6 +26,7 @@ function LessonEditor(){
  const allowed=!authLoading&&!!user?.id&&!!user.tenantId&&canUseActiveRole(user,['lecturer','programme_leader','centre_director','superadmin']);
  const [editing,setEditing]=useState<Lesson|null>(null),[form,setForm]=useState(empty),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[preview,setPreview]=useState(false);
  const [reviewNote,setReviewNote]=useState('');
+ const [studioItems,setStudioItems]=useState<{id:string;title:string;revision:number}[]|null>(null);
  const [source,setSource]=useState<TeachingObjective|null>(null),[uncertain,setUncertain]=useState(false);
  const alive=useRef(true),writeLock=useRef(false),preparedPack=useRef<string|null>(null);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
@@ -66,6 +67,33 @@ function LessonEditor(){
   if((editing||form.title.trim()||form.body.trim())&&!window.confirm('Replace the current editor with a new starter draft? Saved lessons will not be changed.'))return;
   setReviewNote('');preparedPack.current=refs[0];setSource(null);setEditing(null);setForm({...empty,...draft,position:Math.max(0,...(lessons.data||[]).map(x=>x.position))+1});setPreview(true);
   setMessage('Original starter prepared in the editor. Review it for this module and save as a draft. Save a draft to a verified destination first. Publication requires tutor review of the exact saved content.');
+ }
+ async function studioHandover(item?:{id:string;title:string;revision:number}){
+  if(!allowed||user?.role!=='lecturer'||!user.tenantId||!module||writeLock.current||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError)return;
+  const packId=preparedPack.current;
+  if(editing||!packId||!form.body.includes(lessonPreparationMarker)||packReferenceLines(form.body).length!==1||packReferenceLines(form.body)[0]!==packId){setMessage('Choose a new January starter for this module first. Existing lessons will not be replaced.');return;}
+  if(item&&!window.confirm('Load approved creator version '+item.revision+' into this January draft editor? Unsaved starter edits will be replaced. Nothing will be saved or published.'))return;
+  writeLock.current=true;setBusy(true);setMessage('');
+  try{
+   await confirmJanuaryModule(user,module,packId,()=>alive.current);
+   if(!alive.current)return;
+   await verifyJanuaryReviewBoundary(user.tenantId,module,false);
+   if(!alive.current)return;
+   const {data,error}=await db.rpc('uni_course_studio',{p_role:'lecturer',p_action:item?'handover_read':'handover_list',p_module:module,...(item?{p_id:item.id,p_revision:item.revision}:{})});
+   if(!alive.current)return;
+   if(error||!data)throw Error('Approved studio handover is unavailable. Check the assigned module and installed review boundary.');
+   if(!item){
+    if(!Array.isArray(data.items)||data.items.some((x:{id?:unknown;title?:unknown;revision?:unknown})=>typeof x.id!=='string'||typeof x.title!=='string'||typeof x.revision!=='number'||!Number.isSafeInteger(x.revision)))throw Error('Unverified handover list.');
+    setStudioItems(data.items);setMessage(data.items.length?'Select an approved version.':'No approved creator materials in this module.');return;
+   }
+   if(data.id!==item.id||data.module_id!==module||data.revision!==item.revision||data.stage!=='Approved'||typeof data.title!=='string'||typeof data.body!=='string'||!data.title.trim()||!data.body.trim()||data.body.includes(lessonPreparationMarker)||packReferenceLines(data.body).length)throw Error('Approved material changed or includes a reserved January reference. Reopen the verified list.');
+   const body=lessonPreparationMarker+'\nJanuary teaching pack reference: '+packId+'\nCreator material reference: '+item.id+' / approved version '+item.revision+'\n\n'+data.body;
+   if(body.length>100000||data.title.length>200)throw Error('Approved material exceeds the lesson editor limits.');
+   setForm({...empty,title:data.title,body,position:Math.max(0,...(lessons.data||[]).map(x=>x.position))+1});
+   setEditing(null);setSource(null);setReviewNote('');setStudioItems(null);setPreview(false);
+   setMessage('Approved text loaded into an unpublished editor. Verify teaching suitability, rights and references; save a draft before the separate January release review.');
+  }catch(e){if(alive.current){setStudioItems(null);setMessage(e instanceof Error?e.message:'Handover unavailable. Nothing was saved.');}}
+  finally{writeLock.current=false;if(alive.current)setBusy(false);}
  }
  async function save(status:Lesson['status']){
   if(!allowed||!user?.tenantId||!module||writeLock.current||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError)return;
@@ -124,6 +152,12 @@ function LessonEditor(){
    if((editing||form.title.trim()||form.body.trim())&&!window.confirm('Open the recorded lesson? Unsaved editor changes will be lost.'))return;
    choose(match);setPreview(true);setMessage('Recorded lesson opened for review. Nothing was saved or published.');
  }}/>
+ {user?.role==='lecturer'&&<section className="rounded-xl border p-4 space-y-3" aria-label="Approved course creator handover">
+ <h2 className="font-semibold">Approved creator materials · January draft</h2>
+ <p className="text-sm text-muted-foreground">Choose a new January starter in this module, then load an independently approved revision. Your assigned module and January draft boundary are checked again. This does not save or publish.</p>
+ <Button type="button" variant="outline" disabled={busy||uncertain||!!editing||!preparedPack.current||lessons.isLoading||lessons.isFetching||lessons.isError} onClick={()=>void studioHandover()}>Find approved materials</Button>
+ {studioItems&&<ul className="space-y-2">{studioItems.map(item=><li key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2"><span className="break-words">{item.title} · v{item.revision}</span><Button type="button" variant="outline" disabled={busy||uncertain||!!editing||!preparedPack.current} onClick={()=>void studioHandover(item)}>Load into private draft editor</Button></li>)}</ul>}
+ </section>}
  <JanuaryWorksheetLibrary disabled={busy||uncertain}/>
  <ReviewedObjectivePicker moduleId={module} mode="group" initialObjective={params.get('objective')||''} disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError} onApply={prepareGroup}/>
  {source&&<section className="rounded-xl border p-3 space-y-2" aria-label="Shared teaching follow-up"><p className="font-semibold text-sm">Shared teaching objective: {source.objective.objective_code}</p><p className="text-sm text-muted-foreground">After the group teaching and diagnostic check, select this same reviewed objective in each learner’s plan and prepare differentiated practice.</p><Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to={'/lecturer/learning-plans?'+new URLSearchParams({module,objective:source.objective.id})} onClick={e=>{if(writeLock.current||((form.title.trim()||form.body.trim())&&!window.confirm('Open individual plans? Unsaved lesson edits will not be transferred.')))e.preventDefault();}}>Prepare individual follow-up</Link></section>}
