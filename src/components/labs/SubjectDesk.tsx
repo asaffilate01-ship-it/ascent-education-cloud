@@ -50,31 +50,45 @@ export function useCheckSubjects(navigationOnly = false) {
     async function check() {
       const request = ++sequence;
       try {
-        if (navigationOnly) {
-          // Ordinary workspace navigation must remain read-only. Only enter
-          // a lab after the independent identity-bound receipt below.
-          const checks = await Promise.all(
-            subjects.map((k) =>
-              supabase.rpc(
-                "uni_lab_allowed",
-                { k, persona_filter: role, teaching: role !== "student" },
-                { get: true },
-              ),
+        // Both dashboard discovery and direct entry use read-only checks.
+        // The database verifies the JWT, current centre and exact role.
+        const checks = await Promise.all(
+          subjects.map((k) =>
+            supabase.rpc(
+              "uni_lab_allowed",
+              { k, persona_filter: role, teaching: role !== "student" },
+              { get: true },
             ),
+          ),
+        );
+        if (checks.some((x) => x.error || typeof x.data !== "boolean"))
+          throw Error();
+        let allowed = subjects.filter((_, i) => checks[i].data === true);
+        if (!navigationOnly && allowed.length) {
+          const { data: auth, error: sessionError } =
+            await supabase.auth.getSession();
+          if (sessionError || auth.session?.user.id !== id) throw Error();
+          const { data: profile, error } = await supabase
+            .from("profiles")
+            .select("user_id,tenant_id")
+            .eq("user_id", id)
+            .eq("tenant_id", centre)
+            .single();
+          if (error || !profile) throw Error();
+          allowed = parseSubjects(
+            {
+              member: profile.user_id,
+              centre: profile.tenant_id,
+              role,
+              ...Object.fromEntries(
+                subjects.map((k, i) => [k, checks[i].data]),
+              ),
+            },
+            id,
+            centre,
+            role,
           );
-          if (checks.some((x) => x.error || typeof x.data !== "boolean"))
-            throw Error();
-          const allowed = subjects.filter((_, i) => checks[i].data === true);
-          if (current && sequence === request)
-            set({ key, allowed, status: "ready" });
-          return;
         }
-        const { data, error } = await db.rpc("uni_lab_permissions", {
-          p_action: "mine",
-          p_role: role,
-        });
-        if (error) throw Error();
-        const allowed = parseSubjects(data, id, centre, role);
         if (current && sequence === request)
           set({ key, allowed, status: "ready" });
       } catch {
