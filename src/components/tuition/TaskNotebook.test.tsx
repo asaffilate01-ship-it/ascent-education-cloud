@@ -61,3 +61,23 @@ it("loads a submitted copy without editing or requesting the draft", async () =>
   );
   expect(screen.queryByText("Save draft")).toBeNull();
 });
+
+it("duplicates an editable page and keeps the source separate", async () => {
+  rpc.mockResolvedValueOnce({
+    data: { revision: 1, pages: [{ paper: "Grid", text: "Initial", ink: [] }] },
+  });
+  render(<TaskNotebook task="one" />);
+  fireEvent.click(screen.getByText("Open my notebook"));
+  fireEvent.click(await screen.findByText("Duplicate page"));
+  fireEvent.change(screen.getByRole("textbox"), {
+    target: { value: "Updated" },
+  });
+  fireEvent.click(screen.getByText("Previous"));
+  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+    "Initial",
+  );
+  fireEvent.click(screen.getByText("Next"));
+  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+    "Updated",
+  );
+});
