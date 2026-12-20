@@ -1,7 +1,7 @@
 import {render,screen,fireEvent,waitFor} from '@testing-library/react';import {MemoryRouter} from 'react-router-dom';import {describe,it,expect,vi} from 'vitest';
 import CommunicationsWorkspace from '@/pages/messaging/CommunicationsWorkspace';
 const mock=vi.hoisted(()=>({rpc:vi.fn()}));
-vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'student',tenantId:'centre',roles:['student']}})}));
+vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'student',tenantId:'centre',role:'student',roles:['student']}})}));
 vi.mock('@/components/layout/DashboardLayout',()=>({default:({children}:any)=><main>{children}</main>}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:vi.fn()},storage:{from:vi.fn()}}}));
 vi.mock('@/lib/db',()=>({db:{rpc:mock.rpc,from:(table:string)=>{
@@ -23,3 +23,4 @@ describe('institutional communications',()=>{
   expect(screen.queryByText('Mailbox setup and access')).not.toBeInTheDocument();
  });
 });
+
