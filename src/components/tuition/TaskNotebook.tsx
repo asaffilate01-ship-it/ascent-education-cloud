@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useId, useEffect, useRef, useState, type PointerEvent } from "react";
 import { db } from "@/lib/db";
 export function tracePoints(previous: string, point: string, mode: string) {
   if (mode === "free") return previous + " " + point;
@@ -28,31 +28,46 @@ const blank = (): Page => ({ paper: "Ruled", text: "", ink: [] });
 const style =
   "min-h-11 rounded-lg border bg-background px-3 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50 aria-pressed:bg-primary aria-pressed:text-primary-foreground";
 function Sheet({ page }: { page: Page }) {
+  // Restore the underlying paper at the exact page coordinates of each
+  // erasure. This also replays existing saves and leaves later ink intact.
+  const paperId = "paper-" + useId().replace(/:/g, "");
+  const paperPaint = "url(#" + paperId + ")";
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 800 600"
       className="block w-full bg-white"
     >
-      {page.paper !== "Plain" &&
-        Array.from({ length: 26 }, (_, i) => (
-          <path
-            key={i}
-            d={
-              "M0 " +
-              (i + 1) * 30 +
-              "h800" +
-              (page.paper === "Grid" ? " M" + (i + 1) * 30 + " 0v600" : "")
-            }
-            stroke="#d6e1e8"
-          />
-        ))}
+      <defs>
+        <pattern
+          id={paperId}
+          patternUnits="userSpaceOnUse"
+          width="800"
+          height="600"
+        >
+          <rect width="800" height="600" fill="white" />
+          {page.paper !== "Plain" &&
+            Array.from({ length: 26 }, (_, i) => (
+              <path
+                key={i}
+                d={
+                  "M0 " +
+                  (i + 1) * 30 +
+                  "h800" +
+                  (page.paper === "Grid" ? " M" + (i + 1) * 30 + " 0v600" : "")
+                }
+                stroke="#d6e1e8"
+              />
+            ))}
+        </pattern>
+      </defs>
+      <rect width="800" height="600" fill={paperPaint} />
       {page.ink.map(({ color, points, width }, i) => (
         <polyline
           key={i}
           points={points}
           fill="none"
-          stroke={palette[color]}
+          stroke={color === "eraser" ? paperPaint : palette[color]}
           opacity={color === "highlight" ? 0.35 : 1}
           strokeWidth={
             color === "eraser"
