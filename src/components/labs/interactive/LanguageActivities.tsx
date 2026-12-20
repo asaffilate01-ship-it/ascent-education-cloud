@@ -122,22 +122,28 @@ export function Dictation({ sentence, sessionId }: { sentence: DrillSentence } &
   const { user } = useAuth();
   const [answer, setAnswer] = useState('');
   const [checked, setChecked] = useState(false);
-  useEffect(() => { setAnswer(''); setChecked(false); }, [sentence.id]);
+  const [status,mark]=useState<'ready'|'saving'|'saved'|'failed'>('ready');
+  const pending=useRef(false);
+  useEffect(() => { setAnswer(''); setChecked(false); mark('ready'); }, [sentence.id]);
   const check = async () => {
+    if(pending.current||status==='saved'||!answer.trim())return;
     setChecked(true);
-    if (!user?.id || !user.tenantId) return;
+    if (!user?.id || !user.tenantId){mark('failed');return}
+    pending.current=true;mark('saving');
     const { score } = wordAccuracy(sentence.text, answer);
-    try { await saveAttempt({ userId: user.id, tenantId: user.tenantId, sessionId, kind: 'language', activityId: `dictation:${sentence.id}`, content: answer, score, passed: score >= 90, result: { target: sentence.text } }); }
-    catch (e) { toast.error(e instanceof Error ? e.message : 'Could not save.'); }
+    try { await saveAttempt({ userId: user.id, tenantId: user.tenantId, sessionId, kind: 'language', activityId: `dictation:${sentence.id}`, content: answer, score, passed: score >= 90, result: { target: sentence.text } }); mark('saved'); }
+    catch {mark('failed')}
+    finally{pending.current=false}
   };
   const r = checked ? wordAccuracy(sentence.text, answer) : null;
   return <div className="space-y-3">
     <p className="text-sm text-muted-foreground">Listen, then type exactly what you hear. You can listen as many times as you like.</p>
     <PlayButtons text={sentence.text} lang={sentence.language} />
     <label className="block text-sm font-medium">What did you hear?
-      <Input className="mt-1 h-11" value={answer} onChange={e => { setAnswer(e.target.value); setChecked(false); }} lang={voiceOf(sentence.language).voice} autoComplete="off" spellCheck={false} />
+      <Input className="mt-1 h-11" maxLength={1000} disabled={status==='saving'} value={answer} onChange={e => { mark('ready'); setAnswer(e.target.value); setChecked(false); }} lang={voiceOf(sentence.language).voice} autoComplete="off" spellCheck={false} />
     </label>
-    <Button className="min-h-11" disabled={!answer.trim()} onClick={() => void check()}><CheckCircle2 className="mr-2 size-4" />Check my answer</Button>
+    <Button className="min-h-11" disabled={!answer.trim()||status==='saving'||status==='saved'} onClick={() => void check()}><CheckCircle2 className="mr-2 size-4" />{status==='saving'?'Saving…':status==='failed'?'Retry save':'Check my answer'}</Button>
+    <p className="text-sm" role="status">{status==='failed'?'Save unconfirmed. Keep your answer here and check your connection.':status==='saved'?'Saved to My work & feedback.':''}</p>
     {r && <div role="status" className="rounded-lg border bg-secondary/40 p-3 text-sm">
       <p className="font-semibold">Accuracy {r.score}%</p>
       <p className="mt-1"><span className="text-muted-foreground">Correct sentence:</span> {sentence.text}</p>

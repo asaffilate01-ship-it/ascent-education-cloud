@@ -34,6 +34,21 @@ export const DRILL_SENTENCES: DrillSentence[] = [
   { id: 'de-study-2', language: 'de', topic: 'Studium', level: 'B1', text: 'Wann beginnt das Wintersemester?', translation: 'When does the winter semester start?' },
   { id: 'de-travel-1', language: 'de', topic: 'Reisen', level: 'A2', text: 'Entschuldigung, wo ist der Bahnhof?', translation: 'Excuse me, where is the station?' },
   { id: 'de-work-1', language: 'de', topic: 'Arbeit', level: 'B1', text: 'Ich arbeite gern im Team und bin sehr zuverlässig.', translation: 'I like working in a team and I am very reliable.' },
+  {"id": "en-campus-1", "language": "en", "topic": "At the station", "level": "A2", "text": "Which platform does the train leave from?"},
+  {"id": "en-campus-2", "language": "en", "topic": "After class", "level": "A2", "text": "Could I borrow your notes after class?"},
+  {"id": "en-campus-3", "language": "en", "topic": "A change of plan", "level": "B1", "text": "I missed the bus, so I decided to walk to the library."},
+  {"id": "de-campus-1", "language": "de", "topic": "At the station", "level": "A2", "text": "Von welchem Gleis fährt der Zug ab?"},
+  {"id": "de-campus-2", "language": "de", "topic": "After class", "level": "A2", "text": "Kann ich mir deine Notizen nach dem Unterricht ausleihen?"},
+  {"id": "de-campus-3", "language": "de", "topic": "A change of plan", "level": "B1", "text": "Ich habe den Bus verpasst und bin deshalb zu Fuß zur Bibliothek gegangen."},
+  {"id": "fr-campus-1", "language": "fr", "topic": "At the station", "level": "A2", "text": "De quel quai part le train ?"},
+  {"id": "fr-campus-2", "language": "fr", "topic": "After class", "level": "A2", "text": "Est-ce que je peux emprunter tes notes après le cours ?"},
+  {"id": "fr-campus-3", "language": "fr", "topic": "A change of plan", "level": "B1", "text": "Comme j’ai raté le bus, j’ai décidé de marcher jusqu’à la bibliothèque."},
+  {"id": "es-campus-1", "language": "es", "topic": "At the station", "level": "A2", "text": "¿De qué andén sale el tren?"},
+  {"id": "es-campus-2", "language": "es", "topic": "After class", "level": "A2", "text": "¿Me puedes prestar tus apuntes después de clase?"},
+  {"id": "es-campus-3", "language": "es", "topic": "A change of plan", "level": "B1", "text": "Como perdí el autobús, decidí ir andando a la biblioteca."},
+  {"id": "it-campus-1", "language": "it", "topic": "At the station", "level": "A2", "text": "Da quale binario parte il treno?"},
+  {"id": "it-campus-2", "language": "it", "topic": "After class", "level": "A2", "text": "Mi puoi prestare i tuoi appunti dopo la lezione?"},
+  {"id": "it-campus-3", "language": "it", "topic": "A change of plan", "level": "B1", "text": "Ho perso l’autobus, quindi ho deciso di andare a piedi in biblioteca."},
 ];
 
 export const SPEAKING_PROMPTS: SpeakingPrompt[] = [
@@ -48,6 +63,11 @@ export const SPEAKING_PROMPTS: SpeakingPrompt[] = [
   { id: 'en-job', language: 'en', part: 'Job interview', prompt: 'Tell me about yourself and why you would be a good fit for an office assistant role.', prepSeconds: 20, speakSeconds: 75 },
   { id: 'de-a2-self', language: 'de', part: 'Goethe A2 Sprechen', prompt: 'Stellen Sie sich vor: Name, Alter, Wohnort, Familie, Hobbys und warum Sie Deutsch lernen.', prepSeconds: 20, speakSeconds: 60 },
   { id: 'de-b1-plan', language: 'de', part: 'Goethe B1 Sprechen', prompt: 'Erzählen Sie über Ihre Pläne für die Zukunft. Wo möchten Sie studieren oder arbeiten und warum?', prepSeconds: 30, speakSeconds: 90 },
+  {"id": "en-journey-b1", "language": "en", "part": "B1 · A change of plan", "prompt": "Describe a journey that did not go to plan. What happened and what did you learn?", "prepSeconds": 30, "speakSeconds": 90},
+  {"id": "de-journey-b1", "language": "de", "part": "B1 · A change of plan", "prompt": "Erzählen Sie von einer Reise, bei der etwas schiefging. Wie haben Sie das Problem gelöst?", "prepSeconds": 30, "speakSeconds": 90},
+  {"id": "fr-journey-b1", "language": "fr", "part": "B1 · A change of plan", "prompt": "Racontez un voyage qui ne s’est pas passé comme prévu. Comment avez-vous résolu le problème ?", "prepSeconds": 30, "speakSeconds": 90},
+  {"id": "es-journey-b1", "language": "es", "part": "B1 · A change of plan", "prompt": "Describe un viaje que no salió como esperabas. ¿Cómo resolviste el problema?", "prepSeconds": 30, "speakSeconds": 90},
+  {"id": "it-journey-b1", "language": "it", "part": "B1 · A change of plan", "prompt": "Racconta un viaggio che non è andato come previsto. Come hai risolto il problema?", "prepSeconds": 30, "speakSeconds": 90},
 ];
 
 export const CONVERSATIONS: ConversationScenario[] = [

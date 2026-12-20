@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { TECH_EXERCISES, TECH_TRACKS, exerciseById } from '@/data/labs/techLabCatalogue';
-import { DRILL_SENTENCES, SPEAKING_PROMPTS, promptById, sentenceById } from '@/data/labs/languageLabCatalogue';
+import { LAB_LANGUAGES, DRILL_SENTENCES, SPEAKING_PROMPTS, promptById, sentenceById } from '@/data/labs/languageLabCatalogue';
 import { recordingUrl, type Attempt, type Broadcast, type LabKind, type LiveSession, type Participant } from '@/lib/labs/labApi';
 import type { Json } from '@/integrations/supabase/types';
 
@@ -111,7 +111,14 @@ function SessionMonitor({ sessionId,tenant,allowed,member }: { sessionId: string
   const [busy, setBusy] = useState(false);
   const [exercise, setExercise] = useState(TECH_EXERCISES[0].id);
   const [mode, setMode] = useState<'repeat' | 'dictation' | 'speaking'>('repeat');
-  const [item, setItem] = useState(DRILL_SENTENCES[0].id);
+  const [language,selectLanguage]=useState('en');
+  const [selection,setItem]=useState('');
+  const prompts=SPEAKING_PROMPTS.filter(p=>p.language===language);
+  const sentences=DRILL_SENTENCES.filter(p=>p.language===language);
+  const options=mode==='speaking'?prompts:sentences;
+  const item=options.find(p=>p.id===selection)?.id||options[0]?.id;
+  const [query,search]=useState('');
+  const [queue,filterQueue]=useState('all');
   const [rate, setRate] = useState(0.95);
 
   const load = useCallback(async () => {
@@ -158,6 +165,9 @@ function SessionMonitor({ sessionId,tenant,allowed,member }: { sessionId: string
 
   const names = useMemo(() => new Map(people.map(p => [p.user_id, p.display_name])), [people]);
   const currentId = session?.activity_id || null;
+  const matches=attempts.filter(a=>(queue==='all'||(queue==='pending'&&!a.teacher_feedback)||(queue==='returned'&&a.teacher_feedback)||(queue==='audio'&&a.audio_path)||(queue==='current'&&currentId===a.activity_id))&&
+    ((names.get(a.user_id)||'Student')+' '+activityName(a.activity_id)).toLowerCase().includes(query.trim().toLowerCase()));
+  const shown=new Set(matches.map(a=>a.id));
   const currentStats = useMemo(() => {
     if (!currentId) return null;
     const rows = attempts.filter(a => a.activity_id === currentId);
@@ -179,6 +189,7 @@ function SessionMonitor({ sessionId,tenant,allowed,member }: { sessionId: string
       {projector && <ClassroomScreenView session={session} people={people} attempts={attempts} joinUrl={joinUrl} joinPath={studentPath(session.kind)}
         activityName={currentId ? activityName(currentId) : null} canPlay={session.kind === 'language' && !ended && !!b.item_id} busy={busy} onPlay={() => void playAll()} onClose={closeScreen} />}
 
+      <div hidden={projector}>
       <section className="mb-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="rounded-xl border bg-card p-4">
           <p className="text-sm text-muted-foreground">Join code</p>
@@ -205,14 +216,15 @@ function SessionMonitor({ sessionId,tenant,allowed,member }: { sessionId: string
           </div> : <div className="mt-3 space-y-3">
             <div className="flex flex-wrap items-end gap-3">
               <label className="text-sm font-medium">Activity
-                <select className="mt-1 block h-11 rounded-lg border bg-background px-3" value={mode} disabled={ended} onChange={e => { const m = e.target.value as typeof mode; setMode(m); setItem(m === 'speaking' ? SPEAKING_PROMPTS[0].id : DRILL_SENTENCES[0].id); }}>
+                <select className="mt-1 block h-11 rounded-lg border bg-background px-3" value={mode} disabled={ended} onChange={e => { const m = e.target.value as typeof mode; setMode(m); setItem(''); }}>
                   <option value="repeat">Listen & repeat</option><option value="dictation">Dictation</option><option value="speaking">Speaking task</option>
                 </select>
               </label>
+              <label className="text-sm font-medium">Language<select value={language} disabled={ended} className="mt-1 block h-11 rounded-lg border bg-background px-3" onChange={e=>{selectLanguage(e.target.value);setItem('')}}>{LAB_LANGUAGES.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
               <label className="min-w-0 flex-1 basis-64 text-sm font-medium">{mode === 'speaking' ? 'Prompt' : 'Sentence'}
                 <select className="mt-1 block h-11 w-full rounded-lg border bg-background px-3" value={item} disabled={ended} onChange={e => setItem(e.target.value)}>
-                  {mode === 'speaking' ? SPEAKING_PROMPTS.map(p => <option key={p.id} value={p.id}>{p.language.toUpperCase()} · {p.part} — {p.prompt.slice(0, 70)}</option>)
-                    : DRILL_SENTENCES.map(s => <option key={s.id} value={s.id}>{s.language.toUpperCase()} · {s.level} — {s.text}</option>)}
+                  {mode === 'speaking' ? prompts.map(p => <option key={p.id} value={p.id}>{p.language.toUpperCase()} · {p.part} — {p.prompt.slice(0, 70)}</option>)
+                    : sentences.map(s => <option key={s.id} value={s.id}>{s.language.toUpperCase()} · {s.level} — {s.text}</option>)}
                 </select>
               </label>
             </div>
@@ -240,27 +252,42 @@ function SessionMonitor({ sessionId,tenant,allowed,member }: { sessionId: string
       </section>
 
       <section className="rounded-xl border bg-card" aria-label="Student work">
-        <h2 className="border-b p-4 font-semibold">Submitted work ({attempts.length})</h2>
+        <div className="space-y-3 border-b bg-secondary/40 p-4">
+        <h2 className="text-lg font-semibold">Submitted work ({attempts.length})</h2>
+        <div className="flex flex-wrap gap-2">
+        <input type="search" className="min-h-11 min-w-0 flex-1 basis-56 rounded-xl border bg-background px-3" placeholder="Find a student or activity" aria-label="Find a student or activity" value={query} onChange={e=>search(e.target.value)}/>
+        <select className="min-h-11 max-w-full rounded-xl border bg-background px-3" aria-label="Review queue" value={queue} onChange={e=>filterQueue(e.target.value)}>
+        <option value="all">All submissions</option><option value="pending">Awaiting feedback ({attempts.filter(a=>!a.teacher_feedback).length})</option><option value="current">Current activity</option><option value="audio">Recordings</option><option value="returned">Feedback sent</option>
+        </select></div>
+        <p role="status" className="text-sm text-muted-foreground">{matches.length} shown · Latest 200 submissions</p>
+        {!!attempts.length&&!matches.length&&<Button variant="outline" onClick={()=>{search('');filterQueue('all')}}>No matches · Clear filters</Button>}</div>
         {!attempts.length ? <p className="p-4 text-sm text-muted-foreground">Checked code, prompts, dictations and recordings appear here as students submit them.</p>
-          : <ul className="divide-y">{attempts.map(a => <WorkRow key={a.id} attempt={a} name={names.get(a.user_id) || 'Student'} tenant={tenant} onSaved={load} />)}</ul>}
+          : <ul className="divide-y">{attempts.map(a => <WorkRow hidden={!shown.has(a.id)} key={a.id} attempt={a} name={names.get(a.user_id) || 'Student'} tenant={tenant} onSaved={load} />)}</ul>}
       </section>
+      </div>
     </DashboardLayout>
   );
 }
 
-function WorkRow({ attempt: a, name, tenant, onSaved }: { attempt: Attempt; name: string;tenant:string; onSaved: () => void }) {
+function WorkRow({ hidden, attempt: a, name, tenant, onSaved }: { hidden:boolean; attempt: Attempt; name: string;tenant:string; onSaved: () => void }) {
   const [open, setOpen] = useState(false);
-  const [note, setNote] = useState(a.teacher_feedback || '');
+  const [draft,edit]=useState<{text:string;original:string|null}|null>(null);
+  const note=draft?.text??a.teacher_feedback??'';
+  const stale=!!draft&&draft.original!==a.teacher_feedback;
   const [audio, setAudio] = useState('');
   const [saving, setSaving] = useState(false);
   const save = async () => {
+    if(!a.session_id||stale||saving||(!note.trim()&&!window.confirm('Remove this feedback from the student’s history?')))return;
     setSaving(true);
-    if(!a.session_id){setSaving(false);return;}
-    const {data,error}=await supabase.from('interactive_lab_attempts').update({teacher_feedback:note.trim()||null}).eq('id',a.id).eq('tenant_id',tenant).eq('session_id',a.session_id).select('id').single();
-    setSaving(false);
-    if(error||data?.id!==a.id)toast.error('Feedback save could not be confirmed.');else{toast.success(`Feedback saved for ${name}`);onSaved();}
+    try{
+      const change=supabase.from('interactive_lab_attempts').update({teacher_feedback:note.trim()||null}).eq('id',a.id).eq('tenant_id',tenant).eq('session_id',a.session_id);
+      const {data,error}=await (a.teacher_feedback==null?change.is('teacher_feedback',null):change.eq('teacher_feedback',a.teacher_feedback)).select('id').single();
+      if(error||data?.id!==a.id)throw new Error();
+      edit(null);toast.success(`Feedback saved for ${name}`);
+    }catch{toast.error('Save unconfirmed. Check the latest feedback before retrying.')}
+    finally{setSaving(false);onSaved()}
   };
-  return <li className="p-4 text-sm">
+  return <li hidden={hidden} className="p-4 text-sm">
     <button type="button" className="flex w-full flex-wrap items-center gap-2 text-left" aria-expanded={open} onClick={() => setOpen(o => !o)}>
       <span className="font-semibold">{name}</span><span className="text-muted-foreground">{activityName(a.activity_id)}</span>
       <span className="ml-auto flex gap-2">{a.score !== null && <Badge variant={a.passed ? 'default' : 'outline'}>{Number(a.score)}%</Badge>}{a.teacher_feedback && <Badge variant="secondary">Feedback given</Badge>}<span className="text-xs text-muted-foreground">{new Date(a.created_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span></span>
@@ -272,9 +299,10 @@ function WorkRow({ attempt: a, name, tenant, onSaved }: { attempt: Attempt; name
       {a.audio_path && (audio ? <audio controls src={audio} className="max-w-full" aria-label={`${name}'s recording`} />
         : <Button variant="outline" className="min-h-11" onClick={async () => { try { setAudio(await recordingUrl(a.audio_path!)); } catch { toast.error('Recording unavailable.'); } }}><Play className="mr-2 size-4" />Play recording</Button>)}
       <label className="block font-medium">Feedback to {name}
-        <Textarea className="mt-1" rows={2} maxLength={3000} value={note} onChange={e => setNote(e.target.value)} placeholder="Short, specific feedback the student will see in their lab history" />
+        <Textarea className="mt-1" rows={2} maxLength={3000} disabled={saving} value={note} onChange={e => edit({text:e.target.value,original:draft?draft.original:a.teacher_feedback})} placeholder="Short, specific feedback the student will see in their lab history" />
       </label>
-      <Button className="min-h-11" disabled={saving || note.trim() === (a.teacher_feedback || '')} onClick={() => void save()}>{saving ? 'Saving…' : 'Send feedback'}</Button>
+      {stale&&<div role="alert" className="rounded-xl border p-3">This feedback changed while you were writing. Latest feedback <p>{a.teacher_feedback||'None'}</p><Button variant="outline" onClick={()=>edit(null)}>Discard draft and reload</Button></div>}
+      <Button className="min-h-11" disabled={saving || stale || note.trim() === (a.teacher_feedback || '')} onClick={() => void save()}>{saving ? 'Saving…' : a.teacher_feedback&&!note.trim()?'Remove feedback':'Send feedback'}</Button>
     </div>}
   </li>;
 }
