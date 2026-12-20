@@ -58,7 +58,7 @@ function Workspace(){
  },[]);
  const curated=user?workspaceCatalog[user.role]||[]:[];
  const extra=user?(NAV_CONFIG[user.role]||[]).map(g=>({title:g.title||'Other services',items:g.items.map(i=>({label:i.label,to:i.path,description:'Open your authorised workspace.'}))})):[];
- const access=useCheckSubjects();
+ const access=useCheckSubjects(true);
  const groups=combineWorkspaceGroups(curated,extra).map(group=>({...group,items:group.items.filter(item=>labVisible(item.to,access.allowed,user?.role??''))})).filter(group=>group.items.length);
  const favouriteCount=groups.flatMap(g=>g.items).filter(i=>saved.includes(i.to)).length;
  const shown=groups.filter(g=>area==='all'||g.title===area).map(g=>({

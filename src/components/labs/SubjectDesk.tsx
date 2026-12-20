@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import { db } from "@/lib/db";
 import {
   subjects,
@@ -29,7 +30,7 @@ type Result = {
 const empty: Result = { key: "", allowed: [], status: "checking" };
 const Access = createContext<Result>(empty);
 export const useSubjects = () => useContext(Access);
-export function useCheckSubjects() {
+export function useCheckSubjects(navigationOnly = false) {
   const { user } = useAuth();
   const [result, set] = useState<Result>(empty);
   const role = user?.role || "",
@@ -49,6 +50,25 @@ export function useCheckSubjects() {
     async function check() {
       const request = ++sequence;
       try {
+        if (navigationOnly) {
+          // Ordinary workspace navigation must remain read-only. Only enter
+          // a lab after the independent identity-bound receipt below.
+          const checks = await Promise.all(
+            subjects.map((k) =>
+              supabase.rpc(
+                "uni_lab_allowed",
+                { k, persona_filter: role, teaching: role !== "student" },
+                { get: true },
+              ),
+            ),
+          );
+          if (checks.some((x) => x.error || typeof x.data !== "boolean"))
+            throw Error();
+          const allowed = subjects.filter((_, i) => checks[i].data === true);
+          if (current && sequence === request)
+            set({ key, allowed, status: "ready" });
+          return;
+        }
         const { data, error } = await db.rpc("uni_lab_permissions", {
           p_action: "mine",
           p_role: role,
@@ -72,11 +92,11 @@ export function useCheckSubjects() {
       window.removeEventListener("focus", check);
       window.removeEventListener("uni-labs-changed", check);
     };
-  }, [key, id, centre, role, eligible]);
+  }, [key, id, centre, role, eligible, navigationOnly]);
   return result.key === key ? result : empty;
 }
 export function SubjectProvider({ children }: { children: ReactNode }) {
-  const value = useCheckSubjects();
+  const value = useCheckSubjects(true);
   return <Access.Provider value={value}>{children}</Access.Provider>;
 }
 const action =
