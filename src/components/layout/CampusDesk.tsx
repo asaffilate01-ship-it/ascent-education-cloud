@@ -1,3 +1,4 @@
+import FibrePlanner from "./FibrePlanner";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { db } from "@/lib/db";
@@ -173,6 +174,7 @@ function Operations() {
               );
             })}
           </div>
+          <FibrePlanner />
           <h3 className="font-semibold">Loan pool</h3>
           <p className="text-sm">
             {view.devices.filter((d) => d.ready && !d.loan).length} ready ·{" "}

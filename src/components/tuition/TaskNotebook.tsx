@@ -8,7 +8,7 @@ const palette = {
   eraser: "#fff",
 };
 type Tool = keyof typeof palette;
-type Stroke = { color: Tool; points: string };
+type Stroke = { color: Tool; points: string; width?: number };
 type Page = { paper: string; text: string; ink: Stroke[] };
 const blank = (): Page => ({ paper: "Ruled", text: "", ink: [] });
 const style =
@@ -33,14 +33,22 @@ function Sheet({ page }: { page: Page }) {
             stroke="#d6e1e8"
           />
         ))}
-      {page.ink.map(({ color, points }, i) => (
+      {page.ink.map(({ color, points, width }, i) => (
         <polyline
           key={i}
           points={points}
           fill="none"
           stroke={palette[color]}
           opacity={color === "highlight" ? 0.35 : 1}
-          strokeWidth={color === "eraser" ? 24 : color === "highlight" ? 17 : 3}
+          strokeWidth={
+            color === "eraser"
+              ? 24
+              : color === "highlight"
+                ? 17
+                : width === 1.5 || width === 6
+                  ? width
+                  : 3
+          }
           strokeLinejoin="round"
           strokeLinecap="round"
         />
@@ -48,25 +56,67 @@ function Sheet({ page }: { page: Page }) {
     </svg>
   );
 }
+type PlanContext = {
+  goal: string;
+  skill: string;
+  activity: string;
+  progress?: string;
+  feedback?: string | null;
+  date?: string;
+};
+function PlanSummary({ plan }: { plan: PlanContext }) {
+  return (
+    <div className="space-y-2 whitespace-pre-wrap rounded-xl border bg-background p-3 text-sm [overflow-wrap:anywhere]">
+      <strong>{plan.skill}</strong>
+      {plan.date && <p>{plan.date}</p>}
+      <p dir="auto">
+        <b>Goal · </b>
+        {plan.goal}
+      </p>
+      <p dir="auto">
+        <b>Activity · </b>
+        {plan.activity}
+      </p>
+      {plan.progress && (
+        <p>
+          <b>Progress · </b>
+          {plan.progress}
+        </p>
+      )}
+      {plan.feedback && (
+        <p dir="auto">
+          <b>Tutor feedback · </b>
+          {plan.feedback}
+        </p>
+      )}
+    </div>
+  );
+}
 export default function TaskNotebook({
   task,
   attempt,
   onSubmitted,
   canSubmit = false,
+  plan,
 }: {
   task: string;
   attempt?: string;
   onSubmitted?: () => void;
   canSubmit?: boolean;
+  plan?: PlanContext;
 }) {
   const [open, setOpen] = useState(false),
     [pages, setPages] = useState<Page[]>([]),
     [index, select] = useState(0),
     [revision, setRevision] = useState(0),
     [tool, setTool] = useState<Tool>("navy"),
-    [redo, setRedo] = useState<Stroke[]>([]),
+    [undo, setUndo] = useState<Stroke[][]>([]),
+    [redo, setRedo] = useState<Stroke[][]>([]),
+    [width, setWidth] = useState(3),
     [pen, setPen] = useState(false),
     [help, setHelp] = useState(false);
+  const [strokeErase, setStrokeErase] = useState(false);
+  const [includePlan, setIncludePlan] = useState(false);
   const [status, message] = useState(""),
     [dirty, change] = useState(false),
     [busy, lock] = useState(false);
@@ -150,7 +200,9 @@ export default function TaskNotebook({
         select(0);
         setOpen(true);
         setRedo([]);
+        setUndo([]);
         setHelp(false);
+        setIncludePlan(false);
       } else if (action === "submit") {
         if (!data.attempt) throw Error();
         message("Sent for tutor review");
@@ -190,13 +242,49 @@ export default function TaskNotebook({
       coord((e.clientX - r.left) / r.width, 800) +
       "," +
       coord((e.clientY - r.top) / r.height, 600);
+    if (start && strokeErase && tool === "eraser") {
+      const [x, y] = point.split(",").map(Number);
+      for (let j = page.ink.length - 1; j >= 0; j--) {
+        const line = page.ink[j];
+        if (line.color === "eraser") continue;
+        const coords = line.points
+          .split(" ")
+          .map((pair) => pair.split(",").map(Number));
+        if (
+          coords.some(([a, b], k) => {
+            const [c, d] = coords[Math.max(0, k - 1)];
+            const dx = a - c,
+              dy = b - d;
+            const t = Math.max(
+              0,
+              Math.min(
+                1,
+                ((x - c) * dx + (y - d) * dy) / (dx * dx + dy * dy || 1),
+              ),
+            );
+            return Math.hypot(c + t * dx - x, d + t * dy - y) < 13;
+          })
+        ) {
+          setRedo([]);
+          setUndo([...undo.slice(-59), page.ink]);
+          edit({ ink: page.ink.filter((_, n) => n !== j) });
+          break;
+        }
+      }
+      return;
+    }
     if (start) {
-      if (active.current !== null || page.ink.length >= 1500) return;
+      if (active.current !== null) return;
+      if (page.ink.length >= 1500) {
+        message("This page is full. Add another page to continue drawing.");
+        return;
+      }
       active.current = e.pointerId;
       e.currentTarget.setPointerCapture(e.pointerId);
       setRedo([]);
+      setUndo([...undo.slice(-59), page.ink]);
       edit({
-        ink: [...page.ink, { color: tool, points: point + " " + point }],
+        ink: [...page.ink, { color: tool, width, points: point + " " + point }],
       });
     } else if (e.pointerId === active.current) {
       setPages((old) =>
@@ -215,6 +303,27 @@ export default function TaskNotebook({
       );
     }
   }
+  function arrange(next: number, remove = false) {
+    if (active.current !== null || busy || attempt) return;
+    if (
+      remove &&
+      !confirm(
+        "Delete this page from the draft? Submitted copies stay unchanged.",
+      )
+    )
+      return;
+    const reordered = [...pages];
+    const [moved] = reordered.splice(index, 1);
+    if (!remove) reordered.splice(next, 0, moved);
+    if (!reordered.length) reordered.push(blank());
+    select(Math.min(next, reordered.length - 1));
+    setPages(reordered);
+    setRedo([]);
+    setUndo([]);
+    editNumber.current++;
+    change(true);
+    message("Draft changed • waiting to save");
+  }
   function printPages() {
     const w = window.open("", "_blank");
     if (!w) {
@@ -228,6 +337,7 @@ export default function TaskNotebook({
       "article{break-after:page;white-space:pre-wrap;overflow-wrap:anywhere;font:16px system-ui}article:last-child{break-after:auto}svg{width:100%}";
     w.document.head.append(sheet);
     if (print.current) w.document.body.append(print.current.cloneNode(true));
+
     w.focus();
     w.print();
   }
@@ -276,6 +386,22 @@ export default function TaskNotebook({
           Close
         </button>
       </div>
+      {plan && (
+        <details className="rounded-lg border bg-card p-2 text-sm">
+          <summary className="cursor-pointer py-2 font-semibold">
+            Learning plan and feedback
+          </summary>
+          <PlanSummary plan={plan} />
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={includePlan}
+              onChange={(e) => setIncludePlan(e.target.checked)}
+            />
+            Include this summary in print
+          </label>
+        </details>
+      )}
       <fieldset disabled={busy} className="min-w-0 space-y-3">
         {!attempt && (
           <div className="flex flex-wrap items-center gap-2">
@@ -293,10 +419,11 @@ export default function TaskNotebook({
             <button
               type="button"
               className={style}
-              disabled={!page.ink.length}
+              disabled={!undo.length}
               onClick={() => {
-                setRedo([...redo, page.ink[page.ink.length - 1]]);
-                edit({ ink: page.ink.slice(0, -1) });
+                setRedo([...redo, page.ink]);
+                edit({ ink: undo[undo.length - 1] });
+                setUndo(undo.slice(0, -1));
               }}
             >
               Undo
@@ -306,12 +433,23 @@ export default function TaskNotebook({
               className={style}
               disabled={!redo.length}
               onClick={() => {
-                edit({ ink: [...page.ink, redo[redo.length - 1]] });
+                setUndo([...undo, page.ink]);
+                edit({ ink: redo[redo.length - 1] });
                 setRedo(redo.slice(0, -1));
               }}
             >
               Redo
             </button>
+            <select
+              className={style}
+              aria-label="Pen width"
+              value={width}
+              onChange={(e) => setWidth(Number(e.target.value))}
+            >
+              <option value={1.5}>Fine</option>
+              <option value={3}>Medium</option>
+              <option value={6}>Bold</option>
+            </select>
             <select
               className={style}
               aria-label="Paper"
@@ -322,6 +460,16 @@ export default function TaskNotebook({
                 <option key={x}>{x}</option>
               ))}
             </select>
+            {tool === "eraser" && (
+              <label className="p-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={strokeErase}
+                  onChange={(e) => setStrokeErase(e.target.checked)}
+                />{" "}
+                Erase whole stroke on tap
+              </label>
+            )}
             <label className="p-2 text-sm">
               <input
                 type="checkbox"
@@ -342,6 +490,38 @@ export default function TaskNotebook({
         >
           <Sheet page={page} />
         </div>
+        {!attempt && (
+          <details className="text-sm">
+            <summary className="cursor-pointer py-3 font-semibold">
+              Organise pages
+            </summary>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={style}
+                disabled={index === 0}
+                onClick={() => arrange(index - 1)}
+              >
+                Move earlier
+              </button>
+              <button
+                type="button"
+                className={style}
+                disabled={index === pages.length - 1}
+                onClick={() => arrange(index + 1)}
+              >
+                Move later
+              </button>
+              <button
+                type="button"
+                className={style}
+                onClick={() => arrange(index, true)}
+              >
+                Delete page
+              </button>
+            </div>
+          </details>
+        )}
         <label className="block text-sm font-medium">
           Typed working
           <textarea
@@ -361,6 +541,7 @@ export default function TaskNotebook({
             disabled={!index}
             onClick={() => {
               setRedo([]);
+              setUndo([]);
               select(index - 1);
             }}
           >
@@ -372,6 +553,7 @@ export default function TaskNotebook({
             disabled={index === pages.length - 1}
             onClick={() => {
               setRedo([]);
+              setUndo([]);
               select(index + 1);
             }}
           >
@@ -385,6 +567,7 @@ export default function TaskNotebook({
                 disabled={pages.length >= 20}
                 onClick={() => {
                   setRedo([]);
+                  setUndo([]);
                   select(pages.length);
                   setPages([...pages, blank()]);
                   editNumber.current++;
@@ -443,6 +626,7 @@ export default function TaskNotebook({
               <h3>
                 UniPathway · Practice · {i + 1} / {pages.length}
               </h3>
+              {includePlan && plan && i === 0 && <PlanSummary plan={plan} />}
               <Sheet page={p} />
               <p dir="auto">{p.text}</p>
             </article>
