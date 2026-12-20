@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { db } from "@/lib/db";
+export function tracePoints(previous: string, point: string, mode: string) {
+  if (mode === "free") return previous + " " + point;
+  const start = previous.split(" ", 1)[0];
+  if (mode === "line") return start + " " + point;
+  const [x, y] = start.split(","),
+    [endX, endY] = point.split(",");
+  return [start, endX + "," + y, point, x + "," + endY, start].join(" ");
+}
 const palette = {
   navy: "#133358",
   green: "#007562",
@@ -105,6 +113,9 @@ export default function TaskNotebook({
   canSubmit?: boolean;
   plan?: PlanContext;
 }) {
+  const [mode, setMode] = useState("free");
+  const [zoom, setZoom] = useState(100);
+  const [pan, setPan] = useState(false);
   const [open, setOpen] = useState(false),
     [pages, setPages] = useState<Page[]>([]),
     [index, select] = useState(0),
@@ -234,7 +245,7 @@ export default function TaskNotebook({
     );
   }
   function draw(e: PointerEvent<HTMLDivElement>, start = false) {
-    if (attempt || busy || (pen && e.pointerType !== "pen")) return;
+    if (pan || attempt || busy || (pen && e.pointerType !== "pen")) return;
     const r = e.currentTarget.getBoundingClientRect();
     const coord = (n: number, max: number) =>
       Math.max(0, Math.min(max, Math.round(n * max)));
@@ -295,7 +306,14 @@ export default function TaskNotebook({
                 ...p,
                 ink: p.ink.map((s, j) =>
                   j === p.ink.length - 1 && s.points.length < 59990
-                    ? { ...s, points: s.points + " " + point }
+                    ? {
+                        ...s,
+                        points: tracePoints(
+                          s.points,
+                          point,
+                          s.color === "eraser" ? "free" : mode,
+                        ),
+                      }
                     : s,
                 ),
               },
@@ -324,7 +342,7 @@ export default function TaskNotebook({
     change(true);
     message("Draft changed • waiting to save");
   }
-  function printPages() {
+  function printPages(single = false) {
     const w = window.open("", "_blank");
     if (!w) {
       message("Allow a print window to print your work.");
@@ -336,7 +354,14 @@ export default function TaskNotebook({
     sheet.textContent =
       "article{break-after:page;white-space:pre-wrap;overflow-wrap:anywhere;font:16px system-ui}article:last-child{break-after:auto}svg{width:100%}";
     w.document.head.append(sheet);
-    if (print.current) w.document.body.append(print.current.cloneNode(true));
+    if (print.current) {
+      const copy = print.current.cloneNode(true) as HTMLElement;
+      if (single)
+        copy.querySelectorAll("article").forEach((a, i) => {
+          if (i !== index) a.remove();
+        });
+      w.document.body.append(copy);
+    }
 
     w.focus();
     w.print();
@@ -365,7 +390,16 @@ export default function TaskNotebook({
           {attempt ? "Submitted notebook" : "My notebook"} · {index + 1} /{" "}
           {pages.length}
         </strong>
-        <button type="button" className={style} onClick={printPages}>
+        {pages.length > 1 && (
+          <button
+            type="button"
+            className={style}
+            onClick={() => printPages(true)}
+          >
+            Print this page
+          </button>
+        )}
+        <button type="button" className={style} onClick={() => printPages()}>
           Print / PDF
         </button>
         <button
@@ -402,16 +436,73 @@ export default function TaskNotebook({
           </label>
         </details>
       )}
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          aria-label="Go to page"
+          className={style}
+          value={index}
+          onChange={(e) => {
+            setRedo([]);
+            setUndo([]);
+            select(Number(e.target.value));
+          }}
+        >
+          {pages.map((p, i) => (
+            <option key={i} value={i}>
+              Page {i + 1}
+              {p.text.trim() ? " · " + p.text.trim().slice(0, 24) : ""}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Page zoom"
+          className={style}
+          value={zoom}
+          onChange={(e) => setZoom(Number(e.target.value))}
+        >
+          {[100, 125, 150, 200].map((v) => (
+            <option key={v} value={v}>
+              {v}%
+            </option>
+          ))}
+        </select>
+        {!attempt && (
+          <button
+            type="button"
+            className={style}
+            aria-pressed={pan}
+            onClick={() => setPan(!pan)}
+          >
+            {pan ? "Resume drawing" : "Pan / scroll"}
+          </button>
+        )}
+      </div>
       <fieldset disabled={busy} className="min-w-0 space-y-3">
         {!attempt && (
           <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Drawing mode"
+              value={mode}
+              className={style}
+              onChange={(e) => {
+                setPan(false);
+                setMode(e.target.value);
+              }}
+            >
+              <option value="free">Freehand</option>
+              <option value="line">Straight line</option>
+              <option value="box">Rectangle</option>
+            </select>
             {(Object.keys(palette) as Tool[]).map((t) => (
               <button
                 type="button"
                 className={style + " capitalize"}
                 key={t}
                 aria-pressed={tool === t}
-                onClick={() => setTool(t)}
+                onClick={() => {
+                  setPan(false);
+                  setTool(t);
+                }}
               >
                 {t}
               </button>
@@ -481,14 +572,24 @@ export default function TaskNotebook({
           </div>
         )}
         <div
-          className={attempt ? "" : "touch-none select-none cursor-crosshair"}
-          onPointerDown={(e) => draw(e, true)}
-          onPointerMove={(e) => draw(e)}
-          onLostPointerCapture={(e) => {
-            if (e.pointerId === active.current) active.current = null;
-          }}
+          className="max-h-[68dvh] w-full overflow-auto rounded-lg border"
+          tabIndex={0}
+          role="region"
+          aria-label="Notebook paper"
         >
-          <Sheet page={page} />
+          <div
+            style={{ width: zoom + "%" }}
+            className={
+              attempt || pan ? "" : "touch-none select-none cursor-crosshair"
+            }
+            onPointerDown={(e) => draw(e, true)}
+            onPointerMove={(e) => draw(e)}
+            onLostPointerCapture={(e) => {
+              if (e.pointerId === active.current) active.current = null;
+            }}
+          >
+            <Sheet page={page} />
+          </div>
         </div>
         {!attempt && (
           <details className="text-sm">
@@ -496,6 +597,24 @@ export default function TaskNotebook({
               Organise pages
             </summary>
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={style}
+                disabled={pages.length >= 20}
+                onClick={() => {
+                  const copy = pages.slice();
+                  copy.splice(index + 1, 0, { ...page, ink: page.ink.slice() });
+                  setPages(copy);
+                  select(index + 1);
+                  setRedo([]);
+                  setUndo([]);
+                  editNumber.current++;
+                  change(true);
+                  message("Page copied • waiting to save");
+                }}
+              >
+                Duplicate page
+              </button>
               <button
                 type="button"
                 className={style}
@@ -621,12 +740,13 @@ export default function TaskNotebook({
       </p>
       <div hidden>
         <div ref={print}>
+          {includePlan && plan && <PlanSummary plan={plan} />}
           {pages.map((p, i) => (
             <article key={i}>
               <h3>
                 UniPathway · Practice · {i + 1} / {pages.length}
               </h3>
-              {includePlan && plan && i === 0 && <PlanSummary plan={plan} />}
+
               <Sheet page={p} />
               <p dir="auto">{p.text}</p>
             </article>
