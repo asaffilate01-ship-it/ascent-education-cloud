@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { db } from "@/lib/db";
 type Module = { id: string; title: string; code: string };
@@ -9,7 +9,8 @@ type Item = {
   revision: number;
   mine: boolean;
 };
-type Draft = Item & { body: string; feedback?: string };
+type ReviewEvent = { revision: number; stage: string; feedback: string | null; at: string; baseline: boolean };
+type Draft = Item & { body: string; feedback?: string; history?: ReviewEvent[] };
 type View = {
   manager: boolean;
   admin: boolean;
@@ -46,6 +47,8 @@ export default function ContentStudio({ role }: { role: string }) {
     [status, say] = useState(""),
     [busy, lock] = useState(false),
     [filter, search] = useState("");
+  const running = useRef(false), alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const edit = !!draft?.mine && ["Changes", "Draft"].includes(draft.stage);
   function discard() {
     return !dirty || window.confirm("Discard unsaved writing?");
@@ -57,7 +60,7 @@ export default function ContentStudio({ role }: { role: string }) {
   }
   async function run(action: string, target = "", member = "") {
     if (
-      busy ||
+      running.current || busy ||
       (["modules", "view", "read", "grant", "revoke"].includes(action) &&
         !discard())
     )
@@ -78,6 +81,7 @@ export default function ContentStudio({ role }: { role: string }) {
       )
     )
       return;
+    running.current = true;
     lock(true);
     say("Checking access…");
     async function call(op: string, params: Record<string, unknown> = {}) {
@@ -103,6 +107,39 @@ export default function ContentStudio({ role }: { role: string }) {
             ? "Select a module."
             : "No assigned modules. Ask your centre director for creator access.",
         );
+        return;
+      }
+      if (action === "download") {
+        if (!draft?.id || draft.stage !== "Approved") return;
+        const row: Draft = await call("read", { p_id: draft.id });
+        if (!alive.current) return;
+        if (row.id !== draft.id || row.stage !== "Approved" || row.revision !== draft.revision) {
+          reset();
+          say("Approval or revision has changed. Refresh before downloading.");
+          return;
+        }
+        const module = modules?.find(m => m.id === id);
+        if (!module) throw Error("module unavailable");
+        const content = [
+          "UniPathway — internal approved material handover",
+          "Module: " + module.code + " · " + module.title,
+          "Module ID: " + id,
+          "Creator record: " + row.id,
+          "Approved revision: " + row.revision,
+          "Publication: NOT authorised by this export. Assigned tutor must verify the destination and saved LMS draft.",
+          "",
+          row.title,
+          "",
+          row.body,
+        ].join("\n");
+        const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+        try {
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "course-material-" + row.id + "-v" + row.revision + ".txt";
+          link.click();
+        } finally { setTimeout(() => URL.revokeObjectURL(url), 10000); }
+        say("Approved version downloaded for internal handover only.");
         return;
       }
       if (action === "read") {
@@ -143,13 +180,19 @@ export default function ContentStudio({ role }: { role: string }) {
             : "Updated successfully.",
       );
     } catch (e) {
+      if (action === "download") {
+        reset(); setView(null);
+        say("Download not authorised or unavailable. Refresh creator access before retrying.");
+        return;
+      }
       say(
         e instanceof Error && e.message === "40001"
           ? "A newer version exists. Copy your writing before reopening."
           : "Could not confirm the action. Check your session and refresh before retrying.",
       );
     } finally {
-      lock(false);
+      running.current = false;
+      if (alive.current) lock(false);
     }
   }
   return (
@@ -310,6 +353,18 @@ export default function ContentStudio({ role }: { role: string }) {
                       Reviewer feedback · {draft.feedback}
                     </p>
                   )}
+                  {draft.history && draft.history.length > 0 && (
+                    <details className="rounded-lg border p-3">
+                      <summary className="cursor-pointer font-semibold">Revision and review history</summary>
+                      <ol className="mt-2 space-y-2 text-sm">
+                        {draft.history.map(event => <li key={event.revision} className="border-t pt-2">
+                          Version {event.revision} · {event.stage} · {new Date(event.at).toLocaleString()}
+                          {event.baseline && <span> · history begins at rollout</span>}
+                          {event.feedback && <p dir="auto" className="whitespace-pre-wrap">{event.feedback}</p>}
+                        </li>)}
+                      </ol>
+                    </details>
+                  )}
                   <input
                     aria-label="Material title"
                     placeholder="Material title"
@@ -395,22 +450,11 @@ export default function ContentStudio({ role }: { role: string }) {
                       <button
                         type="button"
                         className={button}
-                        onClick={() => {
-                          const url = URL.createObjectURL(
-                            new Blob([draft.title + "\n\n" + draft.body], {
-                              type: "text/plain;charset=utf-8",
-                            }),
-                          );
-                          const link = document.createElement("a");
-                          link.href = url;
-                          link.download =
-                            "course-material-v" + draft.revision + ".txt";
-                          link.click();
-                          setTimeout(() => URL.revokeObjectURL(url), 10000);
-                        }}
+                        onClick={() => void run("download")}
                       >
                         Download approved text
                       </button>
+                      <p className="w-full text-sm text-muted-foreground">Approved for internal handover only. Give the assigned tutor the module and revision reference; the January lesson workspace retains its own release checks.</p>
                       {hub[role] && (
                         <Link className="underline" to={hub[role]}>
                           Course content hub
