@@ -1,3 +1,4 @@
+import LearningThread from '@/components/tuition/LearningThread';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {BookOpen, Plus, ShieldCheck} from 'lucide-react';
@@ -302,6 +303,7 @@ function BriefsWorkspace({moduleFilter}: {moduleFilter: string}) {
                 <h2 className="font-bold">{chosen.title}</h2>
                 <p className="mt-2 text-muted-foreground">{modules.find(module => module.id === chosen.module_id)?.title} · {chosen.status} · {chosen.max_attempts} attempts · {chosen.penalty_points_per_resubmission} penalty points per approved resubmission · policy {chosen.policy_reference}</p>
                 <p className="mt-2 text-muted-foreground">Due {formatPakistanAcademicDate(chosen.due_at)} · Final cutoff {formatPakistanAcademicDate(chosen.submission_cutoff)}</p>
+                {chosen.status==='published'&&user?.role==='lecturer'&&<LearningThread key={uid+':'+tenant+':'+chosen.id} kind="assignment" target={chosen.id} teacher/>}
                 <h3 className="mt-4 font-semibold">Marking criteria ({ownCriteria.reduce((total, criterion) => total + criterion.max_points, 0)}/100 points)</h3>
                 <div className="mt-2 space-y-2">{ownCriteria.map(criterion => <div key={criterion.id} className="min-w-0 rounded-lg border p-3"><p className="font-semibold">{criterion.criterion_code}: {criterion.max_points} points</p><p className="mt-1">{criterion.learning_outcome}</p><p className="mt-1 text-muted-foreground">{criterion.criterion_description}</p></div>)}</div>
                 {chosen.status === 'draft' ? <fieldset disabled={locked} className="mt-4 min-w-0 space-y-3">
@@ -365,3 +367,4 @@ function BriefsWorkspace({moduleFilter}: {moduleFilter: string}) {
     </Dialog>
   </DashboardLayout>;
 }
+
