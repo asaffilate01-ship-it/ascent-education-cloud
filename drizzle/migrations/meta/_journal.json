@@ -414,6 +414,13 @@
       "when": 1797757952480,
       "tag": "0058_uni_notebook_and_campus",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797758246421,
+      "tag": "0059_uni_notebook_campus_session_guard",
+      "breakpoints": true
     }
   ]
 }
