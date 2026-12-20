@@ -1,3 +1,4 @@
+import LearningThread from '@/components/tuition/LearningThread';
 import TaskNotebook from '@/components/tuition/TaskNotebook';
 import {useCallback,useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {useSearchParams,Link} from 'react-router-dom';
@@ -144,6 +145,7 @@ function Workspace({teacher,moduleFilter,initialObjective,initialHandoff,clearHa
  {ownTasks.map(t=>{const latest=latestByTask.get(t.id),priority=revisionByTask.get(t.id),evidence=evidenceByTask.get(t.id)!;return <article key={t.id} id={'learning-activity-'+encodeURIComponent(t.id)} tabIndex={-1} className="my-4 min-w-0 scroll-mt-24 rounded-xl border bg-card p-3 sm:p-5 [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><h3 className="text-lg font-bold">{t.position}. {t.skill}</h3><p className="mt-2 text-sm">Starting point: {learningLabels[t.baseline]} · Latest: {!evidence.verified?'Practice evidence needs checking':latest?.outcome?learningLabels[latest.outcome]:latest?'Awaiting tutor review':'No practice reviewed yet'}</p><details className="mt-2"><summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">Diagnostic evidence</summary><p className="whitespace-pre-wrap text-sm">{t.diagnostic_evidence}</p></details><p className="my-4 whitespace-pre-wrap text-base">{t.instruction}</p>
  {!teacher&&<TaskNotebook key={t.id} task={t.id} onSubmitted={reload} canSubmit={priority?.kind!=='verify_evidence'&&evidence.verified&&!evidence.pending&&(!latest||!!latest.outcome)}/>}
  <PracticeEvidence task={t} attempts={attemptHistory.get(t.id)||[]} teacher={teacher} now={now} reviewForm={a=><ReviewForm key={a.id} attempt={a} saved={reload}/>}/>
+ <LearningThread key={'thread-'+t.id} kind="practice" target={t.id} teacher={teacher}/>
  {!teacher&&priority?.kind==='verify_evidence'&&<p role="status" className="text-sm">Ask your tutor to verify this activity’s review record before sending further practice.</p>}
  {!teacher&&priority?.kind!=='verify_evidence'&&evidence.verified&&!evidence.pending&&(!latest||latest.outcome)&&<AttemptForm key={`${t.id}:${latest?.id}`} task={t.id} saved={reload}/>}</article>;})}</>}
  </LearningWriteContext.Provider>}
