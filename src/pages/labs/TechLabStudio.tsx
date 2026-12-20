@@ -29,6 +29,7 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
   const user=scope;
   const [params, setParams] = useSearchParams();
   const [filter,filterBy]=useState('');
+  const [level,selectLevel]=useState('');
   const [remaining,showRemaining]=useState(false);
   const exerciseId = params.get('exercise');
   const track = (params.get('track') as TrackId) || 'ai';
@@ -116,27 +117,39 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
           {loadError && <p role="alert" className="mb-4 text-sm text-destructive">{loadError}</p>}
           <nav aria-label="Lab tracks" className="mb-4 flex flex-wrap gap-2 rounded-2xl border bg-muted/40 p-2">
             {TECH_TRACKS.map(t => { const Icon = TRACK_ICONS[t.id]; return (
-              <Button key={t.id} variant={t.id === track ? 'default' : 'outline'} aria-pressed={t.id === track} className="min-h-11 h-auto whitespace-normal rounded-xl" onClick={() => { filterBy(""); go({ track: t.id }); }}><Icon className="mr-2 size-4" />{t.title}</Button>
+              <Button key={t.id} variant={t.id === track ? 'default' : 'outline'} aria-pressed={t.id === track} className="min-h-11 h-auto whitespace-normal rounded-xl" onClick={() => { filterBy(""); selectLevel(""); go({ track: t.id }); }}><Icon className="mr-2 size-4" />{t.title}</Button>
             ); })}
           </nav>
           {(() => { const t = TECH_TRACKS.find(x => x.id === track) || TECH_TRACKS[0];
-            const choices=TECH_EXERCISES.filter(e=>e.track===t.id&&(!remaining||!passedIds.has(e.id))&&e.title.toLowerCase().includes(filter.trim().toLowerCase()));
+            const trackItems=TECH_EXERCISES.filter(e=>e.track===t.id);
+            const choices=trackItems.filter(e=>(!level||e.level===level)&&(!remaining||!passedIds.has(e.id))&&e.title.toLowerCase().includes(filter.trim().toLowerCase()));
+            const retry=attempts.find(a=>!passedIds.has(a.activity_id)&&choices.some(e=>e.id===a.activity_id));
+            const next=choices.find(e=>e.id===retry?.activity_id)||choices.find(e=>!passedIds.has(e.id));
             return (
             <section aria-label={t.title}>
+              {next&&!loadError&&<div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm">
+              <div className="min-w-0 flex-1 basis-60">
+              <p className="text-xs font-medium uppercase tracking-widest">{retry?'Try again':'Next in your selection'} · {next.minutes} min</p>
+              <h2 className="my-2 text-xl font-semibold">{next.title}</h2>
+              <p className="text-sm">{next.level} · {trackItems.filter(e=>passedIds.has(e.id)).length} of {trackItems.length} passed in this track</p>
+              </div>
+              <Button className="min-h-12 rounded-xl" variant="secondary" onClick={()=>go({exercise:next.id})}>{retry?'Retry exercise':'Start exercise'}</Button></div>}
               <p className="text-sm text-muted-foreground">{t.summary} <span className="font-medium text-foreground">{t.skills}</span></p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <input className="min-h-11 min-w-0 flex-1 basis-52 rounded-xl border bg-background px-3" type="search" value={filter} placeholder="Find an exercise in this track" aria-label="Find an exercise in this track" onChange={e=>filterBy(e.target.value)}/>
+                <select aria-label="Difficulty" className="min-h-11 max-w-full rounded-xl border bg-background px-3" value={level} onChange={e=>selectLevel(e.target.value)}>
+                <option value="">All levels</option>{Array.from(new Set(trackItems.map(e=>e.level))).map(l=><option key={l} value={l}>{l}</option>)}</select>
                 <Button className="min-h-11" aria-pressed={remaining} variant={remaining?'default':'outline'} onClick={()=>showRemaining(!remaining)}>Still to pass</Button>
                 <span className="text-sm" role="status">{choices.length} matches</span>
               </div>
-              {!choices.length&&<Button className="mt-3" variant="outline" onClick={()=>{filterBy('');showRemaining(false)}}>Show all exercises in this track</Button>}
+              {!choices.length&&<Button className="mt-3" variant="outline" onClick={()=>{filterBy('');selectLevel('');showRemaining(false)}}>Show all exercises in this track</Button>}
               <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {choices.map(e => { const score = best(e.id); return (
                   <li key={e.id}>
                     <button type="button" onClick={() => go({ exercise: e.id })} className="flex h-full w-full flex-col rounded-xl border bg-card p-4 text-left hover:border-primary">
                       <span className="flex w-full items-start justify-between gap-2"><span className="font-semibold">{e.title}</span>{passedIds.has(e.id) && <CheckCircle2 className="size-5 shrink-0 text-success" aria-label="Passed" />}</span>
                       <span className="mt-2 line-clamp-2 text-sm text-muted-foreground">{e.brief}</span>
-                      <span className="mt-auto flex flex-wrap gap-2 pt-3"><Badge variant="outline">{e.level}</Badge><Badge variant="outline">{e.runtime === 'prompt' ? 'AI prompt' : e.runtime === 'html' ? 'HTML/CSS' : e.runtime === 'sql' ? 'SQL' : e.runtime === 'python' ? 'Python' : 'JavaScript'}</Badge>{score >= 0 && <Badge variant="secondary">Best {score}%</Badge>}</span>
+                      <span className="mt-auto flex flex-wrap gap-2 pt-3"><Badge variant="outline">{e.level} · {e.minutes} min</Badge><Badge variant="outline">{e.runtime === 'prompt' ? 'AI prompt' : e.runtime === 'html' ? 'HTML/CSS' : e.runtime === 'sql' ? 'SQL' : e.runtime === 'python' ? 'Python' : 'JavaScript'}</Badge>{score >= 0 && <Badge variant="secondary">Best {score}%</Badge>}</span>
                     </button>
                   </li>
                 ); })}
@@ -145,7 +158,7 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
           ); })()}
           {feedback.length > 0 && <section className="mt-6 rounded-xl border bg-card p-4" aria-label="Teacher feedback">
             <h2 className="font-semibold">Latest feedback from your teacher</h2>
-            <ul className="mt-2 space-y-2">{feedback.map(a => <li key={a.id} className="rounded-lg bg-secondary/50 p-3 text-sm"><p className="font-medium">{exerciseById(a.activity_id)?.title || a.activity_id}</p><p className="mt-1 whitespace-pre-wrap">{a.teacher_feedback}</p></li>)}</ul>
+            <ul className="mt-2 space-y-2">{feedback.map(a => <li key={a.id} className="rounded-lg bg-secondary/50 p-3 text-sm"><p className="font-medium">{exerciseById(a.activity_id)?.title || a.activity_id}</p><p className="mt-1 whitespace-pre-wrap">{a.teacher_feedback}</p>{exerciseById(a.activity_id)&&<Button variant="outline" className="mt-2 min-h-11" onClick={()=>go({exercise:a.activity_id})}>Revisit exercise</Button>}</li>)}</ul>
           </section>}
           <p className="mt-6 text-xs text-muted-foreground">Code runs in a locked-down sandbox on your device. Python downloads once (about 10 MB), then runs without using data. Your teacher can review work submitted in their live lab. AI hints and marking use Lovable AI and are limited each day.</p>
         </>

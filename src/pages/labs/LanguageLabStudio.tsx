@@ -41,13 +41,17 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
 
   const sentences = DRILL_SENTENCES.filter(s => s.language === lang);
   const prompts = SPEAKING_PROMPTS.filter(p => p.language === lang);
-  const [sentenceId, setSentenceId] = useState(sentences[0]?.id);
-  const [promptId, setPromptId] = useState(prompts[0]?.id);
-  const [scenarioId, setScenarioId] = useState(CONVERSATIONS[0].id);
-  useEffect(() => { setSentenceId(DRILL_SENTENCES.find(s => s.language === lang)?.id); setPromptId(SPEAKING_PROMPTS.find(p => p.language === lang)?.id); }, [lang]);
+  const sentenceId=params.get('sentence'),promptId=params.get('prompt'),scenarioId=params.get('scenario');
+  const setSentenceId=(id:string)=>set('sentence',id);
+  const setPromptId=(id:string)=>set('prompt',id);
+  const setScenarioId=(id:string)=>set('scenario',id);
+  function retry(next:Record<string,string>){
+    setParams(prev=>{const p=new URLSearchParams(prev);Object.entries(next).forEach(([key,value])=>p.set(key,value));return p});
+    requestAnimationFrame(()=>document.getElementById('practice-task')?.focus());
+  }
   const sentence = sentences.find(s => s.id === sentenceId) || sentences[0];
   const prompt = prompts.find(p => p.id === promptId) || prompts[0];
-  const scenario = CONVERSATIONS.find(c => c.id === scenarioId)!;
+  const scenario = CONVERSATIONS.find(c => c.id === scenarioId)||CONVERSATIONS[0];
   const index = sentences.findIndex(s => s.id === sentence?.id);
 
   return (
@@ -68,7 +72,10 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
         {MODES.map(m => <Button key={m.id} variant={m.id === mode ? 'default' : 'outline'} aria-pressed={m.id === mode} className="min-h-12 h-auto flex-1 whitespace-normal rounded-xl px-3 py-2" onClick={() => set('mode', m.id)}>{m.label}</Button>)}
       </nav>
 
-      <section className="rounded-xl border bg-card p-4 sm:p-5">
+      <section id="practice-task" tabIndex={-1} className="scroll-mt-24 rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+        {mode!=='history'&&<div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+        <h2 className="font-semibold">{LAB_LANGUAGES.find(l=>l.id===lang)?.label} · {MODES.find(m=>m.id===mode)?.label}</h2>
+        <span className="rounded-full bg-secondary px-3 py-1 text-sm">{mode==='speaking'?prompts.length+' prompts':mode==='conversation'?CONVERSATIONS.length+' scenarios':sentences.length+' sentences'}</span></div>}
         {(mode === 'repeat' || mode === 'dictation') && sentence && <>
           <div className="mb-4 flex flex-wrap items-end gap-3">
             <label className="min-w-0 flex-1 text-sm font-medium">Sentence
@@ -99,7 +106,7 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
           </label>
           <ConversationPartner key={lang+scenario.id} scenario={scenario} lang={lang} />
         </>}
-        {mode === 'history' && <History userId={scope.id} tenantId={scope.tenantId} />}
+        {mode === 'history' && <History retry={retry} userId={scope.id} tenantId={scope.tenantId} />}
       </section>
       <p className="mt-4 text-xs text-muted-foreground">Sentences are read by your device’s voice. Speech checking, speaking feedback and the conversation partner use the configured AI service when authorised and available; usage is limited each day. Your live lab tutor can review recordings submitted in their session.</p>
     </DashboardLayout>
@@ -141,7 +148,19 @@ function label(activity: string) {
   return `${mode === 'repeat' ? 'Listen & repeat' : mode === 'dictation' ? 'Dictation' : mode === 'speaking' ? 'Speaking' : 'Conversation'} — ${name}`;
 }
 
-function History({userId,tenantId}:{userId:string;tenantId:string}){
+function retryTarget(a:Attempt):Record<string,string>|null{
+  const [mode,id]=a.activity_id.split(':');
+  const sentence=sentenceById(id),prompt=promptById(id);
+  if((mode==='dictation'||mode==='repeat')&&sentence)return {mode,lang:sentence.language,sentence:sentence.id};
+  if(mode==='speaking'&&prompt)return {mode,lang:prompt.language,prompt:prompt.id};
+  const language=LAB_LANGUAGES.find(l=>l.id===a.result?.language);
+  if(mode==='conversation'&&language&&CONVERSATIONS.some(c=>c.id===id))return {mode,lang:language.id,scenario:id};
+  return null;
+}
+
+function History({userId,tenantId,retry}:{userId:string;tenantId:string;retry:(next:Record<string,string>)=>void}){
+  const [query,search]=useState('');
+  const [feedback,onlyFeedback]=useState(false);
   const [rows, setRows] = useState<Attempt[] | null>(null);
   const [error, setError] = useState('');
   const [audio, setAudio] = useState<Record<string, string>>({});
@@ -154,12 +173,20 @@ function History({userId,tenantId}:{userId:string;tenantId:string}){
   if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>;
   if (!rows) return <p role="status">Loading your work…</p>;
   if (!rows.length) return <p>No saved language work yet. Try a speaking test or dictation.</p>;
-  return <ul className="divide-y">{rows.map(a => <li key={a.id} className="py-3 text-sm">
+  const results=rows.filter(a=>(!feedback||a.teacher_feedback)&&[label(a.activity_id),a.teacher_feedback,a.content].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  return <><div className="flex flex-wrap items-center gap-3 rounded-xl bg-muted/50 p-3">
+    <input aria-label="Search work and feedback" type="search" placeholder="Search work and feedback" value={query} onChange={e=>search(e.target.value)} className="min-h-11 min-w-0 flex-1 basis-52 rounded-xl border bg-background px-3"/>
+    <Button className="min-h-11" aria-pressed={feedback} variant={feedback?'default':'outline'} onClick={()=>onlyFeedback(!feedback)}>Teacher feedback ({rows.filter(a=>a.teacher_feedback).length})</Button>
+    <span role="status" className="text-sm">{results.length} of {rows.length} recent attempts</span>
+  </div>
+  {!results.length&&<Button variant="outline" className="mt-3" onClick={()=>{search('');onlyFeedback(false)}}>No matches · Clear filters</Button>}
+  <ul className="divide-y">{results.map(a => {const target=retryTarget(a);return <li key={a.id} className="break-words py-3 text-sm">
     <p className="font-medium">{label(a.activity_id)}</p>
     <p className="text-muted-foreground">{a.score !== null ? `${Number(a.score)}% · ` : ''}{new Date(a.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}{a.session_id ? ' · live class' : ''}</p>
     {a.content && <p className="mt-1 line-clamp-3 whitespace-pre-wrap">{a.content}</p>}
     {a.audio_path && (audio[a.id] ? <audio controls src={audio[a.id]} className="mt-2 max-w-full" aria-label="Your recording" />
       : <Button variant="link" className="h-auto p-0" onClick={async () => { try { const url = await recordingUrl(a.audio_path!); setAudio(m => ({ ...m, [a.id]: url })); } catch { toast.error('Recording unavailable.'); } }}>Play my recording</Button>)}
     {a.teacher_feedback && <p className="mt-2 rounded bg-secondary/60 p-2"><strong>Teacher:</strong> {a.teacher_feedback}</p>}
-  </li>)}</ul>;
+    {target&&<Button className="mt-3 min-h-11" variant="outline" onClick={()=>retry(target)}>Practise again</Button>}
+  </li>})}</ul></>;
 }
