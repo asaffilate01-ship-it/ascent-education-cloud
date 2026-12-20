@@ -81,3 +81,29 @@ it("duplicates an editable page and keeps the source separate", async () => {
     "Updated",
   );
 });
+
+it.each(["student", "lecturer"] as const)(
+  "saves private %s ink independently of tuition",
+  async (role) => {
+    rpc.mockResolvedValueOnce({ data: { revision: 2 } });
+    render(
+      <TaskNotebook
+        task=""
+        personal={{ title: "Maths", role, pages: null, revision: 1 }}
+      />,
+    );
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Algebra" },
+    });
+    fireEvent.click(screen.getByText("Save draft"));
+    await screen.findByText(/Saved privately/);
+    expect(rpc).toHaveBeenCalledWith("uni_personal_book", {
+      p_action: "save",
+      p_role: role,
+      p_title: "Maths",
+      p_revision: 1,
+      p_pages: [{ paper: "Ruled", ink: [], text: "Algebra" }],
+    });
+    expect(screen.queryByText("Send saved notebook")).toBeNull();
+  },
+);
