@@ -1,5 +1,6 @@
 import {DepartmentMail} from '@/components/DepartmentMail';
 import {caseRoles} from '@/lib/caseRoles';
+import {canRequestDomainMail} from '@/lib/domainMailAccess';
 import VerifySession from '@/components/auth/RecruitmentVerification';
 import {DomainMail,domainMailEnabled} from '@/components/DomainMail';
 import {pagedRows,rowsByIds} from '@/lib/pagedRows';
@@ -75,7 +76,7 @@ function CommsWorkspace(){
     <p className="mb-4 rounded-xl border-l-4 border-primary bg-muted p-3 text-sm">
       You’re using Platform Owner. <Link className="font-semibold underline" to="/admissions">Switch to Admissions</Link> to file mail and write from a centre case.
     </p>}
-  {!selected&&domainMailEnabled&&user?.tenantId&&<VerifySession mail>
+  {!selected&&domainMailEnabled&&canRequestDomainMail(user)&&<VerifySession mail>
   {user.roles?.includes(user.role)&&['admissions_admin','hr_officer'].includes(user.role)&&
   <Button className="mb-3" variant="outline" onClick={()=>setDepartment(!department)}>{department?'Return to my email':'Open department inbox'}</Button>}
   {department?<DepartmentMail centre={user.tenantId} role={user.role}/>:<DomainMail centre={user.tenantId} canFile={user.roles?.includes(user.role)&&caseRoles.includes(user.role)}/> }

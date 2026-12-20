@@ -1,4 +1,5 @@
 import {caseRoles} from '@/lib/caseRoles';
+import {canRequestDomainMail} from '@/lib/domainMailAccess';
 import {domainMailEnabled} from './DomainMail';
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -36,7 +37,7 @@ export default function CommsBadge({showFollowUps=false}:{showFollowUps?:boolean
    busy=true;
    try{
     const r=await db.from('uni_mail_alerts').select('id',{count:'exact',head:true}).eq('user_id',user.id).is('read_at',null);
-    const archive=domainMailEnabled&&user.tenantId?await db.rpc("uni_email_history",{p_centre:user.tenantId,p_folder:"count"}):null;
+    const archive=domainMailEnabled&&canRequestDomainMail(user)?await db.rpc("uni_email_history",{p_centre:user.tenantId,p_folder:"count"}):null;
     const extra=archive?.data?.unread??0;
     if(archive?.error&&archive.error.code!=="42501")throw Error();
     if(alive)setResult({scope,count:!r.error&&typeof r.count==='number'?r.count+extra:null,failed:!!r.error||typeof r.count!=='number'});
@@ -48,7 +49,7 @@ export default function CommsBadge({showFollowUps=false}:{showFollowUps?:boolean
   const onFocus=()=>void refresh();
   window.addEventListener('focus',onFocus);window.addEventListener('uni:mail-refresh',onFocus);
   return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',onFocus);window.removeEventListener('uni:mail-refresh',onFocus);};
- },[scope,user?.id,user?.tenantId]);
+ },[scope,user?.id,user?.tenantId,user?.email,user?.roles]);
  const count=result.scope===scope?result.count:null;
  const failed=result.scope===scope&&result.failed;
  return <>

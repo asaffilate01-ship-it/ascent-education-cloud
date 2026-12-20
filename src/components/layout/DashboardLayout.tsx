@@ -1,4 +1,5 @@
 import {caseRoles} from '@/lib/caseRoles';
+import {canRequestDomainMail} from '@/lib/domainMailAccess';
 import RoleRail from '@/components/school/RoleRail';
 import { SectionJump } from '@/components/SectionJump';
 import {workspacePath} from '@/lib/workspaceContext';
@@ -95,7 +96,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
               <nav aria-label="Dashboard tools" className="mb-5 rounded-2xl border bg-card p-1.5 shadow-sm">
                 <div className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap">
                   {[
-                    {to:'/communications',label:'Email',Icon:Mail},
+                    {to:'/communications',label:canRequestDomainMail(user)?'Email':'Communications',Icon:Mail},
                     ...(caseRoles.includes(user.role) && user.tenantId
                       ? [{to:'/case-files',label:'Case files & tasks',Icon:FolderOpen}] : []),
                     {to:'/messaging',label:'Internal chat',Icon:MessagesSquare},
