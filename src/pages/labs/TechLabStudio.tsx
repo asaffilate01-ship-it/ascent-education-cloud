@@ -28,6 +28,8 @@ export default function TechLabStudio(){
 function TechLabWorkspace({scope}:{scope:LabScope}){
   const user=scope;
   const [params, setParams] = useSearchParams();
+  const [filter,filterBy]=useState('');
+  const [remaining,showRemaining]=useState(false);
   const exerciseId = params.get('exercise');
   const track = (params.get('track') as TrackId) || 'ai';
   const view = params.get('view');
@@ -105,23 +107,31 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
       ) : (
         <>
           <div className="mb-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Exercises passed</p><p className="text-2xl font-bold">{done} <span className="text-base font-normal text-muted-foreground">of {TECH_EXERCISES.length}</span></p></div>
+            <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Exercises passed</p><p className="text-2xl font-bold">{done} <span className="text-base font-normal text-muted-foreground">of {TECH_EXERCISES.length}</span></p><progress aria-label="Exercises passed" className="mt-3 h-2 w-full accent-primary" value={done} max={TECH_EXERCISES.length}/></div>
             <button type="button" onClick={() => go({ view: 'playground' })} className="rounded-xl border bg-card p-4 text-left hover:bg-accent sm:col-span-2">
               <p className="flex items-center gap-2 font-semibold"><Bot className="size-5" />AI playground</p>
               <p className="mt-1 text-sm text-muted-foreground">Try your own prompts and instructions with Lovable AI and see how wording changes the answer.</p>
             </button>
           </div>
           {loadError && <p role="alert" className="mb-4 text-sm text-destructive">{loadError}</p>}
-          <nav aria-label="Lab tracks" className="mb-4 flex gap-2 overflow-x-auto pb-1">
+          <nav aria-label="Lab tracks" className="mb-4 flex flex-wrap gap-2 rounded-2xl border bg-muted/40 p-2">
             {TECH_TRACKS.map(t => { const Icon = TRACK_ICONS[t.id]; return (
-              <Button key={t.id} variant={t.id === track ? 'default' : 'outline'} aria-pressed={t.id === track} className="min-h-11 shrink-0" onClick={() => go({ track: t.id })}><Icon className="mr-2 size-4" />{t.title}</Button>
+              <Button key={t.id} variant={t.id === track ? 'default' : 'outline'} aria-pressed={t.id === track} className="min-h-11 h-auto whitespace-normal rounded-xl" onClick={() => { filterBy(""); go({ track: t.id }); }}><Icon className="mr-2 size-4" />{t.title}</Button>
             ); })}
           </nav>
-          {(() => { const t = TECH_TRACKS.find(x => x.id === track) || TECH_TRACKS[0]; return (
+          {(() => { const t = TECH_TRACKS.find(x => x.id === track) || TECH_TRACKS[0];
+            const choices=TECH_EXERCISES.filter(e=>e.track===t.id&&(!remaining||!passedIds.has(e.id))&&e.title.toLowerCase().includes(filter.trim().toLowerCase()));
+            return (
             <section aria-label={t.title}>
               <p className="text-sm text-muted-foreground">{t.summary} <span className="font-medium text-foreground">{t.skills}</span></p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <input className="min-h-11 min-w-0 flex-1 basis-52 rounded-xl border bg-background px-3" type="search" value={filter} placeholder="Find an exercise in this track" aria-label="Find an exercise in this track" onChange={e=>filterBy(e.target.value)}/>
+                <Button className="min-h-11" aria-pressed={remaining} variant={remaining?'default':'outline'} onClick={()=>showRemaining(!remaining)}>Still to pass</Button>
+                <span className="text-sm" role="status">{choices.length} matches</span>
+              </div>
+              {!choices.length&&<Button className="mt-3" variant="outline" onClick={()=>{filterBy('');showRemaining(false)}}>Show all exercises in this track</Button>}
               <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {TECH_EXERCISES.filter(e => e.track === t.id).map(e => { const score = best(e.id); return (
+                {choices.map(e => { const score = best(e.id); return (
                   <li key={e.id}>
                     <button type="button" onClick={() => go({ exercise: e.id })} className="flex h-full w-full flex-col rounded-xl border bg-card p-4 text-left hover:border-primary">
                       <span className="flex w-full items-start justify-between gap-2"><span className="font-semibold">{e.title}</span>{passedIds.has(e.id) && <CheckCircle2 className="size-5 shrink-0 text-success" aria-label="Passed" />}</span>
@@ -137,7 +147,7 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
             <h2 className="font-semibold">Latest feedback from your teacher</h2>
             <ul className="mt-2 space-y-2">{feedback.map(a => <li key={a.id} className="rounded-lg bg-secondary/50 p-3 text-sm"><p className="font-medium">{exerciseById(a.activity_id)?.title || a.activity_id}</p><p className="mt-1 whitespace-pre-wrap">{a.teacher_feedback}</p></li>)}</ul>
           </section>}
-          <p className="mt-6 text-xs text-muted-foreground">Code runs in a locked-down sandbox on your device. Python downloads once (about 10 MB), then runs without using data. Your checked work is saved so your teacher can see it. AI hints and marking use Lovable AI and are limited each day.</p>
+          <p className="mt-6 text-xs text-muted-foreground">Code runs in a locked-down sandbox on your device. Python downloads once (about 10 MB), then runs without using data. Your teacher can review work submitted in their live lab. AI hints and marking use Lovable AI and are limited each day.</p>
         </>
       )}
     </DashboardLayout>

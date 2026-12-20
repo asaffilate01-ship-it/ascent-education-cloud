@@ -34,15 +34,15 @@ export default function LiveLabBar({ live, label }: { live: Live; label: string 
   }
 
   return (
-    <section aria-label="Join a live class" className="mb-5 rounded-xl border bg-card p-4">
+    <section aria-label="Join a live class" className="mb-5 rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
       <h2 className="font-semibold">Join your teacher’s live {label}</h2>
       <p className="mt-1 text-sm text-muted-foreground">Enter the 6-character code on the board or in your class message. It works the same in the classroom or at home. You can also practise on your own below without a code.</p>
       <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={async e => { e.preventDefault(); if (code.length !== 6 || busy) return; setBusy(true); await live.join(code, location); setBusy(false); }}>
         <label className="text-sm font-medium">Class code
           <Input value={code} onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder="e.g. K7M2QP" autoComplete="off" inputMode="text"
-            className="mt-1 h-11 w-40 font-mono text-lg tracking-widest" aria-describedby="join-help" />
+            className="mt-1 h-12 w-40 max-w-full rounded-xl font-mono text-lg tracking-widest" aria-describedby="join-help" />
         </label>
-        <fieldset className="flex gap-2" aria-label="Where are you joining from?">
+        <fieldset className="flex min-w-0 flex-wrap gap-2" aria-label="Where are you joining from?">
           {([['in_class', 'In class', School], ['remote', 'From home', Wifi]] as const).map(([value, text, Icon]) => (
             <Button key={value} type="button" variant={location === value ? 'default' : 'outline'} aria-pressed={location === value} className="min-h-11" onClick={() => setLocation(value)}>
               <Icon className="mr-2 size-4" />{text}

@@ -1,3 +1,5 @@
+import {useCheckSubjects} from '@/components/labs/SubjectDesk';
+import {labVisible} from '@/lib/labs/subjectAccess';
 import RoleDirectory from '@/components/layout/RoleDirectory';
 import {NAV_CONFIG} from '@/components/layout/DashboardSidebar';
 import {workspacePath} from '@/lib/workspaceContext';
@@ -56,7 +58,8 @@ function Workspace(){
  },[]);
  const curated=user?workspaceCatalog[user.role]||[]:[];
  const extra=user?(NAV_CONFIG[user.role]||[]).map(g=>({title:g.title||'Other services',items:g.items.map(i=>({label:i.label,to:i.path,description:'Open your authorised workspace.'}))})):[];
- const groups=combineWorkspaceGroups(curated,extra);
+ const access=useCheckSubjects();
+ const groups=combineWorkspaceGroups(curated,extra).map(group=>({...group,items:group.items.filter(item=>labVisible(item.to,access.allowed,user?.role??''))})).filter(group=>group.items.length);
  const favouriteCount=groups.flatMap(g=>g.items).filter(i=>saved.includes(i.to)).length;
  const shown=groups.filter(g=>area==='all'||g.title===area).map(g=>({
   ...g,items:g.items.filter(i=>(!onlySaved||saved.includes(i.to))&&workspaceServiceMatches(i.label,i.description,g.title,search))

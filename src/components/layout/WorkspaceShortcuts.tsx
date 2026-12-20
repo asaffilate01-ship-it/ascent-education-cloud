@@ -1,3 +1,5 @@
+import {useSubjects} from '@/components/labs/SubjectDesk';
+import {labVisible} from '@/lib/labs/subjectAccess';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -75,6 +77,8 @@ function RoleActions({
   search: string;
 }) {
   const guide = roleDashboardGuide[role];
+  const access = useSubjects();
+  const visibleMore = additional.map(([label,to],i)=>({label,to,i})).filter(({to})=>labVisible(to,access.allowed,role));
   const [first, choose] = useState(() => {
     try {
       return sessionStorage.getItem(storageKey) || '';
@@ -137,16 +141,16 @@ function RoleActions({
           );
         })}
       </nav>
-      {additional.length > 0 && (
+      {visibleMore.length > 0 && (
         <details className="mt-1 rounded-lg px-1">
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-            More quick actions ({additional.length})
+            More quick actions ({visibleMore.length})
           </summary>
           <nav
             aria-label="Additional dashboard quick actions"
             className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
           >
-            {additional.map(([label, to], i) => {
+            {visibleMore.map(({label,to,i}) => {
               const Icon = icons[moreDashboardIcons[role]?.[i] || 'grid'];
               return (
                 <Link

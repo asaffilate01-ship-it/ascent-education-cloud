@@ -76,9 +76,12 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
                 {sentences.map((s, i) => <option key={s.id} value={s.id}>{i + 1}. {s.topic} · {s.level}{mode === 'repeat' ? ` — ${s.text.slice(0, 40)}${s.text.length > 40 ? '…' : ''}` : ''}</option>)}
               </select>
             </label>
-            <Button variant="outline" className="min-h-11" disabled={index >= sentences.length - 1} onClick={() => setSentenceId(sentences[index + 1]?.id)}>Next sentence</Button>
+            <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" className="min-h-11" disabled={index<=0} onClick={()=>setSentenceId(sentences[index-1]?.id)}>Previous sentence</Button>
+            <span className="text-sm tabular-nums" aria-live="polite">{index+1} / {sentences.length}</span>
+            <Button variant="outline" className="min-h-11" disabled={index >= sentences.length - 1} onClick={() => setSentenceId(sentences[index + 1]?.id)}>Next sentence</Button></div>
           </div>
-          {mode === 'repeat' ? <ListenRepeat sentence={sentence} /> : <Dictation sentence={sentence} />}
+          {mode === 'repeat' ? <ListenRepeat key={sentence.id} sentence={sentence} /> : <Dictation key={sentence.id} sentence={sentence} />}
         </>}
         {mode === 'speaking' && prompt && <>
           <label className="mb-4 block text-sm font-medium">Speaking task
@@ -86,7 +89,7 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
               {prompts.map(p => <option key={p.id} value={p.id}>{p.part} — {p.prompt.slice(0, 60)}{p.prompt.length > 60 ? '…' : ''}</option>)}
             </select>
           </label>
-          <SpeakingTask prompt={prompt} />
+          <SpeakingTask key={prompt.id} prompt={prompt} />
         </>}
         {mode === 'conversation' && <>
           <label className="mb-4 block text-sm font-medium">Role-play
@@ -94,11 +97,11 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
               {CONVERSATIONS.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
             </select>
           </label>
-          <ConversationPartner scenario={scenario} lang={lang} />
+          <ConversationPartner key={lang+scenario.id} scenario={scenario} lang={lang} />
         </>}
         {mode === 'history' && <History userId={scope.id} tenantId={scope.tenantId} />}
       </section>
-      <p className="mt-4 text-xs text-muted-foreground">Sentences are read by your device’s voice. Speech checking, speaking feedback and the conversation partner use the configured AI service when authorised and available; usage is limited each day. Speaking-test recordings are private to you and your teachers.</p>
+      <p className="mt-4 text-xs text-muted-foreground">Sentences are read by your device’s voice. Speech checking, speaking feedback and the conversation partner use the configured AI service when authorised and available; usage is limited each day. Your live lab tutor can review recordings submitted in their session.</p>
     </DashboardLayout>
   );
 }
