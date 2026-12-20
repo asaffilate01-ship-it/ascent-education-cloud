@@ -19,5 +19,10 @@ export function addresses(value: string) {
     parts.some((a) => !/^([^\s@,<>]+)@([^\s@,<>]+)\.([^\s@,<>]+)$/.test(a))
   )
     return [];
-  return [...new Map(parts.map((a) => [a.toLowerCase(), a])).values()];
+  const unique = new Map<string, string>();
+  for (const address of parts) {
+    const key = address.toLowerCase();
+    if (!unique.has(key)) unique.set(key, address);
+  }
+  return [...unique.values()];
 }
