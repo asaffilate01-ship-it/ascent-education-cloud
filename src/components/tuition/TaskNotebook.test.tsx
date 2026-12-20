@@ -1,0 +1,63 @@
+import { afterEach, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import TaskNotebook from "./TaskNotebook";
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/db", () => ({ db: { rpc } }));
+afterEach(() => {
+  cleanup();
+  rpc.mockReset();
+});
+it("saves page text against the task revision and blocks sending on a conflict", async () => {
+  rpc
+    .mockResolvedValueOnce({ data: { pages: null, revision: 0 } })
+    .mockResolvedValueOnce({ error: { code: "40001" } });
+  render(<TaskNotebook task="lesson" canSubmit />);
+  fireEvent.click(screen.getByText("Open my notebook"));
+  fireEvent.change(await screen.findByRole("textbox"), {
+    target: { value: "My explanation" },
+  });
+  fireEvent.click(screen.getByText("Save draft"));
+  await screen.findByText(/Another session/);
+  expect(rpc).toHaveBeenLastCalledWith(
+    "uni_notebook",
+    expect.objectContaining({
+      p_task: "lesson",
+      p_action: "save",
+      p_revision: 0,
+      p_pages: [{ text: "My explanation", ink: [], paper: "Ruled" }],
+    }),
+  );
+  expect(
+    (screen.getByText("Send saved notebook") as HTMLButtonElement).disabled,
+  ).toBe(true);
+});
+it("loads a submitted copy without editing or requesting the draft", async () => {
+  rpc.mockResolvedValueOnce({
+    data: {
+      revision: 3,
+      pages: [{ text: "Evidence", paper: "Grid", ink: [] }],
+    },
+  });
+  render(<TaskNotebook task="lesson" attempt="attempt" />);
+  fireEvent.click(screen.getByText("View submitted pages"));
+  await waitFor(() =>
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).readOnly).toBe(
+      true,
+    ),
+  );
+  expect(rpc).toHaveBeenCalledWith(
+    "uni_notebook",
+    expect.objectContaining({
+      p_action: "snapshot",
+      p_attempt: "attempt",
+      p_task: "lesson",
+    }),
+  );
+  expect(screen.queryByText("Save draft")).toBeNull();
+});

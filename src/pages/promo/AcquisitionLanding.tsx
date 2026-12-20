@@ -77,6 +77,15 @@ function MarketPage({market,programme}:{market:AcquisitionMarket;programme?:Acqu
     <p className="mt-4 text-sm text-muted-foreground">For school-age learners, parents and guardians can enquire on their behalf. Do not send identity documents or sensitive information in your initial enquiry.</p>
    </section>
    <section className="border-y bg-secondary/30"><div className="mx-auto max-w-7xl px-5 py-10 sm:px-8"><h2 className="text-2xl font-bold">Ask admissions about your next step</h2><p className="mt-2 max-w-xl text-muted-foreground">We will confirm eligibility, course availability, delivery, fees and any applicable approval requirements. An enquiry is not a confirmed place.</p><div className="mt-5 flex flex-wrap gap-3"><Button asChild><Link to={campaignEnquiryUrl(selected?.area,market,mode,channel)}>Send a study enquiry</Link></Button><Button asChild variant="outline"><a href={'https://wa.me/'+campaignContact.international+'?text='+encodeURIComponent('Hello UniPathway, I would like to enquire about '+(selected?selected.title+' · ':'')+(mode==='centre'?'in-class learning in Jhelum':'online learning across Pakistan')+'.'+(channel?' Campaign channel: '+channel+'.':''))} target="_blank" rel="noopener noreferrer">WhatsApp admissions</a></Button></div></div></section>
+   {selected?.id==='tuition'&&<section aria-labelledby="tuition-study" className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+    <h2 id="tuition-study" className="text-2xl font-bold">How individual tuition works</h2>
+    <ol className="my-5 grid gap-4 sm:grid-cols-3">
+     <li className="rounded-xl border bg-card p-4"><strong>1 · Agree a goal</strong><p className="mt-2">Bring a recent question you found difficult. Your tutor can use it to identify a skill to practise.</p></li>
+     <li className="rounded-xl border bg-card p-4"><strong>2 · Show your working</strong><p className="mt-2">Open your assigned learning plan in class or at home. Explain each step or request help.</p></li>
+     <li className="rounded-xl border bg-card p-4"><strong>3 · Review together</strong><p className="mt-2">Read your tutor’s feedback and try a fresh example. A verified guardian can see the progress you choose to share.</p></li>
+    </ol><Link className="inline-flex min-h-12 items-center rounded-lg bg-primary px-5 font-semibold text-primary-foreground" to="/login">Sign in to continue learning</Link>
+   </section>}
   </main><PublicFooter/>
  </div>;
 }
+

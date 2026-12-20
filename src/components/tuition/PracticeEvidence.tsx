@@ -1,3 +1,4 @@
+import TaskNotebook from '@/components/tuition/TaskNotebook';
 import {useMemo,type ReactNode} from 'react';
 import {buildPracticeEvidence} from '@/lib/learning/practiceEvidence';
 import {learningLabels,type LearningAttempt,type LearningTask} from '@/lib/tuitionLearning';
@@ -10,6 +11,7 @@ function EvidenceTime({value}:{value:string}){
 }
 
 function Response({attempt}:{attempt:LearningAttempt}){
+  if(attempt.response?.startsWith('Notebook submission • revision '))return <><p>{attempt.response}</p><TaskNotebook key={attempt.id} task={attempt.task_id} attempt={attempt.id}/></>;
   return <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{attempt.response||'Help requested before attempting this activity.'}</p>;
 }
 
@@ -67,3 +69,4 @@ export default function PracticeEvidence({task,attempts,teacher,now,reviewForm}:
     </>}
   </section>;
 }
+
