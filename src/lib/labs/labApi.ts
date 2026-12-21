@@ -117,12 +117,37 @@ export function useLiveLab(kind: LabKind, scope:LabScope) {
    }catch{if(current())setError('Unable to join the class. Check your connection and retry.');return false;}
   },[kind,ownerId,tenantId,role]);
 
-  const sendPresence=useCallback(async(patch:Partial<typeof presence.current>)=>{
-   if(!active.current)return;
-   presence.current={...presence.current,...patch};
-   if(!sessionId||joined.current!==sessionId||verifiedSession.current!==sessionId)return;
-   try{await supabase.rpc('touch_interactive_lab',{p_session:sessionId,p_status:presence.current.status,p_hand:presence.current.hand,p_activity:presence.current.activity??''});}catch{/* The next verified poll will retry connectivity. */}
-  },[sessionId]);
+  // Serialize heartbeats and learner actions so a slower poll cannot undo a hand change.
+  const writes=useRef(Promise.resolve(false));
+  const sendPresence=useCallback((patch:Partial<typeof presence.current>)=>{
+   const token=generation.current;
+   const current=()=>active.current&&token===generation.current&&!!sessionId&&
+     joined.current===sessionId&&verifiedSession.current===sessionId;
+   const write=async()=>{
+    if(!sessionId||!current())return false;
+    const next={...presence.current,...patch};
+    if(next.hand)next.status='stuck';
+    try{
+     const {error}=await supabase.rpc('touch_interactive_lab',{
+      p_session:sessionId,p_status:next.status,p_hand:next.hand,p_activity:next.activity??''
+     });
+     if(error||!current())return false;
+     // The deployed RPC returns void even when no participant row matched.
+     if(patch.hand!==undefined){
+      const result=await supabase.from('interactive_lab_participants')
+       .select('session_id,user_id,tenant_id,hand_raised').eq('session_id',sessionId)
+       .eq('tenant_id',tenantId).eq('user_id',ownerId).maybeSingle();
+      const row=result.data;
+      if(result.error||!current()||row?.session_id!==sessionId||row.user_id!==ownerId||
+        row.tenant_id!==tenantId||row.hand_raised!==next.hand)return false;
+     }
+     presence.current=next;
+     return true;
+    }catch{return false;}
+   };
+   writes.current=writes.current.then(write,write);
+   return writes.current;
+  },[sessionId,ownerId,tenantId]);
 
   useEffect(()=>{
    if(!sessionId)return;

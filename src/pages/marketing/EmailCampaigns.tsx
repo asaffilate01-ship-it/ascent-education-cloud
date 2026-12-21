@@ -9,13 +9,13 @@ import {pagedRows} from '@/lib/pagedRows';
 import {campaignClient} from '@/integrations/supabase/campaign-types';
 import {audienceLabels,campaignAudiences,campaignDraftsEnabled,campaignExport,campaignRef,emptyCampaign,validCampaign,verifyCampaignHistory,type CampaignForm,type CampaignAudience,type CampaignDraft,type CampaignReview,type CampaignInput,type CampaignReviewInput} from '@/lib/campaignDrafts';
 const field='mt-1 min-h-11 w-full rounded-md border bg-background px-3 py-2';
-export default function EmailCampaigns(){
+export default function EmailCampaigns({webinar=false}:{webinar?:boolean}){
  const {user,loading}=useAuth();
  if(loading)return <DashboardLayout title="Email campaigns"><p role="status">Verifying membership…</p></DashboardLayout>;
  if(!user?.tenantId||!user.roles?.includes(user.role)||(user.role!=='marketing_officer'&&user.role!=='centre_director'))return <DashboardLayout title="Email campaigns"><p role="alert">An approved centre marketing or director account is required. HQ must use an independently authorised centre account to review that centre's campaign records.</p></DashboardLayout>;
- return <Workspace key={[user.id,user.tenantId,user.role].join(':')} tenant={user.tenantId} uid={user.id} director={user.role==='centre_director'}/>;
+ return <Workspace webinar={webinar} key={[user.id,user.tenantId,user.role,webinar].join(':')} tenant={user.tenantId} uid={user.id} director={user.role==='centre_director'}/>;
 }
-function Workspace({tenant,uid,director}:{tenant:string;uid:string;director:boolean}){
+function Workspace({tenant,uid,director,webinar}:{webinar:boolean;tenant:string;uid:string;director:boolean}){
  const enabled=campaignDraftsEnabled();
  const [history,setHistory]=useState<ReturnType<typeof verifyCampaignHistory>|null>(null),[loading,setLoading]=useState(enabled),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
  const [form,setForm]=useState<CampaignForm>(emptyCampaign),[editing,setEditing]=useState<string|null>(null),[chosen,setChosen]=useState(''),[decision,setDecision]=useState<CampaignReviewInput['decision']>('accepted_for_planning'),[reviewRef,setReviewRef]=useState('');
@@ -74,12 +74,21 @@ function Workspace({tenant,uid,director}:{tenant:string;uid:string;director:bool
  const visible=history?.latest.filter(d=>(d.name+' '+d.subject).toLowerCase().includes(search.toLowerCase()))||[];
  const accepted=history?.latest.filter(d=>history.reviews.get(d.id)?.decision==='accepted_for_planning').length||0;
  const label=(d:CampaignDraft)=>{const r=history?.reviews.get(d.id);return !r?'Awaiting director review':r.decision==='accepted_for_planning'?'Accepted for planning only':'Changes requested'};
- return <DashboardLayout title="Email campaigns" subtitle="Centre campaign drafting and independent consent review" actions={<Button variant="outline" disabled={!enabled||loading||busy} onClick={()=>setRefresh(v=>v+1)}>Refresh campaigns</Button>}>
+ return <DashboardLayout title={webinar?'Webinar invitations':'Email campaigns'} subtitle="Centre campaign drafting and independent consent review" actions={<Button variant="outline" disabled={!enabled||loading||busy} onClick={()=>setRefresh(v=>v+1)}>Refresh campaigns</Button>}>
   <div className="space-y-5">
    <p className="rounded-xl border bg-card p-4 text-sm">Drafts only. No recipients, addresses, personal learner details, delivery schedules, SMTP dispatch or tracking are stored or activated here. Verify actual recipient consent, opt-outs, approved claims and sender identity independently. Planning review is not send authorisation.</p>
    {!enabled&&<p role="status" className="rounded-lg border p-3 text-sm">Persistent campaign drafts are awaiting managed schema and institutional access acceptance. Marketing staff can still compose and export a local draft. No campaign statistics are available.</p>}
    {loading&&<p role="status">Verifying saved drafts and reviews…</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
    {history&&!loading&&!error&&<div className="grid gap-3 sm:grid-cols-3">{[['Current saved campaigns',history.latest.length],['Accepted for planning',accepted],['Dispatch','Not connected']].map(([l,v])=><div key={l} className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">{l}</p><p className="text-xl font-semibold">{v}</p></div>)}</div>}
+   {webinar&&<section className="rounded-xl border bg-card p-4">
+     <h2 className="font-semibold">Plan an online session</h2>
+     <p className="my-2 text-sm">Confirm the topic, host, date, Pakistan time and approved registration link before review. Scheduling and delivery are separate.</p>
+     {!director&&<Button variant="outline" disabled={busy||!!pending||!!editing||!!form.body||!!form.subject||!!form.name||!!form.consent_ref}
+       onClick={()=>setForm({...form,name:'Webinar invitation',subject:'Join our online information session',
+       body:'You are invited to an online session with UniPathway.\n\nTopic: \nHost: \nDate and time (Pakistan): \nRegistration link: \n\nPlease contact admissions if you need help joining.'})}>
+       Start invitation draft
+     </Button>}
+   </section>}
    {!director&&<section className="rounded-xl border bg-card p-4 sm:p-6 space-y-4"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-lg font-semibold">{editing?'Prepare new revision':'Compose campaign draft'}</h2><Button variant="outline" disabled={busy||!!pending} onClick={newDraft}>New draft</Button></div>
     <form className="space-y-3" onSubmit={save}><fieldset disabled={busy||!!pending} className="grid gap-3 sm:grid-cols-2">
      <label className="text-sm font-medium">Campaign name<Input required maxLength={120} className="mt-1" value={form.name} onChange={e=>setField('name',e.target.value)}/></label>

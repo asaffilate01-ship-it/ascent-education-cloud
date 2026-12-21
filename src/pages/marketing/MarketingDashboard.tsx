@@ -2,16 +2,16 @@ import IntakePlanner from "./IntakePlanner";
 import AcquisitionCampaignLinks from '@/components/promo/AcquisitionCampaignLinks';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StatCard from '@/components/ui/StatCard';
-import { Megaphone, Users, Video, BarChart3, Target, TrendingUp, Calendar } from 'lucide-react';
+import { Megaphone, Users, BarChart3, Target, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useSupabaseQuery } from '@/hooks/useSupabaseQuery';
 import { useMemo } from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '@/contexts/AuthContext';
 import {DashboardSkeleton} from '@/components/ui/Skeletons';
 
-export default function MarketingDashboard() {
+export default function MarketingDashboard({campaigns=false}:{campaigns?:boolean}) {
   const {user}=useAuth();
   // Do not fetch a cross-centre marketing funnel when the selected role or
   // centre has not been verified. Database RLS must independently enforce this.
@@ -21,7 +21,7 @@ export default function MarketingDashboard() {
     // Only aggregate-safe columns are needed; never fetch applicant contact details for this chart.
     select: 'id,tenant_id,stage,created_at,source',
     orderBy: { column: 'created_at', ascending: false },
-    enabled: scoped,
+    enabled: scoped&&!campaigns,
     filters: [{column:'tenant_id',operator:'eq',value:user?.tenantId||''}],
   });
 
@@ -60,7 +60,7 @@ export default function MarketingDashboard() {
 
   // Sources breakdown
   const sourceBreakdown = useMemo(() => {
-    const map: Record<string, number> = {};
+    const map: Record<string, number> = Object.create(null);
     applications.forEach((a) => {
       const src = a.source || 'Unknown';
       map[src] = (map[src] || 0) + 1;
@@ -69,16 +69,26 @@ export default function MarketingDashboard() {
   }, [applications]);
 
   if(!scoped) return <DashboardLayout title="Marketing Dashboard"><p role="alert" className="rounded-xl border p-5">A verified active marketing or centre leadership role and an assigned centre are required. No applications or funnel statistics have been loaded.</p></DashboardLayout>;
+  if(campaigns)return <DashboardLayout title="Campaign planning" subtitle="Build a link, check the landing page and estimate intake costs.">
+    <div className="space-y-4">
+      <AcquisitionCampaignLinks/><IntakePlanner/>
+      {user.role!=='superadmin'&&<Button asChild><Link to="/marketing/email-campaigns">{user.role==='centre_director'?'Review campaigns':'Draft a campaign'}</Link></Button>}
+    </div>
+  </DashboardLayout>;
   if (loading) return <DashboardLayout title="Marketing Dashboard"><DashboardSkeleton /></DashboardLayout>;
-  if (error) return <DashboardLayout title="Marketing Dashboard"><div role="alert"><p>Lead data could not be loaded. Marketing totals are unavailable.</p><Button className="mt-3" onClick={() => void refetch()}>Retry marketing data</Button></div></DashboardLayout>;
+  if (error||applications.some(a=>!a?.id||a.tenant_id!==user.tenantId)||new Set(applications.map(a=>a.id)).size!==applications.length) return <DashboardLayout title="Marketing Dashboard"><div role="alert"><p>Lead data could not be loaded. Marketing totals are unavailable.</p><Button className="mt-3" onClick={() => void refetch()}>Retry marketing data</Button></div></DashboardLayout>;
 
   return (
     <DashboardLayout
       title="Marketing Dashboard"
       subtitle="Campaigns, leads, and recruitment funnel"
-      actions={<Button size="sm" asChild><Link to="/marketing/email-campaigns"><Megaphone className="w-3.5 h-3.5 mr-1.5" />Email campaigns</Link></Button>}
+      actions={user.role!=='superadmin'&&<Button size="sm" asChild><Link to="/marketing/email-campaigns"><Megaphone className="w-3.5 h-3.5 mr-1.5" />Email campaigns</Link></Button>}
     >
-      <AcquisitionCampaignLinks /><IntakePlanner />
+      <nav className="mb-5 flex flex-wrap gap-2" aria-label="Marketing tasks">
+        <Button asChild><Link to="/marketing/campaigns">Plan a campaign</Link></Button>
+        <Button variant="outline" asChild><Link to="/marketing/leads">Review lead sources</Link></Button>
+        {user.role!=='superadmin'&&<Button variant="outline" asChild><Link to="/marketing/webinars">Webinar invitation</Link></Button>}
+      </nav>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard label="Total Leads" value={totalLeads} icon={Users} />
         <StatCard label="Conversion Rate" value={`${conversionRate}%`} change="Current share in enrolled stage" changeType="positive" icon={Target} />
@@ -91,7 +101,7 @@ export default function MarketingDashboard() {
         <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
           <Target className="w-4 h-4 text-primary" /> Current application stages
         </h3>
-        <div className="flex items-end gap-2">
+        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3 xl:grid-cols-6">
           {funnel.map((stage) => (
             <div key={stage.stage} className="flex-1 text-center">
               <p className="text-lg font-bold mb-1">{stage.count}</p>
@@ -99,7 +109,7 @@ export default function MarketingDashboard() {
                 className="rounded-lg py-3 bg-primary/10 text-primary transition-default"
                 style={{ minHeight: `${Math.max(24,Math.round(stage.count/largestStage*100))}px`, opacity:stage.count?1:0.35 }}
               >
-                <p className="text-[10px] font-medium px-1">{stage.stage}</p>
+                <p className="text-sm font-medium px-1">{stage.stage}</p>
               </div>
 
             </div>

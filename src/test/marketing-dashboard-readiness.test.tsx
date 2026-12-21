@@ -28,11 +28,17 @@ it('links the campaign action to the existing email campaign workflow', () => {
 });
 it('orders months chronologically and separates years while ignoring invalid dates', () => {
  mocks.query.mockReturnValue({loading: false, error: null, data: [
-  {created_at: '2026-10-12T00:00:00Z'}, {created_at: '2025-10-12T00:00:00Z'},
-  {created_at: '2026-09-12T00:00:00Z'}, {created_at: 'invalid'},
+  {id:'a',tenant_id:'centre',created_at: '2026-10-12T00:00:00Z'}, {id:'b',tenant_id:'centre',created_at: '2025-10-12T00:00:00Z'},
+  {id:'c',tenant_id:'centre',created_at: '2026-09-12T00:00:00Z'}, {id:'d',tenant_id:'centre',created_at: 'invalid'},
  ]});
  show();
  expect(JSON.parse(screen.getByTestId('monthly-leads').textContent!)).toEqual([
   {month: '2025-10', leads: 1}, {month: '2026-09', leads: 1}, {month: '2026-10', leads: 1},
  ]);
+});
+it('withholds figures when lead rows belong to another centre',()=>{
+ mocks.query.mockReturnValue({loading:false,error:null,data:[{id:'a',tenant_id:'different',stage:'enrolled'}]});
+ show();
+ expect(screen.getByRole('alert')).toHaveTextContent('totals are unavailable');
+ expect(screen.queryByText('Total Leads')).toBeNull();
 });

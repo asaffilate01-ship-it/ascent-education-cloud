@@ -37,8 +37,11 @@ create schema unipathway_identity;
 create function unipathway_identity.session_approved() returns boolean language sql stable as $$select current_setting('test.allowed',true)='yes'$$;
 create function public.unipathway_institutional_access() returns boolean language sql stable as $$select unipathway_identity.session_approved()$$;
 set test.allowed='yes';insert into public.tenants values ('${id(1)}','unipathway','active'),('${id(2)}','other','active');`);
-  for (const name of ["school-trials", "tutor-intake", "january-planning"])
+  for (const name of ["school-trials", "tutor-intake"])
     await db.exec(read("scripts/activation/" + name + ".sql", "utf8"));
+  const planner=read("drizzle/migrations/0068_january_family_and_tutor_planning.sql","utf8");
+  assert.equal(planner,read("scripts/activation/january-planning.sql","utf8"));
+  await db.exec(planner);
   for (const [i, role] of [
     "parent_guardian",
     "parent_guardian",

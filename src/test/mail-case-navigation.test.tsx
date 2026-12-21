@@ -38,3 +38,14 @@ it('removes the compose shortcut in audit mode',async()=>{
  await screen.findByText(/Restricted access/);
  expect(screen.queryByText('Write from case')).toBeNull();
 });
+it('opens the assigned work view directly and honours cancelled completion',async()=>{
+ rpc.mockResolvedValue({data:{files,tasks:[{id:'task',due:'2027-01-01',instruction:'Check timetable'}]}});
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false);
+ try{
+  render(<MemoryRouter initialEntries={['/case-files?view=tasks']}><CaseFiles/></MemoryRouter>);
+  expect(await screen.findByText('Tasks · 1')).toHaveAttribute('aria-pressed','true');
+  fireEvent.click(screen.getByText('Mark complete'));
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Check timetable'));
+  expect(rpc).toHaveBeenCalledTimes(1);
+ }finally{confirm.mockRestore()}
+});

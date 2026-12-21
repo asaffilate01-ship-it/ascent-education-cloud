@@ -1,6 +1,34 @@
-import { db } from '@/lib/db';
-import DashboardLayout from '@/components/layout/DashboardLayout'; import StatusBadge from '@/components/ui/StatusBadge';
-import {useEffect,useState} from 'react'; import {supabase} from '@/integrations/supabase/client'; import {CheckCircle2,Clock,AlertTriangle,ArrowRight} from 'lucide-react'; import {Button} from '@/components/ui/button';
-export default function ActionCentre(){const [items,setItems]=useState<any[]>([]);const load=()=>db.from('action_items').select('*').in('status',['open','in_progress']).order('due_at',{ascending:true}).then(({data})=>setItems(data||[]));useEffect(()=>{load()},[]);
-const done=async(id:string)=>{await db.from('action_items').update({status:'done',completed_at:new Date().toISOString()}).eq('id',id);load()};
-return <DashboardLayout title="My Action Centre" subtitle="Everything requiring your attention, in priority order"><div className="surface-card overflow-hidden">{items.length===0?<div className="p-10 text-center"><CheckCircle2 className="w-10 h-10 text-success mx-auto mb-3"/><p className="font-bold">You're up to date</p><p className="text-sm text-muted-foreground">No outstanding actions.</p></div>:items.map(i=><div key={i.id} className="p-4 border-b last:border-0 flex items-start gap-3"><div className="mt-1">{i.priority==='critical'||i.priority==='high'?<AlertTriangle className="w-4 h-4 text-warning"/>:<Clock className="w-4 h-4 text-muted-foreground"/>}</div><div className="flex-1"><div className="flex gap-2 items-center"><p className="text-sm font-semibold">{i.title}</p><StatusBadge status={i.priority} variant={i.priority==='critical'?'danger':i.priority==='high'?'warning':'info'}/></div><p className="text-xs text-muted-foreground mt-1">{i.description}</p>{i.due_at&&<p className="text-[11px] mt-2">Due {new Date(i.due_at).toLocaleString('en-GB')}</p>}</div>{i.action_url&&<Button size="sm" variant="outline" onClick={()=>location.href=i.action_url}>Open <ArrowRight className="w-3.5 h-3.5 ml-1"/></Button>}<Button size="sm" onClick={()=>done(i.id)}>Done</Button></div>)}</div></DashboardLayout>}
+import {Link} from 'react-router-dom';
+import {ArrowUpRight} from 'lucide-react';
+import {useAuth} from '@/contexts/AuthContext';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import StaffTaskBoard from '@/components/StaffTaskBoard';
+import WorkspaceActions from '@/components/WorkspaceActions';
+import {activeRoleVerified} from '@/lib/roleMembership';
+import {caseRoles} from '@/lib/caseRoles';
+
+// Use the same authorised queues as the workspace. Opening a link never
+// completes a task or grants permission to the destination.
+export default function ActionCentre(){
+  const {user}=useAuth();
+  const verified=!!user?.id&&activeRoleVerified(user);
+  const links=[['Notifications','/notifications'],['All services','/workspace']];
+  if(verified&&user.tenantId){
+    if(caseRoles.includes(user.role))links.unshift(['Assigned case tasks','/case-files?view=tasks']);
+    if(user.role==='student')links.unshift(['Coursework','/student/assignments'],['Study deadlines','/student/study-tools']);
+    if(user.role==='parent_guardian')links.unshift(['Shared schedule','/parent/schedule']);
+    if(user.role==='admissions_admin'||user.role==='centre_director')links.unshift(['Family requests','/admissions/trial-requests']);
+    if(user.role==='hr_officer')links.unshift(['Tutor applications','/office/recruitment']);
+  }
+  return <DashboardLayout title="My Action Centre" subtitle="Review follow-ups and open the original record to take action." showShortcuts={false}>
+    {verified?<div className="space-y-5" key={JSON.stringify([user.id,user.tenantId,user.role])}>
+      <nav aria-label="Task destinations" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {links.map(([label,to])=><Link key={to} to={to} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm font-semibold hover:bg-muted">
+          {label}<ArrowUpRight aria-hidden className="size-4 shrink-0"/>
+        </Link>)}
+      </nav>
+      <WorkspaceActions/>
+      <StaffTaskBoard/>
+    </div>:<p role="alert">Choose a verified workspace role to see your tasks.</p>}
+  </DashboardLayout>;
+}

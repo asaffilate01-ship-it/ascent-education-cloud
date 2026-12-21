@@ -674,9 +674,9 @@ function AppRoutes() {
 
         {/* ========== MARKETING ========== */}
         <Route path="/marketing" element={<Marketing><MarketingDashboard /></Marketing>} />
-        <Route path="/marketing/campaigns" element={<Marketing><MarketingDashboard /></Marketing>} />
+        <Route path="/marketing/campaigns" element={<Marketing><MarketingDashboard campaigns /></Marketing>} />
         <Route path="/marketing/leads" element={<Marketing><MarketingLeadInsights /></Marketing>} />
-        <Route path="/marketing/webinars" element={<Marketing><MarketingDashboard /></Marketing>} />
+        <Route path="/marketing/webinars" element={<Marketing><EmailCampaigns webinar /></Marketing>} />
         <Route path="/marketing/analytics" element={<Marketing><RoleAnalyticsDashboard /></Marketing>} />
         <Route path="/marketing/email-campaigns" element={<Marketing><EmailCampaigns /></Marketing>} />
 
