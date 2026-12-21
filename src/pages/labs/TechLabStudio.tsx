@@ -37,6 +37,7 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
   const exercise = exerciseById(exerciseId);
   const live = useLiveLab('tech', scope);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [checking,check]=useState(true);
   const [loadError, setLoadError] = useState('');
   const lastRevision = useRef<number | null>(null);
   const loadGeneration=useRef(0);
@@ -52,11 +53,12 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
   const load = useCallback(async () => {
     if (!user?.id) return;
     if(!active.current)return;
-    const token=++loadGeneration.current;
+    const token=++loadGeneration.current;check(true);
     try {
       const rows=await myAttempts(user.id,user.tenantId,'tech');
       if(active.current&&token===loadGeneration.current){setAttempts(rows);setLoadError('');}
     }catch(e){if(active.current&&token===loadGeneration.current){setAttempts([]);setLoadError(e instanceof Error?e.message:'Could not load your progress.');}}
+    finally{if(active.current&&token===loadGeneration.current)check(false);}
   },[user.id,user.tenantId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -92,13 +94,16 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
   return (
     <DashboardLayout title="Tech Lab" subtitle="AI, coding, web, databases, data and cyber security — marked instantly in your browser, in class or at home.">
  <LabBanner kind="tech" teacher={scope.role!=='student'}/>
- <PracticeRound topic="tech"/>
+
       <LiveLabBar live={live} label="tech lab" />
+      <PracticeRound topic="tech"/>
+      <div id="lab-practice" tabIndex={-1} role="region" aria-label="Tech practice" className="scroll-mt-28">
+      {checking?<p className="mb-4" role="status">Checking saved work…</p>:loadError&&<div role="alert" className="mb-4 rounded-xl border bg-card p-4">{loadError} <Button variant="outline" onClick={()=>void load()}>Retry progress</Button></div>}
       {exercise ? (
         <>
           <Button variant="ghost" className="mb-3 min-h-11" onClick={() => go({ exercise: null, track: exercise.track })}><ArrowLeft className="mr-2 size-4" />All {TECH_TRACKS.find(t => t.id === exercise.track)?.title} exercises</Button>
           <ExerciseWorkspace key={exercise.id} exercise={exercise} onChecked={onChecked} />
-          <AttemptHistory attempts={attempts.filter(a => a.activity_id === exercise.id)} />
+          {!checking&&!loadError&&<AttemptHistory attempts={attempts.filter(a => a.activity_id === exercise.id)} />}
         </>
       ) : view === 'playground' ? (
         <>
@@ -108,13 +113,13 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
       ) : (
         <>
           <div className="mb-5 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Exercises passed</p><p className="text-2xl font-bold">{done} <span className="text-base font-normal text-muted-foreground">of {TECH_EXERCISES.length}</span></p><progress aria-label="Exercises passed" className="mt-3 h-2 w-full accent-primary" value={done} max={TECH_EXERCISES.length}/></div>
+            <div className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">Exercises passed</p>{checking||loadError?<p className="text-sm">{checking?'Checking…':'Unavailable'}</p>:<><p className="text-2xl font-bold">{done} <span className="text-base font-normal text-muted-foreground">of {TECH_EXERCISES.length}</span></p><progress aria-label="Exercises passed" className="mt-3 h-2 w-full accent-primary" value={done} max={TECH_EXERCISES.length}/>{attempts.length===200&&<p className="mt-2 text-xs">Based on the latest 200 attempts.</p>}</>}</div>
             <button type="button" onClick={() => go({ view: 'playground' })} className="rounded-xl border bg-card p-4 text-left hover:bg-accent sm:col-span-2">
               <p className="flex items-center gap-2 font-semibold"><Bot className="size-5" />AI playground</p>
-              <p className="mt-1 text-sm text-muted-foreground">Try your own prompts and instructions with Lovable AI and see how wording changes the answer.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Compare answers to different prompts. Use fictional examples and leave out personal details, passwords and private work.</p>
             </button>
           </div>
-          {loadError && <p role="alert" className="mb-4 text-sm text-destructive">{loadError}</p>}
+
           <nav aria-label="Lab tracks" className="mb-4 flex flex-wrap gap-2 rounded-2xl border bg-muted/40 p-2">
             {TECH_TRACKS.map(t => { const Icon = TRACK_ICONS[t.id]; return (
               <Button key={t.id} variant={t.id === track ? 'default' : 'outline'} aria-pressed={t.id === track} className="min-h-11 h-auto whitespace-normal rounded-xl" onClick={() => { filterBy(""); selectLevel(""); go({ track: t.id }); }}><Icon className="mr-2 size-4" />{t.title}</Button>
@@ -122,12 +127,12 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
           </nav>
           {(() => { const t = TECH_TRACKS.find(x => x.id === track) || TECH_TRACKS[0];
             const trackItems=TECH_EXERCISES.filter(e=>e.track===t.id);
-            const choices=trackItems.filter(e=>(!level||e.level===level)&&(!remaining||!passedIds.has(e.id))&&e.title.toLowerCase().includes(filter.trim().toLowerCase()));
+            const choices=trackItems.filter(e=>(!level||e.level===level)&&(!remaining||checking||loadError||!passedIds.has(e.id))&&e.title.toLowerCase().includes(filter.trim().toLowerCase()));
             const retry=attempts.find(a=>!passedIds.has(a.activity_id)&&choices.some(e=>e.id===a.activity_id));
             const next=choices.find(e=>e.id===retry?.activity_id)||choices.find(e=>!passedIds.has(e.id));
             return (
             <section aria-label={t.title}>
-              {next&&!loadError&&<div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm">
+              {next&&!checking&&!loadError&&<div className="mb-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm">
               <div className="min-w-0 flex-1 basis-60">
               <p className="text-xs font-medium uppercase tracking-widest">{retry?'Try again':'Next in your selection'} · {next.minutes} min</p>
               <h2 className="my-2 text-xl font-semibold">{next.title}</h2>
@@ -139,7 +144,7 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
                 <input className="min-h-11 min-w-0 flex-1 basis-52 rounded-xl border bg-background px-3" type="search" value={filter} placeholder="Find an exercise in this track" aria-label="Find an exercise in this track" onChange={e=>filterBy(e.target.value)}/>
                 <select aria-label="Difficulty" className="min-h-11 max-w-full rounded-xl border bg-background px-3" value={level} onChange={e=>selectLevel(e.target.value)}>
                 <option value="">All levels</option>{Array.from(new Set(trackItems.map(e=>e.level))).map(l=><option key={l} value={l}>{l}</option>)}</select>
-                <Button className="min-h-11" aria-pressed={remaining} variant={remaining?'default':'outline'} onClick={()=>showRemaining(!remaining)}>Still to pass</Button>
+                <Button className="min-h-11" disabled={checking||!!loadError} aria-pressed={remaining&&!checking&&!loadError} variant={remaining?'default':'outline'} onClick={()=>showRemaining(!remaining)}>Still to pass</Button>
                 <span className="text-sm" role="status">{choices.length} matches</span>
               </div>
               {!choices.length&&<Button className="mt-3" variant="outline" onClick={()=>{filterBy('');selectLevel('');showRemaining(false)}}>Show all exercises in this track</Button>}
@@ -163,6 +168,7 @@ function TechLabWorkspace({scope}:{scope:LabScope}){
           <p className="mt-6 text-xs text-muted-foreground">Code runs in a locked-down sandbox on your device. Python downloads once (about 10 MB), then runs without using data. Your teacher can review work submitted in their live lab. AI hints and marking use Lovable AI and are limited each day.</p>
         </>
       )}
+      </div>
     </DashboardLayout>
   );
 }
@@ -174,7 +180,7 @@ function AttemptHistory({ attempts }: { attempts: Attempt[] }) {
       <h3 className="font-semibold">Your saved attempts</h3>
       <ul className="mt-2 divide-y">{attempts.slice(0, 8).map(a => <li key={a.id} className="py-2 text-sm">
         <span className="font-medium">{a.passed ? 'Passed' : 'Not yet'} · {Number(a.score ?? 0)}%</span>
-        <span className="ml-2 text-muted-foreground">{new Date(a.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}{a.session_id ? ' · live class' : ''}</span>
+        <span className="ml-2 text-muted-foreground">{new Date(a.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone:'Asia/Karachi' })} PKT{a.session_id ? ' · live class' : ''}</span>
         {a.teacher_feedback && <p className="mt-1 rounded bg-secondary/60 p-2"><strong>Teacher:</strong> {a.teacher_feedback}</p>}
       </li>)}</ul>
     </section>

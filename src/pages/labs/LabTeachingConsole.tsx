@@ -1,4 +1,5 @@
 import {useCheckSubjects,SubjectCards,AccessNotice,LabBanner} from '@/components/labs/SubjectDesk';
+import {validLabSessionId} from '@/lib/labs/labScope';
 import LabRoster from '@/components/labs/LabRoster';
 import LabPlanner from '@/components/labs/interactive/LabPlanner';
 import {useSearchParams} from 'react-router-dom';
@@ -51,7 +52,7 @@ function SessionList({tenant,initial,allowed,member}:{tenant:string;initial:LabK
     if(!kind)return;let active=true;
     void (async()=>{try{
       const {data,error:e}=await supabase.from('interactive_lab_sessions').select(SESSION_COLUMNS).eq('tenant_id',tenant).eq('created_by',member).eq('kind',kind).order('created_at',{ascending:false}).limit(30);
-      if(e||!Array.isArray(data)||data.some(row=>row.tenant_id!==tenant))throw Error();
+      if(e||!Array.isArray(data)||data.some(row=>row.tenant_id!==tenant||row.created_by!==member||row.kind!==kind||!validLabSessionId(row.id)))throw Error();
       if(active)setSessions(data as unknown as LiveSession[]);
     }catch{if(active)setError('Lab sessions could not be verified.');}})();
     return()=>{active=false;};
@@ -59,10 +60,12 @@ function SessionList({tenant,initial,allowed,member}:{tenant:string;initial:LabK
   const open = async () => {
     if (!kind || title.trim().length < 3 || busy) return;
     setBusy(true);
+    try {
     const { data, error: e } = await supabase.rpc('open_interactive_lab', { p_kind: kind, p_title: title.trim() });
-    setBusy(false);
-    if (e || !data || data.tenant_id!==tenant || data.kind!==kind || typeof data.id!=='string') { toast.error('Lab creation could not be confirmed. Refresh before retrying.'); return; }
+    if (e || !data || data.tenant_id!==tenant || data.kind!==kind || data.created_by!==member || !validLabSessionId(data.id)) throw Error();
     navigate(`/labs/teach/${data.id}`);
+    } catch {setError('Lab creation could not be confirmed. Refresh and check your sessions before retrying.');}
+    finally {setBusy(false);}
   };
   if(!kind)return <DashboardLayout title="Choose a teaching lab" subtitle="Select the class you are teaching today."><SubjectCards role="lecturer"/></DashboardLayout>;
   const liveRows = sessions?.filter(s => s.status === 'live') || [];
@@ -74,7 +77,7 @@ function SessionList({tenant,initial,allowed,member}:{tenant:string;initial:LabK
       <section className="mb-6 rounded-xl border bg-card p-4 sm:p-5" aria-label="Open a new session">
         <h2 className="font-semibold">Open a new session</h2>
         <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); void open(); }}>
-          <fieldset className="flex gap-2" aria-label="Lab type">
+          <fieldset disabled={busy} className="flex min-w-0 flex-wrap gap-2" aria-label="Lab type">
             {allowed.map(k => <Button key={k} type="button" variant={kind === k ? 'default' : 'outline'} aria-pressed={kind === k} className="min-h-11" onClick={() => navigate('/labs/teach?subject='+k)}>{k === 'tech' ? 'Tech lab' : 'Language lab'}</Button>)}
           </fieldset>
           <label className="min-w-0 flex-1 basis-64 text-sm font-medium">Session title

@@ -463,6 +463,27 @@
       "when": 1797802102501,
       "tag": "0065_uni_lab_subject_separation",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797836400000,
+      "tag": "0066_lab_presence_confirmation",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797836400001,
+      "tag": "0067_campaign_draft_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797836400002,
+      "tag": "0068_january_family_and_tutor_planning",
+      "breakpoints": true
     }
   ]
 }

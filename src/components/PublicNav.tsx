@@ -84,7 +84,7 @@ export default function PublicNav() {
   const { pathname, key: locationKey } = useLocation();
   // Campaign pages already have dedicated contact actions. Keep admissions off tutor forms.
   const teaching = /^\/teach-with-us(?:\/apply)?\/?$/.test(pathname);
-  const directContact = teaching || pathname.startsWith('/tuition/') || pathname==='/prospectus' || /^\/(?:(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
+  const directContact = teaching || /^\/january(?:\/tutor)?\/?$/.test(pathname) || pathname.startsWith('/tuition/') || pathname==='/prospectus' || /^\/(?:(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
   const courseSection = !teaching && isMobileTabActive('/study', pathname);
   const abroadSection = isMobileTabActive('/international-study', pathname);
   // Selecting a link to this same path still completes the navigation task.

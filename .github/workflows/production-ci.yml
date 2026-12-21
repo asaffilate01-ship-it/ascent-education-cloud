@@ -277,7 +277,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - name: Actual product dashboard shells using all 21 independent synthetic memberships
-        run: npx playwright test e2e/demo-actual-role-homes.spec.ts --workers=2 --output=test-results/demo-role-shell
+        run: npx playwright test e2e/demo-actual-role-homes.spec.ts e2e/connected-lab-workspaces.spec.ts e2e/workspace-handoffs.spec.ts --workers=2 --output=test-results/demo-role-shell
       - name: Actual employer register creation, review and role boundaries
         run: npx playwright test e2e/employer-register-journey.spec.ts --workers=2 --output=test-results/demo-employer-register
       - name: Retain role shell evidence

@@ -16,6 +16,7 @@ export function nativeAuthCode(raw: string): { code: string; recovery: boolean }
 
 // Public destinations only. No auth state, redirect parameters or arbitrary routes.
 export function nativeLearningPath(raw:string):string|null{
+ if(raw==='unipathway://learn/january'||raw==='unipathway://learn/january/tutor')return raw.slice('unipathway://learn'.length);
  const match=/^unipathway:\/\/learn(\/(?:prospectus|tuition\/[a-z0-9-]+|teach-with-us(?:\/apply)?|fees|free-trial|jhelum\/open-day|(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?))(?:\?channel=(google|facebook|instagram|youtube|flyer|whatsapp|tiktok))?$/.exec(raw);
  if (match?.[1].startsWith('/tuition/') && match[1] !== '/tuition/plan' &&
      !schoolRoutes.some(route => match[1] === '/tuition/' + route.slug)) return null;
