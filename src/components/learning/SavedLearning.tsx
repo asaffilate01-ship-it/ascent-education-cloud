@@ -3,6 +3,7 @@ import {getLessonPack,isLearningAccount,listLessonPacks,queueLessonProgress,remo
 import {TOTAL_MATERIAL_BYTES,listOfflineMaterials,materialCurrent,removeOfflineMaterial,saveMaterialPosition,type OfflineMaterial} from '@/lib/learning/offlineMaterials';
 import {removeExpiredSavedCopy,savedLearningView,type SavedFilter} from '@/lib/learning/savedLearningView';
 import {nextLesson} from '@/lib/structuredLessons';
+import {OfflineInstallStatus} from './OfflineInstallStatus';
 const button='inline-flex min-h-11 items-center justify-center rounded-lg border px-4 py-2 font-medium disabled:opacity-50';
 export default function SavedLearning({account:source,authenticated=false}:{account:LearningAccount;authenticated?:boolean}){
  const account=useMemo(()=>({id:source.id,tenantId:source.tenantId}),[source.id,source.tenantId]);
@@ -55,7 +56,7 @@ export default function SavedLearning({account:source,authenticated=false}:{acco
    <div className="flex flex-wrap gap-3">{authenticated?<button className={`${button} bg-primary text-primary-foreground`} disabled={busy||!online} onClick={()=>void syncAll()}>{busy?'Working…':'Sync and check all saved learning'}</button>:<a className={`${button} bg-primary text-primary-foreground`} href="/student/downloads">Sign in online to sync</a>}
     <button className={button} disabled={busy} onClick={()=>{if(confirm('Remove all saved lessons, files and unsynced progress from this device?'))void run(async()=>{await setLearningAccount(null);if(authenticated)await setLearningAccount(account);else setActive(false);});}}>Clear saved learning</button></div>
    {!!view.expired&&<div className="space-y-2"><button className={button} disabled={busy||!view.removablePacks.length&&!view.removableFiles.length} onClick={()=>void removeExpired()}>Remove expired copies</button>{!!view.protectedPacks.length&&<p className="text-sm">{view.protectedPacks.length} expired packs contain unsynced progress. Sign in online and sync before removing them.</p>}</div>}
-   {authenticated&&<a className="inline-block underline min-h-11 py-3" href="/offline.html">Open offline reader</a>}
+   {authenticated&&<OfflineInstallStatus/>}
    <p className="text-sm text-muted-foreground">{online?'Connection available. Sync requires a signed-in session.':'Offline · progress stays on this device until you sync.'}</p>{syncCheckedAt!==null&&<p className="text-xs text-muted-foreground">Last completed sync and access check in this workspace: <time dateTime={new Date(syncCheckedAt).toISOString()}>{new Date(syncCheckedAt).toLocaleString('en-PK',{timeZone:'Asia/Karachi'})} PKT</time>.</p>}
   </section>
   {loading&&<p role="status">Reading saved learning…</p>}{message&&<p role="status">{message}</p>}{error&&<div role="alert"><p>{error}</p><button className={button} disabled={busy||(retryKind==='sync'&&(!authenticated||!online))} onClick={()=>void (retryKind==='sync'?syncAll():run(refresh))}>{retryKind==='sync'?'Retry sync and access check':'Retry reading saved learning'}</button></div>}
