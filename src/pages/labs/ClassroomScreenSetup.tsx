@@ -30,6 +30,7 @@ export default function ClassroomScreenSetup() {
     <DashboardLayout title="Classroom screen" subtitle="Set up a Windows touchscreen, Teams lessons, recordings, live labs and whiteboard teaching">
       <div className="space-y-6">
         <RoomLinks mode={mode}/>
+        <details className="my-4 min-w-0 rounded-xl border p-4"><summary className="cursor-pointer py-2 text-sm font-semibold">Between lessons</summary><p className="my-2 max-w-prose text-sm leading-6">Prepare a welcome notice for a dedicated display. Keep Teams, assessments and teaching materials on the classroom computer. Choose the workspace and audience in Omniqora. A second reviewer must approve the notice.</p><a className="inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-semibold underline underline-offset-4 focus-visible:outline focus-visible:outline-2" href="https://omniqora.itechlounge.co.uk/app/connected-operations#screens/classroom" target="_blank" rel="noopener noreferrer">Prepare notice in Omniqora ↗</a></details>
         <section className="rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="delivery-setup">
           <h2 id="delivery-setup" className="font-semibold">Teaching mode setup</h2>
           <p className="mt-1 text-sm text-muted-foreground">Choose a local equipment checklist. This does not change the timetable, invitations or recording permissions.</p>
