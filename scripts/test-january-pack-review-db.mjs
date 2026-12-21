@@ -125,7 +125,13 @@ try{
  await db.exec(readFileSync('scripts/activation/unipathway-institutional-auth-forward.sql','utf8'));
  await assert.rejects(()=>db.exec(correction));checks++;
  await db.exec('ROLLBACK');
- await db.exec(readFileSync('scripts/activation/unipathway-institutional-rls-forward.sql','utf8'));
+ // Keep the original full-overlay rehearsal by default. The optional narrow
+ // candidate covers only three January learning tables and must never be
+ // interpreted as completing the wider institutional RLS rollout.
+ const overlay=process.argv.includes('--narrow-learning-overlay')
+   ?'scripts/activation/unipathway-january-learning-overlay-forward-candidate.sql'
+   :'scripts/activation/unipathway-institutional-rls-forward.sql';
+ await db.exec(readFileSync(overlay,'utf8'));
  for(const n of [3,4,5,6]){
   await db.query("insert into unipathway_identity.approved_accounts(user_id,approved_email,approval_reference) values($1,$2,'Synthetic review')",[id(n),'actor'+n+'@unipathway.pk']);
   await db.query("insert into auth.sessions(id,user_id,aal,not_after) values($1,$2,'aal2',now()+interval '1 day')",[id(100+n),id(n)]);
