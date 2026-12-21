@@ -31,3 +31,13 @@ describe('campaign workspace release boundary',()=>{
   render(<EmailCampaigns/>);expect(screen.queryByRole('button',{name:'Save new revision'})).not.toBeInTheDocument();expect(screen.queryByRole('button',{name:/^Send/})).not.toBeInTheDocument();expect(state.from).not.toHaveBeenCalled();
  });
 });
+it('prepares one webinar draft without overwriting edits or sending',()=>{
+ vi.stubEnv('VITE_UNIPATHWAY_CAMPAIGN_DRAFTS_ENABLED','false');
+ render(<EmailCampaigns webinar/>);
+ const start=screen.getByRole('button',{name:'Start invitation draft'});
+ fireEvent.click(start);
+ expect((screen.getByLabelText('Message body') as HTMLTextAreaElement).value).toContain('Registration link');
+ expect(start).toBeDisabled();
+ expect(state.from).not.toHaveBeenCalled();
+ expect(screen.queryByRole('button',{name:/^Send/})).toBeNull();
+});

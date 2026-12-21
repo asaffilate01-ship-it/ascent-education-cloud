@@ -57,12 +57,13 @@ function LanguageLabWorkspace({scope}:{scope:LabScope}){
   return (
     <DashboardLayout title="Language Lab" subtitle="Listen, repeat, write and speak with instant feedback — on your own or in a live class led by your teacher.">
  <LabBanner kind="language" teacher={scope.role!=='student'}/>
- <PracticeRound topic="language"/>
+
       <details className="mb-4 rounded-xl border bg-card p-3"><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Check headphones and microphone before practice</summary><AudioReadinessCheck/></details>
       <LiveLabBar live={live} label="language lab" />
+      <PracticeRound topic="language"/>
       {live.session?.status === 'live' && <TeacherBroadcast key={live.session.id} live={live} />}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+      <div id="lab-practice" tabIndex={-1} className="mb-4 flex scroll-mt-28 flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
         <fieldset className="flex flex-wrap gap-2" aria-label="Language">
           {LAB_LANGUAGES.map(l => <Button key={l.id} variant={l.id === lang ? 'default' : 'outline'} aria-pressed={l.id === lang} className="min-h-11" onClick={() => set('lang', l.id)}>{l.label}</Button>)}
         </fieldset>
@@ -125,7 +126,7 @@ function TeacherBroadcast({ live }: { live: ReturnType<typeof useLiveLab> }) {
     if (lastPlay.current === undefined) { lastPlay.current = b.play_revision; return; }
     if (b.play_revision !== lastPlay.current) { lastPlay.current = b.play_revision; if (audioOn) play(); else toast.info('Your teacher played audio. Turn on class audio to hear it.'); }
   }, [b.play_revision, audioOn, play]);
-  useEffect(() => { void live.sendPresence({ activity: b.item_id ? `${b.mode}:${b.item_id}` : null }); }, [b.item_id, b.mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void live.sendPresence({ activity: b.item_id ? `${b.mode}:${b.item_id}` : null }); }, [b.item_id, b.mode, live.sendPresence]);
   if (!b.mode || !b.item_id || !text) return <p className="mb-5 rounded-xl border bg-card p-4 text-sm text-muted-foreground" role="status">Connected. Waiting for your teacher to send the first activity…</p>;
   return (
     <section aria-label="Activity from your teacher" className="mb-6 rounded-xl border-2 border-primary/40 bg-card p-4 sm:p-5">
@@ -164,13 +165,14 @@ function History({userId,tenantId,retry}:{userId:string;tenantId:string;retry:(n
   const [rows, setRows] = useState<Attempt[] | null>(null);
   const [error, setError] = useState('');
   const [audio, setAudio] = useState<Record<string, string>>({});
+  const [refresh,reload]=useState(0);
   const generation=useRef(0);
   useEffect(()=>{
     const token=++generation.current;
     void myAttempts(userId,tenantId,'language',60).then(result=>{if(generation.current===token)setRows(result);}).catch(()=>{if(generation.current===token)setError('Your saved language work could not be verified.');});
     return()=>{generation.current++;};
-  },[userId,tenantId]);
-  if (error) return <p role="alert" className="text-sm text-destructive">{error}</p>;
+  },[userId,tenantId,refresh]);
+  if (error) return <p role="alert" className="text-sm text-destructive">{error} <Button variant="outline" onClick={()=>{setError('');reload(v=>v+1)}}>Retry history</Button></p>;
   if (!rows) return <p role="status">Loading your work…</p>;
   if (!rows.length) return <p>No saved language work yet. Try a speaking test or dictation.</p>;
   const results=rows.filter(a=>(!feedback||a.teacher_feedback)&&[label(a.activity_id),a.teacher_feedback,a.content].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
@@ -182,7 +184,7 @@ function History({userId,tenantId,retry}:{userId:string;tenantId:string;retry:(n
   {!results.length&&<Button variant="outline" className="mt-3" onClick={()=>{search('');onlyFeedback(false)}}>No matches · Clear filters</Button>}
   <ul className="divide-y">{results.map(a => {const target=retryTarget(a);return <li key={a.id} className="break-words py-3 text-sm">
     <p className="font-medium">{label(a.activity_id)}</p>
-    <p className="text-muted-foreground">{a.score !== null ? `${Number(a.score)}% · ` : ''}{new Date(a.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}{a.session_id ? ' · live class' : ''}</p>
+    <p className="text-muted-foreground">{a.score !== null ? `${Number(a.score)}% · ` : ''}{new Date(a.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone:'Asia/Karachi' })} PKT{a.session_id ? ' · live class' : ''}</p>
     {a.content && <p className="mt-1 line-clamp-3 whitespace-pre-wrap">{a.content}</p>}
     {a.audio_path && (audio[a.id] ? <audio controls src={audio[a.id]} className="mt-2 max-w-full" aria-label="Your recording" />
       : <Button variant="link" className="h-auto p-0" onClick={async () => { try { const url = await recordingUrl(a.audio_path!); setAudio(m => ({ ...m, [a.id]: url })); } catch { toast.error('Recording unavailable.'); } }}>Play my recording</Button>)}

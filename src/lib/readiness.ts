@@ -18,6 +18,7 @@ export const nonWaivableLaunchChecks:readonly string[]=[
  'public_contact_and_course_information','desktop_mobile_task_flows',
 ];
 const nonWaivable=new Set(nonWaivableLaunchChecks);
+export const baselineRequiredIntegrations:readonly string[]=['microsoft_education','institutional_payments'];
 export const healthMaxAgeMs=24*60*60*1000;
 export function integrationCurrent(integration:EducationTables['production_integrations']['Row'],now:number){
  const stamp=parseZonedAcademicTimestamp(integration.last_health_at);
@@ -36,7 +37,7 @@ export function readinessCheckCurrent(check:ReadinessCheck,now:number):boolean{
 }
 export function readinessGaps(checks:ReadinessCheck[],integrations:EducationTables['production_integrations']['Row'][],now:number){
  const missing=baselineChecks.filter(key=>!checks.some(c=>c.check_key===key));
- const required=new Set(['microsoft_education','institutional_payments',...integrations.filter(i=>i.required_for_launch).map(i=>i.integration_key)]);
+ const required=new Set([...baselineRequiredIntegrations,...integrations.filter(i=>i.required_for_launch).map(i=>i.integration_key)]);
  return {missing,checks:missing.length+checks.filter(c=>!readinessCheckCurrent(c,now)).length,integrations:[...required].filter(key=>!integrations.some(i=>i.integration_key===key&&integrationCurrent(i,now))).length};
 }
 

@@ -156,6 +156,8 @@ jobs:
         run: node scripts/test-ielts-release-chain-db.mjs
       - name: Independent IELTS preparation programme provisioning and release rehearsal
         run: node scripts/test-ielts-programme-setup-db.mjs
+      - name: January approval, independent creator and immutable first-lesson receipt (isolated database)
+        run: node scripts/test-january-pack-review-db.mjs --creator-handover
       - name: Fresh schema and access checks (hosted extensions deferred)
         run: npm run test:fresh-schema
   edge-tests:
@@ -277,7 +279,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - name: Actual product dashboard shells using all 21 independent synthetic memberships
-        run: npx playwright test e2e/demo-actual-role-homes.spec.ts --workers=2 --output=test-results/demo-role-shell
+        run: npx playwright test e2e/demo-actual-role-homes.spec.ts e2e/connected-lab-workspaces.spec.ts e2e/workspace-handoffs.spec.ts --workers=2 --output=test-results/demo-role-shell
       - name: Actual employer register creation, review and role boundaries
         run: npx playwright test e2e/employer-register-journey.spec.ts --workers=2 --output=test-results/demo-employer-register
       - name: Retain role shell evidence
@@ -290,3 +292,16 @@ jobs:
             test-results/demo-employer-register/
           retention-days: 14
           if-no-files-found: warn
+
+  creator-handover-browser-rehearsal:
+    needs: manifest-preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Synthetic Creator and first-lesson handover with private fixture
+        run: node scripts/test-course-studio-browser-rehearsal.mjs

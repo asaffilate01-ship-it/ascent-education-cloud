@@ -20,7 +20,9 @@ try{
   await pg.query('insert into profiles values($1,$2)',[u,tenant]);
   await pg.query('insert into user_roles values($1,$2,$3)',[u,tenant,role]);
  }
- await pg.exec(readFileSync('scripts/activation/unipathway-campaign-drafts-forward.sql','utf8'));
+ const tracked=readFileSync('drizzle/migrations/0067_campaign_draft_review.sql','utf8');
+ assert.equal(tracked.trim(),readFileSync('scripts/activation/unipathway-campaign-drafts-forward.sql','utf8').replace(/^begin;|^commit;/gm,'').replace(/\n\n(?=do \$guard\$)/,'\n').trim());
+ await pg.exec(tracked);
  async function actor(u,sql,args=[],role='authenticated'){
   await pg.query("select set_config('test.uid',$1,false)",[u||'']);
   await pg.exec('set role '+role);

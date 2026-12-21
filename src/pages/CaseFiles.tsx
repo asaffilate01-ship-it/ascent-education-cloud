@@ -29,7 +29,7 @@ function pakistanDay(){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Karachi',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
  return ['year','month','day'].map(key=>parts.find(part=>part.type===key)?.value).join('-');
 }
-const categories=(Object.keys(labels) as Kind[]).filter(k=>k!=='candidate');
+
 export default function CaseFiles(){
  const {user}=useAuth();
  return <DashboardLayout title="Case files" subtitle="Correspondence, assigned work and history" showShortcuts={false}
@@ -40,11 +40,12 @@ export default function CaseFiles(){
  </DashboardLayout>
 }
 function Files({centre,id,role,email}:Actor){
+ const categories=(Object.keys(labels) as Kind[]).filter(k=>k!=='candidate'&&(k!=='application'||['admissions_admin','centre_director'].includes(role)));
  const [params,change]=useSearchParams();
  const writing=params.get('compose')==='1'&&!params.has('message');
  const [typeFilter,filterFiles]=useState('all');
  const [deadline,filterTasks]=useState(params.get('view')==='overdue'?'overdue':'all');
- const [tasksFirst,prioritiseTasks]=useState(params.get('view')==='overdue');
+ const [tasksFirst,prioritiseTasks]=useState(['tasks','overdue'].includes(params.get('view')||''));
  const [index,setIndex]=useState<Inbox>(),[selected,select]=useState<FileRow>(),[detail,show]=useState<Detail>();
  const today=pakistanDay();
  const visibleFiles=index?.files.slice(0,100).filter(f=>typeFilter==='all'||f.kind===typeFilter)??[];
@@ -52,10 +53,15 @@ function Files({centre,id,role,email}:Actor){
  const overdue=index?.tasks.filter(t=>t.due<today).length??0;
 
  useEffect(()=>{
-  if(params.get('view')==='overdue'){
-   prioritiseTasks(true);filterTasks('overdue');
-  }
+  const view=params.get('view');
+  prioritiseTasks(view==='tasks'||view==='overdue');
+  filterTasks(view==='overdue'?'overdue':'all');
  },[params]);
+ function switchList(tasks:boolean){
+  const next=new URLSearchParams(params);
+  if(tasks)next.set('view','tasks');else next.delete('view');
+  change(next);
+ }
  const location=useLocation();
  const ref=location.state?.caseRecord as {record:string;title:string;kind:Kind}|undefined;
  const message=params.get('message')||'';
@@ -87,7 +93,9 @@ function Files({centre,id,role,email}:Actor){
  }
  async function list(q=fileSearch,n=page){
   const data=await rpc('list',{search:q,offset:n*100});
-  if(!Array.isArray(data.files)||!Array.isArray(data.tasks))throw Error();
+  if(!Array.isArray(data.files)||!Array.isArray(data.tasks)
+    ||data.files.some((f:FileRow)=>!f?.id||!Object.hasOwn(labels,f.kind)||typeof f.title!=='string'||!f.record_id)
+    ||data.tasks.some((t:Task)=>!t?.id||typeof t.instruction!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(t.due)))throw Error();
   setIndex(data);setPage(n);
  }
  useEffect(()=>{alive.current=true;void run(()=>list());return()=>{alive.current=false}},[centre,id,role]);
@@ -105,11 +113,11 @@ function Files({centre,id,role,email}:Actor){
  },[message,centre,id,role]);
  async function load(file:string,n=0){
   const data=await rpc('detail',{file,offset:n*100});
-  if(data.file!==file||!Array.isArray(data.messages))throw Error();
+  if(data.file!==file||![data.messages,data.tasks,data.outbox,data.events].every(Array.isArray))throw Error();
   show(data);setMailPage(n);
  }
  async function choose(f:FileRow){
-  read(undefined);review(undefined);show(undefined);select(f);switchTab(writing?'Compose':'Mail');setTo('');setSubject('');setBody('');
+  attach(undefined);invalid('');read(undefined);review(undefined);show(undefined);select(f);switchTab(writing?'Compose':'Mail');setTo('');setSubject('');setBody('');
   await load(f.id);
  }
  async function find(){
@@ -174,8 +182,8 @@ function Files({centre,id,role,email}:Actor){
  })}>Open or create file</Button></div>}
  {!selected&&index&&<>
  <div className="grid grid-cols-2 gap-2 xl:hidden">
- <Button variant={tasksFirst?'outline':'default'} aria-pressed={!tasksFirst} onClick={()=>prioritiseTasks(false)}>Files</Button>
- <Button variant={tasksFirst?'default':'outline'} aria-pressed={tasksFirst} onClick={()=>prioritiseTasks(true)}>Tasks · {index.tasks.length}</Button>
+ <Button variant={tasksFirst?'outline':'default'} aria-pressed={!tasksFirst} onClick={()=>switchList(false)}>Files</Button>
+ <Button variant={tasksFirst?'default':'outline'} aria-pressed={tasksFirst} onClick={()=>switchList(true)}>Tasks · {index.tasks.length}</Button>
  </div>
  <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(18rem,1fr)]">
  <section className={panel+(tasksFirst?' hidden xl:block':'')}>
@@ -198,7 +206,7 @@ function Files({centre,id,role,email}:Actor){
  <h3 id="find-record" tabIndex={-1} className="scroll-mt-24 border-t pt-4 font-semibold">Find a record</h3>
  <form className="grid gap-2 sm:grid-cols-[9rem_1fr_auto]" onSubmit={e=>{e.preventDefault();void run(find)}}>
  <select aria-label="Record type" className={input} value={kind} disabled={busy} onChange={e=>{setKind(e.target.value as Kind);results([])}}>
- {categories.filter(k=>k!=='application'||['admissions_admin','centre_director'].includes(role)).map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>
+ {categories.map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>
  <Input required minLength={2} disabled={busy} placeholder="Name or title" aria-label="Record name" value={query} onChange={e=>{search(e.target.value);results([])}}/><Button disabled={busy}><Search size={16} className="mr-2"/>Find</Button></form>
  <p className="text-xs text-muted-foreground">People search uses your centre directory. The server checks the selected role before opening a file.</p>
  {hits.map(h=><button key={h.id} className={row} disabled={busy} onClick={()=>void run(async()=>{
@@ -215,7 +223,7 @@ function Files({centre,id,role,email}:Actor){
  {visibleTasks.map(t=><div key={t.id} className="space-y-2 border-t pt-3 text-sm">
  <p className={t.due<today?'font-semibold text-destructive':'text-muted-foreground'}>{t.due<today?'Overdue':t.due===today?'Due today':'Due'} · <time dateTime={t.due}>{t.due}</time></p>
  <p className="font-semibold">{t.instruction}</p>
- <Button variant="outline" disabled={busy} onClick={()=>void run(async()=>{await rpc('complete',{task:t.id});window.dispatchEvent(new Event('uni:tasks'));await list();tell('Task completed.')})}>Mark complete</Button></div>)}
+ <Button variant="outline" disabled={busy} onClick={()=>{if(!window.confirm('Mark this task complete?\n'+t.instruction))return;void run(async()=>{await rpc('complete',{task:t.id});window.dispatchEvent(new Event('uni:tasks'));await list();tell('Task completed.')})}}>Mark complete</Button></div>)}
  {index.tasks.length>=100&&<p className="text-xs">Showing the first 100 open tasks by due date.</p>}
  </section>
  </div></>}

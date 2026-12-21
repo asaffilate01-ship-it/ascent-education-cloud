@@ -396,11 +396,23 @@ export function LabBanner({
               ? "Listen, speak and review"
               : "Build, run and improve"}
         </h2>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-white/90">
+          {consoleView ? "Open a session, share its code with your class and check who has joined before you begin."
+            : kind==="language" ? "Check your audio, choose a language and try a listening or speaking task."
+            : "Pick a track, run an exercise and use the feedback to try again."}
+        </p>
       </div>
       <nav
         className="flex flex-wrap gap-2 text-foreground"
         aria-label="Lab tools"
       >
+        {!consoleView && (
+          <button type="button" className={action} onClick={()=>{
+            const practice=document.getElementById("lab-practice");
+            practice?.focus({preventScroll:true});
+            practice?.scrollIntoView({block:"start"});
+          }}>{kind==="language"?"Choose an activity":"Go to exercises"}</button>
+        )}
         {teacher && (
           <Link
             className={action}
