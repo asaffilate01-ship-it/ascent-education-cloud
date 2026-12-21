@@ -29,6 +29,41 @@ This review combines retrievable UniPathway decisions, current code, project his
 - 3,030 unit tests passed across 512 files. All 95 local PGlite scripts exited successfully. These scripts use separate database fixtures, some with mocked identity and lesson helpers. They do not replay the entire hosted database. TypeScript, production build and offline reader smoke checks passed. Lint reported hook and Fast Refresh warnings. The production build still warns about large chunks.
 - Relevant tests include scripts/test-lab-subject-presence.mjs, scripts/test-unipathway-campaign-db.mjs, scripts/test-january-planning.mjs and scripts/test-domain-mail.mjs. Run the two new browser specs with the same synthetic environment as demo-actual-role-homes. Never point synthetic browser tests at a live backend.
 
+## Additional table-name reconciliation
+
+A separate source scan matched literal table references against the hosted public catalogue. Of 211 distinct names in the initial scan, 48 had no public relation. This includes unmounted prototypes, inactive services and references behind feature flags. It excludes computed names and reads made only in server code. It does not imply 48 live failures.
+
+The routed Action Centre queried the absent action_items table and converted a failed read into an all-clear. The replacement reuses the existing role queues, staff board, case tasks and notifications. Standalone legacy actions were not migrated because the hosted table was absent. The report below groups the other 47 references by source component. Verify route reachability, feature flags and the canonical service before considering any further schema creation.
+
+| Component | Missing public relation names |
+|---|---|
+| AccountOperations.tsx | unipathway_account_invitations |
+| UniversityCommissionLedger.tsx | university_commission_claims |
+| Cohort360.tsx | omniqora_cohort_intelligence |
+| Course360.tsx | omniqora_course_criteria_intelligence |
+| Institution360.tsx | omniqora_executive_snapshots |
+| Organisation360.tsx | omniqora_organisation_intelligence |
+| Student360.tsx | omniqora_interventions, omniqora_student_intelligence |
+| AssessorDashboard.tsx | ai_assessment_drafts, assessor_decisions, submission_attempts |
+| RegulatoryReadiness.tsx | approval_readiness, psdf_opportunity_matrix, qab_course_matrix |
+| CourseMarketplace.tsx | course_catalogue |
+| BeautyAccreditationDashboard.tsx | unipathway_accreditation_cases, unipathway_curriculum_reviews, unipathway_curriculum_units |
+| CourseFactory.tsx | course_catalogue, course_factory_reviews |
+| OpportunityFundDashboard.tsx | unipathway_foundation_case_reviews, unipathway_foundation_programmes, unipathway_foundation_scholarship_cases, unipathway_foundation_sponsorships |
+| EmployerLearning.tsx | corporate_course_offers, corporate_learners |
+| EducationOrders.tsx | education_orders |
+| FundingDashboard.tsx | funded_cohorts, funding_claims, funding_opportunities |
+| CentreITLab.tsx | centre_it_assets |
+| FranchiseEvidenceVault.tsx | uni_franchise_document_reviews, uni_franchise_document_scans, uni_franchise_document_submissions, uni_franchise_document_withdrawals, uni_franchise_documents |
+| EmailCampaigns.tsx | uni_campaign_drafts, uni_campaign_reviews |
+| IntegrityDashboard.tsx | integrity_cases, integrity_evidence |
+| MyResidentialWeek.tsx | residential_excursions, residential_week_activities |
+| MicrosoftEducationAdmin.tsx | microsoft_brand_profiles, teams_class_templates |
+| PracticalLogbook.tsx | practical_logbook_entries |
+| StudentLife.tsx | activity_hubs, competitions, student_life_activities |
+
+Prioritise the Microsoft administration screens, scholarship and accreditation desks where enabled. Review data ownership separately for partner commissions and invitations. The older AssessorDashboard and StudentLife filenames alone do not establish an active route. Preserve the current human assessment path.
+
 ## Deployment sequence for separate approval
 
 1. Verify a recent recoverable backup, the current hosted ledger, branch head and migration numbering. Stop if another branch has claimed a number. Keep project-managed migrations in order. Never replay historical Supabase SQL or the original activation copies.

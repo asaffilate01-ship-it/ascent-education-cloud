@@ -1,0 +1,22 @@
+import {afterEach,expect,it,vi} from 'vitest';
+import {MemoryRouter} from 'react-router-dom';
+import {cleanup,render,screen} from '@testing-library/react';
+import ActionCentre from '@/pages/actions/ActionCentre';
+const current=vi.hoisted(()=>({role:'student',roles:['student','hr_officer'],tenantId:'centre',id:'actor'}));
+vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:current})}));
+vi.mock('@/components/layout/DashboardLayout',()=>({default:({children}:{children:React.ReactNode})=><main>{children}</main>}));
+vi.mock('@/components/StaffTaskBoard',()=>({default:()=>null}));
+vi.mock('@/components/WorkspaceActions',()=>({default:()=>null}));
+afterEach(()=>{cleanup();current.role='student'});
+it('uses the selected membership and hides tasks after loss of verification',()=>{
+ const show=()=><MemoryRouter><ActionCentre/></MemoryRouter>;
+ const view=render(show());
+ expect(screen.getByText('Coursework')).toHaveAttribute('href','/student/assignments');
+ expect(screen.queryByText('Assigned case tasks')).toBeNull();
+ current.role='hr_officer';view.rerender(show());
+ expect(screen.getByText('Assigned case tasks')).toHaveAttribute('href','/case-files?view=tasks');
+ expect(screen.queryByText('Coursework')).toBeNull();
+ current.role='lecturer';view.rerender(show());
+ expect(screen.getByRole('alert')).toBeVisible();
+ expect(screen.queryAllByRole('link')).toHaveLength(0);
+});

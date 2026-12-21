@@ -121,6 +121,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
                   ))}
                 </div>
                 {homePath===location.pathname && <div className="mt-1 flex flex-wrap gap-x-5 border-t px-2 text-sm">
+                  <Link className="inline-flex min-h-11 items-center hover:underline" to="/actions">Action centre</Link>
                   <Link className="inline-flex min-h-11 items-center hover:underline" to="/workspace">Workspace &amp; roles</Link>
                   {user.role==='superadmin'&&user.roles.includes('admissions_admin')&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions">Admissions workspace</Link>}
                   {user.role==='marketing_officer'&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/marketing/email-campaigns">Email campaigns</Link>}
