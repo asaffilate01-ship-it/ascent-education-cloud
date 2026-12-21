@@ -115,7 +115,9 @@ function usePlanner(user?: Member) {
     } catch (e) {
       set(undefined);
       fail(
-        e instanceof Error && e.message === "23505"
+        e instanceof Error && ["PGRST202","42883"].includes(e.message)
+          ? "The January request service is unavailable. You can still compare courses and fees. Contact admissions for help."
+          : e instanceof Error && e.message === "23505"
           ? "That nickname or open course request already exists. Reload your list before trying again."
           : "We could not verify the list or save. Check your connection and account, then reload before retrying.",
       );
@@ -559,6 +561,15 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
             className="jan-panel space-y-4"
           >
             <h2 className="text-xl font-bold">Admissions &amp; trials</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/50 px-4 py-2">
+              <div className="min-w-0">
+                <p className="text-sm text-muted-foreground">Your selection</p>
+                <p className="font-semibold">{option.label} · {modes[mode]}</p>
+                {paper && <p className="text-sm">ACCA · {paper}</p>}
+                <p className="text-sm">{mode==="hybrid"?"Ask admissions to confirm the fee":formatPkr(option[mode])+" / "+option.unit+" (proposed)"}</p>
+              </div>
+              <a href="#course-options" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">Change course or format</a>
+            </div>
             <label>
               What would you like to do?
               <select
@@ -912,6 +923,7 @@ function Team({ user }: { user: Member }) {
           <Button variant="outline" asChild>
             <Link to="/january">Family planner</Link>
           </Button>
+          {!owner && <Button variant="outline" asChild><Link to="/case-files?view=tasks">Assigned follow-ups</Link></Button>}
           {user.role === "centre_director" && (
             <Button asChild>
               <Link to="/office/recruitment">Review tutor matches</Link>

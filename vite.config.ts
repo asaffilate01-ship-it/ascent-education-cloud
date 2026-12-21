@@ -76,6 +76,7 @@ export default defineConfig(({ mode }) => ({
         scope: "/",
         shortcuts: [
           { name: "Saved learning", short_name: "Saved", url: "/offline.html" },
+          { name: "January courses and trials", short_name: "January", url: "/january" },
           { name: "Study in Jhelum", short_name: "Jhelum", url: "/jhelum" },
           { name: "Learn online", short_name: "Online", url: "/online" },
           { name: "Teach with us", short_name: "Teach", url: "/teach-with-us/apply" },

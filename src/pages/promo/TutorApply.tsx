@@ -395,6 +395,13 @@ export default function TutorApply({ guided = false }: { guided?: boolean }) {
                   max={6}
                   className="block h-2 w-full accent-amber-300"
                 />
+                {step>0 && <label className="mt-4 block text-sm font-semibold lg:hidden">
+                  Review an earlier step
+                  <select className="mt-1 min-h-11 w-full rounded-lg bg-card px-3 text-base text-foreground"
+                    disabled={busy} value={step} onChange={e=>move(Number(e.target.value))}>
+                    {steps.slice(0,step+1).map((label,index)=><option key={label} value={index}>{index+1}. {label}</option>)}
+                  </select>
+                </label>}
                 <ol className="mt-8 hidden space-y-5 lg:block">
                   {steps.map((s, i) => (
                     <li
@@ -414,7 +421,7 @@ export default function TutorApply({ guided = false }: { guided?: boolean }) {
                       </span>
                       {i < step ? (
                         <button
-                          className="underline"
+                          className="min-h-11 text-left underline underline-offset-4"
                           onClick={() => move(i)}
                           disabled={busy}
                         >

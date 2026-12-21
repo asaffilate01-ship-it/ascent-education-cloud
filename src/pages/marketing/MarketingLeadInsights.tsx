@@ -37,7 +37,7 @@ function Insights(){
  return <DashboardLayout title="Marketing lead insights" subtitle="Centre-only recruitment sources and funnel totals, without applicant identities">
   {!permitted?<p role="alert" className="rounded-xl border p-5">An active Marketing Officer or authorised centre leadership role and a centre assignment are required.</p>:
   query.loading?<p role="status">Loading approved centre marketing totals…</p>:
-  query.error?<section role="alert" className="rounded-xl border p-5 space-y-3"><p>Marketing source counts are unavailable. No zero figures are assumed.</p><Button variant="outline" onClick={()=>void query.refetch()}>Retry lead totals</Button></section>:
+  query.error||rows.length!==query.data.length||new Set(rows.map(row=>row.id)).size!==rows.length?<section role="alert" className="rounded-xl border p-5 space-y-3"><p>Marketing source counts are unavailable. No zero figures are assumed.</p><Button variant="outline" onClick={()=>void query.refetch()}>Retry lead totals</Button></section>:
   <div className="space-y-5">
    <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
     {[
@@ -62,7 +62,7 @@ function Insights(){
    </section>
    <nav aria-label="Marketing workflows" className="flex flex-wrap gap-3">
     <Button asChild variant="outline"><Link to="/marketing">Marketing dashboard</Link></Button>
-    <Button asChild><Link to="/marketing/email-campaigns">Prepare campaign draft</Link></Button>
+    {user.role!=='superadmin'&&<Button asChild><Link to="/marketing/email-campaigns">{user.role==='centre_director'?'Review campaigns':'Prepare campaign draft'}</Link></Button>}
    </nav>
    <p className="text-xs text-muted-foreground">Source analytics are not independently validated attribution. Sending campaigns requires separate consent, unsubscribes, verified provider delivery and approval of any student personal data processing.</p>
   </div>}
