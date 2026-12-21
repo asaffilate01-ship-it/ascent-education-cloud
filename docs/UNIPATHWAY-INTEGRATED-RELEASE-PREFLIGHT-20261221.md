@@ -41,3 +41,6 @@ These are the exact reviewed bytes, not claims of hosted application.
 ## Other commissioning gates
 
 Use the [January continuation register](UNIPATHWAY-COMMISSIONING-CONTINUATION-20261221.md) and [connected review](UNIPATHWAY-CONNECTED-REVIEW-20261221.md). Keep regulatory and awarding-body claims evidence-backed; 62 draft learning materials require genuine academic review; physical setup, staff contract/qualification evidence, approved January price/capacity register, mailbox and provider acceptance and private native install tests need separate receipts. The broader source inventory and existing metadata cannot establish active provider, regulatory or real class functionality.
+
+## Integration CI repair
+The old #583 Production CI reported six readiness-review fixture failures due to missing React Router context and a lint failure from an unnecessarily escaped character in the route-test regex. Updated the real router fixture (including active-role and loading-boundary tests) and corrected the regex without weakening validation. The new exact integrated head must pass CI; earlier green evidence is not sufficient.
