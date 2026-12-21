@@ -94,7 +94,9 @@ export default defineConfig(({ mode }) => ({
               !/^\/(?:~oauth|api|auth|rest|storage|functions)(?:\/|$)/.test(url.pathname) &&
               !url.pathname.startsWith('/~oauth'),
             handler: "NetworkOnly",
-            options: { networkTimeoutSeconds: 10, precacheFallback: { fallbackURL: "/offline.html" } },
+            // Workbox generateSW only permits networkTimeoutSeconds with NetworkFirst.
+            // Do not restore response caching to impose a timeout; fall back when fetch fails.
+            options: { precacheFallback: { fallbackURL: "/offline.html" } },
           },
         ],
       },
