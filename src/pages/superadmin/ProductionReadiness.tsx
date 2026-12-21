@@ -19,10 +19,10 @@ import {integrationCurrent,nonWaivableLaunchChecks,readinessCheckCurrent,readine
 import {localDateTime,supportDueValue} from '@/lib/supportDesk';
 const db:SupabaseClient=supabase;
 export default function ProductionReadiness(){
- const {user}=useAuth();const allowed=!!user?.id&&['superadmin','centre_director'].includes(user.role)&&user.roles?.includes(user.role)===true;
- return <DashboardLayout title="Production Readiness" subtitle="Launch decisions require recorded operational evidence">{allowed&&user?.tenantId?<>{user.role==='superadmin'&&<CourseOfferEditor/>}<Workspace key={JSON.stringify([user.tenantId,user.id,user.role,user.roles])} tenant={user.tenantId}/><QSApprovalReadiness/><ActivationRegister/>{user.role==='superadmin'&&<ManagedReleaseHandoff key={JSON.stringify([user.id,user.tenantId,user.role])}/>} {user.role==='superadmin'&&<InstitutionalLoginAudit/>}<ConnectionCoverage/></>:<p role="alert">An active, verified centre leadership role is required. Switch back to an authorised role to review launch evidence.</p>}</DashboardLayout>;
+ const {user,loading}=useAuth();const allowed=!loading&&!!user?.id&&['superadmin','centre_director'].includes(user.role)&&user.roles?.includes(user.role)===true;
+ return <DashboardLayout title="Production Readiness" subtitle="Launch decisions require recorded operational evidence">{loading?<p role="status">Checking your active role and centre…</p>:allowed&&user?.tenantId?<><Workspace key={JSON.stringify([user.tenantId,user.id,user.role,user.roles])} tenant={user.tenantId} role={user.role}/>{user.role==='superadmin'&&<CourseOfferEditor/>}<QSApprovalReadiness/><ActivationRegister/>{user.role==='superadmin'&&<ManagedReleaseHandoff key={JSON.stringify([user.id,user.tenantId,user.role])}/>} {user.role==='superadmin'&&<InstitutionalLoginAudit/>}<ConnectionCoverage/></>:<p role="alert">An active, verified centre leadership role is required. Switch back to an authorised role to review launch evidence.</p>}</DashboardLayout>;
 }
-function Workspace({tenant}:{tenant:string}){
+function Workspace({tenant,role}:{tenant:string;role:string}){
  const [integrations,setIntegrations]=useState<EducationTables['production_integrations']['Row'][]>([]),[checks,setChecks]=useState<ReadinessCheck[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[now,setNow]=useState(Date.now());const generation=useRef(0);
  const load=useCallback(async()=>{const token=++generation.current;setLoading(true);setError('');
@@ -48,7 +48,7 @@ function Workspace({tenant}:{tenant:string}){
  if(error)return <div role="alert">{error}<Button onClick={load}>Retry</Button></div>;
  const gaps=readinessGaps(checks,integrations,now);
  return <div className="space-y-5"><section className="surface-card p-5"><h2 className="font-semibold">{gaps.checks||gaps.integrations?`${gaps.checks} checks outstanding · ${gaps.integrations} required integrations unverified`:'Recorded launch checks have current evidence — separate live approval still required'}</h2><p className="text-sm text-muted-foreground">Recorded reviews do not establish live provider health. Integration verification is managed separately. Healthy connections require a successful check within the last 24 hours.</p>{gaps.missing.length>0&&<p role="alert">Missing baseline checks: {gaps.missing.join(', ')}. Apply the launch-gate migration.</p>}<Button variant="outline" onClick={load}>Refresh evidence</Button></section>
- <LaunchOperations checks={checks} integrations={integrations} now={now}/>
+ <LaunchOperations checks={checks} integrations={integrations} now={now} role={role}/>
  <PortfolioDeliveryReadiness checks={checks} integrations={integrations} now={now}/>
  <DeliveryPhaseReadiness checks={checks} integrations={integrations} now={now}/>
  <section className="surface-card p-3 sm:p-5 space-y-3"><h2 className="font-semibold">External integrations</h2>{integrations.map(i=><div id={'readiness-integration-'+encodeURIComponent(i.id)} className="scroll-mt-24 rounded-lg border p-3" key={i.id}><p>{i.integration_key.replace(/_/g,' ')} · {integrationCurrent(i,now)?'Verified within 24 hours':i.status==='healthy'?'Verification expired / invalid':i.status}</p><p className="text-sm text-muted-foreground">{i.required_for_launch?'Required':'Optional'} · {i.last_health_at?`Last verified ${new Date(i.last_health_at).toLocaleString()}`:'No live verification recorded'}</p></div>)}</section>
