@@ -189,6 +189,71 @@ try{
  assert.equal((await actor(4,'select * from unipathway_lessons where id=$1',[item.id])).rows.length,0);checks++;
  await db.exec("update unipathway_january_pack.gates set enabled=false");
 
+ if(process.argv.includes('--creator-handover')){
+  // Exercise the real January v2 guard, revision triggers and institutional
+  // account/session functions with the Creator and receipt candidates together.
+  // The membership tables and auth claims remain isolated synthetic fixtures.
+  await db.exec(`ALTER TABLE public.profiles ADD COLUMN full_name text;
+    ALTER TABLE public.modules ADD COLUMN title text DEFAULT 'Synthetic module';
+    CREATE OR REPLACE FUNCTION public.has_role(u uuid,r text) RETURNS boolean LANGUAGE sql STABLE AS $fixture$ SELECT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id=u AND role=r) $fixture$;
+    CREATE OR REPLACE FUNCTION unipathway_acl.module_access(m uuid,t uuid,w boolean DEFAULT false) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $fixture$
+    SELECT EXISTS(SELECT 1 FROM public.modules x WHERE x.id=m AND x.tenant_id=t AND (
+     x.lecturer_id=auth.uid() OR EXISTS(SELECT 1 FROM public.user_roles r WHERE r.user_id=auth.uid() AND r.tenant_id=t AND r.role IN ('centre_director','programme_leader')) OR
+     (NOT w AND EXISTS(SELECT 1 FROM public.enrolled e WHERE e.student=auth.uid() AND e.module=m AND e.active))))$fixture$;
+    CREATE FUNCTION public.can_manage_unipathway_module(m uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $fixture$ SELECT auth.uid() IS NOT NULL AND EXISTS(SELECT 1 FROM public.modules x WHERE x.id=m AND unipathway_acl.module_access(x.id,x.tenant_id,true)) $fixture$;`);
+  for(const [n,role] of [[7,'office_admin'],[8,'centre_director']]){
+   await db.query('insert into public.profiles(user_id,tenant_id,full_name) values($1,$2,$3)',[id(n),id(1),'Synthetic '+role]);
+   await db.query('insert into public.user_roles values($1,$2,$3)',[id(n),id(1),role]);
+   await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())',[id(n),'actor'+n+'@unipathway.pk']);
+   await db.query("insert into unipathway_identity.approved_accounts(user_id,approved_email,approval_reference) values($1,$2,'Synthetic creator review')",[id(n),'actor'+n+'@unipathway.pk']);
+   await db.query("insert into auth.sessions(id,user_id,aal,not_after) values($1,$2,'aal2',now()+interval '1 day')",[id(100+n),id(n)]);
+  }
+  await db.exec(readFileSync('drizzle/migrations/0064_uni_course_studio.sql','utf8'));
+  await db.exec('BEGIN;'+readFileSync('scripts/activation/unipathway-course-studio-forward-candidate.sql','utf8')+';COMMIT;');
+  await db.exec(readFileSync('scripts/activation/unipathway-course-studio-handover-receipt-candidate.sql','utf8'));
+  const studio=async(n,role,action,p={})=>(await actor(n,'select public.uni_course_studio($1,$2,$3,$4,$5,$6,$7,$8,$9) as data',[role,action,id(10),p.member??null,p.source??null,p.rev??null,p.title??null,p.body??null,p.note??null])).rows[0].data;
+  await studio(8,'centre_director','grant',{member:id(7)});
+  const sourceTitle='Synthetic approved creator material',sourceBody='Explain the task with a worked example and independent practice.';
+  const source=(await studio(7,'office_admin','save',{title:sourceTitle,body:sourceBody})).id;
+  const pack='jan-ielts-academic-process',lid=id(600);
+  const importDraft=async(n,options={})=>(await actor(n,'select public.uni_course_studio_save_handover($1,$2,$3,$4,$5,$6,$7) as data',[options.tenant??id(1),options.module??id(10),options.lesson??lid,options.source??source,options.revision??3,options.pack??pack,options.position??20])).rows[0].data;
+  const receipt=async(n,lesson=lid,t=id(1),m=id(10))=>(await actor(n,'select public.uni_course_studio_handover_receipt($1,$2,$3) as data',[t,m,lesson])).rows[0].data;
+  await assert.rejects(()=>importDraft(5,{revision:1}));checks++;
+  await studio(7,'office_admin','submit',{source,rev:1,title:sourceTitle,body:sourceBody});
+  await assert.rejects(()=>importDraft(5,{revision:2}));checks++;
+  await assert.rejects(()=>studio(7,'office_admin','approve',{source,rev:2,note:'Self review'}));checks++;
+  await studio(8,'centre_director','approve',{source,rev:2,note:'Independently checked learning objective and answer.'});
+  await assert.rejects(()=>importDraft(5,{revision:2}));checks++;
+  await assert.rejects(()=>importDraft(6));checks++;
+  await assert.rejects(()=>importDraft(7));checks++;
+  await assert.rejects(()=>importDraft(8));checks++;
+  await assert.rejects(()=>importDraft(3));checks++;
+  await assert.rejects(()=>importDraft(5,{pack:'jan-ielts-task1-general'}));checks++;
+  await assert.rejects(()=>importDraft(5,{lesson:item.id}));checks++;
+  aal='aal1';await assert.rejects(()=>importDraft(5));checks++;aal='aal2';
+  assert.equal((await db.query('select count(*)::int as n from unipathway_course_studio.handovers')).rows[0].n,0);checks++;
+  const result=await importDraft(5);
+  assert.equal(result.lesson.status,'draft');assert.equal(result.lesson.revision,1);assert.equal(result.lesson.title,sourceTitle);checks+=3;
+  assert.equal(result.lesson.body,'[TUTOR PREPARATION REQUIRED]\nJanuary teaching pack reference: '+pack+'\n\n'+sourceBody);checks++;
+  assert.equal(result.receipt.source_id,source);assert.equal(result.receipt.source_revision,3);assert.equal(result.receipt.initial_revision,1);checks+=3;
+  assert.deepEqual(await importDraft(5),result);checks++;
+  await assert.rejects(()=>importDraft(5,{lesson:id(601)}));checks++;
+  assert.deepEqual(await receipt(5),result.receipt);assert.deepEqual(await receipt(8),result.receipt);checks+=2;
+  assert.equal(await receipt(5,item.id),null);checks++;
+  await assert.rejects(()=>receipt(3));checks++;
+  await assert.rejects(()=>receipt(6));checks++;
+  await assert.rejects(()=>actor(5,'select * from unipathway_course_studio.handovers'));checks++;
+  await assert.rejects(()=>actor(5,'delete from unipathway_course_studio.handovers'));checks++;
+  assert.equal((await actor(3,'select * from unipathway_lessons where id=$1',[lid])).rows.length,0);checks++;
+  await assert.rejects(()=>pub(5,1,10,lid,1));checks++;
+  await actor(5,'update unipathway_lessons set body=$2 where id=$1',[lid,result.lesson.body.replace('[TUTOR PREPARATION REQUIRED]','')]);
+  assert.deepEqual(await receipt(5),result.receipt);checks++;
+  await assert.rejects(()=>importDraft(5));checks++;
+  await assert.rejects(()=>pub(5,1,10,lid,2));checks++;
+  assert.equal((await db.query("select count(*)::int as n from unipathway_course_studio.handovers")).rows[0].n,1);checks++;
+  assert.equal((await db.query("select count(*)::int as n from unipathway_january_pack.gates where enabled")).rows[0].n,0);checks++;
+  console.log('Creator receipt: exact approved source and initial draft atomically linked; private read, replay, denied access, revision and disabled-publication checks passed.');
+ }
  await db.exec('SET ROLE anon');await assert.rejects(()=>db.exec('select * from unipathway_lessons'));checks++;
  await assert.rejects(()=>db.query('select public.get_unipathway_january_pack_review($1,$2)',[id(1),id(10)]));checks++;
  await assert.rejects(()=>db.query('select public.publish_unipathway_january_pack($1,$2,$3,4,$4)',[id(1),id(10),item.id,'Forged anonymous review note']));checks++;
