@@ -24,7 +24,7 @@ describe('launch workspace navigation',()=>{
    for(const stream of launchWorkstreams){
     const paths=launchWorkspaceLinks(stream.id,role).map(x=>x.path);
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths.every(path=>/^\/[a-z][a-z\/-]+$/.test(path))).toBe(true);
+    expect(paths.every(path=>/^\/[a-z][a-z/-]+$/.test(path))).toBe(true);
    }
   }
   expect(launchWorkspaceLinks('unrecognised','superadmin')).toEqual([]);
