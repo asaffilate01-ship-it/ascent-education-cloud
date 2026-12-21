@@ -91,12 +91,12 @@ async function measure(browser,directory,label){
    await fresh.getByRole('heading',{name:'Saved learning',exact:true}).waitFor();
    await fresh.goto(s.origin+'/student');
    await fresh.getByRole('heading',{name:'Saved learning',exact:true}).waitFor();
-   assert.equal(await fresh.getByText(/No current offline access is saved/).count(),1);
+   await fresh.getByText(/No current offline access is saved/).waitFor();
    assert(await fresh.evaluate(async()=>!(await caches.match('/student'))));
    await ctx.setOffline(false);
    s.stopThrottle();
    await fresh.goto(s.origin+'/login');
-   await poll(async()=>!(await fresh.getByRole('heading',{name:'Saved learning',exact:true}).count()),30000);
+   await fresh.locator('input[type=password]').first().waitFor({timeout:30000});
    console.log('Candidate cold offline launch, reload, protected-route fallback, reconnect and private-cache checks passed');
   }
   return report;
