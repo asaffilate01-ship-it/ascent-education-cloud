@@ -14,6 +14,7 @@ import CookieConsent from "@/components/CookieConsent";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { lazy, Suspense } from "react";
+const SchoolHub = lazy(() => import("./SchoolHub"));
 const SecurityCommandCentre = lazy(() => import('./pages/security/SecurityCommandCentre'));
 const CentreSecurity = lazy(() => import('./pages/security/CentreSecurity'));
 const VisitorReception = lazy(() => import('./pages/security/VisitorReception'));
@@ -800,7 +801,22 @@ function AppRoutes() {
         <Route path="/labs/teach/:sessionId" element={<LabTeacherR><LabTeachingConsole /></LabTeacherR>} />
 
         <Route path="/actions" element={<ProtectedRoute><ActionCentre /></ProtectedRoute>} />
-        <Route path="*" element={<NotFound />} />
+        <Route path="/schools" element={<SchoolHub />} />
+    <Route path="/schools/finance" element={<SchoolHub key="finance" slug="finance" />} />
+    <Route path="/schools/aviation" element={<SchoolHub key="aviation" slug="aviation" />} />
+    <Route path="/schools/travel" element={<SchoolHub key="travel" slug="travel" />} />
+    <Route path="/schools/beauty" element={<SchoolHub key="beauty" slug="beauty" />} />
+    <Route path="/schools/health" element={<SchoolHub key="health" slug="health" />} />
+    <Route path="/schools/business" element={<SchoolHub key="business" slug="business" />} />
+    <Route path="/schools/technology" element={<SchoolHub key="technology" slug="technology" />} />
+    <Route path="/schools/languages" element={<SchoolHub key="languages" slug="languages" />} />
+    <Route path="/schools/tuition" element={<SchoolHub key="tuition" slug="tuition" />} />
+    <Route path="/schools/construction" element={<SchoolHub key="construction" slug="construction" />} />
+    <Route path="/schools/creative" element={<SchoolHub key="creative" slug="creative" />} />
+    <Route path="/schools/markets" element={<SchoolHub key="markets" slug="markets" />} />
+    <Route path="/schools/international" element={<SchoolHub key="international" slug="international" />} />
+    <Route path="/schools/aviation/labs" element={<SchoolHub key="labs" slug="aviation" labsOnly />} />
+    <Route path="*" element={<NotFound />} />
       </Routes>
       </div>
     </Suspense>

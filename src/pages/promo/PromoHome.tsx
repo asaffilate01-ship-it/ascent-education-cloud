@@ -1,3 +1,4 @@
+import { SchoolDirectory } from "@/SchoolHub";
 import { StudyRoutes } from '@/components/promo/StudyRoutes';
 import EmployerLogoBanner from '@/components/career/EmployerLogoBanner';
 import { useEffect, useRef } from 'react';
@@ -79,6 +80,7 @@ export default function PromoHome() {
     <PublicNav />
     <main id="main-content" tabIndex={-1}>
       <LearningHero />
+      <SchoolDirectory />
       <TeachingInvitation />
       <StudyRoutes />
       <section className="mx-auto my-8 max-w-5xl rounded-2xl border p-6">
@@ -90,7 +92,7 @@ export default function PromoHome() {
           <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#5">Work experience ↗</a>
           <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#9">Study and mock exams ↗</a>
           <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#9/8">Passenger services exam ↗</a>
-          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#7">Placement workspace ↗</a> <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/aviation-labs.html">Aviation labs ↗</a></div>
+          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#7">Placement workspace ↗</a> <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/schools/aviation/labs">Aviation labs ↗</a></div>
         </section>
       <JanuaryCampaign />
       <section aria-label="Choose where to learn" className="mx-auto grid max-w-7xl grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4 px-5 pb-8 sm:px-8">
