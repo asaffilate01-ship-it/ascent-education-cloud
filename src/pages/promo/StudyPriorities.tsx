@@ -96,9 +96,9 @@ export default function StudyPriorities() {
 
       <section className="rounded-xl border bg-secondary/40 p-6">
         <LaunchPhaseBadge phase={2} />
-        <h2 className="mt-2 text-2xl font-bold">Women’s Beauty & Aesthetics Academy</h2>
+        <h2 className="mt-2 text-2xl font-bold">School of Beauty & Wellness</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Explore ladies’ salon and beauty-therapy skills, make-up, skincare, nails and proposed CPD workshops. CIBTAC centre authorisation and individual qualification delivery rights are subject to approval.</p>
-        <Button asChild className="mt-4"><Link to="/beauty-aesthetics">Explore Beauty Academy</Link></Button>
+        <Button asChild className="mt-4"><Link to="/beauty-aesthetics">Explore beauty courses</Link></Button>
       </section>
       <section id="european-languages" className="space-y-8 scroll-mt-24">
         <h2 className="text-2xl font-bold">European Language Academy — Spanish, French and Italian</h2>

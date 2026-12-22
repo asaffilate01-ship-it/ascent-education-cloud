@@ -24,19 +24,19 @@ export default function BeautyAcademy() {
     (`${q.name} ${q.code} ${q.area}`.toLowerCase().includes(search.trim().toLowerCase()))
   ),[area,level,search]);
   return <div className="public-site min-h-dvh bg-background">
-    <Seo canonical="/beauty-aesthetics" title="Women's Beauty & Aesthetics Academy | UniPathway"
+    <Seo canonical="/beauty-aesthetics" title="School of Beauty & Wellness | UniPathway"
       description="Explore planned women's beauty therapy, make-up, nails and aesthetics training, the CIBTAC centre accreditation pathway and CPD UK course accreditation." />
     <PublicNav/>
     <main className="mx-auto max-w-7xl space-y-12 px-5 py-12 sm:px-8">
       <PublicHero topic="beauty">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-success">Women's Beauty & Aesthetics Academy</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-success">School of Beauty & Wellness</span>
           <h1 className="mt-3 max-w-3xl text-3xl font-extrabold leading-tight sm:text-5xl">Professional beauty skills. Supportive learning. Real career pathways.</h1>
           <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground">UniPathway plans women-focused classes in Pakistan covering salon skills, make-up, nails, skincare and selected advanced aesthetic subjects. Online theory is paired with supervised in-centre practical learning where the qualification allows it.</p>
-          <div className="mt-6 flex flex-wrap gap-3"><Button asChild size="lg"><Link to="/contact">Register your interest <ArrowRight className="ml-1 size-4"/></Link></Button><Button asChild variant="outline" size="lg"><a href="#qualifications">View programme options</a></Button></div>
+          <div className="mt-6 flex flex-wrap gap-3"><Button asChild size="lg"><Link to="/apply?area=beauty">Register your interest <ArrowRight className="ml-1 size-4"/></Link></Button><Button asChild variant="outline" size="lg"><a href="#qualifications">View programme options</a></Button></div>
         </div>
         </PublicHero>
-<PhaseTwoNotice area="creative" subject="Beauty & aesthetics"/>
+<PhaseTwoNotice area="beauty" subject="Beauty & aesthetics"/>
 <CourseAtAGlance course="Beauty and aesthetics" delivery="Theory may be online; practical training and assessment require supervised in-person attendance."/><PageContents/>
 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[{icon:Users,title:'Women-focused',detail:'Planned dedicated cohorts'},{icon:GraduationCap,title:'Practical skills',detail:'Supervised in-centre learning'},{icon:BookOpenCheck,title:'Theory + LMS',detail:'Lessons, resources and assessment'},{icon:HeartHandshake,title:'Career development',detail:'Portfolio and salon opportunities'}].map(({icon:Icon,title,detail})=><div key={title} className="rounded-xl border bg-white/90 p-4 dark:bg-card"><Icon className="size-6 text-success"/><h2 className="mt-3 text-sm font-bold">{title}</h2><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div>)}
@@ -61,7 +61,7 @@ export default function BeautyAcademy() {
           <p className="mt-3 text-sm text-muted-foreground" role="status">{visible.length} proposed qualification options.</p>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label="Beauty qualification options">
-          {visible.map(q=><article key={q.code} className="flex flex-col rounded-xl border bg-card p-5"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-bold text-success">CIBTAC · Level {q.level}</span><span className="text-xs text-muted-foreground">{q.code}</span></div><h3 className="mt-3 text-lg font-bold">{q.name}</h3><p className="mt-2 text-sm text-muted-foreground">{q.area} · QAN {q.qan}</p><div className="mt-auto flex flex-wrap gap-3 pt-5 text-sm"><Link className="font-semibold text-success hover:underline" to="/contact">Enquire</Link></div></article>)}
+          {visible.map(q=><article key={q.code} className="flex flex-col rounded-xl border bg-card p-5"><div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-bold text-success">CIBTAC · Level {q.level}</span><span className="text-xs text-muted-foreground">{q.code}</span></div><h3 className="mt-3 text-lg font-bold">{q.name}</h3><p className="mt-2 text-sm text-muted-foreground">{q.area} · QAN {q.qan}</p><div className="mt-auto flex flex-wrap gap-3 pt-5 text-sm"><Link className="font-semibold text-success hover:underline" to={`/contact?area=beauty&course=${encodeURIComponent("CIBTAC "+q.code+" "+q.name)}#contact-form`}>Enquire</Link></div></article>)}
           {!visible.length&&<p className="text-muted-foreground">No qualifications match. Adjust the subject or level.</p>}
         </div>
       </section>
@@ -71,7 +71,7 @@ export default function BeautyAcademy() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cpdCandidateCourses.map(c=><article key={c.id} className="rounded-xl border p-5"><Sparkles className="size-5 text-success"/><p className="mt-3 text-xs text-muted-foreground">{c.subject} · {c.length}</p><h3 className="mt-1 text-lg font-bold">{c.name}</h3><p className="mt-2 text-sm text-muted-foreground">{c.practice?'Practical skills are assessed in person under supervision.':'Theory and project-based learning can be delivered online with tutor feedback.'}</p><p className="mt-2 text-xs font-semibold text-muted-foreground">Candidate for CPD review — not yet accredited</p></article>)}</div>
       </section>
 
-      <section className="rounded-xl border bg-secondary/40 p-6 sm:p-8"><ClipboardCheck className="size-7 text-success"/><h2 className="mt-3 text-2xl font-bold">A safe and supportive women-focused learning environment</h2><p className="mt-3 max-w-4xl text-sm leading-relaxed text-muted-foreground">We plan dedicated ladies' teaching sessions, privacy-conscious practical spaces, suitably qualified instructors, model/client consent, hygiene protocols and professional skills assessment. Female teaching staff, exact timetables, accessibility and facilities will be confirmed before enrolment. Advanced aesthetics, invasive treatments, skin procedures and energy-based devices must never be offered hands-on without approved qualifications, appropriate premises, insurance and local regulatory compliance. No injectables or medical procedures are advertised.</p><div className="mt-5 flex flex-wrap gap-3"><Button asChild><Link to="/contact">Enquire about the Ladies Academy</Link></Button><Button asChild variant="outline"><Link to="/careers">Salon employment pathways</Link></Button></div></section>
+      <section className="rounded-xl border bg-secondary/40 p-6 sm:p-8"><ClipboardCheck className="size-7 text-success"/><h2 className="mt-3 text-2xl font-bold">A safe and supportive women-focused learning environment</h2><p className="mt-3 max-w-4xl text-sm leading-relaxed text-muted-foreground">We plan dedicated ladies' teaching sessions, privacy-conscious practical spaces, suitably qualified instructors, model/client consent, hygiene protocols and professional skills assessment. Female teaching staff, exact timetables, accessibility and facilities will be confirmed before enrolment. Advanced aesthetics, invasive treatments, skin procedures and energy-based devices must never be offered hands-on without approved qualifications, appropriate premises, insurance and local regulatory compliance. No injectables or medical procedures are advertised.</p><div className="mt-5 flex flex-wrap gap-3"><Button asChild><Link to="/apply?area=beauty">Enquire about beauty courses</Link></Button><Button asChild variant="outline"><Link to="/careers">Salon employment pathways</Link></Button></div></section>
     </main>
     <PublicFooter/>
   </div>;

@@ -408,6 +408,8 @@ export default function CourseFinder() {
               Clear filters
             </button>
           )}
+          <Link className="mb-3 inline-flex min-h-11 items-center font-semibold underline" to="/schools">Browse all schools and qualifications</Link>
+          {!results.length && query.trim() && <Link className="mb-3 block min-h-11 font-semibold underline" to={"/schools?school="+encodeURIComponent(query.trim().slice(0,120))}>Search schools for this subject</Link>}
           {!results.length && (
             <h2 className="mb-4 text-xl font-bold">
               No matches. Try a subject or ask admissions below.

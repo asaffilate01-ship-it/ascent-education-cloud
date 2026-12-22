@@ -1,4 +1,5 @@
 import { CalendarDays, Wallet } from 'lucide-react';
+import { schoolLink } from '@/lib/schoolRoutes';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, MonitorPlay, School, PanelsTopLeft } from 'lucide-react';
 import TutorPreparation from '@/components/promo/TutorPreparation';
@@ -80,7 +81,7 @@ export default function TeachWithUs() {
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </Button>
-          <p className="mt-3"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" to="/january/tutor">Build a CV as you apply for January</Link></p>
+          <p className="mt-3"><Link className="inline-flex min-h-11 items-center underline underline-offset-4" to={schoolLink("/january/tutor",params)}>Build a CV as you apply for January</Link></p>
         </PublicHero>
         <section
           className="grid gap-3 md:grid-cols-3"

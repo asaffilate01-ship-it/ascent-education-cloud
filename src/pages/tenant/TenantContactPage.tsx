@@ -5,7 +5,7 @@ import SocialIcons, { SOCIAL_LINKS, WhatsappGlyph } from '@/components/SocialIco
 import { WHATSAPP_DISPLAY } from '@/lib/publicContact';
 import PublicHero from '@/components/PublicHero';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { courseEnquiryPrefill, courseInterestEditUrl } from '@/lib/courseInterest';
+import { programmeSubject, courseEnquiryPrefill, courseInterestEditUrl } from '@/lib/courseInterest';
 import { internationalAdvicePrefill } from '@/lib/internationalAdvice';
 import { consultationPrefill } from '@/lib/consultationRequest';
 import { campaignPrefill,campaignContact,campaignWhatsApp,acquisitionContext,acquisitionLandingUrl,acquisitionProgrammes } from '@/lib/januaryCampaign';
@@ -75,7 +75,7 @@ export function ContactWorkspace({slug,family,onBusy}:{slug?:string;family?:Fami
       const attempt=mailRouting?(mailAttempt??{id:crypto.randomUUID(),retry:true}):null;
       if(attempt)setMailAttempt(attempt);
       const body=secureContact
-        ? {...submission,...(recruitment?{subject:'Recruitment Enquiry',candidate_profile:profile}:{}),tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken,...(attempt?{request_id:attempt.id,channel:'admissions'}:{})}
+        ? {...submission,...(mailRouting&&!family&&!campaign&&interest.summary?{subject:programmeSubject(interest.summary,submission.subject)}:{}),...(recruitment?{subject:'Recruitment Enquiry',candidate_profile:profile}:{}),tenant_slug:'unipathway',privacy_acknowledged:true,captcha_token:captchaToken,...(attempt?{request_id:attempt.id,channel:'admissions'}:{})}
         : {...submission,tenant_slug:slug||'unipathway'};
       const {data,error}=await supabase.functions.invoke(endpoint,{body});
       if(!alive.current)return;
