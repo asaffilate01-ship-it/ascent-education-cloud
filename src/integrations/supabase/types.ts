@@ -17441,7 +17441,12 @@ export type Database = {
         | "lost"
         | "deferred"
       attendance_status: "present" | "absent" | "late" | "excused"
-      awarding_body: "OTHM" | "QUALIFI" | "IAB" | "INDEPENDENT_PREPARATION"
+      awarding_body:
+        | "OTHM"
+        | "QUALIFI"
+        | "IAB"
+        | "INDEPENDENT_PREPARATION"
+        | "UNIPATHWAY_DRAFT"
       expense_category:
         | "cloud_hosting"
         | "api_services"
@@ -17662,7 +17667,13 @@ export const Constants = {
         "deferred",
       ],
       attendance_status: ["present", "absent", "late", "excused"],
-      awarding_body: ["OTHM", "QUALIFI", "IAB", "INDEPENDENT_PREPARATION"],
+      awarding_body: [
+        "OTHM",
+        "QUALIFI",
+        "IAB",
+        "INDEPENDENT_PREPARATION",
+        "UNIPATHWAY_DRAFT",
+      ],
       expense_category: [
         "cloud_hosting",
         "api_services",
