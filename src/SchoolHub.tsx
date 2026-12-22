@@ -294,8 +294,8 @@ function CourseList({ travel = false }: { travel?: boolean }) {
   );
   const course = options.find((c) => c.code === params.get("course"));
   const enrol = (code: string, title: string) =>
-    "/contact?source=programme&brief=" +
-    encodeURIComponent("Programme enquiry: " + code + " · " + title);
+    "/contact?course=" +
+    encodeURIComponent(code + " · " + title);
   function open(code?: string) {
     const next = new URLSearchParams(params);
     if (code) next.set("course", code);
