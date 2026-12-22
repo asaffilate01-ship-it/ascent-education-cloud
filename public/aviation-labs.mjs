@@ -1,3 +1,4 @@
+import {routeFinder} from './aviation-routes.mjs'
 const school=document.documentElement.dataset.school
 const de=school==='traindirekt'
 const region=de?'DE':school==='unipathway'?'PK':'UK'
@@ -14,8 +15,79 @@ const selectRoutes=rows=>rows.filter(row=>{
 })
 let rows=selectRoutes(snapshot.courses), online=false
 for(const level of new Set(rows.map(x=>x.level)))select.add(new Option(level,level))
+const base=endpoint+'/aviation.html?country='+region
+const home=document.querySelector('main')
+const hero=node('aside',''),filters=node('div',''),finder=node('div','')
+finder.id='routes'
+results.id='courses'
+home.prepend(hero)
+home.append(finder)
+home.querySelector('nav').after(filters)
+const jump=node('div','')
+jump.className='dock'
+jump.setAttribute('role','navigation')
+jump.setAttribute('aria-label',de?'Schnellzugriff':'Study shortcuts')
+const action=(title,fn)=>{
+ const button=node('button',title)
+ button.onclick=fn
+ return button
+}
+const linkTo=(title,href)=>{
+ const a=node('a',title)
+ a.href=href
+ a.referrerPolicy='no-referrer'
+ return a
+}
+const key='aviation-plan-v1-'+school
+let pinned=[]
+try{
+ const ids=JSON.parse(sessionStorage.getItem(key))
+ if(Array.isArray(ids))pinned=rows.filter(x=>ids.includes(x.courseId)).map(x=>x.courseId)
+}catch{}
+let selected='all'
+const groups=[
+ ['all',de?'Alle':'All',()=>true],
+ ['saved',de?'Merkliste':'Saved',x=>pinned.includes(x.courseId)],
+ ['iata','IATA',x=>x.level==='IATA'],
+ ['award',de?'Abschlüsse':'Qualifications',x=>/^L[2-7]$/.test(x.level)],
+ ['ops','Dispatch',x=>[14,15,16,17].includes(x.route)],
+ ['tech',de?'Technik':'Tech',x=>[19,20,21,25,26,27,28].includes(x.route)]
+]
+for(const [id,title] of groups){
+ const button=action(title,()=>{selected=id;input.value='';select.value='';render()})
+ button.dataset.id=id
+ filters.append(button)
+}
+function plan(){
+ filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===selected)))
+ hero.replaceChildren(node('small',de?'MEIN LERNPLAN  /  DE':'MY STUDY PLAN  /  '+region),
+  node('h2',de?'Nächste Lerneinheit':'Your next session'),
+  node('p',de?'Merkliste für diesen Tab. Übungen auf Englisch.':'Save a shortlist in this tab. Lessons and practice open in the independent Academy.'))
+ for(const id of pinned){
+  const row=rows.find(x=>x.courseId===id)
+  if(!row)continue
+  const line=node('div','')
+  line.append(linkTo(row.title+' →',base+'#9/'+row.route),action(de?'Entfernen':'Remove',()=>toggle(id)))
+  hero.append(line)
+ }
+ hero.append(linkTo(de?'Lernübersicht →':'Study dashboard →',base+'#12'),linkTo(de?'Unterricht planen →':'Tutor tools →',base+'#10/plan'))
+ if(region==='PK')hero.append(linkTo('Dispatch experience →',base+'#11'))
+}
+function toggle(id){
+ pinned=pinned.includes(id)?pinned.filter(x=>x!==id):[...pinned,id]
+ try{sessionStorage.setItem(key,JSON.stringify(pinned))}catch{}
+ render()
+}
+filters.className='filters'
+hero.id='plan'
+home.querySelector('nav').id='search'
+for(const [title,href] of [[de?'Mein Plan':'My plan','#plan'],[de?'Kurse':'Courses','#search'],[de?'Wege':'Routes','#routes'],[de?'Praxis':'Careers',base+'#5'],[de?'Konto':'Account',base+'#7']])jump.append(linkTo(title,href))
+document.body.append(jump)
+routeFinder(finder,region,base,school)
+
 function render(){
-  const visible=rows.filter(x=>(!select.value||x.level===select.value)&&
+  plan()
+  const visible=rows.filter(x=>groups.find(g=>g[0]===selected)[2](x)&&(!select.value||x.level===select.value)&&
     [x.title,x.courseId,x.level].join(' ').toLowerCase().includes(input.value.toLowerCase().trim()))
   results.replaceChildren()
   status.textContent=visible.length+(de?' Lernwege · ':' study routes · ')+(online?(de?'Aktueller Katalog':'Connected catalogue'):(de?'Lokaler Katalog':'Bundled catalogue'))
@@ -29,6 +101,11 @@ function render(){
       a.referrerPolicy='no-referrer'
       actions.append(a)
     }
+    const saved=pinned.includes(row.courseId)
+    const pin=action(saved?(de?'Gemerkt':'Saved'):(de?'Merken':'Save'),()=>toggle(row.courseId))
+    pin.setAttribute('aria-pressed',String(saved))
+    pin.setAttribute('aria-label',pin.textContent+' · '+row.title)
+    actions.append(pin)
     card.append(actions);results.append(card)
   }
 }
