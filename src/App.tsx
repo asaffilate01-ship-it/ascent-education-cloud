@@ -804,6 +804,7 @@ function AppRoutes() {
         <Route path="/schools" element={<SchoolHub />} />
     <Route path="/schools/finance" element={<SchoolHub key="finance" slug="finance" />} />
     <Route path="/schools/aviation" element={<SchoolHub key="aviation" slug="aviation" />} />
+    <Route path="/schools/hospitality" element={<SchoolHub slug="hospitality" />} />
     <Route path="/schools/travel" element={<SchoolHub key="travel" slug="travel" />} />
     <Route path="/schools/beauty" element={<SchoolHub key="beauty" slug="beauty" />} />
     <Route path="/schools/health" element={<SchoolHub key="health" slug="health" />} />
@@ -814,10 +815,10 @@ function AppRoutes() {
     <Route path="/schools/construction" element={<SchoolHub key="construction" slug="construction" />} />
     <Route path="/schools/creative" element={<SchoolHub key="creative" slug="creative" />} />
     <Route path="/schools/markets" element={<SchoolHub key="markets" slug="markets" />} />
-    <Route path="/schools/international" element={<SchoolHub key="international" slug="international" />} />
-    <Route path="/schools/aviation/courses" element={<SchoolHub key="air-courses" slug="aviation" labsOnly />} />
-    <Route path="/schools/travel/courses" element={<SchoolHub key="travel-courses" slug="travel" labsOnly />} />
-    <Route path="/schools/aviation/labs" element={<SchoolHub key="labs" slug="aviation" labsOnly />} />
+    <Route path="/schools/international" element={<Navigate replace to="/international-study" />} />
+    <Route path="/schools/aviation/courses" element={<SchoolHub slug="aviation" catalogue />} />
+    <Route path="/schools/travel/courses" element={<SchoolHub slug="travel" catalogue />} />
+    <Route path="/schools/aviation/labs" element={<Navigate replace to="/schools/aviation" />} />
     <Route path="*" element={<NotFound />} />
       </Routes>
       </div>

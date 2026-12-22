@@ -1,3 +1,4 @@
+import {programmeSchool,privateOutline,teachingSchools} from '@/lib/schoolRoutes';
 import AcademySchemeReview from '@/components/finance/AcademySchemeReview';
 import JhelumSlotPlanner from '@/components/teaching/JhelumSlotPlanner';
 import ModuleLecturerAssignment from '@/components/ModuleLecturerAssignment';
@@ -24,6 +25,7 @@ function ProgrammeWorkspace(){
   const verified=!authLoading&&!!user?.id&&!!user.tenantId&&user.roles?.includes(user.role)&&['centre_director','programme_leader'].includes(user.role);
   const filters=verified?[{column:'tenant_id',operator:'eq' as const,value:user!.tenantId!}]:[];
   const [selectedProgramme, setSelectedProgramme] = useState<string | null>(null);
+  const [school,setSchool]=useState('');
   const [query,setQuery]=useState(''),[status,setStatus]=useState('all'),[page,setPage]=useState(0);
   const { data: programmes, loading, error: programmeError, refetch: refreshProgrammes } = useSupabaseQuery('programmes', {
     enabled:verified, filters, orderBy: { column: 'title', ascending: true },
@@ -40,7 +42,7 @@ function ProgrammeWorkspace(){
   const programmeIds=new Set(programmes.map(p=>p.id));
   if(programmeIds.size!==programmes.length||programmes.some(p=>p.tenant_id!==user.tenantId)||new Set(modules.map(m=>m.id)).size!==modules.length||modules.some(m=>m.tenant_id!==user.tenantId||!programmeIds.has(m.programme_id)))return <DashboardLayout title="Programme Management"><p role="alert">Programme and module relationships could not be verified.</p><Button onClick={()=>{void refreshProgrammes();void refreshModules();}}>Retry records</Button></DashboardLayout>;
   const counts=enrolments.loading||enrolments.error?null:programmeEnrolmentCounts(user.tenantId!,programmes,enrolments.data);
-  const matches=programmes.filter(p=>(status==='all'||p.status===status)&&matchesLocalSearch([p.title,p.level,p.awarding_body,p.course_number].filter(Boolean).join(' '),query));
+  const matches=programmes.filter(p=>(!school||programmeSchool(p.course_number)?.slug===school)&&(status==='all'||p.status===status)&&matchesLocalSearch([p.title,p.level,p.awarding_body,p.course_number].filter(Boolean).join(' '),query));
   const last=Math.max(0,Math.ceil(matches.length/20)-1),currentPage=Math.min(page,last);
   const contentPath=user.role==='programme_leader'?'/programme/course-content':'/director/course-content';
   const selected = programmes.find((p) => p.id === selectedProgramme);
@@ -62,7 +64,7 @@ function ProgrammeWorkspace(){
           <p className="text-xs text-muted-foreground mt-1">Visible active enrolment records</p>
         </div>
         <div className="surface-card p-4 text-center">
-          <p className="text-2xl font-bold">{new Set(programmes.filter(p=>!isIndependentPreparation(p.awarding_body)).map(p=>p.awarding_body)).size}</p>
+          <p className="text-2xl font-bold">{new Set(programmes.filter(p=>!privateOutline(p)&&!isIndependentPreparation(p.awarding_body)).map(p=>p.awarding_body)).size}</p>
           <p className="text-xs text-muted-foreground mt-1">Awarding Bodies</p>
         </div>
         <div className="surface-card p-4 text-center">
@@ -72,6 +74,16 @@ function ProgrammeWorkspace(){
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><p className="min-w-0 flex-1 text-muted-foreground" role="status">{enrolments.loading?'Checking active enrolment records…':counts?'Counts reflect RLS-visible active enrolment records, not distinct learners, verified payments or guaranteed seats.':'Active enrolments could not be verified. Counts are unavailable; stored programme counters are not substituted.'}</p><Button variant="outline" disabled={enrolments.loading} onClick={()=>void enrolments.refetch()}>Refresh enrolment counts</Button></div>
+      <section className="surface-card mb-4 space-y-3 p-4" aria-label="School delivery">
+        <label className="block text-sm font-semibold">School
+          <select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={school} onChange={e=>{setSchool(e.target.value);setSelectedProgramme(null);setPage(0);setQuery('');setStatus('all');}}>
+            <option value="">All programmes including unclassified courses</option>
+            {teachingSchools.map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}
+          </select>
+        </label>
+        {school && <p className="text-sm" role="status">{matches.length} matching programmes · {matches.filter(privateOutline).length} private outlines. <Link className="underline" to={'/schools/'+school}>View public school information</Link></p>}
+        <p className="text-xs text-muted-foreground">Private outlines are for curriculum planning. They cannot accept enrolments or lecturer assignments.</p>
+      </section>
       <JhelumSlotPlanner/>
       <AcademySchemeReview/>
       <div className="mb-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Find a programme<Input type="search" maxLength={120} className="mt-1 min-h-11" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label><label className="text-sm font-medium">Programme status<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={status} onChange={e=>{setStatus(e.target.value);setPage(0);}}><option value="all">All statuses</option>{[...new Set(programmes.map(p=>p.status))].sort().map(value=><option key={value}>{value}</option>)}</select></label><p role="status" className="text-sm text-muted-foreground sm:col-span-2">{matches.length} of {programmes.length} recorded programmes shown</p></div>
@@ -92,10 +104,11 @@ function ProgrammeWorkspace(){
                   </div>
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{awardingBodyLabel(prog.awarding_body)}</span>
+                      <span className="text-[10px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{privateOutline(prog)?'Private outline':awardingBodyLabel(prog.awarding_body)}</span>
                       <span className="text-[10px] text-muted-foreground">{prog.level}</span>
                     </div>
                     <p className="text-sm font-semibold">{prog.title}</p>
+                    <p className="break-words text-xs text-muted-foreground">{prog.course_number} {programmeSchool(prog.course_number)?.title}</p>
                     <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1"><Award className="w-3 h-3" /> {isIndependentPreparation(prog.awarding_body)?'Non-credit preparation':(prog.credits||0)+' credits'}</span>
                       <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {prog.duration || '—'}</span>
@@ -118,7 +131,7 @@ function ProgrammeWorkspace(){
             <div className="flex items-center justify-between mb-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[10px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{awardingBodyLabel(selected.awarding_body)}</span>
+                  <span className="text-[10px] font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{privateOutline(selected)?'Private outline':awardingBodyLabel(selected.awarding_body)}</span>
                   <span className="text-[10px] text-muted-foreground">{selected.level}</span>
                 </div>
                 <h2 className="text-lg font-bold">{selected.title}</h2><Link className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4" to="/case-files" state={{caseRecord:{kind:'course',record:selected.id,title:selected.title}}}>Case file</Link>
@@ -143,6 +156,8 @@ function ProgrammeWorkspace(){
 
             <Button className="mb-4 w-full sm:w-auto" variant="outline" asChild><Link to={contentPath+'?'+new URLSearchParams({programme:selected.id})}>Review programme delivery</Link></Button>
             <h3 className="text-sm font-semibold mb-2">Modules</h3>
+            {!privateOutline(selected)&&<p className="mb-3 text-sm" role="status">{selectedModules.filter(m=>m.lecturer_id).length} of {selectedModules.length} modules have an assigned lecturer.</p>}
+            {selected.modules_count!=null&&selected.modules_count!==selectedModules.length&&<p className="mb-3 text-sm" role="alert">The recorded module count differs from the visible modules. Review the curriculum before scheduling.</p>}
             <div className="space-y-1.5">
               {selectedModules.map((mod) => (
                 <div key={mod.id} className="flex flex-wrap items-center justify-between p-2.5 surface-data rounded-lg">
@@ -154,7 +169,7 @@ function ProgrammeWorkspace(){
                     <span className="text-[10px] text-muted-foreground">{mod.code || ''}</span>
                     <StatusBadge status={mod.status} variant={mod.status === 'active' ? 'success' : 'warning'} />
                   </div>
-                  <ModuleLecturerAssignment moduleId={mod.id} tenantId={mod.tenant_id} lecturerId={mod.lecturer_id} onSaved={()=>void refreshModules()}/>
+                  {!privateOutline(selected)&&<ModuleLecturerAssignment moduleId={mod.id} tenantId={mod.tenant_id} lecturerId={mod.lecturer_id} onSaved={()=>void refreshModules()}/>}
                 </div>
               ))}
               {selectedModules.length === 0 && (

@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { schoolLink, selectedSchool } from '@/lib/schoolRoutes';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BriefcaseBusiness, Building2, GraduationCap, ShieldCheck } from 'lucide-react';
 import PublicNav from '@/components/PublicNav';
 import PublicFooter from '@/components/PublicFooter';
@@ -9,16 +10,18 @@ import PublicVacancies from '@/components/career/PublicVacancies';
 import PartnerCareerLinks from '@/components/career/PartnerCareerLinks';
 
 export default function Jobs() {
+  const [params] = useSearchParams();
+  const school = selectedSchool(params);
   return <div className="public-site min-h-dvh bg-background">
     <Seo canonical="/jobs" title="Jobs, Internships & Career Opportunities | UniPathway" description="Find your route to career opportunities in Pakistan: verified student placements, employer recruitment and independent job search." />
     <PublicNav />
     <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-8 sm:py-12">
       <PublicHero topic="careers">
-        <p className="text-label text-success">UniPathway Careers</p>
+        <p className="text-label text-success">UniPathway Careers{school && ' · '+school.title}</p>
         <h1 className="mt-3 text-3xl font-extrabold text-[#0B2D5B] dark:text-white sm:text-5xl">Find your next opportunity.</h1>
         <p className="mt-4 max-w-2xl text-slate-700 dark:text-slate-300">Explore work, internships and career development. Choose the route that fits you. Access to student opportunities requires a verified student account; other job seekers can search independently through XpertJobs.</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button asChild className="min-h-11"><Link to="/student/opportunities">Student jobs dashboard <ArrowRight aria-hidden="true" className="ml-2 size-4"/></Link></Button>
+          <Button asChild className="min-h-11"><Link to={schoolLink("/student/opportunities",params)}>Student jobs dashboard <ArrowRight aria-hidden="true" className="ml-2 size-4"/></Link></Button>
           <Button asChild variant="outline" className="min-h-11"><a href="https://xpertjobs.lovable.app/jobs">Search independent vacancies <ArrowRight aria-hidden="true" className="ml-2 size-4"/></a></Button>
         </div>
       </PublicHero>
@@ -33,7 +36,7 @@ export default function Jobs() {
           <BriefcaseBusiness aria-hidden="true" className="size-7 text-success"/>
           <h2 className="mt-3 text-lg font-bold">Work at UniPathway</h2>
           <p className="mt-2 text-sm text-muted-foreground">Explore our teaching-interest process. Contact our team about other employment enquiries; these are not advertised vacancies.</p>
-          <Button asChild variant="outline" className="mt-4 min-h-11"><Link to="/teach-with-us">Teach with us</Link></Button>
+          <Button asChild variant="outline" className="mt-4 min-h-11"><Link to={schoolLink("/teach-with-us",params)}>Teach with us</Link></Button>
           <Button asChild variant="link" className="mt-1 min-h-11"><Link to="/contact">Other employment enquiries</Link></Button>
         </article>
         <article className="min-w-0 rounded-xl border bg-card p-5">

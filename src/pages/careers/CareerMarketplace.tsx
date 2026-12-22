@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BriefcaseBusiness, CheckCircle2, GraduationCap, Search, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { selectedSchool } from '@/lib/schoolRoutes';
+import { Link, useSearchParams } from 'react-router-dom';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { db } from '@/lib/db';
@@ -27,9 +28,10 @@ export default function CareerMarketplace() {
 }
 
 function StudentJobs({ student, tenant }: { student: string; tenant: string }) {
+  const [params] = useSearchParams();
   const [jobs, setJobs] = useState<Opportunity[]>([]), [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [notice, setNotice] = useState(''), [actionError, setActionError] = useState('');
-  const [busy, setBusy] = useState(false), [refresh, setRefresh] = useState(0), [search, setSearch] = useState('');
+  const [busy, setBusy] = useState(false), [refresh, setRefresh] = useState(0), [search, setSearch] = useState<string>(()=>selectedSchool(params)?.job ?? '');
   const [kind, setKind] = useState('all'), [workMode, setWorkMode] = useState('all'), [view, setView] = useState<'jobs' | 'applications'>('jobs');
   const [selected, setSelected] = useState(''), [statement, setStatement] = useState(''), [consent, setConsent] = useState(false);
   const [uncertain, setUncertain] = useState(false);

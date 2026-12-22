@@ -1,7 +1,6 @@
 import { academyCatalogue } from "./academyCatalogue";
-import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowUpRight,
   ArrowLeft,
@@ -16,32 +15,33 @@ import {
   Languages,
   Building,
   Palette,
-  GraduationCap,
+  Hotel,
   LineChart,
 } from "lucide-react";
 
-const de: boolean = false;
-const brand = "UniPathway";
+import { matchesLocalSearch } from "@/lib/localSearch";
+import PublicNav from "@/components/PublicNav";
+import PublicFooter from "@/components/PublicFooter";
+import { routePhase, registerInterestUrl } from "@/lib/launchPhases";
+import type { STUDY_AREAS } from "@/lib/courseInterest";
 
 type School = {
   slug: string;
   title: string;
   icon: typeof Plane;
   topics: string[];
-
-  host: string;
-  path: string;
-  occupation?: string;
-  guide?: string;
+  area: typeof STUDY_AREAS[number]["id"];
+  description: string;
+  path?: string;
 };
 const schools: School[] = [
   {
     slug: "finance",
     title: "School of Accounting & Finance",
     icon: Calculator,
-    topics: ["Accounting", "ACCA preparation", "Bookkeeping"],
-
-    host: "Explore an accounts assistant project with a supervised finance team.",
+    topics: ["ACCA preparation", "AAT enquiries", "Bookkeeping", "Financial markets"],
+    area: "accounting",
+    description: "Compare bookkeeping and accounting skills with professional exam preparation. Ask which papers match your previous study.",
     path: "/finance-academy",
   },
   {
@@ -53,10 +53,20 @@ const schools: School[] = [
       "Cabin crew",
       "Flight dispatch",
       "Airline systems",
+      "IATA exam preparation enquiries",
+      "PCAA licensing guidance",
     ],
-
-    host: "Explore supervised observation with an airport team, airline, private operator or handling company.",
-    path: "/schools/aviation/courses",
+    area: "aviation",
+    description: "Explore airport operations, passenger services and the role of a flight dispatcher. Ask admissions which routes are planned in Pakistan and whether any practical training or industry recognition is included.",
+  },
+  {
+    slug: "hospitality",
+    title: "School of Hospitality",
+    icon: Hotel,
+    topics: ["Hotel operations", "Guest services", "Food and beverage service", "Food hygiene"],
+    area: "hospitality",
+    description: "Explore front desk operations, guest care and food service. Compare hospitality management diplomas and ask which practical sessions are available.",
+    path: "/qualifications?q=hospitality+tourism",
   },
   {
     slug: "travel",
@@ -68,17 +78,17 @@ const schools: School[] = [
       "Rail and hotels",
       "Amadeus and GDS",
     ],
-
-    host: "Ask a tour operator, hotel or travel agency for a supervised itinerary and reservations project.",
-    path: "/schools/travel/courses",
+    area: "travel",
+    path: "/qualifications?q=tourism",
+    description: "Explore itinerary planning, ticketing and travel reservations. Ask which booking systems are available and whether the course includes supervised practice.",
   },
   {
     slug: "beauty",
-    title: "Beauty & Wellness Academy",
+    title: "School of Beauty & Wellness",
     icon: Sparkles,
     topics: ["Salon service", "Hygiene", "Client care", "Beauty business"],
-
-    host: "Explore salon reception, stock planning and supervised customer service. No invasive procedures or treatment certification.",
+    area: "beauty",
+    description: "Planned women’s training covers make-up, skincare, salon hygiene and client care. Check practical attendance and kit requirements before applying.",
     path: "/beauty-aesthetics",
   },
   {
@@ -91,53 +101,53 @@ const schools: School[] = [
       "Communication",
       "Health services",
     ],
-
-    host: "Explore non-clinical administration and supervised care service observation. No clinical practice is authorised.",
-    path: "/qualifications",
+    area: "health",
+    description: "Explore communication, safeguarding and service administration. Check the qualification level and any workplace requirements with admissions.",
+    path: "/qualifications?q=health+social",
   },
   {
     slug: "business",
     title: "School of Business & Management",
     icon: Briefcase,
     topics: ["Enterprise", "Management", "Marketing"],
-
-    host: "Request a supervised sales, administration or operations project with a local employer.",
-    path: "/qualifications",
+    area: "business",
+    description: "Compare routes in entrepreneurship, marketing and management. Check entry requirements for your preferred qualification level.",
+    path: "/qualifications?q=business",
   },
   {
     slug: "technology",
     title: "School of Technology",
     icon: Monitor,
-    topics: ["AI", "Software engineering", "Cloud and IT"],
-
-    host: "Build a fictional demo for a software team and request feedback.",
+    topics: ["AI", "Software engineering", "Cloud and IT", "Microsoft, AWS and Cisco certification preparation"],
+    area: "technology",
+    description: "Explore programming, cloud infrastructure and AI. Ask about prerequisites, software and computer access for practical work.",
     path: "/tech-academy",
   },
   {
     slug: "languages",
     title: "School of Languages",
     icon: Languages,
-    topics: ["IELTS", "English", "German"],
-
-    host: "Seek a supervised multilingual customer service project.",
+    topics: ["IELTS preparation", "English", "German exam preparation"],
+    area: "languages",
+    description: "Choose English language support, IELTS preparation or German. Ask about starting levels and preparation for your target exam.",
     path: "/ielts-preparation",
   },
   {
     slug: "tuition",
-    title: "School of Academic Studies",
+    title: "School of STEM & Academic Tuition",
     icon: BookOpen,
-    topics: ["Matric", "FSc", "O and A levels"],
-
-    host: "Ask about supervised peer tutoring and age-appropriate career visits.",
+    topics: ["Classes 9–12", "Matric and FSc", "O and A levels", "Maths, sciences and computing"],
+    area: "tuition",
+    description: "Choose your class and exam board. Explore maths, physics, chemistry, biology, computer science and ICT, alongside English and commerce.",
     path: "/tuition",
   },
   {
     slug: "construction",
-    title: "School of Construction & Surveying",
+    title: "School of Construction & Quantity Surveying",
     icon: Building,
     topics: ["Quantity surveying", "Estimating", "BOQ"],
-
-    host: "Ask a quantity surveyor for a supervised measurement task using fictional drawings.",
+    area: "construction",
+    description: "Explore measurement, cost estimates and bills of quantities. Check which software and drawing skills your course requires.",
     path: "/quantity-surveying",
   },
   {
@@ -145,38 +155,75 @@ const schools: School[] = [
     title: "School of Creative Arts",
     icon: Palette,
     topics: ["Design", "Crafts", "Sewing"],
-
-    host: "Develop a portfolio brief with a craft studio or textiles business.",
+    area: "creative",
+    description: "Explore materials, garment making and design. Ask which tools and supplies are needed for your chosen subject.",
     path: "/creative-crafts",
   },
   {
     slug: "markets",
-    title: "School of Financial Markets",
+    title: "Quantminster Academy · Financial Markets",
     icon: LineChart,
     topics: ["Economics", "Risk", "Simulated trading"],
-
-    host: "Explore research and reporting tasks with a finance mentor.",
+    area: "markets",
+    description: "Study financial markets and risk through simulations. This is education only and does not involve live trading.",
     path: "/trading-academy",
   },
-  {
-    slug: "international",
-    title: "School of International Studies",
-    icon: GraduationCap,
-    topics: ["University preparation", "Admissions", "Study abroad"],
+];
+const sections = [
+  ["Technology, business & care", ["technology", "business", "finance", "health"]],
+  ["Travel, hospitality & practical skills", ["travel", "hospitality", "aviation", "construction"]],
+  ["Arts, beauty, languages & tuition", ["creative", "beauty", "languages", "tuition"]],
+] as const;
 
-    host: "Ask a student services team about a supervised research project.",
-    path: "/international-study",
+const enquiry = (course: string, area = "qualifications") =>
+  "/contact?" + new URLSearchParams({ area, course }) + "#contact-form";
+
+const routes = [
+  {
+    title: "Qualifications",
+    detail: "Browse proposed qualifications. Ask about NCFE and Highfield availability and centre approval.",
+    links: [
+      ...["OTHM", "Qualifi", "ATHE", "Pearson BTEC"].map(body => [body, "/qualifications?body=" + encodeURIComponent(body)]),
+      ["Ask about NCFE", enquiry("NCFE qualifications")],
+      ["Ask about Highfield", enquiry("Highfield qualifications")],
+    ],
+  },
+  {
+    title: "Professional & exam preparation",
+    detail: "Check preparation options, exam fees and recognition separately. Ask about licensing before choosing an aviation route.",
+    links: [
+      ["ACCA", "/finance-academy"], ["Ask about AAT", enquiry("AAT preparation", "accounting")],
+      ["Tech certification prep", "/tech-academy"], ["Language prep", "/schools/languages"],
+      ["Quantminster Academy", "/trading-academy"], ["IATA & PCAA enquiries", "/schools/aviation"],
+    ],
+  },
+  {
+    title: "Degree pathways & study abroad",
+    detail: "Compare foundation preparation, a foundation degree and a bachelor’s degree. A university must confirm entry, credit transfer and any top-up route.",
+    links: [
+      ["Foundation preparation", "/qualifications?q=foundation"],
+      ["Ask about a foundation degree", enquiry("Foundation degree entry and progression")],
+      ...[4,5,6].map(level => ["Level "+level, "/qualifications?level="+level]),
+      ["Degree completion and top-ups", "/university-progression"],
+      ["Study abroad guidance", "/international-study"],
+    ],
   },
 ];
 
+function ClassLinks() {
+  return <nav className="flex flex-wrap gap-2" aria-label="Tuition by class">
+    {[9,10,11,12].map(year => <Link className="inline-flex min-h-11 items-center rounded-lg border px-4 font-semibold hover:underline" key={year} to={"/tuition/class-"+year}>Class {year}</Link>)}
+  </nav>;
+}
+
 export function SchoolDirectory() {
-  const [search, setSearch] = useState("");
-  const matches = schools.filter((s) =>
-    [s.title, ...s.topics, s.host]
-      .join(" ")
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
-  );
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(() => (params.get("school") || "").slice(0,120));
+  const matches = schools.filter(s => s.slug !== "markets" && matchesLocalSearch(
+    [s.title, ...s.topics, s.description, s.slug === "finance" ? "Quantminster Academy" : "",
+      s.slug === "tuition" ? "Class 9 Class 10 Class 11 Class 12" : ""].join(" "), search));
+  const pathways = routes.filter(route => matchesLocalSearch(
+    [route.title, route.detail, ...route.links.map(([label]) => label)].join(" "), search));
   return (
     <section
       className="mx-auto w-full max-w-7xl scroll-mt-24 px-4 py-10 sm:px-6"
@@ -186,28 +233,45 @@ export function SchoolDirectory() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-primary">
-            {brand} · PK
+            Study in Pakistan
           </p>
           <h2
             className="mt-2 text-3xl font-bold tracking-tight"
             id="study-schools-title"
           >
-            {de ? "Fachbereiche und Akademien" : "Explore our schools"}
+            Explore our schools
           </h2>
         </div>
         <input
           type="search"
           className="min-h-12 w-full rounded-xl border bg-background px-4 text-base sm:w-72"
-          aria-label={de ? "Fachbereich finden" : "Find a school"}
-          placeholder={
-            de ? "Fach oder Beruf suchen" : "Search by school or skill"
-          }
+          aria-label="Find a school"
+          maxLength={120}
+          placeholder="School, exam or qualification"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {matches.map(({ slug, title, icon: Icon, topics }) => (
+      {!search && <nav aria-label="Jump to study options" className="mb-3 flex flex-wrap gap-x-4 text-sm font-semibold lg:hidden">
+        {[
+          ["school-classes", "Classes 9–12"],
+          ["school-route-0", "Qualifications"],
+          ["school-route-1", "Exam prep"],
+          ["school-route-2", "Degrees & study abroad"],
+        ].map(([id,label]) => <button type="button" key={id} className="py-3 underline" onClick={()=>{
+          const target = document.getElementById(id);
+          target?.focus({preventScroll:true});
+          target?.scrollIntoView({block:"start",behavior:"instant"});
+        }}>{label}</button>)}
+      </nav>}
+      {search && <button type="button" className="min-h-11 font-semibold underline" onClick={()=>setSearch("")}>Clear search</button>}
+      {sections.map(([name, slugs]) => {
+        const group = slugs.flatMap(slug => matches.filter(s => s.slug === slug));
+        if (!group.length) return null;
+        return <section key={name} className="mt-7">
+        <h3 className="mb-3 text-lg font-semibold">{name}</h3>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {group.map(({ slug, title, icon: Icon, topics }) => (
           <Link
             key={slug}
             to={"/schools/" + slug}
@@ -219,64 +283,35 @@ export function SchoolDirectory() {
               </span>
               <ArrowUpRight size={19} aria-hidden />
             </span>
-            <h3 className="text-lg font-semibold leading-tight">{title}</h3>
+            <h4 className="font-semibold leading-tight">{title}</h4>
             <span className="text-sm leading-relaxed text-muted-foreground">
               {topics.join(" · ")}
             </span>
           </Link>
         ))}
-      </div>
-      {!matches.length && (
-        <button
-          type="button"
-          className="min-h-12 underline"
-          onClick={() => setSearch("")}
-        >
-          {de
-            ? "Keine Treffer – alle anzeigen"
-            : "No matches · Show all schools"}
-        </button>
+        </div>
+        </section>;
+      })}
+      {matches.some(s=>s.slug==="tuition") && <div id="school-classes" tabIndex={-1} className="mt-5 scroll-mt-28 flex flex-wrap items-center gap-3">
+        <strong>Find tuition by class</strong><ClassLinks />
+      </div>}
+      {!matches.length && !pathways.length && (
+        <p role="status">No matches. Try another subject or qualification.</p>
       )}
-      <p className="mt-4 text-sm text-muted-foreground">
-        {de
-          ? "Kursinformationen und Berufsorientierung. Termine, Praxisplätze und Förderung sind vorab zu klären."
-          : "Explore subjects and course information. Confirm current courses, employer places and funding with the school."}
-      </p>
+
+      {pathways.length > 0 && <div className="mt-10 grid gap-6 border-t pt-7 lg:grid-cols-3">
+        {pathways.map(({title,detail,links},index) => <section id={"school-route-"+index} tabIndex={-1} key={title} className="min-w-0 scroll-mt-28">
+          <h3 className="text-xl font-semibold">{title}</h3>
+          <p className="my-3 text-sm leading-relaxed text-muted-foreground">{detail}</p>
+          <div className="flex flex-wrap gap-x-4">
+            {links.map(([label,to]) => <Link key={label} className="inline-flex min-h-11 items-center py-2 text-sm font-semibold text-primary underline underline-offset-4" to={to}>{label}</Link>)}
+          </div>
+        </section>)}
+      </div>}
     </section>
   );
 }
 
-const labs: [number, string, string][] = [
-  [0, "NCFE • Aviation Operations on the Ground (Knowledge)", "L2"],
-  [1, "NCFE • Introduction to Cabin Crew", "L2"],
-  [2, "NCFE • Travel and Tourism, Aviation certificate", "L3"],
-  [3, "NCFE • Travel and Tourism, Aviation diploma", "L3"],
-  [4, "OTHM • Airline, Airport and Aviation Management", "L4"],
-  [5, "OTHM • Airline, Airport and Aviation Management", "L5"],
-  [6, "OTHM • Logistics and Supply Chain Management", "L6"],
-  [7, "OTHM • Logistics and Supply Chain Management", "L7"],
-  [8, "Passenger Ground Services", "IATA"],
-  [9, "Airport Ramp Services with IGOM", "IATA"],
-  [10, "Foundation in Travel and Tourism with Amadeus", "IATA"],
-  [11, "Cargo Introductory Diploma", "IATA"],
-  [12, "Airport services and accessibility", "Professional"],
-  [13, "Cabin hospitality and aviation English", "Professional"],
-  [14, "Flight planning and dispatch", "Professional"],
-  [15, "Airline operations control", "Professional"],
-  [16, "Private jet handling and VIP concierge", "Professional"],
-  [17, "Charter brokerage and scheduling", "Professional"],
-  [18, "Air cargo and freight forwarding", "Professional"],
-  [19, "Airline systems and reservations", "Professional"],
-  [20, "Airport IT, data and AI", "Professional"],
-  [21, "Defensive IT and software testing", "Professional"],
-  [22, "Rail, transfers and airline retail", "Professional"],
-  [23, "Aviation German and workplace communication", "Professional"],
-  [24, "Human factors and safety awareness", "Professional"],
-  [25, "Amadeus, Sabre and Travelport reservations", "Certification"],
-  [26, "Microsoft Power BI data analysis", "Certification"],
-  [27, "AWS cloud foundations", "Certification"],
-  [28, "CompTIA IT support", "Certification"],
-];
 function CourseList({ travel = false }: { travel?: boolean }) {
   const [q, setQ] = useState("");
   const [params, setParams] = useSearchParams();
@@ -285,7 +320,7 @@ function CourseList({ travel = false }: { travel?: boolean }) {
       !travel || [2, 3, 8, 10, 12, 13, 16, 17, 19, 22, 23, 25].includes(c.id),
   );
   const name = (c: (typeof options)[number]) =>
-    de ? labs.find((row) => row[0] === c.id)?.[1] || c.title : c.title;
+    c.title;
   const rows = options.filter((c) =>
     [c.title, name(c), c.code, c.track, c.level, ...c.topics]
       .join(" ")
@@ -294,43 +329,37 @@ function CourseList({ travel = false }: { travel?: boolean }) {
   );
   const course = options.find((c) => c.code === params.get("course"));
   const enrol = (code: string, title: string) =>
-    "/contact?course=" +
-    encodeURIComponent(code + " · " + title);
+    enquiry(code + " · " + title, travel ? "travel" : "aviation");
   function open(code?: string) {
     const next = new URLSearchParams(params);
     if (code) next.set("course", code);
     else next.delete("course");
     setParams(next);
   }
+  if (params.has("course") && !course) return <section role="alert">That course is unavailable in this school. <button className="min-h-11 underline" onClick={() => open()}>View all courses</button></section>;
   if (course)
     return (
       <section
         className="my-8 min-w-0 rounded-2xl border bg-card p-5 sm:p-8"
-        aria-label={de ? "Kursbeschreibung" : "Course information"}
+        aria-label={"Course information"}
       >
         <button
           type="button"
           className="mb-4 min-h-11 font-semibold text-primary underline"
           onClick={() => open()}
         >
-          ← {de ? "Zur Kursübersicht" : "All courses"}
+          ← {"All courses"}
         </button>
         <p className="text-sm font-medium">
           {course.code} · {course.level}
         </p>
         <h2 className="my-3 text-2xl font-bold">{name(course)}</h2>
-        {de && (
-          <p className="mb-3">
-            Fachunterricht auf Englisch. Die Kursbezeichnung beschreibt die
-            Vorbereitung. Anerkennung, Prüfung und Förderung bitte vor der
-            Anmeldung klären.
-          </p>
-        )}
+        
         <p>{course.description}</p>
         <div className="mt-6 grid gap-6 md:grid-cols-2">
           <div>
             <h3 className="font-semibold">
-              {de ? "Themen" : "What you’ll cover"}
+              {"What you’ll cover"}
             </h3>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               {course.topics.map((t) => (
@@ -340,32 +369,26 @@ function CourseList({ travel = false }: { travel?: boolean }) {
           </div>
           <div className="space-y-3">
             <h3 className="font-semibold">
-              {de ? "Organisation" : "Course and delivery"}
+              {"Course and delivery"}
             </h3>
             <p>{course.detail}</p>
             <p>
-              {de
-                ? "Präsenzunterricht oder online je nach Gruppe. Die Lehrkraft gibt das Lernmaterial nach Anmeldung frei."
-                : "Classroom or online, subject to the cohort. A tutor assigns lessons, practical work and feedback through your learning account."}
+              {"Classroom or online, subject to the cohort. A tutor assigns lessons, practical work and feedback through your learning account."}
             </p>
             <h3 className="font-semibold">
-              {de ? "Zugang und Kosten" : "Entry and fees"}
+              {"Entry and fees"}
             </h3>
             <p>
-              {de
-                ? "Vorkenntnisse, Termine, Dauer, Unterrichtsgebühr und externe Prüfungskosten vorab anfragen."
-                : "Ask for entry requirements, location, duration, next intake, tuition price and separate exam costs before applying."}
+              {"Ask for entry requirements, location, duration, next intake, tuition price and separate exam costs before applying."}
             </p>
             <p>
-              {de
-                ? "Keine Zusage für Abschluss oder Praktikum."
-                : "Independent study pathway. Official assessment, accreditation, funding and placements require separate confirmation."}
+              {"Independent study pathway. Official assessment, accreditation, funding and placements require separate confirmation."}
             </p>
             <Link
               className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground"
               to={enrol(course.code, name(course))}
             >
-              {de ? "Kurs anfragen" : "Enquire about this course"}
+              {"Enquire about this course"}
             </Link>
           </div>
         </div>
@@ -374,25 +397,23 @@ function CourseList({ travel = false }: { travel?: boolean }) {
   return (
     <section className="my-8" id="course-list">
       <h2 className="text-2xl font-bold">
-        {de ? "Kursübersicht" : travel ? "Travel courses" : "Aviation courses"}
+        {travel ? "Travel courses" : "Aviation courses"}
       </h2>
       <p className="my-3">
-        {de
-          ? "Kursinhalte und Lernwege vergleichen. Externe Abschlüsse und Förderung sind gesondert zu klären."
-          : "Compare subjects, course content and entry information. External qualifications and funding are subject to approval."}
+        {"Compare subjects, course content and entry information. External qualifications and funding are subject to approval."}
       </p>
       <input
         className="mb-3 min-h-12 w-full rounded-xl border bg-background px-4"
-        aria-label={de ? "Kurse suchen" : "Search courses"}
+        aria-label={"Search courses"}
         placeholder={
-          de ? "Fach oder Kurs suchen" : "Search by subject, level or skill"
+          "Search by subject, level or skill"
         }
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
       <p role="status">
-        {rows.length} {de ? "Kurse" : "courses"}
+        {rows.length} {"courses"}
       </p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((c) => (
@@ -405,15 +426,13 @@ function CourseList({ travel = false }: { travel?: boolean }) {
             </span>
             <h3 className="text-lg font-semibold">{name(c)}</h3>
             <p className="text-sm text-muted-foreground">
-              {de
-                ? "Unterrichtssprache Englisch · " + c.topics.length + " Themen"
-                : c.description}
+              {c.description}
             </p>
             <Link
               className="mt-auto inline-flex min-h-11 items-center font-semibold text-primary underline"
               to={"?course=" + c.code}
             >
-              {de ? "Kursdetails" : "View course information"} →
+              {"View course information"} →
             </Link>
           </article>
         ))}
@@ -422,125 +441,71 @@ function CourseList({ travel = false }: { travel?: boolean }) {
   );
 }
 
-export default function SchoolPage({
-  slug,
-  labsOnly,
-}: {
-  slug?: string;
-  labsOnly?: boolean;
-}) {
-  const school = schools.find((s) => s.slug === slug);
-  const aviation = slug === "aviation",
-    travel = slug === "travel";
-  const [infoParams] = useSearchParams();
-  return (
-    <main
-      className="mx-auto min-h-screen w-full max-w-7xl px-4 pb-28 pt-10 sm:px-8"
-      lang={de ? "de" : "en"}
-    >
-      <nav
-        aria-label={de ? "Orientierung" : "School navigation"}
-        className="mb-6 flex flex-wrap gap-x-6 font-medium"
-      >
-        <Link className="inline-flex min-h-12 items-center gap-2" to="/">
-          <ArrowLeft size={18} />
-          {brand}
+export default function SchoolPage({slug,catalogue}: {slug?: string; catalogue?: boolean}) {
+  const [params] = useSearchParams();
+  const academy = slug === "travel" || slug === "aviation";
+  const school = schools.find(item => item.slug === slug);
+  return <div className="public-site min-h-dvh bg-background">
+    <PublicNav />
+    <main className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-8">
+      {academy && (catalogue || params.has("course")) ? <>
+        <Link className="inline-flex min-h-12 items-center underline" to={"/schools/"+slug}>Back to school</Link>
+        <h1 className="text-3xl font-semibold">{school?.title}</h1>
+        <CourseList key={slug} travel={slug==="travel"} />
+      </> : !school ? <>
+        <h1 className="sr-only">UniPathway schools</h1>
+        <SchoolDirectory />
+      </> : <>
+        <Link className="mb-4 inline-flex min-h-12 items-center gap-2 font-semibold" to="/schools">
+          <ArrowLeft size={18} aria-hidden />All schools
         </Link>
-        <Link className="inline-flex min-h-12 items-center" to="/schools">
-          {de ? "Alle Fachbereiche" : "All schools"}
-        </Link>
-      </nav>
-      {labsOnly || ((aviation || travel) && infoParams.has("course")) ? (
-        <CourseList travel={travel} />
-      ) : !school ? (
-        <>
-          <h1 className="text-3xl font-bold">{brand}</h1>
-          <SchoolDirectory />
-        </>
-      ) : (
-        <>
-          <section className="rounded-3xl bg-primary p-6 text-primary-foreground sm:p-10">
-            <school.icon size={36} aria-hidden />
-            <h1 className="my-5 text-3xl font-bold tracking-tight sm:text-5xl">
-              {school.title}
-            </h1>
-            <p className="mb-6 max-w-3xl text-lg">
-              {school.topics.join(" · ")}
-            </p>
-            <div className="flex flex-wrap items-center gap-5">
-              <Link
-                className="inline-flex min-h-12 items-center rounded-xl bg-background px-5 font-semibold text-foreground"
-                to={school.path}
-              >
-                {aviation
-                  ? de
-                    ? "Luftfahrtkurse"
-                    : "All aviation courses"
-                  : travel
-                    ? de
-                      ? "Reisekurse"
-                      : "Travel courses"
-                    : de
-                      ? "Angebote ansehen"
-                      : "Explore options"}
+        <header className="rounded-3xl bg-primary p-6 text-primary-foreground sm:p-10">
+          <school.icon size={36} aria-hidden />
+          <h1 className="my-5 text-3xl font-bold tracking-tight sm:text-5xl">{school.title}</h1>
+          <p className="max-w-3xl text-lg">{school.description}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+            {academy && <Link className="py-3 font-semibold underline" to={"/schools/"+slug+"/courses"}>View course information</Link>}
+            {school.path && <Link className="inline-flex min-h-12 items-center font-semibold underline" to={school.path}>
+              {school.path.startsWith("/qualifications") ? "Browse qualifications" : "View course details"}
+            </Link>}
+            {slug === "finance" && <Link className="py-3 underline" to="/trading-academy">Quantminster Academy</Link>}
+            {slug === "languages" && <Link className="py-3 underline" to="/german-preparation">German preparation</Link>}
+            <Link className="inline-flex min-h-12 items-center rounded-xl bg-background px-5 font-semibold text-foreground" to={registerInterestUrl(school.area)}>
+              {academy && <Link className="py-3 font-semibold underline" to={"/schools/"+slug+"/courses"}>View course information</Link>}
+            {school.path && routePhase(school.path) === 1 ? "Enquire about enrolment" : "Register interest"}
+            </Link>
+          </div>
+        </header>
+        {slug === "tuition" && <div className="mt-6"><ClassLinks /></div>}
+        <div className="mt-8 grid gap-8 md:grid-cols-2">
+          <section>
+            <h2 className="text-2xl font-semibold">Subjects of interest</h2>
+            <p className="my-3 text-muted-foreground">Choose a subject to ask admissions about availability, fees and teaching staff.</p>
+            <ul className="divide-y">{school.topics.map(topic => <li key={topic}>
+              <Link className="flex min-h-12 items-center justify-between gap-2 py-3 font-semibold text-primary hover:underline"
+                to={"/contact?" + new URLSearchParams({subject:"Course Enquiry",area:school.area,course:school.title+" – "+topic})+"#contact-form"}>
+                {topic}<ArrowUpRight size={18} aria-hidden />
               </Link>
+            </li>)}</ul>
+          </section>
+          <section className="rounded-2xl bg-muted p-6">
+            <h2 className="text-xl font-semibold">Before you enrol</h2>
+            <p className="mt-3">Ask about entry requirements, your teacher’s experience and online or in-person timetables. Admissions must confirm your place before you can start.</p>
+            <Link className="block py-3 font-semibold underline" to={"/contact?" + new URLSearchParams({area:school.area,course:school.title+" – teaching staff and class times"})+"#contact-form"}>Ask about teachers and class times</Link>
+            <Link className="inline-flex min-h-12 items-center font-semibold underline" to="/login">Sign in to the learning portal</Link>
+            <div className="flex flex-wrap gap-x-5">
+              <Link className="py-3 underline" to="/student/courses">My enrolled courses</Link>
+              <Link className="py-3 underline" to="/lecturer/teaching">My teaching</Link>
+            </div>
+            <h2 className="mt-5 text-xl font-semibold">Teaching and jobs</h2>
+            <div className="flex flex-wrap gap-x-6">
+              <Link className="py-3 underline" to={"/teach-with-us?school="+slug}>Teach with UniPathway</Link>
+              <Link className="py-3 underline" to={"/jobs?school="+slug}>Jobs and opportunities</Link>
             </div>
           </section>
-          <div className="my-6 grid gap-5 md:grid-cols-2">
-            <section className="rounded-2xl border p-6">
-              <h2 className="mb-3 text-xl font-bold">
-                {de ? "Unterricht und Beratung" : "How you’ll study"}
-              </h2>
-              <p>
-                {de
-                  ? "Die Schule berät zu Einstieg, Präsenzunterricht und Online-Terminen. Aufgaben und Rückmeldungen erhalten Sie nach der Anmeldung im Lernbereich."
-                  : "Ask the school about classroom and online options, entry requirements and course fees. Enrolled learners receive assignments and feedback in their private learning area."}
-              </p>
-              <ul className="mt-4 list-disc pl-5">
-                {school.topics.map((topic) => (
-                  <li key={topic}>{topic}</li>
-                ))}
-              </ul>
-            </section>
-            <section className="rounded-2xl border p-6">
-              <h2 className="mb-3 text-xl font-bold">
-                {de ? "Berufseinstieg und Praktikum" : "Work experience"}
-              </h2>
-              <p>{school.host}</p>
-              {slug === "languages" && (
-                <Link className="block py-3 underline" to="/german-preparation">
-                  German preparation
-                </Link>
-              )}
-              {school.guide && (
-                <a
-                  href={school.guide}
-                  className="mt-3 inline-block py-3 font-semibold underline"
-                >
-                  {school.occupation} ↗
-                </a>
-              )}
-              <p className="mt-3 text-sm text-muted-foreground">
-                {de
-                  ? "Ausbildung mit Betrieb und Berufsschule klären. Für einen Bildungsgutschein vor Beginn die individuelle Förderfähigkeit sowie die Zulassung von Träger und Maßnahme prüfen."
-                  : "Ask about supervised tasks, access, insurance and feedback. No placement, qualification or funding is guaranteed."}
-              </p>
-            </section>
-          </div>
-          {(aviation || travel) && <CourseList travel={travel} />}
-          <div className="sticky bottom-2 mt-8 flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-background p-3 shadow-lg">
-            <Link to="/schools" className="py-3 font-semibold">
-              {de ? "Fachbereiche" : "Schools"}
-            </Link>
-            <Link
-              to="/contact"
-              className="rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground"
-            >
-              {de ? "Beratung anfragen" : "Enquire"}
-            </Link>
-          </div>
-        </>
-      )}
+        </div>
+      </>}
     </main>
-  );
+    <PublicFooter />
+  </div>;
 }

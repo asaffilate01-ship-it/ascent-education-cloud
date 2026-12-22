@@ -1,6 +1,6 @@
 /** Proposed teaching priorities. Listing here is not equivalent to current centre approval, enrolment availability or a funded place. */
 export const programmePriorities = [
-  { id: 'beauty', title: 'Women’s Beauty & Aesthetics Academy', category: 'Primary', description: 'Planned ladies’ salon and beauty-therapy courses; CIBTAC centre approval and individual CPD UK course certification require verification.', to: '/beauty-aesthetics' },
+  { id: 'beauty', title: 'School of Beauty & Wellness', category: 'Primary', description: 'Planned ladies’ salon and beauty-therapy courses; CIBTAC centre approval and individual CPD UK course certification require verification.', to: '/beauty-aesthetics' },
   { id: 'othm', title: 'UK business and professional diplomas', category: 'Primary', description: 'Technology, business and accounting diplomas at Levels 3–5 are priorities for later in 2027, subject to approvals and confirmed intake. Other titles remain future research options.', to: '/qualifications?body=OTHM' },
   { id: 'qualifi', title: 'UK technology and care diplomas', category: 'Primary', description: 'Technology, business and accounting Levels 3–5 are priorities for later in 2027, subject to approvals and confirmed intake. Other subjects remain future options.', to: '/qualifications?body=Qualifi' },
   { id: 'accountancy', title: 'Accounting and finance', category: 'Primary', description: 'ACCA examination preparation is planned for January; bookkeeping, tax and finance courses follow later. Official examinations are separate.', to: '/finance-academy' },

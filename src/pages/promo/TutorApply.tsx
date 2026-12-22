@@ -6,7 +6,8 @@ import {
 import Seo from '@/components/Seo';
 import { TutorSummary } from '@/components/enquiry/TutorSummary';
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { selectedSchool } from '@/lib/schoolRoutes';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Check, ArrowRight, ArrowLeft, ShieldCheck } from 'lucide-react';
 import {
   fields,
@@ -35,14 +36,20 @@ const headings = [
 ];
 const hints = [
   'Enter your contact details so we can get in touch.',
-  'Choose all that apply. Use the details box for specific papers and levels.',
+  'Choose all that apply. For an unlisted subject choose Other and give the subject, level and papers in the details box.',
   'Include teaching and industry work. Enter zero or “None” where you are just starting out.',
   'Select every window that works for you. Give exact limits below. These are preferences, not confirmed shifts.',
   'Copy the text from your CV and paste it below. Leave out ID numbers, your home address, date of birth and other people’s contact details.',
   'Review your details and CV, then submit your application.',
 ];
 export default function TutorApply({ guided = false }: { guided?: boolean }) {
-  const [a, set] = useState(emptyForm),
+  const [params] = useSearchParams();
+  const [a, set] = useState(() => {
+    const form = emptyForm();
+    const school = selectedSchool(params);
+    if (school) form.detail = school.title + ' — ';
+    return form;
+  }),
     [step, go] = useState(0),
     [errors, show] = useState<Record<string, string>>({}),
     [token, verify] = useState(''),

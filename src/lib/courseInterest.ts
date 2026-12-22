@@ -10,7 +10,14 @@ export const STUDY_AREAS = [
   {id:'accounting',label:'Accounting and finance',detail:'Accounting, finance, trading education and professional exam preparation'},
   {id:'languages',label:'IELTS, German and other languages',detail:'Language learning and exam preparation'},
   {id:'construction',label:'Quantity surveying and construction',detail:'Measurement, BOQ, estimating, commercial management and retrofit cost skills'},
-  {id:'creative',label:'Beauty, art, crafts and sewing',detail:'Creative and vocational skills'},
+  {id:'creative',label:'Art, crafts and sewing',detail:'Creative and vocational skills'},
+  {id:'aviation',label:'Aviation',detail:'Explore airport operations, passenger services and the role of a flight dispatcher. Ask admissions which routes are planned in Pakistan and whether any practical training or industry recognition is included.'},
+  {id:'hospitality',label:'Hospitality',detail:'Hotel operations, guest services, food and beverage service and food hygiene'},
+  {id:'travel',label:'Travel and tourism',detail:'Explore itinerary planning, ticketing and travel reservations. Ask which booking systems are available and whether the course includes supervised practice.'},
+  {id:'beauty',label:'Beauty and wellness',detail:'Planned women’s training covers make-up, skincare, salon hygiene and client care. Check practical attendance and kit requirements before applying.'},
+  {id:'health',label:'Health and social care',detail:'Explore communication, safeguarding and service administration. Check the qualification level and any workplace requirements with admissions.'},
+  {id:'business',label:'Business and management',detail:'Compare routes in entrepreneurship, marketing and management. Check entry requirements for your preferred qualification level.'},
+  {id:'markets',label:'Financial markets',detail:'Study financial markets and risk through simulations. This is education only and does not involve live trading.'},
 ] as const;
 
 export const STUDY_MODES = [
@@ -96,4 +103,10 @@ export function courseEnquiryPrefill(params:URLSearchParams):{message:string;sum
   if(mode&&mode.id!=='undecided')lines.push(`My preferred study format is ${mode.label}.`);
   lines.push('Please confirm entry requirements, programme and centre approval where applicable, delivery, duration, fees and the next available intake.');
   return {message:lines.join('\n'),summary,subject};
+}
+
+/** The message service stores this subject as the requested programme, never as an enrolment. */
+export function programmeSubject(summary:string,subject:string) {
+  if(subject!=='Course Enquiry'||!summary||summary.length>180||summary!==summary.trim()||/[\p{Cc}\u2028\u2029]/u.test(summary))return subject;
+  return 'Course interest - '+summary;
 }

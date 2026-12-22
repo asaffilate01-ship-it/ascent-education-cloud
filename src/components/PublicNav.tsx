@@ -21,6 +21,7 @@ const acquisitionLinks=[
 ];
 
 export const studyLinks = [
+  { label: 'Browse schools', detail: 'Technology, business, finance, health, aviation, travel, hospitality, creative arts, languages, construction, beauty and STEM tuition', to: '/schools', icon: School },
   { label: 'Find courses & fees', detail: 'Parents and students · Register interest in courses or tuition', to: '/find-a-course', icon: BookOpen },
   ...acquisitionLinks,
   {label:'School tuition planner',detail:'Choose a board, subjects and a monthly budget',to:'/tuition/plan',icon:School},
@@ -66,7 +67,7 @@ export const destinationLinks = [
   { label: 'Canada', detail: 'English/French study routes and university options', to: '/canada' },
 ];
 
-const primaryStudyLinks = byLaunchPhase(studyLinks.filter(link => ['/find-a-course','/study', '/scholarships', '/qualifications', '/tuition', '/ielts-preparation', '/german-preparation', '/tech-academy', '/finance-academy', '/trading-academy', '/quantity-surveying', '/beauty-aesthetics', '/creative-crafts'].includes(link.to)), link => routePhase(link.to));
+const primaryStudyLinks = byLaunchPhase(studyLinks.filter(link => ['/schools','/find-a-course','/study', '/scholarships', '/qualifications', '/tuition', '/ielts-preparation', '/german-preparation', '/tech-academy', '/finance-academy', '/trading-academy', '/quantity-surveying', '/beauty-aesthetics', '/creative-crafts'].includes(link.to)), link => routePhase(link.to));
 
 const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-2 py-2 xl:px-4 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
 
@@ -158,7 +159,7 @@ export default function PublicNav() {
       <Button ref={mobileTrigger} variant="outline" size="icon" className="shrink-0 rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-public-navigation" onClick={() => {setOpen(!open);setCourseQuery('');}}>{open ? <X /> : <Menu />}</Button>
     </div>
     {open && <nav id="mobile-public-navigation" aria-label="Mobile navigation" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 pb-28 pt-4 animate-in fade-in-0 slide-in-from-top-2 sm:h-[calc(100dvh-5rem)] sm:px-8 lg:hidden">
-      <div className="mb-6 grid grid-cols-2 gap-2">{[['Find courses & fees','/find-a-course'],['All courses','/study'],['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
+      <div className="mb-6 grid grid-cols-2 gap-2">{[['Find courses & fees','/find-a-course'],['Browse schools','/schools'],['All courses','/study'],['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
       <section className="mb-6 space-y-2" aria-label="Enrolment shortcuts"><h2 className="text-sm font-bold">Start learning</h2><div className="grid gap-2 sm:grid-cols-2">{acquisitionLinks.map(({label,to,icon:Icon})=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Icon aria-hidden="true" className="size-4 shrink-0 text-success"/><span className="min-w-0 flex-1 break-words">{label}</span><ArrowRight aria-hidden="true" className="size-4 shrink-0"/></Link>)}</div></section>
       <label htmlFor="mobile-course-search" className="text-label">Find a course or service</label>
       <input id="mobile-course-search" type="search" maxLength={120} value={courseQuery} onChange={e => setCourseQuery(e.target.value)} placeholder="Try IELTS, tuition, technology…" className="mt-2 min-h-12 w-full rounded-xl border border-border bg-card px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
