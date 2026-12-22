@@ -90,7 +90,7 @@ export default function PromoHome() {
           <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#5">Work experience ↗</a>
           <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#9">Study and mock exams ↗</a>
           <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#9/8">Passenger services exam ↗</a>
-          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#7">Placement workspace ↗</a></div>
+          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#7">Placement workspace ↗</a> <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/aviation-labs.html">Aviation labs ↗</a></div>
         </section>
       <JanuaryCampaign />
       <section aria-label="Choose where to learn" className="mx-auto grid max-w-7xl grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4 px-5 pb-8 sm:px-8">
