@@ -83,17 +83,7 @@ export default function PromoHome() {
       <SchoolDirectory />
       <TeachingInvitation />
       <StudyRoutes />
-      <section className="mx-auto my-8 max-w-5xl rounded-2xl border p-6">
-          <h2 className="text-xl font-semibold">Aviation Academy</h2>
-          <p className="mt-2 text-sm">Explore aviation classes, exam preparation and flight planning for Pakistan.</p>
-          <div className="mt-2 flex flex-wrap gap-x-5"><a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#0">Course pathways ↗</a>
-          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#2">IATA practice ↗</a>
-          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#4">Flight dispatch ↗</a>
-          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#5">Work experience ↗</a>
-          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#9">Study and mock exams ↗</a>
-          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#9/8">Passenger services exam ↗</a>
-          <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="https://itechlounge.co.uk/aviation.html?country=PK#7">Placement workspace ↗</a> <a referrerPolicy="no-referrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4" href="/schools/aviation/labs">Aviation labs ↗</a></div>
-        </section>
+      
       <JanuaryCampaign />
       <section aria-label="Choose where to learn" className="mx-auto grid max-w-7xl grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4 px-5 pb-8 sm:px-8">
         {[

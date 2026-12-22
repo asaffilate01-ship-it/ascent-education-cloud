@@ -1,3 +1,4 @@
+import AcademyPicker from '../../AcademyPicker';
 import LearningThread from '@/components/tuition/LearningThread';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
@@ -273,6 +274,7 @@ function BriefsWorkspace({moduleFilter}: {moduleFilter: string}) {
                 <label>Assigned teaching module<select aria-label="Assigned teaching module" value={form.moduleId} onChange={event => changeForm('moduleId', event.target.value)} className={selectClass}><option value="">Select module</option>{modules.map(module => <option key={module.id} value={module.id}>{module.title}</option>)}</select></label>
                 <label>Assessment type<select value={form.kind} onChange={event => changeForm('kind', event.target.value)} className={selectClass}><option value="coursework">Coursework</option><option value="homework">Homework</option><option value="practical">Practical skills assessment</option></select></label>
                 {form.moduleId && <p className="text-muted-foreground md:col-span-2">Selected module: {modules.find(module => module.id === form.moduleId)?.title || 'No longer available'}</p>}
+                {form.moduleId && !locked && <AcademyPicker key={form.moduleId} apply={(title,body)=>{changeForm('title',title);changeForm('expectations',body)}}/>}
                 <label className="md:col-span-2">Assessment title<Input className={fieldClass} value={form.title} maxLength={180} onChange={event => changeForm('title', event.target.value)} placeholder="e.g. Physics mechanics: force and acceleration"/></label>
                 {([
                   ['Lessons taught and progress', 'teaching', 'Summarise lessons, topics taught and what the lecturer demonstrated'],
