@@ -1,3 +1,5 @@
+import { academyCatalogue } from "./academyCatalogue";
+import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -20,14 +22,13 @@ import {
 
 const de: boolean = false;
 const brand = "UniPathway";
-const base = "https://itechlounge.co.uk/aviation.html?country=PK#";
+
 type School = {
   slug: string;
   title: string;
   icon: typeof Plane;
   topics: string[];
-  scenario: string;
-  answer: string;
+
   host: string;
   path: string;
   occupation?: string;
@@ -39,9 +40,7 @@ const schools: School[] = [
     title: "School of Accounting & Finance",
     icon: Calculator,
     topics: ["Accounting", "ACCA preparation", "Bookkeeping"],
-    scenario: "Reconcile a fictional cashbook against a statement.",
-    answer:
-      "Match amounts and dates, then list outstanding items and duplicates separately.",
+
     host: "Explore an accounts assistant project with a supervised finance team.",
     path: "/finance-academy",
   },
@@ -55,12 +54,9 @@ const schools: School[] = [
       "Flight dispatch",
       "Airline systems",
     ],
-    scenario:
-      "A boarding list and a gate count differ by one. What would you record in a fictional shift handover?",
-    answer:
-      "Record both counts, the source and time. Flag the discrepancy to the duty lead and request a confirmed reconciliation.",
+
     host: "Explore supervised observation with an airport team, airline, private operator or handling company.",
-    path: "/schools/aviation/labs",
+    path: "/schools/aviation/courses",
   },
   {
     slug: "travel",
@@ -72,22 +68,16 @@ const schools: School[] = [
       "Rail and hotels",
       "Amadeus and GDS",
     ],
-    scenario:
-      "A delayed flight breaks a rail connection. Prepare two alternatives for a fictional customer.",
-    answer:
-      "Check change conditions, accessible transfer time and the full price. Obtain agreement before any change.",
+
     host: "Ask a tour operator, hotel or travel agency for a supervised itinerary and reservations project.",
-    path: "/schools/aviation",
+    path: "/schools/travel/courses",
   },
   {
     slug: "beauty",
     title: "Beauty & Wellness Academy",
     icon: Sparkles,
     topics: ["Salon service", "Hygiene", "Client care", "Beauty business"],
-    scenario:
-      "Plan a salon timetable for three appointments using two workstations.",
-    answer:
-      "Allow for setup, cleaning and staff breaks. Check the plan with a supervisor before confirming times.",
+
     host: "Explore salon reception, stock planning and supervised customer service. No invasive procedures or treatment certification.",
     path: "/beauty-aesthetics",
   },
@@ -101,10 +91,7 @@ const schools: School[] = [
       "Communication",
       "Health services",
     ],
-    scenario:
-      "A caller asks for a fictional client’s appointment details. What must be checked?",
-    answer:
-      "Protect confidentiality, verify the approved contact route and ask the authorised lead when unsure.",
+
     host: "Explore non-clinical administration and supervised care service observation. No clinical practice is authorised.",
     path: "/qualifications",
   },
@@ -113,10 +100,7 @@ const schools: School[] = [
     title: "School of Business & Management",
     icon: Briefcase,
     topics: ["Enterprise", "Management", "Marketing"],
-    scenario:
-      "A small supplier receives twice its usual orders. Draft a fulfilment plan.",
-    answer:
-      "Compare demand to capacity. Prioritise confirmed delivery dates and report shortfalls.",
+
     host: "Request a supervised sales, administration or operations project with a local employer.",
     path: "/qualifications",
   },
@@ -125,9 +109,7 @@ const schools: School[] = [
     title: "School of Technology",
     icon: Monitor,
     topics: ["AI", "Software engineering", "Cloud and IT"],
-    scenario: "Write acceptance checks for a classroom booking screen.",
-    answer:
-      "Cover availability, conflicting requests and accessible error messages.",
+
     host: "Build a fictional demo for a software team and request feedback.",
     path: "/tech-academy",
   },
@@ -136,8 +118,7 @@ const schools: School[] = [
     title: "School of Languages",
     icon: Languages,
     topics: ["IELTS", "English", "German"],
-    scenario: "Explain a change of meeting time in two short sentences.",
-    answer: "State the new time and date clearly. Ask the reader to confirm.",
+
     host: "Seek a supervised multilingual customer service project.",
     path: "/ielts-preparation",
   },
@@ -146,9 +127,7 @@ const schools: School[] = [
     title: "School of Academic Studies",
     icon: BookOpen,
     topics: ["Matric", "FSc", "O and A levels"],
-    scenario: "Create a seven-day revision timetable for two subjects.",
-    answer:
-      "Space study blocks, include breaks and review mistakes before the next practice paper.",
+
     host: "Ask about supervised peer tutoring and age-appropriate career visits.",
     path: "/tuition",
   },
@@ -157,9 +136,7 @@ const schools: School[] = [
     title: "School of Construction & Surveying",
     icon: Building,
     topics: ["Quantity surveying", "Estimating", "BOQ"],
-    scenario: "Find the floor area of a four by five metre room.",
-    answer:
-      "Multiply length and width to get 20 square metres. Record units and state any exclusions.",
+
     host: "Ask a quantity surveyor for a supervised measurement task using fictional drawings.",
     path: "/quantity-surveying",
   },
@@ -168,9 +145,7 @@ const schools: School[] = [
     title: "School of Creative Arts",
     icon: Palette,
     topics: ["Design", "Crafts", "Sewing"],
-    scenario: "Prepare a cost sheet for ten handmade bags.",
-    answer:
-      "Include material waste, time, packaging and delivery before pricing each item.",
+
     host: "Develop a portfolio brief with a craft studio or textiles business.",
     path: "/creative-crafts",
   },
@@ -179,10 +154,7 @@ const schools: School[] = [
     title: "School of Financial Markets",
     icon: LineChart,
     topics: ["Economics", "Risk", "Simulated trading"],
-    scenario:
-      "Explain why one successful practice trade cannot establish skill.",
-    answer:
-      "One result may be chance. Compare a longer record, losses and costs using simulated data only.",
+
     host: "Explore research and reporting tasks with a finance mentor.",
     path: "/trading-academy",
   },
@@ -191,9 +163,7 @@ const schools: School[] = [
     title: "School of International Studies",
     icon: GraduationCap,
     topics: ["University preparation", "Admissions", "Study abroad"],
-    scenario: "Compare two programme entry requirements.",
-    answer:
-      "Use current university information and separate mandatory conditions from preferences.",
+
     host: "Ask a student services team about a supervised research project.",
     path: "/international-study",
   },
@@ -269,8 +239,8 @@ export function SchoolDirectory() {
       )}
       <p className="mt-4 text-sm text-muted-foreground">
         {de
-          ? "Berufsorientierung und Übungsangebote. Termine, Praxisplätze und Förderung sind vorab zu klären."
-          : "Explore subjects and sample activities. Confirm current courses, employer places and funding with the school."}
+          ? "Kursinformationen und Berufsorientierung. Termine, Praxisplätze und Förderung sind vorab zu klären."
+          : "Explore subjects and course information. Confirm current courses, employer places and funding with the school."}
       </p>
     </section>
   );
@@ -307,211 +277,148 @@ const labs: [number, string, string][] = [
   [27, "AWS cloud foundations", "Certification"],
   [28, "CompTIA IT support", "Certification"],
 ];
-function Practice() {
+function CourseList({ travel = false }: { travel?: boolean }) {
   const [q, setQ] = useState("");
-  const [saved, setSaved] = useState<number[]>(() => {
-    try {
-      const ids = JSON.parse(sessionStorage.getItem("school-plan-PK") || "[]");
-      return labs
-        .filter(([id]) => Array.isArray(ids) && ids.includes(id))
-        .map(([id]) => id);
-    } catch {
-      return [];
-    }
-  });
-  const [only, setOnly] = useState(false);
-  function toggle(id: number) {
-    const next = saved.includes(id)
-      ? saved.filter((x) => x !== id)
-      : [...saved, id];
-    setSaved(next);
-    try {
-      sessionStorage.setItem("school-plan-PK", JSON.stringify(next));
-    } catch {
-      /* Keep this view usable without storage. */
-    }
-  }
-  const rows = labs.filter(
-    ([id, title, level]) =>
-      (!only || saved.includes(id)) &&
-      (title + " " + level).toLowerCase().includes(q.toLowerCase().trim()),
+  const [params, setParams] = useSearchParams();
+  const options = academyCatalogue.filter(
+    (c) =>
+      !travel || [2, 3, 8, 10, 12, 13, 16, 17, 19, 22, 23, 25].includes(c.id),
   );
+  const name = (c: (typeof options)[number]) =>
+    de ? labs.find((row) => row[0] === c.id)?.[1] || c.title : c.title;
+  const rows = options.filter((c) =>
+    [c.title, name(c), c.code, c.track, c.level, ...c.topics]
+      .join(" ")
+      .toLowerCase()
+      .includes(q.trim().toLowerCase()),
+  );
+  const course = options.find((c) => c.code === params.get("course"));
+  const enrol = (code: string, title: string) =>
+    "/contact?course=" +
+    encodeURIComponent(code + " · " + title);
+  function open(code?: string) {
+    const next = new URLSearchParams(params);
+    if (code) next.set("course", code);
+    else next.delete("course");
+    setParams(next);
+  }
+  if (course)
+    return (
+      <section
+        className="my-8 min-w-0 rounded-2xl border bg-card p-5 sm:p-8"
+        aria-label={de ? "Kursbeschreibung" : "Course information"}
+      >
+        <button
+          type="button"
+          className="mb-4 min-h-11 font-semibold text-primary underline"
+          onClick={() => open()}
+        >
+          ← {de ? "Zur Kursübersicht" : "All courses"}
+        </button>
+        <p className="text-sm font-medium">
+          {course.code} · {course.level}
+        </p>
+        <h2 className="my-3 text-2xl font-bold">{name(course)}</h2>
+        {de && (
+          <p className="mb-3">
+            Fachunterricht auf Englisch. Die Kursbezeichnung beschreibt die
+            Vorbereitung. Anerkennung, Prüfung und Förderung bitte vor der
+            Anmeldung klären.
+          </p>
+        )}
+        <p>{course.description}</p>
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
+          <div>
+            <h3 className="font-semibold">
+              {de ? "Themen" : "What you’ll cover"}
+            </h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {course.topics.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-3">
+            <h3 className="font-semibold">
+              {de ? "Organisation" : "Course and delivery"}
+            </h3>
+            <p>{course.detail}</p>
+            <p>
+              {de
+                ? "Präsenzunterricht oder online je nach Gruppe. Die Lehrkraft gibt das Lernmaterial nach Anmeldung frei."
+                : "Classroom or online, subject to the cohort. A tutor assigns lessons, practical work and feedback through your learning account."}
+            </p>
+            <h3 className="font-semibold">
+              {de ? "Zugang und Kosten" : "Entry and fees"}
+            </h3>
+            <p>
+              {de
+                ? "Vorkenntnisse, Termine, Dauer, Unterrichtsgebühr und externe Prüfungskosten vorab anfragen."
+                : "Ask for entry requirements, location, duration, next intake, tuition price and separate exam costs before applying."}
+            </p>
+            <p>
+              {de
+                ? "Keine Zusage für Abschluss oder Praktikum."
+                : "Independent study pathway. Official assessment, accreditation, funding and placements require separate confirmation."}
+            </p>
+            <Link
+              className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 font-semibold text-primary-foreground"
+              to={enrol(course.code, name(course))}
+            >
+              {de ? "Kurs anfragen" : "Enquire about this course"}
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
   return (
-    <section id="practice" className="mt-8 scroll-mt-24">
+    <section className="my-8" id="course-list">
       <h2 className="text-2xl font-bold">
-        {de ? "Luftfahrtlabore" : "Aviation practice library"}
+        {de ? "Kursübersicht" : travel ? "Travel courses" : "Aviation courses"}
       </h2>
       <p className="my-3">
         {de
-          ? "Unabhängige Übungen auf Englisch. Keine offizielle Prüfung."
-          : "Independent exercises and mock exams. No official award or licence credit."}
+          ? "Kursinhalte und Lernwege vergleichen. Externe Abschlüsse und Förderung sind gesondert zu klären."
+          : "Compare subjects, course content and entry information. External qualifications and funding are subject to approval."}
       </p>
-      <div className="mb-5 flex flex-wrap gap-3">
-        <input
-          className="min-h-12 w-full rounded-xl border bg-background px-4 sm:w-72"
-          aria-label={de ? "Übungen suchen" : "Search practice"}
-          value={q}
-          placeholder={de ? "z. B. Flugplanung" : "e.g. IATA, dispatch"}
-          type="search"
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <button
-          className="min-h-12 rounded-xl border px-4"
-          type="button"
-          aria-pressed={only}
-          onClick={() => setOnly(!only)}
-        >
-          {only
-            ? de
-              ? "Alle anzeigen"
-              : "Show all"
-            : de
-              ? "Merkliste"
-              : "Saved"}{" "}
-          ({saved.length})
-        </button>
-      </div>
+      <input
+        className="mb-3 min-h-12 w-full rounded-xl border bg-background px-4"
+        aria-label={de ? "Kurse suchen" : "Search courses"}
+        placeholder={
+          de ? "Fach oder Kurs suchen" : "Search by subject, level or skill"
+        }
+        type="search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
       <p role="status">
-        {rows.length} {de ? "Lernwege" : "study routes"}
+        {rows.length} {de ? "Kurse" : "courses"}
       </p>
-      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map(([id, title, level]) => (
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {rows.map((c) => (
           <article
-            key={id}
-            className="flex flex-col gap-3 rounded-2xl border bg-card p-5 text-card-foreground"
+            key={c.code}
+            className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-5 text-card-foreground shadow-sm"
           >
-            <span className="text-sm font-semibold text-primary">{level}</span>
-            <h3 className="font-semibold">{title}</h3>
-            <div className="mt-auto flex flex-wrap items-center gap-x-4 text-sm font-semibold">
-              <a
-                referrerPolicy="no-referrer"
-                className="py-3 underline"
-                href={base + "9/" + id}
-              >
-                {de ? "Lernen & Test" : "Study & mock"}
-              </a>
-              <a
-                referrerPolicy="no-referrer"
-                className="py-3 underline"
-                href={base + "10/" + id}
-              >
-                {de ? "Übung" : "Lab"}
-              </a>
-              <button
-                type="button"
-                aria-pressed={saved.includes(id)}
-                className="min-h-11 rounded-lg border px-3"
-                onClick={() => toggle(id)}
-              >
-                {saved.includes(id)
-                  ? de
-                    ? "Entfernen"
-                    : "Remove"
-                  : de
-                    ? "Merken"
-                    : "Save"}
-              </button>
-            </div>
+            <span className="text-sm font-semibold text-primary">
+              {c.code} · {c.level}
+            </span>
+            <h3 className="text-lg font-semibold">{name(c)}</h3>
+            <p className="text-sm text-muted-foreground">
+              {de
+                ? "Unterrichtssprache Englisch · " + c.topics.length + " Themen"
+                : c.description}
+            </p>
+            <Link
+              className="mt-auto inline-flex min-h-11 items-center font-semibold text-primary underline"
+              to={"?course=" + c.code}
+            >
+              {de ? "Kursdetails" : "View course information"} →
+            </Link>
           </article>
         ))}
       </div>
     </section>
-  );
-}
-function SubjectWorkshop({ slug }: { slug: string }) {
-  const [result, setResult] = useState<number | null>(null);
-  const examples: Record<string, [string, string[], number, string]> = de
-    ? {
-        travel: [
-          "Eine Reise kostet 310 € für den Flug und 95 € je Hotelnacht. Wie hoch ist die Summe für zwei Nächte?",
-          ["405 €", "500 €", "595 €"],
-          1,
-          "310 € + 2 × 95 € = 500 €. Weitere Leistungen vor der Buchung prüfen.",
-        ],
-        health: [
-          "Wie üben Sie die Aufnahme am Empfang?",
-          [
-            "Mit echten Patientendaten",
-            "Mit einem Foto einer Patientenakte",
-            "Mit einem frei erfundenen Fall",
-          ],
-          2,
-          "Für Unterricht und Rollenspiele nur fiktive Daten verwenden.",
-        ],
-        beauty: [
-          "Für einen Termin sind 35 Minuten und danach 10 Minuten für die Vorbereitung vorgesehen. Wann ist der Platz ab 10 Uhr wieder frei?",
-          ["10.45 Uhr", "10.35 Uhr", "10.40 Uhr"],
-          0,
-          "35 + 10 = 45 Minuten. Die Vorbereitungszeit gehört in den Kalender.",
-        ],
-        aviation: [
-          "Im Übungsflugplan steht 15.00 UTC, am Zielort gilt UTC+2. Welche Ortszeit ist das?",
-          ["13.00 Uhr", "17.00 Uhr", "15.00 Uhr"],
-          1,
-          "Zum UTC-Wert zwei Stunden addieren. In der Übergabe die Zeitzone nennen.",
-        ],
-      }
-    : {
-        travel: [
-          "A fictional itinerary includes a 310-unit fare and two hotel nights at 95 units each. What is the total?",
-          ["405", "500", "595"],
-          1,
-          "310 + 2 × 95 = 500 units. Check exclusions before quoting.",
-        ],
-        health: [
-          "Which record should you use for a reception role-play?",
-          [
-            "A real patient file",
-            "A photo of an appointment list",
-            "A fictional case",
-          ],
-          2,
-          "Use fictional data and keep personal information out of learning exercises.",
-        ],
-        beauty: [
-          "A 35-minute appointment starts at 10am and needs 10 minutes of reset time. When is the room free?",
-          ["10.45am", "10.35am", "10.40am"],
-          0,
-          "35 + 10 = 45 minutes. Allow for preparation before the next booking.",
-        ],
-        aviation: [
-          "A fictional arrival is at 15:00 UTC in a UTC+2 location. What time is it locally?",
-          ["13:00", "17:00", "15:00"],
-          1,
-          "Add the two-hour offset and label the time zone in your handover.",
-        ],
-      };
-  const quiz = examples[slug];
-  if (!quiz) return null;
-  return (
-    <fieldset className="my-6 min-w-0 rounded-2xl border p-5">
-      <legend className="px-2 font-bold">
-        {de ? "Wissen testen" : "Quick knowledge check"}
-      </legend>
-      <p>{quiz[0]}</p>
-      <div className="my-4 flex flex-wrap gap-3">
-        {quiz[1].map((option, i) => (
-          <button
-            type="button"
-            key={option}
-            className="min-h-12 rounded-xl border px-4 font-medium aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            aria-pressed={result === i}
-            onClick={() => setResult(i)}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-      <p role="status">
-        {result === null
-          ? ""
-          : result === quiz[2]
-            ? (de ? "Richtig. " : "Correct. ") + quiz[3]
-            : de
-              ? "Noch einmal versuchen."
-              : "Try again. Review the example above."}
-      </p>
-    </fieldset>
   );
 }
 
@@ -525,6 +432,7 @@ export default function SchoolPage({
   const school = schools.find((s) => s.slug === slug);
   const aviation = slug === "aviation",
     travel = slug === "travel";
+  const [infoParams] = useSearchParams();
   return (
     <main
       className="mx-auto min-h-screen w-full max-w-7xl px-4 pb-28 pt-10 sm:px-8"
@@ -542,8 +450,8 @@ export default function SchoolPage({
           {de ? "Alle Fachbereiche" : "All schools"}
         </Link>
       </nav>
-      {labsOnly ? (
-        <Practice />
+      {labsOnly || ((aviation || travel) && infoParams.has("course")) ? (
+        <CourseList travel={travel} />
       ) : !school ? (
         <>
           <h1 className="text-3xl font-bold">{brand}</h1>
@@ -566,38 +474,33 @@ export default function SchoolPage({
               >
                 {aviation
                   ? de
-                    ? "Alle Luftfahrtübungen"
-                    : "All aviation exercises"
+                    ? "Luftfahrtkurse"
+                    : "All aviation courses"
                   : travel
                     ? de
-                      ? "Luftfahrtakademie"
-                      : "Aviation Academy"
+                      ? "Reisekurse"
+                      : "Travel courses"
                     : de
                       ? "Angebote ansehen"
                       : "Explore options"}
               </Link>
-              {(aviation || travel) && (
-                <a
-                  className="py-3 underline"
-                  href={aviation ? "#practice" : base + "10/desk"}
-                >
-                  {de ? "Zum Praxistraining" : "Open practical training"}
-                </a>
-              )}
             </div>
           </section>
           <div className="my-6 grid gap-5 md:grid-cols-2">
             <section className="rounded-2xl border p-6">
               <h2 className="mb-3 text-xl font-bold">
-                {de ? "Praxisaufgabe" : "Try a classroom activity"}
+                {de ? "Unterricht und Beratung" : "How you’ll study"}
               </h2>
-              <p>{school.scenario}</p>
-              <details className="mt-4">
-                <summary className="cursor-pointer py-3 font-semibold text-primary">
-                  {de ? "Lösung vergleichen" : "Compare your approach"}
-                </summary>
-                <p>{school.answer}</p>
-              </details>
+              <p>
+                {de
+                  ? "Die Schule berät zu Einstieg, Präsenzunterricht und Online-Terminen. Aufgaben und Rückmeldungen erhalten Sie nach der Anmeldung im Lernbereich."
+                  : "Ask the school about classroom and online options, entry requirements and course fees. Enrolled learners receive assignments and feedback in their private learning area."}
+              </p>
+              <ul className="mt-4 list-disc pl-5">
+                {school.topics.map((topic) => (
+                  <li key={topic}>{topic}</li>
+                ))}
+              </ul>
             </section>
             <section className="rounded-2xl border p-6">
               <h2 className="mb-3 text-xl font-bold">
@@ -624,38 +527,7 @@ export default function SchoolPage({
               </p>
             </section>
           </div>
-          <SubjectWorkshop slug={school.slug} />
-          {(aviation || travel) && (
-            <div className="flex flex-wrap gap-4">
-              {[
-                [12, de ? "Lernplan" : "Study dashboard"],
-                [2, "IATA"],
-                [5, de ? "Praktikum" : "Placements"],
-                [8, de ? "Anerkennung" : "Approvals"],
-                [
-                  travel ? "9/10" : "4",
-                  travel ? "Amadeus" : de ? "Flugdienstberatung" : "Dispatch",
-                ],
-              ].map(([key, label]) => (
-                <a
-                  className="py-3 font-semibold underline"
-                  referrerPolicy="no-referrer"
-                  key={key}
-                  href={base + key}
-                >
-                  {label} ↗
-                </a>
-              ))}
-            </div>
-          )}
-          {aviation && (
-            <>
-              <a className="inline-block py-3 underline" href={base + "11"}>
-                Pakistan dispatch training and OJT planner
-              </a>
-              <Practice />
-            </>
-          )}
+          {(aviation || travel) && <CourseList travel={travel} />}
           <div className="sticky bottom-2 mt-8 flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-background p-3 shadow-lg">
             <Link to="/schools" className="py-3 font-semibold">
               {de ? "Fachbereiche" : "Schools"}
