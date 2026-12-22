@@ -815,7 +815,6 @@ function AppRoutes() {
     <Route path="/schools/creative" element={<SchoolHub key="creative" slug="creative" />} />
     <Route path="/schools/markets" element={<SchoolHub key="markets" slug="markets" />} />
     <Route path="/schools/international" element={<SchoolHub key="international" slug="international" />} />
-    <Route path="/aviation-labs.html" element={<SchoolHub key="labs" slug="aviation" labsOnly />} />
     <Route path="/schools/aviation/labs" element={<SchoolHub key="labs" slug="aviation" labsOnly />} />
     <Route path="*" element={<NotFound />} />
       </Routes>
