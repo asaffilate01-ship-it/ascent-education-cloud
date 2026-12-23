@@ -107,7 +107,7 @@
     "react-resizable-panels": "^2.1.9",
     "react-router-dom": "7.18.7",
     "recharts": "^3.8.0",
-    "serialize-javascript": "7.0.3",
+    "serialize-javascript": "7.1.6",
     "sonner": "^1.7.4",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
@@ -151,6 +151,13 @@
   },
   "overrides": {
     "htmlparser2": "11.0.0",
-    "es-toolkit": "1.53.2"
+    "es-toolkit": "1.53.2",
+    "semver@6": "6.3.2",
+    "sucrase": {
+      "glob": "14.0.9"
+    },
+    "workbox-build": {
+      "glob": "14.0.9"
+    }
   }
 }
