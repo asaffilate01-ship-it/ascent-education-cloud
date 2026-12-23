@@ -13833,6 +13833,93 @@ export type Database = {
           },
         ]
       }
+      unipathway_payment_attempts: {
+        Row: {
+          amount_minor: number
+          close_evidence: string | null
+          created_at: string
+          currency: string
+          id: string
+          invoice_id: string
+          mode: string
+          payment_id: string | null
+          provider: string
+          provider_expires_at: string | null
+          provider_reference: string | null
+          settlement_reference: string | null
+          status: string
+          student_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          close_evidence?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          invoice_id: string
+          mode: string
+          payment_id?: string | null
+          provider: string
+          provider_expires_at?: string | null
+          provider_reference?: string | null
+          settlement_reference?: string | null
+          status?: string
+          student_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_minor?: number
+          close_evidence?: string | null
+          created_at?: string
+          currency?: string
+          id?: string
+          invoice_id?: string
+          mode?: string
+          payment_id?: string | null
+          provider?: string
+          provider_expires_at?: string | null
+          provider_reference?: string | null
+          settlement_reference?: string | null
+          status?: string
+          student_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_payment_attempts_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_payment_attempts_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_payment_attempts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_payment_attempts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unipathway_placement_actions: {
         Row: {
           action: string
@@ -15379,6 +15466,16 @@ export type Database = {
         }
         Returns: Json
       }
+      bind_unipathway_invoice_checkout: {
+        Args: {
+          p_attempt: string
+          p_expires_at: string
+          p_mode: string
+          p_provider: string
+          p_reference: string
+        }
+        Returns: Json
+      }
       campus_camera: {
         Args: {
           p_camera: string
@@ -15601,6 +15698,16 @@ export type Database = {
           p_role: string
           p_session: string
           p_tenant: string
+        }
+        Returns: Json
+      }
+      close_unipathway_unpaid_checkout: {
+        Args: {
+          p_attempt: string
+          p_evidence: string
+          p_mode: string
+          p_provider: string
+          p_reference: string
         }
         Returns: Json
       }
@@ -15842,6 +15949,10 @@ export type Database = {
       }
       get_uni_lab_lesson: { Args: { p_lab: string }; Returns: string }
       get_uni_lesson_labs: { Args: { p_lesson: string }; Returns: Json }
+      get_uni_payment_recovery: {
+        Args: { p_role: string; p_tenant: string }
+        Returns: Json
+      }
       get_uni_public_vacancies: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -16452,6 +16563,20 @@ export type Database = {
         }
         Returns: string
       }
+      reconcile_unipathway_reserved_stripe_payment: {
+        Args: {
+          p_amount_minor: number
+          p_attempt: string
+          p_currency: string
+          p_event_id: string
+          p_intent_id: string
+          p_invoice_id: string
+          p_live: boolean
+          p_student_id: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       record_onboarding_application_event: {
         Args: {
           p_action: string
@@ -16631,6 +16756,17 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      reserve_unipathway_invoice_payment: {
+        Args: {
+          p_amount_minor: number
+          p_invoice: string
+          p_mode: string
+          p_provider: string
+          p_student: string
+          p_tenant: string
+        }
+        Returns: Json
       }
       respond_to_unipathway_welfare_request: {
         Args: { p_message: string; p_nonce: string; p_request: string }
