@@ -85,7 +85,7 @@ const subjects = [
 ] as const;
 const schoolLinks = subjects.map(([slug, icon, detail]) => {
   const school = teachingSchools.find(s => s.slug === slug)!;
-  return { label: school.title.replace('School of ', ''), icon, detail, to: '/schools/' + slug };
+  return { label: school.title.replace('School of ', ''), icon, detail, to: `/schools/${slug}` };
 });
 const options = [...schoolLinks, ...studyLinks];
 const shortcut = 'flex min-h-11 items-center rounded-xl bg-secondary px-3 py-2 text-sm font-semibold hover:bg-primary hover:text-primary-foreground';
