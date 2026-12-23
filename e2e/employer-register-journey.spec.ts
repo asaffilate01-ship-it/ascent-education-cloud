@@ -1,3 +1,4 @@
+import {teachingSchools} from '../src/lib/schoolRoutes';
 import {test,expect,type BrowserContext} from '@playwright/test';
 import {academicRecords,tenant,user,type Row} from './support/syntheticAcademicRecords';
 import {dismissConsent} from './support/layoutEvidence';
@@ -209,4 +210,74 @@ test('student can browse roles but cannot submit or withdraw applicant data befo
  await expect(page.getByText(/Online applicant actions are paused/)).toBeVisible();
  await expect(page.getByRole('button',{name:'Apply with consent',exact:true})).toBeDisabled();
  expect(fixture.requests.filter(r=>r.name==='unipathway_employer_applications'&&!['GET','HEAD','OPTIONS'].includes(r.method))).toHaveLength(0);
+});
+
+test('director register uses the seat RPC through proposal, independent review, reservation and release',async({context,page})=>{
+ test.setTimeout(180000);
+ const {PGlite}=await import('@electric-sql/pglite');
+ const {setupTraining}=await import('../scripts/lib/corporate-school-fixture.mjs');
+ const db=new PGlite();
+ try{
+  const act=await setupTraining(db,tenant,secondCentre);
+  const tables=records();
+  tables.unipathway_employer_organisations[0].id=tenant;
+  const fixture=await isolated(context,'centre_director',tables);
+  verifiedPrivacy(fixture,'centre_director');
+  await db.exec(`
+   insert into schools(id,tenant_id,name,code) values('${id(201)}','${tenant}','Technology','technology');
+   insert into course_catalogue(tenant_id,school_id,title,slug,course_family,active,approval_status)
+   values('${tenant}','${id(201)}','Synthetic computing','computing','custom_corporate',true,'approved');
+   set test.actor='${user.id}';set role authenticated;`);
+  for(const table of ['schools','course_catalogue','corporate_learning_accounts','corporate_course_offers','corporate_seat_allocations']){
+   fixture.overrides.set(table,async req=>{
+    expect(req.method).toBe('GET');
+    expect(req.params.get('tenant_id')).toBe('eq.'+tenant);
+    return {body:(await db.query('select * from public.'+table)).rows};
+   });
+  }
+  fixture.rpc.set('manage_uni_corporate_training',async req=>{
+   const p=req.body!;
+   return {body:await act(p.p_action,{tenant:p.p_tenant,org:p.p_employer,course:p.p_course,
+    offer:p.p_offer,revision:p.p_revision,proof:p.p_evidence,refs:p.p_refs,seats:p.p_capacity})};
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/director/employers');await dismissConsent(page);
+  const panel=page.getByRole('region',{name:'Corporate training'});
+  await panel.getByText('Open seat register').click();
+  await panel.getByLabel('Verified employer').selectOption(tenant);
+  const choice=panel.getByLabel('Training school');
+  await expect(choice.locator('option')).toHaveCount(13);
+  await choice.selectOption('business');
+  await expect(panel.getByText(/No active, approved/)).toBeVisible();
+  for(const {slug} of teachingSchools){
+   if(slug!=='technology'){
+    await db.exec(`reset role;insert into schools(tenant_id,name,code) values('${tenant}','${slug}','${slug}');
+     insert into course_catalogue(tenant_id,school_id,title,slug,course_family,active,approval_status)
+      select tenant_id,id,'Synthetic computing',code,'custom_corporate',true,'approved' from schools where code='${slug}';
+     set role authenticated;`);
+    await panel.getByText('Refresh register').click();
+   }
+   await panel.getByLabel('Verified employer').selectOption(tenant);
+   await choice.selectOption(slug);
+   await panel.getByLabel('Approved course').selectOption({label:'Synthetic computing'});
+   await panel.getByLabel('Agreed places').fill('4');
+   await panel.getByLabel('Evidence reference').fill('AGREE-'+slug);
+   await panel.getByText('Propose agreement').click();
+   await expect(panel.getByText(/Awaiting another centre director/)).toBeVisible();
+   const offer=(await db.query<{id:string}>('select id from corporate_course_offers where status=\'proposed\'')).rows[0].id;
+   await db.exec(`set test.actor='${id(455)}'`);
+   await act('confirm',{offer,revision:0,proof:'REVIEW-123'});
+   await db.exec(`set test.actor='${user.id}'`);
+   await panel.getByText('Refresh register').click();
+   const agreement=panel.getByRole('article').filter({hasText:'AGREE-'+slug});
+   await agreement.getByLabel('Employee codes to reserve').fill('TEAM-1, TEAM-2');
+   await agreement.getByText('Reserve seats').click();
+   await expect(agreement.getByText(/2 of 4 places used/)).toBeVisible();
+   await agreement.getByLabel('Employee codes to release').fill('TEAM-2');
+   await agreement.getByText('Release seats').click();
+   await expect(agreement.getByText(/1 of 4 places used/)).toBeVisible();
+  }
+  expect((await db.query('select id from corporate_learners')).rows).toHaveLength(0);
+  expect((await db.query('select id from uni_corporate_events')).rows).toHaveLength(48);
+ }finally{await db.close()}
 });
