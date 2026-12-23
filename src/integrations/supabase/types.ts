@@ -21227,6 +21227,7 @@ export type Database = {
         Args: { p_kind: string; p_lesson: string; p_title: string }
         Returns: string
       }
+      oq_stage_v1: { Args: { p_event: Json }; Returns: Json }
       prepare_uni_aws_lab_broker: {
         Args: {
           p_fleet: string
