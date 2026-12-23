@@ -471,7 +471,6 @@ export default function SchoolPage({slug,catalogue}: {slug?: string; catalogue?:
             {slug === "finance" && <Link className="py-3 underline" to="/trading-academy">Quantminster Academy</Link>}
             {slug === "languages" && <Link className="py-3 underline" to="/german-preparation">German preparation</Link>}
             <Link className="inline-flex min-h-12 items-center rounded-xl bg-background px-5 font-semibold text-foreground" to={registerInterestUrl(school.area)}>
-              {academy && <Link className="py-3 font-semibold underline" to={"/schools/"+slug+"/courses"}>View course information</Link>}
             {school.path && routePhase(school.path) === 1 ? "Enquire about enrolment" : "Register interest"}
             </Link>
           </div>

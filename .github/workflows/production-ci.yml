@@ -96,6 +96,8 @@ jobs:
         run: node scripts/test-unipathway-course-specification-rights-db.mjs
       - name: Cross-centre office role, invitation and tech lab RLS rehearsal
         run: node scripts/test-unipathway-office-and-tech-db.mjs
+      - name: School activity, task completion and director template isolation
+        run: node scripts/test-school-directories-db.mjs
       - name: Jhelum fee settlement and refund idempotency rehearsal
         run: node scripts/test-jhelum-fee-commissions-db.mjs
       - name: Agent network consent, isolation and admissions handoff
@@ -212,7 +214,7 @@ jobs:
       - name: Browser startup diagnostics (real DOM and captured runtime errors)
         run: npx playwright test e2e/browser-startup-diagnostics.spec.ts --workers=1
       - name: Chromium acceptance for public, progression and protected routes
-        run: npx playwright test e2e/unipathway-ielts-admissions.spec.ts e2e/public-smoke.spec.ts e2e/jobs-entry.spec.ts e2e/production-workspace-upgrade.spec.ts e2e/assessment-evidence.spec.ts e2e/private-feedback.spec.ts e2e/centre-feedback.spec.ts e2e/course-discovery.spec.ts e2e/qualification-accessibility.spec.ts e2e/admissions-deadline-planner.spec.ts e2e/formative-practice-studio.spec.ts
+        run: npx playwright test e2e/unipathway-ielts-admissions.spec.ts e2e/public-smoke.spec.ts e2e/jobs-entry.spec.ts e2e/school-journey.spec.ts e2e/production-workspace-upgrade.spec.ts e2e/assessment-evidence.spec.ts e2e/private-feedback.spec.ts e2e/centre-feedback.spec.ts e2e/course-discovery.spec.ts e2e/qualification-accessibility.spec.ts e2e/admissions-deadline-planner.spec.ts e2e/formative-practice-studio.spec.ts
       - name: Pakistan course enquiry selection, review and responsive editing (synthetic only)
         run: npx playwright test e2e/pakistan-course-enquiry.spec.ts --workers=1 --output=test-results/course-enquiry
       - name: Public fee guide and delivery navigation across device widths (synthetic only)

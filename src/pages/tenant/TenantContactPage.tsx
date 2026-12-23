@@ -1,3 +1,4 @@
+import {careersPrefill} from '@/lib/schoolRoutes';
 import BilingualAdmissionsGuide from '@/components/enquiry/BilingualAdmissionsGuide';
 import {PUBLIC_MESSAGE_ROUTING_ENABLED,verifyPublicMessageReceipt,publicMessageStatus} from '@/lib/publicMessageDelivery';
 import PublicFooter from '@/components/PublicFooter';
@@ -27,7 +28,7 @@ export default function TenantContactPage() {
   const {slug}=useParams();
   const [query]=useSearchParams();
   const location=useLocation();
-  const interestKey=['course','area','mode','level','advice','request','campaign','interest','market','channel','fee_programme','fee_option','intro','intro_course','window'].map(key=>query.get(key)||'').join(':');
+  const interestKey=['careers','school','course','area','mode','level','advice','request','campaign','interest','market','channel','fee_programme','fee_option','intro','intro_course','window'].map(key=>query.get(key)||'').join(':');
   return <ContactWorkspace key={`${slug||'unipathway'}:${interestKey}:${location.key}`} slug={slug}/>;
 }
 export function ContactWorkspace({slug,family,onBusy}:{slug?:string;family?:FamilySelection;onBusy?:(v:boolean)=>void}) {
@@ -39,6 +40,7 @@ export function ContactWorkspace({slug,family,onBusy}:{slug?:string;family?:Fami
   const allowAdvice=(slug||'unipathway')==='unipathway'&&!interest.summary&&!campaign;
   const consultation=allowAdvice?consultationPrefill(params,location.state):null;
   const advice=allowAdvice?(consultation??internationalAdvicePrefill(params)):null;
+  const careers=allowAdvice&&!advice?careersPrefill(params):'';
   const recruitment=campaign?.kind==='recruitment';
   const acquisition=campaign?.kind==='study'?acquisitionContext(params):null;
   const intro=acquisition?introductoryPrefill(params,location.state):null;
@@ -48,7 +50,7 @@ export function ContactWorkspace({slug,family,onBusy}:{slug?:string;family?:Fami
   const [privacyAcknowledged,setPrivacyAcknowledged]=useState(false);
   const [captchaToken,setCaptchaToken]=useState('');
   const [challengeRevision,setChallengeRevision]=useState(0);
-  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: family?'Course interest - '+family.title:campaign?.subject??advice?.subject??interest.subject, message: family?'':campaign?.kind==='study'&&acquisition ? campaign.message+feeEnquiryNote(params)+(intro?.note||'') : campaign?.message??advice?.message??interest.message });
+  const [formData, setFormData] = useState({ name: '', email: '', phone: '', subject: family?'Course interest - '+family.title:careers?'Other':campaign?.subject??advice?.subject??interest.subject, message: family?'':careers?careers:campaign?.kind==='study'&&acquisition ? campaign.message+feeEnquiryNote(params)+(intro?.note||'') : campaign?.message??advice?.message??interest.message });
   const [candidate,setCandidate]=useState(emptyCandidate);
   const [sending, setSending] = useState(false);
   const pending=useRef(false),alive=useRef(true);
