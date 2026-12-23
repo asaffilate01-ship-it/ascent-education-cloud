@@ -1,0 +1,59 @@
+name: School admissions and trial acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/activation/school-trials*.sql'
+      - 'scripts/test-school*.mjs'
+      - 'src/components/school/**'
+      - 'src/lib/school*'
+      - 'src/pages/promo/FamilyPathway.tsx'
+      - 'src/test/school*.test.tsx'
+      - '.github/workflows/school-trial-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-db:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: school_review
+          POSTGRES_PASSWORD: synthetic_school_review
+          POSTGRES_DB: school_trial_review
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U school_review -d school_trial_review"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --ignore-scripts
+      - name: Legacy trial rehearsal
+        run: node scripts/test-school-trials.mjs
+      - name: Learner isolation, capacity and revocation rehearsal
+        run: node scripts/test-school-trials-learner-review.mjs
+      - name: Independent connection last-seat and guardian conflict checks
+        run: node scripts/test-school-trials-learner-review.mjs --postgres
+  family-journey:
+    runs-on: ubuntu-24.04
+    env:
+      VITE_SUPABASE_URL: https://unipathway-browser-ci.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_ci_only
+      VITE_TURNSTILE_SITE_KEY: ci-only-no-real-challenge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --ignore-scripts
+      - run: npx tsc --noEmit -p tsconfig.app.json
+      - run: npm run test -- src/test/school-pathways.test.tsx src/test/school-trial-learner-review.test.tsx
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: School planner reflow, keyboard and isolated browser journey
+        run: |
+          export CHROMIUM_PATH="$(node --input-type=module -e "import { chromium } from '@playwright/test'; console.log(chromium.executablePath())")"
+          node scripts/test-school-pathways.mjs

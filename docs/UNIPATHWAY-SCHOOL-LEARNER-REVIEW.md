@@ -1,0 +1,44 @@
+# January 2027 school admissions — learner booking review
+
+**Not a release authorization.** PR #542 original school release; review baseline main at bbbf18f00fa1820d1343306095abb4ab967510fc (PR #558). Do not run hosted migration inputs, register a centre, grant trial permission, populate calendars, publish a trial/campaign or spend Lovable credits as part of this review.
+
+## Commercial truth
+
+Monthly prices (PKR, two subjects): Pakistan classes 9/10/11/12 online 3,000 / 3,500 / 4,000 / 4,500; Jhelum 4,000 / 4,500 / 5,000 / 5,500. International classes 9/10/11/12 online 6,000 / 7,000 / 9,000 / 10,000; Jhelum 8,000 / 11,000 / 13,000 / 14,000. Use whole 1/3/6/12-month periods; external exams, hybrid, additional subjects, revision/private candidates require separate quotes. No sibling discount, invoice, payment or enrollment from the calculator. The family budget is client-memory only; it intentionally accepts course choices, not learner names, contact details or identifiers. Example: Pakistan class 9 online + class 9 Jhelum = PKR 7,000 for one month. A quote-only row yields a known subtotal, not a final price.
+
+## Review implementation and decisions
+
+| Priority | Review work | Acceptance still required |
+|---|---|---|
+| P0 | New additive SQL input; separate empty learner gate and explicit wrapper dependency; refuses registered legacy site or upcoming unmapped v1 reservations; revokes v1 APIs when applied | Fresh hosted metadata, recoverable backup, migration ledger and signature review |
+| P1 | Stable learner UUID, verified same-centre profile and role, independent dedicated trial permission tied to verified link revision; never infer from account or attendance consent | Approved safeguarding/consent process and secure evidence retention; hosted identity |
+| P2 | Exact learner selection, per-child reservation/cancellation; two guardians share same learner; gate lock, unique active capacity and per-learner track/time conflict check; append event actor | Independent connection CI and role tests with synthetic staging identities |
+| P3 | Stable resource IDs and tutor IDs; hard same-slot uniqueness, approved capacity/type, ordinary-class calendar blocks and expiry | Facilities manager confirms room 10/10/10/20 usable capacity (50 nominal only), approved remote cohort size, actual timetables and resource sync |
+| P4 | Private tables under RLS and no browser table grants, aggregate guest list, selected learner agenda, selected-session staff register | Review data retention, revocation, access logs and real RLS/advisors; never use public learner names |
+| P5 | Admissions CRM existing TrialDesk now shows approved schedule and selected-session register; prospects still use existing enquiry; no automated child/profile fabrication or account sharing | Implement/approve family-case CRM grouping and dedicated consent administration UI before handling unverified prospects as bookable children |
+| P6 | Separate online resource and tutor approval; public device-readiness guidance | Teams/room link, provider/licence, low-bandwidth and fallback rehearsal; no join links in public listing |
+| P7 | Per-learner family budget and known subtotal | Finance signs catalogue/discount policy, quote-only cases; no bulk checkout |
+| P8 | Keyed role/account/tenant state; clear on sibling selection and closed register; accessible labels, touch targets, explicit confirmation | Browser width/zoom, dark mode, keyboard/focus, actual native and PWA checks |
+| P9 | Isolated PGlite, independent PostgreSQL CI service, source unit and browser regression | GitHub Actions results; complete full repo CI and inspect screenshots |
+| P10 | Closed gate, calendar expiry, no seeded records; legacy history retained | Document backup restore, failed publish/reconcile and rollback rehearsal |
+| P11 | Operational ownership and staff-only approval; manual enquiry fallback | Centre, tutor, safeguarding, admissions and finance sign-off |
+| P12 | Draft only, no publication, no hosted migrations, no credits | Separate explicit owner authorization for implementation on hosted DB and activation |
+
+## Safe operational path
+
+Unverified prospects: keep the family request in the existing admissions enquiry and request staff confirmation; collect only necessary contact/learning preferences in existing protected channels. A guardian with two verified eligible learners selects one, checks times, confirms, then selects the other. A duplicate guardian is not a duplicate learner. No new account or verified link is manufactured from an enquiry. If permission is missing/expired or withdrawn, staff must contact the family through the approved process; do not create another account to bypass the limit. Dedicated permission must have an independent admissions admin/centre director and evidence; existing attendance/schedule sharing does not authorize bookings. Guardian verification changes invalidate the grant. Trial-specific consent issuance/revocation is an operator-only proposal; no public grant path. Avoid real child details in synthetic tests, campaigns, URLs, analytics and public tutor fields.
+
+Facilities planning: keep 10/10/10/20 nominal separate room records (not a global 50-seat pool). Enter only verified physically usable seats; online capacity is separate, not the illustrative 10 until approved. Confirm tutor consent/qualifications, curriculum, online platform readiness and actual ordinary classes first. Schedule 30-minute half-hour-aligned trials in Asia/Karachi. Six 45-minute regular tuition sessions/week for two subjects; those teaching sessions are not trial seats. Calendar blocks must represent ordinary classes, room and tutor conflicts. The proposed private inventory and block import are **not** an automatic bridge to the teaching timetable; live activation requires either a commissioned authoritative sync or approved exclusive windows and operational change control. A changed schedule invalidates evidence; close the gate and reconcile if no longer valid. Avoid parallel online/in-centre use of one tutor.
+
+## Migration and disable plan
+
+1. Read-only: verify latest tracked Drizzle/Supabase histories, intended active centre, actual guardian-link columns and verification trigger, institutional session signatures/grants and real role/tenant semantics. Earlier review observed 34 Drizzle and 31 Supabase history entries, institutional identity function present but wrapper and school schema absent; this is **not refreshed hosted evidence**. Stop on discrepancy.
+2. Require recoverable verified backup and operator approval. First reviewed institutional-session wrapper input where absent, then original school trials input (no registration), then learner review input. Never replay historical migrations blindly. Only tracked, adapted, atomic operator execution, no writes from this PR. Use trusted owner; no auth.users FK added by new input.
+3. Test denial before registration. Do not register the legacy v1 site. The separate v2 gate has no initial row, resources, sessions or consent records. Do not issue client direct table/schema permissions. Legacy historical rows remain untouched; active upcoming account bookings require human reconciliation, never silently map to a child.
+4. On separate future authorization record a verified calendar, room/tutor/permission evidence and review prepared slots. Operator mutations must acquire learner_gate row lock first (including resource and calendar changes); avoid changing any booked session identity/capacity. Review independent concurrency and real role scopes before enabling. The staff timetable then lists prepared slots; publication is a separate role-gated confirmation.
+5. Emergency suspension: disable learner_gate through reviewed operator change and retain all history; no new public listing, private reads or mutation. Staff manually reconcile bookings via authorised protected process; do not drop tables or reactivate old account API. Calendar expiry closes list/reserve but permits eligible cancellation while gate is enabled. Reopen only after evidence and explicit approval.
+6. Real CRM email receipts, online invitation delivery, signed native builds, PWA/service worker, phone/tablet, payment and accessibility checks remain separate from code review. No actual messages or campaigns are sent from the test scripts.
+
+## Evidence
+
+Local rehearsal: 22 grouped sequential checks in isolated PGlite; 6 mocked frontend regression tests and focused TypeScript passed using exact fetched source dependencies plus synthetic auth/database/reminder stubs. This is not a complete current-main build. Real PostgreSQL independent client checks and built browser reflow are wired to a named CI workflow but not locally executed. No hosted access or change made during this implementation. Validate CI and inspect code with an independent reviewer before any merge or activation.

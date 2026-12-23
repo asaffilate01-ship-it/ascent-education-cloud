@@ -44,6 +44,7 @@ import {
 import SchoolDirectory from '@/components/school/SchoolDirectory';
 import RevisionCheck from '@/components/school/RevisionCheck';
 import TrialTimes from '@/components/school/TrialTimes';
+import FamilyBudget from '@/components/school/FamilyBudget';
 import './school.css';
 
 const groups = ['Route', 'Subjects', 'Schedule', 'Review'];
@@ -104,6 +105,9 @@ export default function FamilyPathway({ slug }: { slug?: string }) {
             <TuitionPricing full />
           </div>
         )}
+        <div className="mx-auto max-w-7xl px-5 sm:px-8">
+          <FamilyBudget />
+        </div>
         <SchoolDirectory />
         <section className="mx-auto max-w-7xl px-5 pb-12 sm:px-8 print:hidden">
           <p className="text-label text-muted-foreground">
@@ -113,7 +117,7 @@ export default function FamilyPathway({ slug }: { slug?: string }) {
           {[
             [
               'What do I need to learn online?',
-              'Use a laptop or tablet, stable internet, a headset and microphone. Check the lesson link and test sound before class. Confirm any specialist software with your tutor.',
+              'Use a laptop or tablet, stable internet, a headset and microphone. Check the lesson link and test sound before class. Ask for a device check or alternative arrangement if the connection fails; online places depend on tutor and platform capacity.',
             ],
             [
               'How do I follow my child’s progress?',
@@ -528,3 +532,4 @@ function Planner({ route }: { route: SchoolRoute }) {
     </div>
   );
 }
+

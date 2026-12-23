@@ -1,0 +1,85 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import TrialTimes from '@/components/school/TrialTimes';
+import TrialAgenda from '@/components/school/TrialAgenda';
+import FamilyBudget from '@/components/school/FamilyBudget';
+import { validTrialLearners, validTrialSlots } from '@/lib/schoolTrialReview';
+const mock=vi.hoisted(()=>({rpc:vi.fn(),user:null as null|{id:string;tenantId:string;role:string;roles:string[]}}));
+vi.mock('@/lib/db',()=>({db:{rpc:mock.rpc}}));
+vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:mock.user})}));
+vi.mock('@/components/StudyReminder',()=>({default:()=>null}));
+const id=(n:number)=>'11111111-1111-4111-8111-'+String(n).padStart(12,'0');
+const slot={id:id(30),starts:'2099-04-10T13:00:00Z',tutor:'Synthetic tutor',bio:'Approved introduction',available:2};
+const guardian=()=>{mock.user={id:id(2),tenantId:id(1),role:'parent_guardian',roles:['parent_guardian']};};
+afterEach(()=>{cleanup();mock.rpc.mockReset();mock.user=null;});
+it('rejects malformed, duplicate, oversize and negative-capacity payloads',()=>{
+  expect(validTrialLearners([{id:id(10),label:'Child one'},{id:id(10),label:'Duplicate'}])).toBe(false);
+  expect(validTrialSlots([{...slot,available:-1}])).toBe(false);
+  expect(validTrialSlots([{...slot,starts:'2099-04-10'}])).toBe(false);
+  expect(validTrialSlots([slot])).toBe(true);
+});
+it('guest receives aggregate only and never attempts private reads or mutations',async()=>{
+  mock.rpc.mockResolvedValue({data:[slot]});
+  render(<TrialTimes track="ics" mode="centre"/>);
+  fireEvent.click(screen.getByRole('button',{name:'Check trial times'}));
+  expect(await screen.findByText('2 places left')).toBeTruthy();
+  expect(screen.queryByRole('button',{name:'Reserve one place'})).toBeNull();
+  expect(mock.rpc.mock.calls).toEqual([['school_trial_v2_times',{p_track:'ics',p_delivery:'centre'}]]);
+});
+it('requires an explicit learner, confirms one reservation and resets on sibling selection',async()=>{
+  guardian();
+  mock.rpc.mockImplementation(async(fn,args)=>{
+    if(fn==='school_trial_v2_learners')return {data:[{id:id(10),label:'Child one'},{id:id(11),label:'Child two'}]};
+    if(fn==='school_trial_v2_times')return {data:[slot]};
+    if(fn==='school_trial_v2_agenda')return {data:[]};
+    if(fn==='school_trial_v2_change')return {data:args.p_id};
+    throw Error();
+  });
+  render(<TrialTimes track="ics" mode="centre"/>);
+  fireEvent.click(screen.getByRole('button',{name:'Check permitted learners'}));
+  const picker=await screen.findByLabelText('Learner for this trial');
+  expect((picker as HTMLSelectElement).value).toBe('');
+  fireEvent.change(picker,{target:{value:id(10)}});
+  fireEvent.click(screen.getByRole('button',{name:'Check trial times'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Reserve one place'}));
+  fireEvent.click(screen.getByRole('button',{name:'Confirm reserve'}));
+  expect(await screen.findByText('Reservation confirmed for selected learner.')).toBeTruthy();
+  expect(mock.rpc).toHaveBeenCalledWith('school_trial_v2_change',{p_action:'reserve',p_id:id(30),p_learner:id(10)});
+  fireEvent.change(picker,{target:{value:id(11)}});
+  expect(screen.queryByRole('button',{name:'Reserve one place'})).toBeNull();
+  expect(screen.queryByText('Reservation confirmed for selected learner.')).toBeNull();
+});
+it('drops late learner results when the auth scope changes',async()=>{
+  guardian();let resolve!:(value:unknown)=>void;
+  mock.rpc.mockReturnValueOnce(new Promise(r=>{resolve=r;}));
+  const view=render(<TrialTimes track="ics" mode="centre"/>);
+  fireEvent.click(screen.getByRole('button',{name:'Check permitted learners'}));
+  mock.user=null;view.rerender(<TrialTimes track="ics" mode="centre"/>);
+  resolve({data:[{id:id(10),label:'Private learner'}]});
+  await waitFor(()=>expect(screen.queryByText(/Private learner/)).toBeNull());
+});
+it('staff register requires scope and drops pending private rows when scope changes',async()=>{
+  mock.user={id:id(3),tenantId:id(1),role:'admissions_admin',roles:['admissions_admin']};
+  let resolve!:(value:unknown)=>void;
+  mock.rpc.mockImplementation(fn=>fn==='school_trial_v2_staff'?Promise.resolve({data:[{id:id(30),starts:slot.starts,tutor:slot.tutor,track:'ics',delivery:'centre',published:true,available:1}]}):new Promise(r=>{resolve=r;}));
+  const view=render(<TrialAgenda staff/>);
+  fireEvent.click(screen.getByText('Upcoming trial register'));
+  fireEvent.click(await screen.findByRole('button',{name:'Check bookings'}));
+  fireEvent.click(await screen.findByRole('button',{name:'View session register'}));
+  mock.user={id:id(4),tenantId:id(2),role:'admissions_admin',roles:['admissions_admin']};
+  view.rerender(<TrialAgenda staff/>);
+  resolve({data:[{learner_id:id(10),learner_name:'Private child'}]});
+  await waitFor(()=>expect(screen.queryByText(/Private child/)).toBeNull());
+});
+it('calculates per-child January budget and never counts quote rows as free',()=>{
+  render(<FamilyBudget/>);
+  fireEvent.click(screen.getByText('Compare fees for multiple learners'));
+  const groups=screen.getAllByRole('group',{name:/Learner /});
+  expect(groups).toHaveLength(2);
+  expect(screen.getByText('Estimated family total · PKR 6,000')).toBeTruthy();
+  fireEvent.change(within(groups[1]).getByLabelText('Delivery'),{target:{value:'centre'}});
+  expect(screen.getByText('Estimated family total · PKR 7,000')).toBeTruthy();
+  fireEvent.change(within(groups[1]).getByLabelText('Subjects'),{target:{value:'3'}});
+  expect(screen.getByText('Known subtotal · PKR 3,000')).toBeTruthy();
+  expect(screen.getByText(/not the full family cost/)).toBeTruthy();
+});
