@@ -533,6 +533,20 @@
       "when": 1798027334691,
       "tag": "0075_accreditation_and_curriculum_readiness",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798027481984,
+      "tag": "0076_foundation_opportunity_fund",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798027532559,
+      "tag": "0077_backend_repair_access_verification",
+      "breakpoints": true
     }
   ]
 }

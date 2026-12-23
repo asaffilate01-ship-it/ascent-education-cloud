@@ -12967,6 +12967,292 @@ export type Database = {
           },
         ]
       }
+      unipathway_foundation_case_reviews: {
+        Row: {
+          financial_need_assessment: string
+          id: string
+          merit_assessment: string
+          recommendation: string
+          review_evidence_reference: string
+          reviewed_at: string
+          reviewer_id: string
+          scholarship_case_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          financial_need_assessment: string
+          id?: string
+          merit_assessment: string
+          recommendation: string
+          review_evidence_reference: string
+          reviewed_at?: string
+          reviewer_id?: string
+          scholarship_case_id: string
+          tenant_id: string
+        }
+        Update: {
+          financial_need_assessment?: string
+          id?: string
+          merit_assessment?: string
+          recommendation?: string
+          review_evidence_reference?: string
+          reviewed_at?: string
+          reviewer_id?: string
+          scholarship_case_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_foundation_case_reviews_scholarship_case_id_fkey"
+            columns: ["scholarship_case_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_foundation_scholarship_cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_foundation_case_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_foundation_case_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_foundation_programmes: {
+        Row: {
+          academic_year: string
+          approved_internal_budget_pkr: number
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          policy_reference: string | null
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          academic_year: string
+          approved_internal_budget_pkr?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          policy_reference?: string | null
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          academic_year?: string
+          approved_internal_budget_pkr?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          policy_reference?: string | null
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_foundation_programmes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_foundation_programmes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_foundation_scholarship_cases: {
+        Row: {
+          academic_evidence_reference: string | null
+          academic_score: number | null
+          academic_stage: string
+          age_category: string
+          applicant_consent_reference: string | null
+          applicant_reference: string
+          applicant_requested_pkr: number
+          applicant_user_id: string | null
+          approved_at: string | null
+          approved_by: string | null
+          awarded_pkr: number
+          created_at: string
+          created_by: string | null
+          exceptional_context_reference: string | null
+          financial_evidence_reference: string | null
+          financial_need_band: string | null
+          guardian_consent_reference: string | null
+          id: string
+          independently_reviewed_by: string | null
+          programme_id: string
+          selection_notes: string | null
+          selection_policy_reference: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          academic_evidence_reference?: string | null
+          academic_score?: number | null
+          academic_stage: string
+          age_category: string
+          applicant_consent_reference?: string | null
+          applicant_reference: string
+          applicant_requested_pkr: number
+          applicant_user_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          awarded_pkr?: number
+          created_at?: string
+          created_by?: string | null
+          exceptional_context_reference?: string | null
+          financial_evidence_reference?: string | null
+          financial_need_band?: string | null
+          guardian_consent_reference?: string | null
+          id?: string
+          independently_reviewed_by?: string | null
+          programme_id: string
+          selection_notes?: string | null
+          selection_policy_reference?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          academic_evidence_reference?: string | null
+          academic_score?: number | null
+          academic_stage?: string
+          age_category?: string
+          applicant_consent_reference?: string | null
+          applicant_reference?: string
+          applicant_requested_pkr?: number
+          applicant_user_id?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          awarded_pkr?: number
+          created_at?: string
+          created_by?: string | null
+          exceptional_context_reference?: string | null
+          financial_evidence_reference?: string | null
+          financial_need_band?: string | null
+          guardian_consent_reference?: string | null
+          id?: string
+          independently_reviewed_by?: string | null
+          programme_id?: string
+          selection_notes?: string | null
+          selection_policy_reference?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_foundation_scholarship_cases_programme_id_fkey"
+            columns: ["programme_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_foundation_programmes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_foundation_scholarship_cases_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_foundation_scholarship_cases_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_foundation_sponsorships: {
+        Row: {
+          created_at: string
+          id: string
+          pledge_pkr: number
+          privacy_terms_reference: string | null
+          programme_id: string
+          receipt_reference: string | null
+          sponsor_display_reference: string
+          sponsor_type: string
+          tenant_id: string
+          verified_at: string | null
+          verified_by: string | null
+          verified_received_pkr: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          pledge_pkr: number
+          privacy_terms_reference?: string | null
+          programme_id: string
+          receipt_reference?: string | null
+          sponsor_display_reference: string
+          sponsor_type: string
+          tenant_id: string
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_received_pkr?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          pledge_pkr?: number
+          privacy_terms_reference?: string | null
+          programme_id?: string
+          receipt_reference?: string | null
+          sponsor_display_reference?: string
+          sponsor_type?: string
+          tenant_id?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_received_pkr?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_foundation_sponsorships_programme_id_fkey"
+            columns: ["programme_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_foundation_programmes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_foundation_sponsorships_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_foundation_sponsorships_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unipathway_funding_events: {
         Row: {
           changed_by: string
