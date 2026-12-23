@@ -603,6 +603,13 @@
       "when": 1798029264379,
       "tag": "0085_centre_documents_storage_and_repair_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798029558751,
+      "tag": "0086_corporate_training_seats",
+      "breakpoints": true
     }
   ]
 }

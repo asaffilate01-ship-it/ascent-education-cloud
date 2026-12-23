@@ -2231,11 +2231,16 @@ export type Database = {
       corporate_course_offers: {
         Row: {
           agreed_price_pkr: number | null
+          agreement_ref: string | null
           city: string | null
           corporate_account_id: string
           course_id: string
           delivery_mode: string | null
           id: string
+          proposed_by: string | null
+          review_ref: string | null
+          reviewed_by: string | null
+          seat_revision: number
           seats: number | null
           starts_on: string | null
           status: string
@@ -2244,11 +2249,16 @@ export type Database = {
         ComputedFields: never
         Insert: {
           agreed_price_pkr?: number | null
+          agreement_ref?: string | null
           city?: string | null
           corporate_account_id: string
           course_id: string
           delivery_mode?: string | null
           id?: string
+          proposed_by?: string | null
+          review_ref?: string | null
+          reviewed_by?: string | null
+          seat_revision?: number
           seats?: number | null
           starts_on?: string | null
           status?: string
@@ -2256,11 +2266,16 @@ export type Database = {
         }
         Update: {
           agreed_price_pkr?: number | null
+          agreement_ref?: string | null
           city?: string | null
           corporate_account_id?: string
           course_id?: string
           delivery_mode?: string | null
           id?: string
+          proposed_by?: string | null
+          review_ref?: string | null
+          reviewed_by?: string | null
+          seat_revision?: number
           seats?: number | null
           starts_on?: string | null
           status?: string
@@ -2376,6 +2391,7 @@ export type Database = {
           billing_model: string
           company_name: string
           created_at: string
+          employer_id: string | null
           id: string
           organisation_id: string | null
           tenant_id: string
@@ -2387,6 +2403,7 @@ export type Database = {
           billing_model?: string
           company_name: string
           created_at?: string
+          employer_id?: string | null
           id?: string
           organisation_id?: string | null
           tenant_id: string
@@ -2397,11 +2414,19 @@ export type Database = {
           billing_model?: string
           company_name?: string
           created_at?: string
+          employer_id?: string | null
           id?: string
           organisation_id?: string | null
           tenant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "corporate_learning_accounts_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_employer_organisations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "corporate_learning_accounts_organisation_id_fkey"
             columns: ["organisation_id"]
@@ -12625,6 +12650,48 @@ export type Database = {
           },
         ]
       }
+      uni_corporate_events: {
+        Row: {
+          action: string
+          actor: string
+          created_at: string
+          id: string
+          offer_id: string
+          references_used: string[]
+          revision: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor: string
+          created_at?: string
+          id?: string
+          offer_id: string
+          references_used: string[]
+          revision: number
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor?: string
+          created_at?: string
+          id?: string
+          offer_id?: string
+          references_used?: string[]
+          revision?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_corporate_events_tenant_id_offer_id_fkey"
+            columns: ["tenant_id", "offer_id"]
+            isOneToOne: false
+            referencedRelation: "corporate_course_offers"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       uni_course_creators: {
         Row: {
           assigned_by: string
@@ -20953,6 +21020,20 @@ export type Database = {
           p_payload: Json
           p_request: string
           p_role: string
+          p_tenant: string
+        }
+        Returns: Json
+      }
+      manage_uni_corporate_training: {
+        Args: {
+          p_action: string
+          p_capacity?: number
+          p_course?: string
+          p_employer?: string
+          p_evidence?: string
+          p_offer?: string
+          p_refs?: string[]
+          p_revision?: number
           p_tenant: string
         }
         Returns: Json
