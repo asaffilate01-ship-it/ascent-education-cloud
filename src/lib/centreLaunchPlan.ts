@@ -41,3 +41,30 @@ export const phases:[string,Task[]][]=[
  ['Production acceptance',[
   ['Review the release evidence','/director/reports','ci_main_green generated_types_current backup_restore_drill monitoring_alerts_verified load_test_3000_learners publication_release_verified','Check the build, restore rehearsal, monitoring and load evidence. Obtain independent sign-off.']]]
 ];
+
+import {teachingSchools} from './schoolRoutes';
+
+// Related services are diagnostic. Required gates remain in readinessGaps.
+const services:Record<number,string[]>={
+ 7:['microsoft_entra_graph'],9:['partner_admissions'],11:['nadra_identity'],
+ 14:['stemcoach_sso','stemcoach_progress_sync'],15:['turnitin_similarity'],
+ 17:['institutional_payments','payment_gateway','bank_mobile_wallet'],
+ 19:['microsoft_education','microsoft_entra_graph'],20:['virtual_labs','virtual_lab_provider'],
+ 23:['partner_admissions'],24:['cctv_vms','physical_access_control','nadra_identity'],
+ 25:['institutional_email','sms_whatsapp','omniqora_factory','omniqora_central_factory'],
+ 27:['apple_app_store','google_play']
+};
+export function launchRows(slug:string|null){
+ const school=teachingSchools.find(s=>s.slug===slug);
+ return phases.flatMap(([name,tasks],i)=>tasks.map(([title,to,keys,next])=>({
+   name,phase:String(i),title,to,keys,next
+ }))).map((row,index)=>{
+   const number=index+1;
+   const code=String(number).padStart(2,'0');
+   const to=school&&row.to==='/director/programmes'?row.to+'?school='+school.slug:
+     school&&row.to==='/schools'?row.to+'/'+school.slug:row.to;
+   return {...row,to,number,code,services:services[number]??[],
+    draft:{title:'Launch '+code+' · '+(school?.title??'Centre-wide')+' · '+row.title,
+      detail:row.next+' Record findings and evidence references. Keep approvals separate.'}};
+ });
+}

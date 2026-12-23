@@ -67,3 +67,33 @@ it('opens an explicit reference-only draft without saving until confirmed and cl
  expect(screen.getByLabelText('Instructions')).toHaveValue('');
  expect(state.writes).toEqual([]);
 });
+
+import {launchRows} from '@/lib/centreLaunchPlan';
+import {teachingSchools} from '@/lib/schoolRoutes';
+it('separates all 336 school follow-ups and only deep links known schools',()=>{
+ const titles=new Set<string>();
+ for(const school of teachingSchools){
+  const rows=launchRows(school.slug);
+  expect(rows).toHaveLength(28);
+  expect(rows[1].to).toBe('/director/programmes?school='+school.slug);
+  expect(rows[25].to).toBe('/schools/'+school.slug);
+  for(const row of rows){
+   expect(row.draft.title.length).toBeLessThanOrEqual(200);
+   titles.add(row.draft.title);
+  }
+ }
+ expect(titles.size).toBe(336);
+ expect(launchRows('other?tenant=2')).toEqual(launchRows(null));
+});
+it('keeps a school task private to its queue and requires explicit save',async()=>{
+ state.role='centre_director';
+ const workstream=launchRows('aviation')[14].draft;
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><StaffTaskBoard workstream={workstream}/></QueryClientProvider>);
+ await screen.findByText('No tasks match this view.');
+ fireEvent.click(screen.getByRole('button',{name:'New task'}));
+ expect(screen.getByLabelText('Task',{exact:true})).toHaveAttribute('readonly');
+ expect(state.writes).toEqual([]);
+ fireEvent.click(screen.getByRole('button',{name:'Save task'}));
+ await screen.findByRole('heading',{name:workstream.title});
+ expect(state.writes).toEqual([expect.objectContaining({...workstream,status:'open',tenant_id:'centre'})]);
+});

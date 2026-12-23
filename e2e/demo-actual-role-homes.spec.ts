@@ -127,6 +127,7 @@ test('director checks centre records and opens private module preparation for ev
  for(const s of teachingSchools){
    await main.getByRole('button',{name:s.title,exact:true}).first().click();
    await expect(main.locator('#school-filter')).toHaveValue(s.slug);
+   await expect(main.getByRole("link",{name:"Open school launch plan"})).toHaveAttribute("href","/director/readiness?school="+s.slug);
    await main.getByRole('button',{name:new RegExp('Synthetic '+s.slug,'i')}).click();
    await main.getByText(/Draft lesson · Proposed Week 1/).click();
    await expect(main.getByText(/Peer check · 15 min/)).toBeVisible();

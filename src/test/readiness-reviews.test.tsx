@@ -136,3 +136,15 @@ it('connects directors to all 28 workstreams without changing evidence',async()=
  expect(screen.getByRole('link',{name:'Open work area for Review tutor applications'})).toHaveAttribute('href','/office/recruitment');
  expect(mocks.rpc).not.toHaveBeenCalled();
 });
+it('keeps core and remaining work separate without advancing checks',async()=>{
+ render(<ProductionReadiness/>);
+ const phase=await screen.findByLabelText('Phase');
+ fireEvent.change(screen.getByLabelText('School'),{target:{value:'aviation'}});
+ fireEvent.change(phase,{target:{value:'first'}});
+ expect(screen.getByText('18 workstreams in view')).toBeVisible();
+ expect(screen.getByRole('link',{name:'Open work area for Map programmes and modules'})).toHaveAttribute('href','/director/programmes?school=aviation');
+ fireEvent.change(phase,{target:{value:'later'}});
+ expect(screen.getByText('10 workstreams in view')).toBeVisible();
+ expect(screen.getByRole('link',{name:'Open work area for Check public school journeys'})).toHaveAttribute('href','/schools/aviation');
+ expect(mocks.rpc).not.toHaveBeenCalled();
+});
