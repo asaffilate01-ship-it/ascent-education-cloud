@@ -1,6 +1,68 @@
-import { db } from '@/lib/db';
-import DashboardLayout from '@/components/layout/DashboardLayout'; import StatusBadge from '@/components/ui/StatusBadge';
-import {useEffect,useState} from 'react'; import {supabase} from '@/integrations/supabase/client'; import {CheckCircle2,Clock,AlertTriangle,ArrowRight} from 'lucide-react'; import {Button} from '@/components/ui/button';
-export default function ActionCentre(){const [items,setItems]=useState<any[]>([]);const load=()=>db.from('action_items').select('*').in('status',['open','in_progress']).order('due_at',{ascending:true}).then(({data})=>setItems(data||[]));useEffect(()=>{load()},[]);
-const done=async(id:string)=>{await db.from('action_items').update({status:'done',completed_at:new Date().toISOString()}).eq('id',id);load()};
-return <DashboardLayout title="My Action Centre" subtitle="Everything requiring your attention, in priority order"><div className="surface-card overflow-hidden">{items.length===0?<div className="p-10 text-center"><CheckCircle2 className="w-10 h-10 text-success mx-auto mb-3"/><p className="font-bold">You're up to date</p><p className="text-sm text-muted-foreground">No outstanding actions.</p></div>:items.map(i=><div key={i.id} className="p-4 border-b last:border-0 flex items-start gap-3"><div className="mt-1">{i.priority==='critical'||i.priority==='high'?<AlertTriangle className="w-4 h-4 text-warning"/>:<Clock className="w-4 h-4 text-muted-foreground"/>}</div><div className="flex-1"><div className="flex gap-2 items-center"><p className="text-sm font-semibold">{i.title}</p><StatusBadge status={i.priority} variant={i.priority==='critical'?'danger':i.priority==='high'?'warning':'info'}/></div><p className="text-xs text-muted-foreground mt-1">{i.description}</p>{i.due_at&&<p className="text-[11px] mt-2">Due {new Date(i.due_at).toLocaleString('en-GB')}</p>}</div>{i.action_url&&<Button size="sm" variant="outline" onClick={()=>location.href=i.action_url}>Open <ArrowRight className="w-3.5 h-3.5 ml-1"/></Button>}<Button size="sm" onClick={()=>done(i.id)}>Done</Button></div>)}</div></DashboardLayout>}
+import {internalTaskPath} from '@/lib/internalTaskPath';
+import {useCallback,useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {db} from '@/lib/db';
+import {useAuth} from '@/contexts/AuthContext';
+import DashboardLayout from '@/components/layout/DashboardLayout';
+import {Button} from '@/components/ui/button';
+
+type Task={id:string;title:string;description:string|null;priority:string;due_at:string|null;action_url:string|null};
+const open=['open','in_progress'];
+export default function ActionCentre(){
+  const {user,loading}=useAuth();
+  return <DashboardLayout title="My Action Centre" subtitle="Your outstanding actions by due date">
+    {loading?<p role="status">Checking access…</p>:user?.id && user.tenantId?
+      <TaskList key={JSON.stringify([user.id,user.tenantId,user.role])} account={user.id} centre={user.tenantId}/>:
+      <p role="alert">Sign in with a centre account to view your actions.</p>}
+  </DashboardLayout>;
+}
+
+function TaskList({account,centre}:{account:string;centre:string}){
+  const [items,setItems]=useState<Task[]|null>(null);
+  const [failure,setFailure]=useState('');
+  const [saving,setSaving]=useState('');
+  const [revision,setRevision]=useState(0);
+  const refresh=useCallback(()=>{setFailure('');setItems(null);setRevision(v=>v+1)},[]);
+  useEffect(()=>{
+    let current=true;
+    async function read(){
+      try{
+        const {data,error}=await db.from('action_items')
+          .select('id,title,description,priority,due_at,action_url')
+          .eq('tenant_id',centre).eq('user_id',account).in('status',open)
+          .order('due_at',{ascending:true}).order('id').limit(51);
+        if(error||!Array.isArray(data))throw new Error();
+        if(current)setItems(data);
+      }catch{if(current)setFailure('Could not load your actions.');}
+    }
+    void read();
+    return ()=>{current=false};
+  },[centre,account,revision]);
+  async function complete(id:string){
+    setSaving(id);setFailure('');
+    try{
+      const {data,error}=await db.from('action_items').update({status:'done',completed_at:new Date().toISOString()})
+        .eq('tenant_id',centre).eq('user_id',account).eq('id',id).in('status',open).select('id,status').single();
+      if(error||data?.id!==id||data.status!=='done')throw new Error();
+      refresh();
+    }catch{setFailure('Completion was not confirmed. Refresh to check the latest status.');}
+    finally{setSaving('');}
+  }
+  return <section className="surface-card divide-y">
+    {failure&&<div role="alert" className="p-4">{failure} <Button onClick={refresh} disabled={!!saving}>Refresh</Button></div>}
+    {!failure&&!items&&<p className="p-4" role="status">Loading actions…</p>}
+    {items?.length===0&&<p className="p-6">No outstanding actions.</p>}
+    {items&&items.length>50&&<p className="p-4">Showing the next 50 actions. Completing an action brings the next one into view.</p>}
+    {items?.slice(0,50).map(i=>{
+      const path=internalTaskPath(i.action_url);
+      return <article key={i.id} className="flex flex-wrap items-center gap-3 p-4">
+        <div className="min-w-0 flex-1 basis-56 break-words"><h2 className="font-semibold">{i.title}</h2>
+          <p className="text-sm">{i.description}</p>
+          <p className="text-sm text-muted-foreground">Priority {i.priority}{i.due_at&&' · Due '+new Date(i.due_at).toLocaleString('en-GB')}</p>
+        </div>
+        {path&&<Link className="py-3 underline" to={path}>Open</Link>}
+        <Button disabled={!!saving} onClick={()=>void complete(i.id)}>{saving===i.id?'Saving…':'Done'}</Button>
+      </article>;
+    })}
+  </section>;
+}

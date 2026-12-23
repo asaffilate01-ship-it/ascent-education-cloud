@@ -36,3 +36,20 @@ export function programmeSchool(code:string|null|undefined) {
 }
 export const privateOutline=(p:{awarding_body:string;course_number?:string|null})=>
   p.awarding_body==='UNIPATHWAY_DRAFT'||!!p.course_number?.startsWith('UP-SCH-');
+
+// Only carry a public school slug and a fixed enquiry type into the existing
+// contact workflow. Applications, candidate profiles and CVs stay separate.
+export function careersContact(params:URLSearchParams,kind:'employer'|'employment'){
+ const school=selectedSchool(params);
+ const query=new URLSearchParams({careers:kind});
+ if(school) query.set('school',school.slug);
+ return '/contact?'+query+'#contact-form';
+}
+export function careersPrefill(params:URLSearchParams){
+ const kind=params.get('careers');
+ const school=selectedSchool(params);
+ const area=school?' for '+school.title:'';
+ if(kind==='employer')return 'Employer partnership enquiry'+area+'. I would like to discuss work experience, internships or recruitment. Please advise on employer verification and supervision requirements.';
+ if(kind==='employment')return 'Staff enquiry'+area+'. I would like to ask about non-teaching roles and the application process.';
+ return '';
+}

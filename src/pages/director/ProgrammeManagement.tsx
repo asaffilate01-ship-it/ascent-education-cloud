@@ -1,3 +1,4 @@
+import SchoolDelivery from '@/components/SchoolDelivery';
 import {programmeSchool,privateOutline,teachingSchools} from '@/lib/schoolRoutes';
 import AcademySchemeReview from '@/components/finance/AcademySchemeReview';
 import JhelumSlotPlanner from '@/components/teaching/JhelumSlotPlanner';
@@ -46,6 +47,7 @@ function ProgrammeWorkspace(){
   const last=Math.max(0,Math.ceil(matches.length/20)-1),currentPage=Math.min(page,last);
   const contentPath=user.role==='programme_leader'?'/programme/course-content':'/director/course-content';
   const selected = programmes.find((p) => p.id === selectedProgramme);
+  const chooseSchool=(slug:string)=>{setSchool(slug);setSelectedProgramme(null);setPage(0);setQuery('');setStatus('all');};
   const selectedModules = modules.filter((m) => m.programme_id === selectedProgramme);
 
   return (
@@ -75,8 +77,9 @@ function ProgrammeWorkspace(){
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><p className="min-w-0 flex-1 text-muted-foreground" role="status">{enrolments.loading?'Checking active enrolment records…':counts?'Counts reflect RLS-visible active enrolment records, not distinct learners, verified payments or guaranteed seats.':'Active enrolments could not be verified. Counts are unavailable; stored programme counters are not substituted.'}</p><Button variant="outline" disabled={enrolments.loading} onClick={()=>void enrolments.refetch()}>Refresh enrolment counts</Button></div>
       <section className="surface-card mb-4 space-y-3 p-4" aria-label="School delivery">
+        <SchoolDelivery programmes={programmes} modules={modules} tenant={user.tenantId!} director={user.role==='centre_director'} choose={chooseSchool}/>
         <label className="block text-sm font-semibold">School
-          <select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={school} onChange={e=>{setSchool(e.target.value);setSelectedProgramme(null);setPage(0);setQuery('');setStatus('all');}}>
+          <select id="school-filter" className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={school} onChange={e=>{chooseSchool(e.target.value);}}>
             <option value="">All programmes including unclassified courses</option>
             {teachingSchools.map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}
           </select>

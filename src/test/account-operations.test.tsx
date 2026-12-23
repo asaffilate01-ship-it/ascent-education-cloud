@@ -6,9 +6,9 @@ const mock=vi.hoisted(()=>({invoke:vi.fn(),reads:vi.fn(),rows:[] as Record<strin
 vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:mock.user,loading:mock.loading})}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:mock.invoke}}}));
 vi.mock('@/lib/db',()=>({db:{from:()=>{mock.reads();let tenant='';const q={select:()=>q,eq:(_key:string,value:string)=>{tenant=value;return q;},order:()=>q,range:async(a:number,b:number)=>({data:mock.rows.filter(r=>r.tenant_id===tenant).slice(a,b+1),error:mock.fail?{message:'offline'}:null})};return q;}}}));
-beforeEach(()=>{mock.invoke.mockReset();mock.reads.mockReset();mock.rows=[];mock.fail=false;mock.loading=false;mock.user={id:'admin',tenantId:'centre',role:'centre_director',roles:['centre_director']};});afterEach(cleanup);
+beforeEach(()=>{vi.stubEnv('VITE_UNIPATHWAY_STAFF_INVITES_ENABLED','true');mock.invoke.mockReset();mock.reads.mockReset();mock.rows=[];mock.fail=false;mock.loading=false;mock.user={id:'admin',tenantId:'centre',role:'centre_director',roles:['centre_director']};});afterEach(()=>{cleanup();vi.unstubAllEnvs()});
 const mount=()=>render(<MemoryRouter><AccountOperations/></MemoryRouter>);
-async function batch(){const file=new File(['csv'],'accounts.csv',{type:'text/csv'});Object.defineProperty(file,'text',{value:async()=> 'email,full_name,role\none@example.com,Person One,student\ntwo@example.com,Person Two,student\nthree@example.com,Person Three,student'});fireEvent.change(screen.getByLabelText('Account CSV'),{target:{files:[file]}});await screen.findByText('Person Three');}
+async function batch(){const file=new File(['csv'],'accounts.csv',{type:'text/csv'});Object.defineProperty(file,'text',{value:async()=> 'email,full_name,role\none@example.com,Person One,lecturer\ntwo@example.com,Person Two,lecturer\nthree@example.com,Person Three,lecturer'});fireEvent.change(screen.getByLabelText('Account CSV'),{target:{files:[file]}});await screen.findByText('Person Three');}
 const success={data:{success:true,status:'invited',emailSent:true},error:null};
 it('pauses at failure and retries only unconfirmed rows',async()=>{
  mock.invoke.mockResolvedValueOnce(success).mockResolvedValueOnce({data:null,error:{context:new Response(JSON.stringify({error:'Provider limit reached. Wait before retrying.'}),{status:429})}}).mockResolvedValue(success);
@@ -30,7 +30,7 @@ it('does not continue a batch after the account or centre changes',async()=>{
  await act(async()=>finish(success));expect(mock.invoke).toHaveBeenCalledTimes(1);expect(mock.invoke.mock.calls[0][1].body.tenantId).toBe('centre');expect(screen.queryByText('Person One')).toBeNull();
 });
 it('restores a saved request for review without automatically sending an invitation',async()=>{
- mock.fail=true;mock.rows=[{id:'request',tenant_id:'centre',email:'recover@example.com',full_name:'Recovery User',role:'student',status:'prepared',email_sent:false,created_at:'2026-01-01'}];
+ mock.fail=true;mock.rows=[{id:'request',tenant_id:'centre',email:'recover@example.com',full_name:'Recovery User',role:'lecturer',status:'prepared',email_sent:false,created_at:'2026-01-01'}];
  mount();await screen.findByRole('alert');mock.fail=false;fireEvent.click(screen.getByText('Refresh account history'));
  fireEvent.click(await screen.findByText('Load recover@example.com for review'));expect(mock.invoke).not.toHaveBeenCalled();expect(screen.getByText('Recovery User',{selector:'td'})).toBeInTheDocument();
  mock.fail=true;fireEvent.click(screen.getByText('Refresh account history'));await screen.findByRole('alert');expect(within(screen.getByRole('region',{name:'Account request history'})).queryByText('Recovery User · recover@example.com')).toBeNull();
@@ -68,4 +68,11 @@ it.each(['lecturer','superadmin','auth-loading'] as const)('stops the next batch
   mock.loading=false;await act(async()=>{view.rerender(<MemoryRouter><AccountOperations/></MemoryRouter>);});
   expect(screen.getByLabelText('Account CSV')).toBeInTheDocument();expect(screen.queryByText('Person One')).toBeNull();
  }
+});
+it('keeps history and file review available while invitations are paused',async()=>{
+ vi.stubEnv('VITE_UNIPATHWAY_STAFF_INVITES_ENABLED','false');
+ mount();await batch();
+ expect(screen.getByText('Process pending / retry failed rows')).toBeDisabled();
+ expect(screen.getByText('Assign access / invite account')).toBeDisabled();
+ expect(mock.invoke).not.toHaveBeenCalled();
 });

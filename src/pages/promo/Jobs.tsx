@@ -1,4 +1,4 @@
-import { schoolLink, selectedSchool } from '@/lib/schoolRoutes';
+import { careersContact, schoolLink, selectedSchool } from '@/lib/schoolRoutes';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BriefcaseBusiness, Building2, GraduationCap, ShieldCheck } from 'lucide-react';
 import PublicNav from '@/components/PublicNav';
@@ -37,14 +37,14 @@ export default function Jobs() {
           <h2 className="mt-3 text-lg font-bold">Work at UniPathway</h2>
           <p className="mt-2 text-sm text-muted-foreground">Explore our teaching-interest process. Contact our team about other employment enquiries; these are not advertised vacancies.</p>
           <Button asChild variant="outline" className="mt-4 min-h-11"><Link to={schoolLink("/teach-with-us",params)}>Teach with us</Link></Button>
-          <Button asChild variant="link" className="mt-1 min-h-11"><Link to="/contact">Other employment enquiries</Link></Button>
+          <Button asChild variant="link" className="mt-1 min-h-11"><Link to={careersContact(params,"employment")}>Other employment enquiries</Link></Button>
         </article>
         <article className="min-w-0 rounded-xl border bg-card p-5">
           <Building2 aria-hidden="true" className="size-7 text-success"/>
           <h2 className="mt-3 text-lg font-bold">Employers</h2>
           <p className="mt-2 text-sm text-muted-foreground">Verified employer partners can submit role drafts for centre review. New employers can enquire about joining the network.</p>
           <Button asChild variant="outline" className="mt-4 min-h-11"><Link to="/employer/jobs">Employer dashboard</Link></Button>
-          <Button asChild variant="link" className="mt-1 min-h-11"><Link to="/contact">Become a partner</Link></Button>
+          <Button asChild variant="link" className="mt-1 min-h-11"><Link to={careersContact(params,"employer")}>Become a partner</Link></Button>
         </article>
       </section>
       {import.meta.env.VITE_UNIPATHWAY_PUBLIC_VACANCIES_ENABLED==='true'&&import.meta.env.VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED==='true'&&<PublicVacancies/>}
