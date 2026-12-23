@@ -493,3 +493,30 @@
   outline:3px solid hsl(var(--ring));
   outline-offset:3px;
 }
+
+.public-hero {
+  background-image:linear-gradient(120deg, transparent 40%, hsl(var(--sidebar-primary) / .08));
+  box-shadow:0 12px 34px rgb(17 43 68 / .055);
+}
+.public-hero h1 {letter-spacing:-.04em}
+.public-hero > div > p:first-child:is(.uppercase,.text-label) {
+  display:flex;
+  align-items:center;
+  gap:.625rem;
+  color:hsl(var(--primary));
+  font-weight:700;
+  letter-spacing:.1em;
+}
+.public-hero > div > p:first-child:is(.uppercase,.text-label)::before {
+  content:"";
+  width:1.5rem;
+  height:.2rem;
+  background:hsl(var(--sidebar-primary));
+  border-radius:1rem;
+}
+.public-hero > img {box-shadow:0 4px 18px rgb(17 43 68 / .08)}
+@media (max-width:639px) {
+  .public-hero {gap:1rem}
+  .public-hero > img {aspect-ratio: 2 / 1}
+  .public-hero > div > .flex.flex-wrap > a.inline-flex {flex:1 1 15rem;justify-content:center}
+}

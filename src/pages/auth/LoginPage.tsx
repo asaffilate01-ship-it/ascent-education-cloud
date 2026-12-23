@@ -64,29 +64,22 @@ function LegacyLogin() {
             </div>
           </div>
           <h1 className="text-4xl font-bold text-gradient-foreground leading-tight max-w-md">
-            Your Gateway to Global Qualifications
+            Your UniPathway workspace
           </h1>
           <p className="text-gradient-foreground/90 mt-4 text-lg max-w-md leading-relaxed">
-            Explore tuition, skills, languages and qualification pathways. Progression depends on confirmed entry requirements and programme approval.
+            Sign in to pick up where you left off. Your dashboard shows the tools and courses available to your account.
           </p>
         </div>
-        <div className="space-y-4">
-          {[
-            { stat: '21', label: 'Role-specific workspaces' },
-            { stat: '20+', label: 'Platform Modules' },
-            { stat: 'UK diplomas', label: 'Accreditation Support' },
-          ].map((s) => (
-            <div key={s.label} className="flex items-center gap-3">
-              <span className="text-2xl font-bold text-gradient-foreground">{s.stat}</span>
-              <span className="text-gradient-foreground/90 text-sm">{s.label}</span>
-            </div>
-          ))}
+        <div className="mt-10 max-w-md border-t border-white/30 pt-6 text-gradient-foreground">
+          <p className="text-xl font-semibold">Exploring your options?</p>
+          <p className="mt-2 text-sm leading-relaxed">Browse subjects and compare study routes before you sign in.</p>
+          <Link className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold underline underline-offset-4" to="/schools">Explore all 12 schools <ArrowRight aria-hidden className="size-4" /></Link>
         </div>
       </div>
 
       {/* Right: Form */}
       <div className="flex min-w-0 flex-1 items-center justify-center px-4 py-8 sm:p-8 overflow-y-auto">
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md rounded-3xl border bg-card p-5 shadow-sm sm:p-8">
           <div className="lg:hidden flex items-center gap-2 mb-8">
             <img src={unipathwayLogo} alt="UniPathway" className="h-10 w-auto" />
           </div>
@@ -103,13 +96,13 @@ function LegacyLogin() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full bg-secondary text-sm px-4 py-3 rounded-lg outline-none text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20"
+                className="w-full border bg-background text-base px-4 py-3 rounded-xl outline-none text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/60"
               />
             </div>
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="login-password" className="text-label">Password</label>
-                <Link to="/forgot-password" className="text-xs text-primary hover:underline">Forgot password?</Link>
+                <Link to="/forgot-password" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">Forgot password?</Link>
               </div>
               <div className="relative">
                 <input
@@ -117,7 +110,7 @@ function LegacyLogin() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••" style={{paddingRight: '3.5rem'}}
-                  className="w-full bg-secondary text-sm px-4 py-3 rounded-lg outline-none text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/20"
+                  className="w-full border bg-background text-base px-4 py-3 rounded-xl outline-none text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary/60"
                 />
                 <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute right-1 top-1/2 grid min-h-11 min-w-11 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground">
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -130,11 +123,14 @@ function LegacyLogin() {
             </Button>
           </form>}
 
-          <p className="text-center text-xs text-muted-foreground mt-6">
+          <p className="text-center text-sm text-muted-foreground mt-6">
             Don't have an account? <Link to="/register" className="text-primary hover:underline font-medium">Register</Link>
           </p>
-          <p className="text-center text-xs text-muted-foreground mt-2">
-            <Link to="/" className="hover:underline">← Back to UniPathway</Link>
+          <div className="mt-3 text-center lg:hidden">
+            <Link to="/schools" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">Explore all 12 schools</Link>
+          </div>
+          <p className="text-center text-sm text-muted-foreground mt-2">
+            <Link to="/" className="inline-flex min-h-11 items-center hover:underline">← Back to UniPathway</Link>
           </p>
 
         </div>
