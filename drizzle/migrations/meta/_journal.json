@@ -519,6 +519,13 @@
       "when": 1798016884645,
       "tag": "0073_payment_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798027253858,
+      "tag": "0074_university_commission_claims",
+      "breakpoints": true
     }
   ]
 }

@@ -15035,6 +15035,161 @@ export type Database = {
           },
         ]
       }
+      university_commission_claim_events: {
+        Row: {
+          actor_id: string | null
+          claim_id: string
+          from_status: string | null
+          id: string
+          occurred_at: string
+          tenant_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          claim_id: string
+          from_status?: string | null
+          id?: string
+          occurred_at?: string
+          tenant_id: string
+          to_status: string
+        }
+        Update: {
+          actor_id?: string | null
+          claim_id?: string
+          from_status?: string | null
+          id?: string
+          occurred_at?: string
+          tenant_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "university_commission_claim_events_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "university_commission_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "university_commission_claim_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "university_commission_claim_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      university_commission_claims: {
+        Row: {
+          agreement_id: string
+          commission_currency: string
+          commission_due: number
+          created_at: string
+          created_by: string
+          enrolment_confirmed_on: string
+          id: string
+          invoice_reference: string | null
+          invoiced_at: string | null
+          receipt_reference: string | null
+          received_amount: number
+          received_on: string | null
+          referral_id: string
+          reversal_reference: string | null
+          reviewed_by: string | null
+          status: string
+          tenant_id: string
+          tuition_amount: number | null
+          university_enrolment_evidence: string | null
+          updated_at: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agreement_id: string
+          commission_currency: string
+          commission_due: number
+          created_at?: string
+          created_by: string
+          enrolment_confirmed_on: string
+          id?: string
+          invoice_reference?: string | null
+          invoiced_at?: string | null
+          receipt_reference?: string | null
+          received_amount?: number
+          received_on?: string | null
+          referral_id: string
+          reversal_reference?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id: string
+          tuition_amount?: number | null
+          university_enrolment_evidence?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Update: {
+          agreement_id?: string
+          commission_currency?: string
+          commission_due?: number
+          created_at?: string
+          created_by?: string
+          enrolment_confirmed_on?: string
+          id?: string
+          invoice_reference?: string | null
+          invoiced_at?: string | null
+          receipt_reference?: string | null
+          received_amount?: number
+          received_on?: string | null
+          referral_id?: string
+          reversal_reference?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id?: string
+          tuition_amount?: number | null
+          university_enrolment_evidence?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "university_commission_claims_agreement_id_fkey"
+            columns: ["agreement_id"]
+            isOneToOne: false
+            referencedRelation: "international_partner_agreements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "university_commission_claims_referral_id_fkey"
+            columns: ["referral_id"]
+            isOneToOne: false
+            referencedRelation: "international_partner_referrals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "university_commission_claims_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "university_commission_claims_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_presence: {
         Row: {
           last_seen: string
