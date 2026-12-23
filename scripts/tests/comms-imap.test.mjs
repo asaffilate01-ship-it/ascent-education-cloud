@@ -51,3 +51,12 @@ test('cloud setup is separate from recurring mail capture', () => {
   assert.deepEqual(workerStep('run'), ['scripts/domain-mail-worker.mjs']);
   assert.throws(() => workerStep('send'));
 });
+test('HTML-only school enquiries yield readable text with the locked parser', async()=>{
+ const {simpleParser}=await import('mailparser');
+ const message=await simpleParser([
+  'From: Example <learner@example.invalid>','Subject: Synthetic enquiry',
+  'Content-Type: text/html; charset=utf-8','',
+  '<div><strong>Course</strong> information<br>Technology &amp; Business</div>'
+ ].join('\r\n'),{skipHtmlToText:false,skipTextToHtml:true,skipImageLinks:true});
+ assert.match(message.text,/Course information\s+Technology & Business/);
+});
