@@ -1,3 +1,4 @@
+import {privateOutline,programmeSchool} from '@/lib/schoolRoutes';
 import {useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowRight, BookOpen, Code2, FlaskConical, Languages, Search} from 'lucide-react';
@@ -39,11 +40,12 @@ function Courses() {
   const loading = enrolments.loading || programmes.loading || modules.loading;
   const error = enrolments.error || programmes.error || modules.error;
   const enrolled = new Set(ids);
-  const courses = programmes.data.filter(p => enrolled.has(p.id));
+  const courses = programmes.data.filter(p => enrolled.has(p.id) && !privateOutline(p));
+  const incomplete = ids.some(id => !courses.some(c=>c.id===id));
   const term = query.trim();
   const matches = courses.map(programme => {
-    const all = modules.data.filter(m => m.programme_id === programme.id);
-    const programmeText = [programme.title, programme.awarding_body, programme.level].filter(Boolean).join(' ');
+    const all = modules.data.filter(m => m.programme_id === programme.id && m.status!=='draft');
+    const programmeText = [programme.title, programme.awarding_body, programme.level, programmeSchool(programme.course_number)?.title].filter(Boolean).join(' ');
     const courseMatch = matchesLocalSearch(programmeText, term);
     return {
       programme,
@@ -62,10 +64,20 @@ function Courses() {
         <p>Your courses could not be verified. Retry or contact your centre.</p>
         <Button variant="outline" onClick={() => { void enrolments.refetch(); void programmes.refetch(); void modules.refetch(); }}>Retry my courses</Button>
       </div> : <>
-        {!courses.length ? <section className="surface-card p-5 sm:p-6" aria-labelledby="empty-courses-heading">
+        {incomplete&&<section role="alert" className="surface-card space-y-3 p-5">
+          <h2 className="font-semibold">Course access needs checking</h2>
+          <p>We found an enrolment but could not match every course. Check with your centre before applying again.</p>
+          <Button asChild variant="outline"><Link to="/student/support">Ask about course access</Link></Button>
+        </section>}
+        {!courses.length ? incomplete ? null : <section className="surface-card p-5 sm:p-6" aria-labelledby="empty-courses-heading">
           <BookOpen className="mb-3 size-6 text-primary" aria-hidden="true"/>
           <h2 id="empty-courses-heading" className="text-lg font-semibold">Your courses will appear here</h2>
           <p className="mt-2 text-sm text-muted-foreground">No active enrolments yet. Contact your centre to complete enrolment.</p>
+          <nav aria-label="Enrolment help" className="mt-4 flex flex-wrap gap-2">
+            <Button asChild><Link to="/student/applications">Check my applications</Link></Button>
+            <Button asChild variant="outline"><Link to="/schools">Browse schools</Link></Button>
+            <Button asChild variant="outline"><Link to="/student/support">Message my centre</Link></Button>
+          </nav>
         </section> : <>
           <section aria-label="Find enrolled learning" className="surface-card space-y-3 p-4 sm:p-5">
             <label className="block font-semibold" htmlFor="my-courses-search">Find my course or module</label>

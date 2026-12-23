@@ -1,11 +1,13 @@
+import CatalogueCoverage from '@/components/CatalogueCoverage';
+import {planningWorkshop} from '@/lib/learning/planningWorkshop';
 import { starterFor } from '@/lib/learning/moduleStarters';
 
-function ProposedLesson({code,title}:{code?:string|null; title:string}) {
-  const plan=starterFor(code,title);
+function ProposedLesson({code,title,moduleCode}:{code:string|null; title:string;moduleCode?:string|null}) {
+  const plan=moduleCode===undefined?starterFor(code,title):planningWorkshop(code,moduleCode,title);
   if(!plan)return null;
   return <details className="w-full min-w-0 text-sm">
     <summary className="cursor-pointer py-3 font-semibold">Draft lesson · Proposed {plan.slot}</summary>
-    <p>Weekly suggestion only. Check evidence, staffing, room capacity and clashes before scheduling. No booking made.</p>
+    <p>Proposed within this programme only. Check evidence, staffing, room capacity and clashes before scheduling. No booking made.</p>
     <h4 className="mt-3 font-bold">{plan.title}</h4>
     <p className="whitespace-pre-line py-2">{plan.body}</p>
   </details>;
@@ -90,6 +92,7 @@ function ProgrammeWorkspace(){
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm"><p className="min-w-0 flex-1 text-muted-foreground" role="status">{enrolments.loading?'Checking active enrolment records…':counts?'Counts reflect RLS-visible active enrolment records, not distinct learners, verified payments or guaranteed seats.':'Active enrolments could not be verified. Counts are unavailable; stored programme counters are not substituted.'}</p><Button variant="outline" disabled={enrolments.loading} onClick={()=>void enrolments.refetch()}>Refresh enrolment counts</Button></div>
       <section className="surface-card mb-4 space-y-3 p-4" aria-label="School delivery">
+        {user.role==='centre_director'&&<CatalogueCoverage key={user.tenantId} tenant={user.tenantId!} programmes={programmes} choose={chooseSchool}/>}
         <SchoolDelivery programmes={programmes} modules={modules} tenant={user.tenantId!} director={user.role==='centre_director'} choose={chooseSchool}/>
         <label className="block text-sm font-semibold">School
           <select id="school-filter" className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={school} onChange={e=>{chooseSchool(e.target.value);}}>
@@ -185,6 +188,8 @@ function ProgrammeWorkspace(){
                     <span className="text-[10px] text-muted-foreground">{mod.code || ''}</span>
                     <StatusBadge status={mod.status} variant={mod.status === 'active' ? 'success' : 'warning'} />
                   </div>
+                  {privateOutline(selected)&&selected.status==='draft'&&mod.status==='draft'&&
+                    <ProposedLesson code={selected.course_number} moduleCode={mod.code} title={mod.title}/>}
                   {!privateOutline(selected)&&selected.status==='active'&&mod.status==='active'&&
                     <ProposedLesson code={selected.course_number} title={mod.title}/>}
                   {!privateOutline(selected)&&<ModuleLecturerAssignment moduleId={mod.id} tenantId={mod.tenant_id} lecturerId={mod.lecturer_id} onSaved={()=>void refreshModules()}/>}

@@ -12,7 +12,9 @@ vi.mock('@/integrations/supabase/client',()=>({supabase:{
 vi.mock('@/components/assessment/CourseOfferEditor',()=>({default:()=> <p>Course offer editor authorised</p>}));
 vi.mock('@/components/layout/DashboardLayout',()=>({default:({children}:{children:React.ReactNode})=><main>{children}</main>}));
 vi.mock('@/lib/workflowRows',()=>({workflowRows:(...args:unknown[])=>mocks.rows(...args)}));
-import ProductionReadiness from '@/pages/superadmin/ProductionReadiness';
+import {MemoryRouter} from 'react-router-dom';
+import ReadinessPage from '@/pages/superadmin/ProductionReadiness';
+function ProductionReadiness(){return <MemoryRouter><ReadinessPage/></MemoryRouter>}
 afterEach(cleanup);beforeEach(()=>{vi.clearAllMocks();mocks.roles=['centre_director'];mocks.role='centre_director';mocks.history.mockResolvedValue({data:[],error:null});mocks.rows.mockImplementation(async(_db,table)=>({data:table==='production_readiness_checks'?[{
  id:'check-1',tenant_id:'centre-1',check_key:'full_migration_replay',category:'security',
  status:'pending',revision:4,evidence_reference:null,checked_at:null,
@@ -125,4 +127,12 @@ it('retains a documented optional exemption decision for an out-of-scope capabil
  render(<ProductionReadiness/>);
  fireEvent.click(await screen.findByText('Record a review'));
  expect(screen.getByRole('option',{name:'not_applicable'})).toBeEnabled();
+});
+
+it('connects directors to all 28 workstreams without changing evidence',async()=>{
+ render(<ProductionReadiness/>);
+ fireEvent.change(await screen.findByLabelText('Phase'),{target:{value:'all'}});
+ expect(screen.getByText('28 workstreams in view')).toBeVisible();
+ expect(screen.getByRole('link',{name:'Open work area for Review tutor applications'})).toHaveAttribute('href','/office/recruitment');
+ expect(mocks.rpc).not.toHaveBeenCalled();
 });
