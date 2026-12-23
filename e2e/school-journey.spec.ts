@@ -28,3 +28,23 @@ for(const width of [390,768,1440]){
   }
  });
 }
+
+test('school menu fits the viewport and filters subjects at each breakpoint',async({page})=>{
+  await page.goto('/schools');
+  await dismissConsent(page);
+  for(const width of [390,768,1024,1280,1440]){
+    await page.setViewportSize({width,height:830});
+    const mobile=width<1024;
+    const trigger=page.getByRole('button',{name:mobile?'Open menu':'Courses',exact:true});
+    await expect(trigger).toBeVisible();
+    if(!mobile)await expect.poll(()=>trigger.evaluate(el=>el.closest('header')!.offsetHeight)).toBeLessThan(100);
+    await trigger.click();
+    const panel=page.locator(mobile?'#mobile-public-navigation':'#desktop-course-navigation');
+    await expect(panel.locator('a[href^="/schools/"]')).toHaveCount(12);
+    expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    await panel.getByRole('searchbox').fill('PCAA');
+    await expect(panel.locator('a[href="/schools/aviation"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+  }
+});

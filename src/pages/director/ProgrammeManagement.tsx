@@ -1,3 +1,16 @@
+import { starterFor } from '@/lib/learning/moduleStarters';
+
+function ProposedLesson({code,title}:{code?:string|null; title:string}) {
+  const plan=starterFor(code,title);
+  if(!plan)return null;
+  return <details className="w-full min-w-0 text-sm">
+    <summary className="cursor-pointer py-3 font-semibold">Draft lesson · Proposed {plan.slot}</summary>
+    <p>Weekly suggestion only. Check evidence, staffing, room capacity and clashes before scheduling. No booking made.</p>
+    <h4 className="mt-3 font-bold">{plan.title}</h4>
+    <p className="whitespace-pre-line py-2">{plan.body}</p>
+  </details>;
+}
+
 import SchoolDelivery from '@/components/SchoolDelivery';
 import {programmeSchool,privateOutline,teachingSchools} from '@/lib/schoolRoutes';
 import AcademySchemeReview from '@/components/finance/AcademySchemeReview';
@@ -172,6 +185,8 @@ function ProgrammeWorkspace(){
                     <span className="text-[10px] text-muted-foreground">{mod.code || ''}</span>
                     <StatusBadge status={mod.status} variant={mod.status === 'active' ? 'success' : 'warning'} />
                   </div>
+                  {!privateOutline(selected)&&selected.status==='active'&&mod.status==='active'&&
+                    <ProposedLesson code={selected.course_number} title={mod.title}/>}
                   {!privateOutline(selected)&&<ModuleLecturerAssignment moduleId={mod.id} tenantId={mod.tenant_id} lecturerId={mod.lecturer_id} onSaved={()=>void refreshModules()}/>}
                 </div>
               ))}

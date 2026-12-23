@@ -114,3 +114,17 @@ it('recognises consultation as public without marking the Courses tab',()=>{
  expect(within(nav).getByRole('link',{name:'Abroad'})).toHaveAttribute('aria-current','page');
  expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
 });
+
+it.each(['Open menu','Courses'])('offers the twelve schools directly in %s',async name=>{
+ const {teachingSchools}=await import('@/lib/schoolRoutes');
+ render(<MemoryRouter><PublicNav/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name}));
+ const menu=name==='Courses'?screen.getByRole('region',{name:'Course options'}):screen.getByRole('navigation',{name:'Mobile navigation'});
+ expect(menu.querySelectorAll('a[href^="/schools/"]')).toHaveLength(12);
+ for(const {slug} of teachingSchools)expect(menu.querySelector('a[href="/schools/'+slug+'"]')).toBeTruthy();
+ const input=within(menu).getByRole('searchbox');
+ for(const [value,to] of [['PCAA','/schools/aviation'],['Quantminster','/trading-academy'],['NCFE','/qualifications'],['AAT','/schools/finance']]){
+   fireEvent.change(input,{target:{value}});
+   expect(menu.querySelector('a[href="'+to+'"]')).toBeTruthy();
+ }
+});
