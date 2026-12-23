@@ -103,3 +103,33 @@ for(const row of homeRows){
   })});
  });
 }
+
+test('director checks centre records and opens private module preparation for every school',async({context,page})=>{
+ test.setTimeout(90000);
+ await context.route('**/*',r=>['127.0.0.1','localhost'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
+ const {teachingSchools}=await import('../src/lib/schoolRoutes');
+ const schools=teachingSchools.map(s=>({id:s.slug,code:s.slug,tenant_id:tenant,active:false}));
+ const programmes=schools.map(s=>({id:s.id,tenant_id:tenant,course_number:'UP-SCH-'+s.code.toUpperCase(),title:'Synthetic '+s.code,status:'draft',awarding_body:'UNIPATHWAY_DRAFT',modules_count:1}));
+ await academicRecords(context,'centre_director',{
+   tenants:[{id:tenant,slug:'synthetic-centre',name:'Synthetic training centre',status:'active'}],
+   schools,programmes,student_enrolments:[],
+   course_catalogue:programmes.map(p=>({id:p.id,school_id:p.id,tenant_id:tenant,external_code:p.course_number,approval_status:'draft',active:false})),
+   modules:programmes.map(p=>({id:p.id,programme_id:p.id,tenant_id:tenant,title:'Synthetic subject',code:p.course_number+'-01',status:'draft',lecturer_id:null}))
+ });
+ await page.goto('/director/programmes');await dismissConsent(page);
+ const main=page.locator('main#dashboard-content');
+ await main.getByText('Compare school records',{exact:true}).click();
+ await expect(main.getByText(/12 schools · 12 matching programmes/)).toBeVisible();
+ for(const width of [360,390,768,1440]){
+   await page.setViewportSize({width,height:900});
+   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+ }
+ for(const s of teachingSchools){
+   await main.getByRole('button',{name:s.title,exact:true}).first().click();
+   await expect(main.locator('#school-filter')).toHaveValue(s.slug);
+   await main.getByRole('button',{name:new RegExp('Synthetic '+s.slug,'i')}).click();
+   await main.getByText(/Draft lesson · Proposed Week 1/).click();
+   await expect(main.getByText(/Peer check · 15 min/)).toBeVisible();
+   await expect(main.getByRole('button',{name:/Assign lecturer/i})).toHaveCount(0);
+ }
+});

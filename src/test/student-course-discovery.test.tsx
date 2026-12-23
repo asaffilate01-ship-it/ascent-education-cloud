@@ -76,3 +76,18 @@ it('switches between cards and compact list without losing search or module acti
  fireEvent.click(screen.getByRole('button',{name:'Cards'}));
  expect(screen.getByRole('button',{name:'Cards'})).toHaveAttribute('aria-pressed','true');
 });
+
+it('distinguishes an unmatched enrolment from an invitation to apply',()=>{
+ state.tables.programmes=[{id:'p1',title:'Protected draft',awarding_body:'UNIPATHWAY_DRAFT'}];
+ mount();
+ expect(screen.getByRole('link',{name:'Ask about course access'})).toHaveAttribute('href','/student/support');
+ expect(screen.queryByText('Protected draft')).toBeNull();
+ expect(screen.queryByText('Your courses will appear here')).toBeNull();
+});
+it('connects a learner without active enrolments to admissions and support',()=>{
+ state.tables.student_enrolments=[];
+ mount();
+ const nav=within(screen.getByRole('navigation',{name:'Enrolment help'}));
+ expect(nav.getByText('Check my applications')).toHaveAttribute('href','/student/applications');
+ expect(nav.getByText('Message my centre')).toHaveAttribute('href','/student/support');
+});

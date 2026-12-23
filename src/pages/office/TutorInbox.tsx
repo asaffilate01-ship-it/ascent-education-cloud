@@ -413,6 +413,10 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
               <p className="mt-3 text-sm">A pay limit excludes applicants who left that rate open for discussion.</p>
             </details>
             <Button type="submit">Find applications</Button>
+            <Button type="button" variant="outline" onClick={()=>{
+              search('');
+              void load(0,'',undefined,'view',undefined,{state:'New'});
+            }}>Review all new applications</Button>
             <Button type="button" variant="outline" onClick={()=>{search('');void load(0,'',undefined,'view',undefined,{})}}>Clear filters</Button>
           </form>
           {rows && (

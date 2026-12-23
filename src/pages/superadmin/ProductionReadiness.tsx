@@ -1,3 +1,4 @@
+import {LaunchWork} from '@/components/progression/LaunchWork';
 import QSApprovalReadiness from '@/components/progression/QSApprovalReadiness';
 import ManagedReleaseHandoff from '@/components/progression/ManagedReleaseHandoff';
 import LaunchOperations from '@/components/progression/LaunchOperations';
@@ -23,6 +24,7 @@ export default function ProductionReadiness(){
  return <DashboardLayout title="Production Readiness" subtitle="Launch decisions require recorded operational evidence">{allowed&&user?.tenantId?<>{user.role==='superadmin'&&<CourseOfferEditor/>}<Workspace key={JSON.stringify([user.tenantId,user.id,user.role,user.roles])} tenant={user.tenantId}/><QSApprovalReadiness/><ActivationRegister/>{user.role==='superadmin'&&<ManagedReleaseHandoff key={JSON.stringify([user.id,user.tenantId,user.role])}/>} {user.role==='superadmin'&&<InstitutionalLoginAudit/>}<ConnectionCoverage/></>:<p role="alert">An active, verified centre leadership role is required. Switch back to an authorised role to review launch evidence.</p>}</DashboardLayout>;
 }
 function Workspace({tenant}:{tenant:string}){
+ const {user}=useAuth();
  const [integrations,setIntegrations]=useState<EducationTables['production_integrations']['Row'][]>([]),[checks,setChecks]=useState<ReadinessCheck[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[now,setNow]=useState(Date.now());const generation=useRef(0);
  const load=useCallback(async()=>{const token=++generation.current;setLoading(true);setError('');
@@ -48,6 +50,7 @@ function Workspace({tenant}:{tenant:string}){
  if(error)return <div role="alert">{error}<Button onClick={load}>Retry</Button></div>;
  const gaps=readinessGaps(checks,integrations,now);
  return <div className="space-y-5"><section className="surface-card p-5"><h2 className="font-semibold">{gaps.checks||gaps.integrations?`${gaps.checks} checks outstanding · ${gaps.integrations} required integrations unverified`:'Recorded launch checks have current evidence — separate live approval still required'}</h2><p className="text-sm text-muted-foreground">Recorded reviews do not establish live provider health. Integration verification is managed separately. Healthy connections require a successful check within the last 24 hours.</p>{gaps.missing.length>0&&<p role="alert">Missing baseline checks: {gaps.missing.join(', ')}. Apply the launch-gate migration.</p>}<Button variant="outline" onClick={load}>Refresh evidence</Button></section>
+ <LaunchWork checks={checks} now={now} director={user?.role==='centre_director'}/>
  <LaunchOperations checks={checks} integrations={integrations} now={now}/>
  <PortfolioDeliveryReadiness checks={checks} integrations={integrations} now={now}/>
  <DeliveryPhaseReadiness checks={checks} integrations={integrations} now={now}/>
