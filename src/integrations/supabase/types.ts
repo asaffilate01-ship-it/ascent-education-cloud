@@ -14874,6 +14874,87 @@ export type Database = {
           },
         ]
       }
+      uni_teaching_review_queue: {
+        Row: {
+          batch: string
+          capacity: number
+          created_at: string | null
+          end_time: string
+          lesson_sections: NonNullable<Json>
+          module_code: string
+          module_id: string
+          module_title: string
+          programme_code: string
+          programme_id: string
+          proposed_on: string
+          room: string
+          start_time: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch?: string
+          capacity: number
+          created_at?: string | null
+          end_time: string
+          lesson_sections: NonNullable<Json>
+          module_code: string
+          module_id: string
+          module_title: string
+          programme_code: string
+          programme_id: string
+          proposed_on: string
+          room: string
+          start_time: string
+          tenant_id: string
+        }
+        Update: {
+          batch?: string
+          capacity?: number
+          created_at?: string | null
+          end_time?: string
+          lesson_sections?: NonNullable<Json>
+          module_code?: string
+          module_id?: string
+          module_title?: string
+          programme_code?: string
+          programme_id?: string
+          proposed_on?: string
+          room?: string
+          start_time?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "uni_teaching_review_queue_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: true
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_teaching_review_queue_programme_id_fkey"
+            columns: ["programme_id"]
+            isOneToOne: false
+            referencedRelation: "programmes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_teaching_review_queue_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "uni_teaching_review_queue_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       uni_teams_attendance_imports: {
         Row: {
           error_code: string | null
