@@ -48,3 +48,19 @@ test('school menu fits the viewport and filters subjects at each breakpoint',asy
     await expect(panel).toBeHidden();
   }
 });
+
+test('home subject finder focuses the directory and restores all schools',async({page})=>{
+  await page.route('**/*',route=>['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
+  await page.goto('/');
+  await dismissConsent(page);
+  await page.getByRole('button',{name:'Search all 12 schools by subject'}).click();
+  const directory=page.locator('#study-schools');
+  const field=directory.getByRole('searchbox',{name:'Find a school'});
+  await expect(field).toBeFocused();
+  await field.fill('Quantminster');
+  await expect(directory.locator('#directory-count')).toContainText('1 school ·');
+  await expect(directory.locator('a[href="/schools/finance"]')).toBeVisible();
+  await directory.getByRole('button',{name:'Clear search'}).click();
+  await expect(field).toBeFocused();
+  await expect(directory.locator('#directory-count')).toContainText('12 schools');
+});
