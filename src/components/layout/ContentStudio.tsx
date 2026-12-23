@@ -310,7 +310,39 @@ export default function ContentStudio({ role }: { role: string }) {
                       Reviewer feedback · {draft.feedback}
                     </p>
                   )}
-                  <input
+                  {edit && (<details className="my-3 rounded-lg border p-3">
+<summary>Import one class from Course Studio</summary>
+<p>Choose the learner JSON for this institution. Check reuse rights and review the imported text before saving. Slides and answer keys stay separate.</p>
+<label>Class number<input type="number" min="1" defaultValue="1" data-studio-index className={input} /></label>
+<label>Course file<input type="file" accept=".json" disabled={busy} className={input} onChange={async e=>{
+const el=e.currentTarget, file=el.files?.[0], root=el.closest("details");
+if(!file || !root)return;
+el.value="";
+const index=Number(root.querySelector<HTMLInputElement>("[data-studio-index]")?.value)-1;
+try{
+ if(file.size>12582912)throw Error();
+ const text=await file.text();
+ if(!el.isConnected || el.matches(":disabled"))return;
+ root.querySelector<HTMLTextAreaElement>("[data-studio-data]")!.value=text;
+ root.querySelector<HTMLElement>("[data-studio-name]")!.textContent=readStudioClass(text,index).title;
+}catch{root.querySelector<HTMLTextAreaElement>("[data-studio-data]")!.value="";root.querySelector<HTMLElement>("[data-studio-name]")!.textContent="Check the file, class number, institution and lesson length."}
+}}/></label>
+<textarea hidden readOnly data-studio-data aria-label="Import buffer" />
+<p data-studio-name role="status"/>
+<button type="button" disabled={busy} className={button} onClick={e=>{
+ const root=e.currentTarget.closest("details")!;
+ try{
+ const index=Number(root.querySelector<HTMLInputElement>("[data-studio-index]")?.value)-1;
+ const item=readStudioClass(root.querySelector<HTMLTextAreaElement>("[data-studio-data]")!.value,index);
+ 
+ if(!confirm("Import "+item.title+" into the current draft? This replaces its current title and body."))return;
+ mark(true);set({...draft,title:item.title,body:item.body+"\n\n"+item.task});
+ root.querySelector<HTMLTextAreaElement>("[data-studio-data]")!.value="";
+ root.querySelector<HTMLElement>("[data-studio-name]")!.textContent="Imported into the unsaved draft.";
+ }catch{root.querySelector<HTMLElement>("[data-studio-name]")!.textContent="Check the selected class and local limits."}
+}}>Import into draft</button>
+</details>)}
+<input
                     aria-label="Material title"
                     placeholder="Material title"
                     dir="auto"
@@ -426,4 +458,20 @@ export default function ContentStudio({ role }: { role: string }) {
       )}
     </section>
   );
+}
+
+// Files are untrusted teaching material. Never import permissions or release state.
+function readStudioClass(text: string, index: number) {
+  const data = JSON.parse(text);
+  if (data?.schema !== "course-studio/1" || data.org !== "unipathway" ||
+      !Number.isInteger(data.revision) || !Array.isArray(data.classes) ||
+      !Number.isInteger(index) || index < 0 || index >= data.classes.length) throw Error();
+  const lesson = data.classes[index];
+  const parts: unknown[] = [lesson.title, lesson.explanation, lesson.workedExample, lesson.activity, lesson.quiz, lesson.revision];
+  if (!parts.every(x => typeof x === "string" && x.trim())) throw Error();
+  const title = String(lesson.title);
+  const body = [lesson.explanation, lesson.workedExample, lesson.revision].join("\n\n");
+  const task = [lesson.activity,lesson.quiz].join("\n\n");
+  if(title.length > 150 || body.length > 30000 || task.length > 10000) throw Error();
+  return {title, body, task};
 }
