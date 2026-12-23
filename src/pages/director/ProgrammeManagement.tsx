@@ -19,7 +19,7 @@ import AcademySchemeReview from '@/components/finance/AcademySchemeReview';
 import JhelumSlotPlanner from '@/components/teaching/JhelumSlotPlanner';
 import ModuleLecturerAssignment from '@/components/ModuleLecturerAssignment';
 import {useAuth} from '@/contexts/AuthContext';
-import {Link} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { BookOpen, Users, Award, Clock } from 'lucide-react';
@@ -41,7 +41,8 @@ function ProgrammeWorkspace(){
   const verified=!authLoading&&!!user?.id&&!!user.tenantId&&user.roles?.includes(user.role)&&['centre_director','programme_leader'].includes(user.role);
   const filters=verified?[{column:'tenant_id',operator:'eq' as const,value:user!.tenantId!}]:[];
   const [selectedProgramme, setSelectedProgramme] = useState<string | null>(null);
-  const [school,setSchool]=useState('');
+  const [params,setParams]=useSearchParams();
+  const school=teachingSchools.find(s=>s.slug===params.get('school'))?.slug??'';
   const [query,setQuery]=useState(''),[status,setStatus]=useState('all'),[page,setPage]=useState(0);
   const { data: programmes, loading, error: programmeError, refetch: refreshProgrammes } = useSupabaseQuery('programmes', {
     enabled:verified, filters, orderBy: { column: 'title', ascending: true },
@@ -62,7 +63,7 @@ function ProgrammeWorkspace(){
   const last=Math.max(0,Math.ceil(matches.length/20)-1),currentPage=Math.min(page,last);
   const contentPath=user.role==='programme_leader'?'/programme/course-content':'/director/course-content';
   const selected = programmes.find((p) => p.id === selectedProgramme);
-  const chooseSchool=(slug:string)=>{setSchool(slug);setSelectedProgramme(null);setPage(0);setQuery('');setStatus('all');};
+  const chooseSchool=(slug:string)=>{const next=new URLSearchParams(params);if(slug)next.set('school',slug);else next.delete('school');setParams(next,{replace:true,preventScrollReset:true});setSelectedProgramme(null);setPage(0);setQuery('');setStatus('all');};
   const selectedModules = modules.filter((m) => m.programme_id === selectedProgramme);
 
   return (
@@ -100,7 +101,7 @@ function ProgrammeWorkspace(){
             {teachingSchools.map(s=><option key={s.slug} value={s.slug}>{s.title}</option>)}
           </select>
         </label>
-        {school && <p className="text-sm" role="status">{matches.length} matching programmes · {matches.filter(privateOutline).length} private outlines. <Link className="underline" to={'/schools/'+school}>View public school information</Link></p>}
+        {school && <p className="text-sm" role="status">{matches.length} matching programmes · {matches.filter(privateOutline).length} private outlines. <Link className="underline" to={'/schools/'+school}>View public school information</Link>{user.role==='centre_director'&&<Link className="block py-3 font-semibold text-primary underline" to={'/director/readiness?school='+school}>Open school launch plan</Link>}</p>}
         <p className="text-xs text-muted-foreground">Private outlines are for curriculum planning. They cannot accept enrolments or lecturer assignments.</p>
       </section>
       <JhelumSlotPlanner/>
