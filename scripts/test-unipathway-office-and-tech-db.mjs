@@ -90,7 +90,12 @@ if(process.argv.includes('--hosted-office')){
  alter table public.tenants add column status text default 'active';`);
  await db.exec(readFileSync('scripts/activation/dashboard-office.sql','utf8'));
 }else await db.exec(readFileSync('scripts/activation/unipathway-office-access-forward.sql','utf8'));
-await db.exec(readFileSync('scripts/activation/unipathway-staff-invitations-forward.sql','utf8'));
+const tracked=process.argv.includes('--tracked-invitations');
+if(tracked){
+ await db.exec(`set test.approved='yes';alter table public.tenants add column if not exists status text default 'active';
+ create function public.unipathway_institutional_access() returns boolean language sql as $$select current_setting('test.approved',true)='yes'$$;`);
+ await db.exec(readFileSync('drizzle/migrations/0069_staff_invitations.sql','utf8'));
+}else await db.exec(readFileSync('scripts/activation/unipathway-staff-invitations-forward.sql','utf8'));
 await db.exec(readFileSync('scripts/activation/unipathway-tech-lab-entitlements-forward.sql','utf8'));
 const t=ids;
 await db.exec(`
@@ -185,6 +190,15 @@ await rejects(t.officeA,`SELECT public.prepare_unipathway_account_invitation(
 const inv=(await as(t.officeA,`SELECT public.prepare_unipathway_account_invitation(
  'new.secretary@unipathway.pk','New Secretary','secretary','${t.centreA}','{}'::jsonb) AS data`)).rows[0].data;
 assert.equal(inv.status,'prepared');checks++;
+if(tracked){
+ await result(t.directorB,'select id from public.unipathway_account_invitations',[]);
+ await result(t.directorA,'select id from public.unipathway_account_invitations',[{id:inv.id}]);
+ await db.exec(`update public.unipathway_staff_invitations set expires_at=now()-interval '1 hour';
+ set request.jwt.claim.role='service_role';set role service_role;`);
+ await assert.rejects(()=>query(`select public.complete_unipathway_account_invitation('${inv.id}','${t.newStaff}',true)`),/expired/);
+ await db.exec(`reset role;update public.unipathway_staff_invitations set expires_at=now()+interval '1 hour';`);
+ checks++;
+}
 await rejects(t.officeA,`SELECT public.complete_unipathway_account_invitation('${inv.id}','${t.newStaff}',false)`);
 await db.exec('RESET ROLE');
 await query("SELECT set_config('request.jwt.claim.role','service_role',false)");
