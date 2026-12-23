@@ -46,6 +46,13 @@ for(const row of homeRows){
   await expect(main.getByRole('heading',{level:1})).toHaveCount(1);
   await expect(main.getByRole('heading',{level:1})).not.toHaveText('');
   await expect.poll(()=>new URL(page.url()).pathname).toBe(row.home);
+  if (row.role==='student' || row.role==='lecturer') {
+    await expect(main.getByRole('button',{name:'My notebooks',exact:true})).toHaveCount(1);
+    await main.getByRole('button',{name:'Campus services ↓',exact:true}).click();
+    await expect(main.locator('#campus-services')).toBeFocused();
+    await main.getByRole('button',{name:'Back to overview ↑'}).click();
+    await expect(main.locator('#workspace-overview')).toBeFocused();
+  }
   const sidebar=page.getByRole('navigation',{name:'Workspace navigation',exact:true});
   await expect(sidebar).toBeVisible();
   await expect(page.getByRole('link',{name:'UniPathway dashboard home'})).toHaveAttribute('href',row.home);

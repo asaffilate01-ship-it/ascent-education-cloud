@@ -716,14 +716,14 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
       {/* Nav */}
       <nav aria-label="Workspace navigation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 px-2.5">
         {!collapsed && <input type="search" ref={searchRef} maxLength={120} aria-label="Find a page" aria-describedby="sidebar-search-count" placeholder="Find a page…" value={navSearch} onChange={e => setNavSearch(e.target.value)} className="mb-3 w-full rounded-lg border border-sidebar-border bg-sidebar-accent px-3 py-2 text-sm text-sidebar-foreground" />}
-        <p id="sidebar-search-count" role="status" className={navSearch.trim()?'mb-2 px-3 text-xs text-sidebar-foreground/70':'sr-only'}>{navSearch.trim()? `${sections.reduce((count,section)=>count+section.items.length,0)} matching pages`:'Search your authorised workspace pages by keyword.'}</p>
+        <p id="sidebar-search-count" role="status" className={navSearch.trim()?'mb-2 px-3 text-xs text-sidebar-foreground/90':'sr-only'}>{navSearch.trim()? `${sections.reduce((count,section)=>count+section.items.length,0)} matching pages`:'Search your authorised workspace pages by keyword.'}</p>
         {navSearch && <button type="button" onClick={() => { setNavSearch(''); searchRef.current?.focus(); }} className="mb-2 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-sidebar-foreground underline underline-offset-4 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring">Clear page search</button>}
         {navSearch && !sections.some(s => s.items.length) && <p className="px-3 text-sm">No matching pages. Try another name.</p>}
         {sections.map((section, si) => (
           <details key={`${user.role}-${si}-${navSearch}`} open={collapsed || si === 0 || !!navSearch || section.items.some(i => i.path === location.pathname)} className={si > 0 ? (collapsed ? 'mt-2 border-t border-sidebar-border pt-2' : 'mt-5') : ''}>
             {(
 
-              <summary className={collapsed ? "sr-only" : "min-h-11 cursor-pointer rounded-lg px-3 py-3 text-xs font-semibold text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"}>
+              <summary className={collapsed ? "sr-only" : "min-h-11 cursor-pointer rounded-lg px-3 py-3 text-xs font-semibold text-sidebar-foreground/90 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"}>
                 {section.title || 'Navigation'}
               </summary>
             )}
@@ -738,8 +738,8 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
                   className={({ isActive }) =>
                     `flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-default ${
                       isActive
-                        ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                        : 'text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-sidebar-accent'
+                        ? 'bg-sidebar-primary font-semibold text-sidebar-primary-foreground shadow-sm'
+                        : 'text-sidebar-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent'
                     } ${collapsed ? 'justify-center' : ''}`
                   }
                 >
@@ -772,7 +772,7 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
           >
             {user.roles.map(role=><option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
           </select>
-          <p className="mt-2 text-xs text-sidebar-foreground/70">Only roles assigned to your account appear here. Switching changes your active workspace, not your database permissions.</p>
+          <p className="mt-2 text-xs text-sidebar-foreground/90">Only roles assigned to your account appear here. Switching changes your active workspace, not your database permissions.</p>
         </div>
       )}
 
@@ -789,7 +789,7 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
         {!collapsed && (
           <button
             onClick={()=>void logout().catch(error=>toast.error(error instanceof Error?error.message:'Sign-out failed. Please retry.'))}
-            className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xs text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-default ml-auto"
+            className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xs text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground transition-default ml-auto"
           >
             <LogOut className="w-3.5 h-3.5" />
             Logout

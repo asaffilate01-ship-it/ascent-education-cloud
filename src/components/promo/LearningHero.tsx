@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowRight,Pause,Play,School,Video} from 'lucide-react';
+import {ArrowRight,Search,Pause,Play,School,Video} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import heroImage from '@/assets/promo-hero-1200.webp';
 import heroImageSmall from '@/assets/promo-hero-640.webp';
@@ -39,7 +39,12 @@ export default function LearningHero(){
     <p className="inline-flex items-center border-l-2 border-[#e9ca7a] pl-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white">Your next chapter starts in Pakistan</p>
     <h1 id="home-hero-title" className="mt-6 text-[clamp(2rem,4.4vw,4rem)] font-extrabold leading-[1.08] tracking-tight">Learn online.<br/>Learn in class.<br/><span className="text-[#e9ca7a]">Move forward.</span></h1>
     <p className="mt-6 max-w-lg text-base leading-relaxed text-white/90 sm:text-lg">Parents and students can compare fees and register interest in courses or school tuition. Study online across Pakistan or in class in Jhelum.</p>
-    <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row"><Button size="lg" className="h-auto min-h-12 bg-[#e9ca7a] px-6 text-[#102e2a] hover:bg-[#f3dca0]" asChild><Link to="/find-a-course">Find your course <ArrowRight/></Link></Button><Button variant="outline" size="lg" className="h-auto min-h-12 border-white/50 bg-transparent text-white hover:bg-white/10 hover:text-white" asChild><Link to="/find-a-course?area=tuition">School tuition <ArrowRight/></Link></Button></div>
+    <button type="button" className="mt-5 flex min-h-12 w-full max-w-lg items-center gap-3 rounded-xl border border-white/40 bg-white/10 px-4 py-2 text-left text-base text-white hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white" onClick={()=>{
+      const field = document.getElementById('directory-search');
+      field?.focus({preventScroll:true});
+      field?.scrollIntoView({block:'center'});
+    }}><Search className="size-5 shrink-0 text-[#e9ca7a]" aria-hidden/>Search all 12 schools by subject</button>
+    <div className="mt-4 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row"><Button size="lg" className="h-auto min-h-12 bg-[#e9ca7a] px-6 text-[#102e2a] hover:bg-[#f3dca0]" asChild><Link to="/find-a-course">Find your course <ArrowRight/></Link></Button><Button variant="outline" size="lg" className="h-auto min-h-12 border-white/50 bg-transparent text-white hover:bg-white/10 hover:text-white" asChild><Link to="/find-a-course?area=tuition">School tuition <ArrowRight/></Link></Button></div>
     <div className="flex flex-wrap items-center gap-x-5"><Link to="/apply" className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-white underline">Plan your application</Link><Link to="/tuition/plan" className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-[#f1d591] underline underline-offset-4">School tuition planner</Link><a href="#how-it-works"  className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-white underline underline-offset-4">See how learning works</a></div>
    </div>
   </div>

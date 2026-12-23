@@ -29,6 +29,12 @@ interface DashboardLayoutProps {
   showShortcuts?: boolean;
 }
 
+function jumpToPanel(id: string) {
+  const panel = document.getElementById(id);
+  panel?.focus({preventScroll:true});
+  panel?.scrollIntoView({block:'start'});
+}
+
 export default function DashboardLayout({ children, title, subtitle, actions, showShortcuts = true }: DashboardLayoutProps) {
   const { user } = useAuth();
   const location = useLocation();
@@ -111,15 +117,27 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
                     </Link>
                   ))}
                 </div>
-                {homePath===location.pathname && <div className="mt-1 flex flex-wrap gap-x-5 border-t px-2 text-sm">
+                {homePath===location.pathname && <div className="mt-1 flex flex-wrap items-center gap-x-5 border-t px-2 text-sm">
                   <Link className="inline-flex min-h-11 items-center hover:underline" to="/workspace">Workspace &amp; roles</Link>
+                  <button type="button" className="min-h-11 font-semibold text-primary hover:underline" onClick={()=>jumpToPanel('campus-services')}>Campus services ↓</button>
                   {user.role==='superadmin'&&user.roles.includes('admissions_admin')&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions">Admissions workspace</Link>}
                   {user.role==='admissions_admin'&&<Link className="inline-flex min-h-11 items-center hover:underline" to="/admissions/agent-referrals">Agent referrals</Link>}
                 </div>}
               </nav>
             )}
-            {verified && user && user.tenantId && (user.role==='student'||user.role==='lecturer') && <PersonalBooks key={JSON.stringify([user.id,user.tenantId,user.role])} role={user.role}/>}
-            {verified&&user&&homePath===location.pathname&&<CampusDesk key={JSON.stringify([user.id,user.tenantId,user.role])} role={user.role}/>}<SectionJump key={location.pathname} />{children}<ClassroomDashboardEntry /></div>
+            {verified && user && user.tenantId && (user.role==='student'||user.role==='lecturer') && <PersonalBooks key={"notes-"+JSON.stringify([user.id,user.tenantId,user.role])} role={user.role}/>}
+            <SectionJump key={location.pathname} />
+            <div id="workspace-overview" tabIndex={-1} className="min-w-0 scroll-mt-24">{children}</div>
+            {verified && user && homePath===location.pathname && (
+              <section id="campus-services" tabIndex={-1} aria-label="Campus services" className="mt-6 scroll-mt-24 border-t pt-3">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-semibold">Campus services</h2>
+                  <button type="button" className="min-h-11 text-sm font-semibold text-primary hover:underline" onClick={()=>jumpToPanel('workspace-overview')}>Back to overview ↑</button>
+                </div>
+                <CampusDesk key={"desk-"+JSON.stringify([user.id,user.tenantId,user.role])} role={user.role}/>
+              </section>
+            )}
+            <ClassroomDashboardEntry /></div>
         </motion.main>
       </div>
 

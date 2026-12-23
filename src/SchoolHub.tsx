@@ -1,7 +1,8 @@
 import { academyCatalogue } from "./academyCatalogue";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
+  Search,
   ArrowUpRight,
   ArrowLeft,
   BookOpen,
@@ -217,6 +218,7 @@ function ClassLinks() {
 }
 
 export function SchoolDirectory() {
+  const searchBox = useRef<HTMLInputElement>(null);
   const [params] = useSearchParams();
   const [search, setSearch] = useState(() => (params.get("school") || "").slice(0,120));
   const matches = schools.filter(s => s.slug !== "markets" && matchesLocalSearch(
@@ -230,9 +232,9 @@ export function SchoolDirectory() {
       id="study-schools"
       aria-labelledby="study-schools-title"
     >
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#0d2944] p-5 text-white sm:p-7">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-primary">
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">
             Study in Pakistan
           </p>
           <h2
@@ -242,29 +244,39 @@ export function SchoolDirectory() {
             Explore our schools
           </h2>
         </div>
-        <input
+        <div className="w-full sm:max-w-sm">
+          <div className="relative">
+            <Search aria-hidden className="absolute left-3 top-3.5 size-5 text-slate-500" />
+            <input
+          id="directory-search"
+          ref={searchBox}
           type="search"
-          className="min-h-12 w-full rounded-xl border bg-background px-4 text-base sm:w-72"
+          className="min-h-12 w-full rounded-xl bg-white pl-10 pr-3 text-base text-slate-900 placeholder:text-slate-500 focus-visible:ring-4 focus-visible:ring-emerald-300"
           aria-label="Find a school"
           maxLength={120}
           placeholder="School, exam or qualification"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-        />
+            />
+          </div>
+          <div role="status" className="mt-2 text-sm text-slate-200">
+            {matches.length} {matches.length===1 ? "school" : "schools"} · {pathways.length} {pathways.length===1 ? "pathway" : "pathways"}
+          </div>
+        </div>
       </div>
-      {!search && <nav aria-label="Jump to study options" className="mb-3 flex flex-wrap gap-x-4 text-sm font-semibold lg:hidden">
+      {!search && <nav aria-label="Jump to study options" className="mb-3 flex flex-wrap gap-2 text-sm font-semibold">
         {[
           ["school-classes", "Classes 9–12"],
           ["school-route-0", "Qualifications"],
           ["school-route-1", "Exam prep"],
           ["school-route-2", "Degrees & study abroad"],
-        ].map(([id,label]) => <button type="button" key={id} className="py-3 underline" onClick={()=>{
+        ].map(([id,label]) => <button type="button" key={id} className="min-h-11 rounded-full border bg-card px-4 hover:border-primary hover:text-primary" onClick={()=>{
           const target = document.getElementById(id);
           target?.focus({preventScroll:true});
           target?.scrollIntoView({block:"start",behavior:"instant"});
         }}>{label}</button>)}
       </nav>}
-      {search && <button type="button" className="min-h-11 font-semibold underline" onClick={()=>setSearch("")}>Clear search</button>}
+      {search && <button type="button" className="min-h-11 font-semibold underline" onClick={()=>{ setSearch(""); searchBox.current?.focus(); }}>Clear search</button>}
       {sections.map(([name, slugs]) => {
         const group = slugs.flatMap(slug => matches.filter(s => s.slug === slug));
         if (!group.length) return null;
@@ -278,12 +290,12 @@ export function SchoolDirectory() {
             className="group flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-5 text-card-foreground shadow-sm transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span className="flex items-center justify-between">
-              <span className="rounded-xl bg-primary/10 p-3 text-primary">
+              <span className="rounded-xl bg-emerald-50 p-3 text-emerald-800 group-hover:bg-emerald-100">
                 <Icon size={22} aria-hidden />
               </span>
-              <ArrowUpRight size={19} aria-hidden />
+              <ArrowUpRight size={19} className="text-muted-foreground group-hover:text-primary motion-safe:transition-transform motion-safe:group-hover:translate-x-1" aria-hidden />
             </span>
-            <h4 className="font-semibold leading-tight">{title}</h4>
+            <h4 className="text-lg font-semibold leading-tight tracking-tight">{title}</h4>
             <span className="text-sm leading-relaxed text-muted-foreground">
               {topics.join(" · ")}
             </span>
@@ -447,7 +459,7 @@ export default function SchoolPage({slug,catalogue}: {slug?: string; catalogue?:
   const school = schools.find(item => item.slug === slug);
   return <div className="public-site min-h-dvh bg-background">
     <PublicNav />
-    <main className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-8">
+    <main id="main-content" className={school ? "mx-auto max-w-7xl px-4 pb-24 pt-5 sm:px-8" : "pb-24"}>
       {academy && (catalogue || params.has("course")) ? <>
         <Link className="inline-flex min-h-12 items-center underline" to={"/schools/"+slug}>Back to school</Link>
         <h1 className="text-3xl font-semibold">{school?.title}</h1>
@@ -459,8 +471,8 @@ export default function SchoolPage({slug,catalogue}: {slug?: string; catalogue?:
         <Link className="mb-4 inline-flex min-h-12 items-center gap-2 font-semibold" to="/schools">
           <ArrowLeft size={18} aria-hidden />All schools
         </Link>
-        <header className="rounded-3xl bg-primary p-6 text-primary-foreground sm:p-10">
-          <school.icon size={36} aria-hidden />
+        <header className="rounded-3xl bg-gradient-to-br from-[#0d2944] via-[#103754] to-[#075448] p-6 text-white sm:p-10">
+          <school.icon size={54} className="rounded-2xl bg-white/10 p-3 text-emerald-200 ring-1 ring-white/20" aria-hidden />
           <h1 className="my-5 text-3xl font-bold tracking-tight sm:text-5xl">{school.title}</h1>
           <p className="max-w-3xl text-lg">{school.description}</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">

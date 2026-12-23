@@ -475,3 +475,21 @@
   .workspace-mast[data-home="true"] {gap:.625rem}
   .workspace-mast[data-home="true"] h1 {font-size:1.375rem;line-height:1.25}
 }
+
+.workspace-mast[data-home="true"] {
+  background: radial-gradient(ellipse at 95% 0%, #146459, transparent 65%), linear-gradient(110deg, #102744, #103951);
+  border-color: transparent;
+  box-shadow: 0 5px 16px rgb(15 40 65 / .09);
+}
+.workspace-mast[data-home="true"] > div:first-child > h1 { color:white }
+.workspace-mast[data-home="true"] > div:first-child > p { color:#deebf3 }
+.workspace-mast[data-home="true"] > div:first-child > p:first-child { color:#9df1d4 }
+#dashboard-content :is(#workspace-overview, #campus-services):focus-visible {
+  outline:2px solid hsl(var(--ring));
+  outline-offset:3px;
+  border-radius:.75rem;
+}
+.public-site main :where(a,button,input,select,textarea):focus-visible {
+  outline:3px solid hsl(var(--ring));
+  outline-offset:3px;
+}
