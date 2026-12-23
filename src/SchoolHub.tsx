@@ -252,14 +252,14 @@ export function SchoolDirectory() {
           ref={searchBox}
           type="search"
           className="min-h-12 w-full rounded-xl bg-white pl-10 pr-3 text-base text-slate-900 placeholder:text-slate-500 focus-visible:ring-4 focus-visible:ring-emerald-300"
-          aria-label="Find a school"
+          aria-label="Find a school" aria-describedby="directory-count"
           maxLength={120}
           placeholder="School, exam or qualification"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div role="status" className="mt-2 text-sm text-slate-200">
+          <div id="directory-count" aria-live="polite" aria-atomic="true" className="mt-2 text-sm text-slate-200">
             {matches.length} {matches.length===1 ? "school" : "schools"} · {pathways.length} {pathways.length===1 ? "pathway" : "pathways"}
           </div>
         </div>

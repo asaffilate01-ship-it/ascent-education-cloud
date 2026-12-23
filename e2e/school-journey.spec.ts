@@ -58,9 +58,9 @@ test('home subject finder focuses the directory and restores all schools',async(
   const field=directory.getByRole('searchbox',{name:'Find a school'});
   await expect(field).toBeFocused();
   await field.fill('Quantminster');
-  await expect(directory.getByRole('status')).toContainText('1 school ·');
+  await expect(directory.locator('#directory-count')).toContainText('1 school ·');
   await expect(directory.locator('a[href="/schools/finance"]')).toBeVisible();
   await directory.getByRole('button',{name:'Clear search'}).click();
   await expect(field).toBeFocused();
-  await expect(directory.getByRole('status')).toContainText('12 schools');
+  await expect(directory.locator('#directory-count')).toContainText('12 schools');
 });
