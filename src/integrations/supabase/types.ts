@@ -14369,6 +14369,75 @@ export type Database = {
           },
         ]
       }
+      unipathway_stripe_receipts: {
+        Row: {
+          amount_minor: number
+          currency: string
+          event_id: string
+          intent_id: string
+          invoice_id: string
+          live: boolean
+          payment_id: string
+          recorded_at: string
+          student_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          currency: string
+          event_id: string
+          intent_id: string
+          invoice_id: string
+          live: boolean
+          payment_id: string
+          recorded_at?: string
+          student_id: string
+          tenant_id: string
+        }
+        Update: {
+          amount_minor?: number
+          currency?: string
+          event_id?: string
+          intent_id?: string
+          invoice_id?: string
+          live?: boolean
+          payment_id?: string
+          recorded_at?: string
+          student_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_stripe_receipts_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_stripe_receipts_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_stripe_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_stripe_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unipathway_student_application_plans: {
         Row: {
           category: string
@@ -16439,6 +16508,19 @@ export type Database = {
           p_note: string
           p_review: string
           p_scope: Json
+        }
+        Returns: Json
+      }
+      record_unipathway_stripe_payment: {
+        Args: {
+          p_amount_minor: number
+          p_currency: string
+          p_event_id: string
+          p_intent_id: string
+          p_invoice_id: string
+          p_live: boolean
+          p_student_id: string
+          p_tenant_id: string
         }
         Returns: Json
       }

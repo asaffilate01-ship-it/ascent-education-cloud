@@ -498,6 +498,13 @@
       "when": 1798016219547,
       "tag": "0070_action_items",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798016751111,
+      "tag": "0071_stripe_invoice_receipts",
+      "breakpoints": true
     }
   ]
 }
