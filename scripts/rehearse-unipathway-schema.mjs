@@ -1,3 +1,4 @@
+import {schoolMatrix} from './lib/verify-school-matrix.mjs';
 import {verifyPaymentAttempts} from './lib/verify-unipathway-payment-attempts.mjs';
 import {verifyDemoFoundation} from './lib/verify-unipathway-demo-foundation.mjs';
 import {verifyPlacements} from './lib/verify-unipathway-placements.mjs';
@@ -59,7 +60,7 @@ try {
   try{await db.exec(replacements.get(file)??readFileSync('supabase/migrations/'+file,'utf8'));passed++;}
   catch(error){console.error(JSON.stringify({status:'blocked',passed,file,code:error.code,message:error.message}));process.exitCode=1;break;}
  }
- if(!process.exitCode&&fresh){await verifyFreshSchema(db);await verifyGuardianResults(db);await verifyAdmissionHandover(db);await verifyStripeLedger(db);
+ if(!process.exitCode&&fresh){await verifyFreshSchema(db);await verifyGuardianResults(db);await verifyAdmissionHandover(db);await schoolMatrix(db);await verifyStripeLedger(db);
     await verifyGuidedAudio(db);await verifyTeamsTeaching(db);await verifyRecordingPipeline(db);await verifyOperations(db);await verifyCourseworkRecovery(db);await verifyTuition(db);await verifyDailyRegister(db);await verifyAttendanceCorrections(db);await verifyPlacements(db);
     const preflight=readFileSync('docs/activation/unipathway-preflight.sql','utf8').split('SELECT version,name FROM supabase_migrations.schema_migrations')[0];
     const reports=await db.exec(preflight);
