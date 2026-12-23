@@ -14189,6 +14189,70 @@ export type Database = {
           },
         ]
       }
+      unipathway_staff_invitations: {
+        Row: {
+          assigned_user_id: string | null
+          created_at: string
+          email: string
+          email_sent: boolean
+          expires_at: string
+          full_name: string
+          id: string
+          prepared_by: string
+          requested_overrides: NonNullable<Json>
+          role: Database["public"]["Enums"]["app_role"]
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_user_id?: string | null
+          created_at?: string
+          email: string
+          email_sent?: boolean
+          expires_at?: string
+          full_name: string
+          id?: string
+          prepared_by: string
+          requested_overrides?: NonNullable<Json>
+          role: Database["public"]["Enums"]["app_role"]
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_user_id?: string | null
+          created_at?: string
+          email?: string
+          email_sent?: boolean
+          expires_at?: string
+          full_name?: string
+          id?: string
+          prepared_by?: string
+          requested_overrides?: NonNullable<Json>
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_staff_invitations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_staff_invitations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unipathway_staff_tasks: {
         Row: {
           assigned_to: string
@@ -14994,6 +15058,58 @@ export type Database = {
           },
         ]
       }
+      unipathway_account_invitations: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          email: string | null
+          email_sent: boolean | null
+          full_name: string | null
+          id: string | null
+          role: Database["public"]["Enums"]["app_role"] | null
+          status: string | null
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: never
+          created_at?: string | null
+          email?: string | null
+          email_sent?: boolean | null
+          full_name?: string | null
+          id?: string | null
+          role?: Database["public"]["Enums"]["app_role"] | null
+          status?: string | null
+          tenant_id?: string | null
+        }
+        Update: {
+          completed_at?: never
+          created_at?: string | null
+          email?: string | null
+          email_sent?: boolean | null
+          full_name?: string | null
+          id?: string | null
+          role?: Database["public"]["Enums"]["app_role"] | null
+          status?: string | null
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_staff_invitations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_staff_invitations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       accrue_centre_fee_commission: {
@@ -15376,6 +15492,10 @@ export type Database = {
           p_tenant: string
           p_unresolved: number
         }
+        Returns: Json
+      }
+      complete_unipathway_account_invitation: {
+        Args: { p_email_sent: boolean; p_invitation: string; p_user: string }
         Returns: Json
       }
       complete_unipathway_admission: {
@@ -15851,6 +15971,18 @@ export type Database = {
         }
         Returns: Json
       }
+      january_planner: {
+        Args: { p?: Json; p_action?: string; p_role: string }
+        Returns: Json
+      }
+      january_tutor_notes: {
+        Args: { p_body?: string; p_id: string }
+        Returns: Json
+      }
+      january_tutor_search: {
+        Args: { p_filters: Json; p_offset: number; p_query: string }
+        Returns: Json
+      }
       join_interactive_lab: {
         Args: { p_code: string; p_location: string }
         Returns: string
@@ -16080,6 +16212,16 @@ export type Database = {
           p_tenant: string
         }
         Returns: string
+      }
+      prepare_unipathway_account_invitation: {
+        Args: {
+          p_email: string
+          p_name: string
+          p_permissions?: Json
+          p_role: string
+          p_tenant?: string
+        }
+        Returns: Json
       }
       prepare_unipathway_gross_batch: {
         Args: { p_fingerprint: string; p_id: string; p_month: string }
