@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {teachingSchools} from '@/lib/schoolRoutes';
 import {catalogueCoverage} from '@/lib/catalogueCoverage';
 import {planningWorkshop} from '@/lib/learning/planningWorkshop';
-import {phases} from '@/components/progression/LaunchWork';
+import {phases} from '@/lib/centreLaunchPlan';
 
 const seed=readFileSync('drizzle/migrations/0067_school_private_draft_outlines.sql','utf8');
 const outlines=[...seed.matchAll(/\('(UP-SCH-[A-Z0-9-]+)',.*?,array\[(.*?)\]\)/g)];

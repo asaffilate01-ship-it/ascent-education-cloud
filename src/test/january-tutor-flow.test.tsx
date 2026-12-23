@@ -87,3 +87,12 @@ it("suggests exact declared choices, leaves partial skills blank and never write
   ]);
   expect(rpc.mock.calls[1][1].p_action).toBe("view");
 });
+
+it('opens the new application queue without changing a candidate',async()=>{
+ rpc.mockResolvedValue({data:{tenant:'site',items:[]}});
+ render(<MemoryRouter><TutorInbox tenant="site"/></MemoryRouter>);
+ fireEvent.click(await screen.findByRole('button',{name:'Review all new applications'}));
+ expect(await screen.findByText('No matching applications. Try removing a filter or widening the pay range.')).toBeVisible();
+ expect(rpc).toHaveBeenLastCalledWith('january_tutor_search',{p_offset:0,p_query:'',p_filters:{state:'New'}});
+ expect(rpc).toHaveBeenCalledTimes(1);
+});
