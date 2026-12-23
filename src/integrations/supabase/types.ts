@@ -11001,6 +11001,129 @@ export type Database = {
           },
         ]
       }
+      unipathway_accreditation_cases: {
+        Row: {
+          application_reference: string | null
+          created_at: string
+          created_by: string | null
+          decided_at: string | null
+          evidence_reference: string | null
+          id: string
+          review_notes: string | null
+          scheme: string
+          status: string
+          submitted_at: string | null
+          tenant_id: string
+          updated_at: string
+          valid_until: string | null
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          application_reference?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          evidence_reference?: string | null
+          id?: string
+          review_notes?: string | null
+          scheme: string
+          status?: string
+          submitted_at?: string | null
+          tenant_id: string
+          updated_at?: string
+          valid_until?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          application_reference?: string | null
+          created_at?: string
+          created_by?: string | null
+          decided_at?: string | null
+          evidence_reference?: string | null
+          id?: string
+          review_notes?: string | null
+          scheme?: string
+          status?: string
+          submitted_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+          valid_until?: string | null
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_accreditation_cases_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_accreditation_cases_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_accreditation_events: {
+        Row: {
+          case_id: string
+          changed_at: string
+          changed_by: string | null
+          evidence_reference: string | null
+          from_status: string | null
+          id: string
+          tenant_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          case_id: string
+          changed_at?: string
+          changed_by?: string | null
+          evidence_reference?: string | null
+          from_status?: string | null
+          id?: string
+          tenant_id: string
+          to_status: string
+        }
+        Update: {
+          case_id?: string
+          changed_at?: string
+          changed_by?: string | null
+          evidence_reference?: string | null
+          from_status?: string | null
+          id?: string
+          tenant_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_accreditation_events_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_accreditation_cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_accreditation_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_accreditation_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       unipathway_admission_handovers: {
         Row: {
           application_id: string
@@ -12172,6 +12295,176 @@ export type Database = {
           },
           {
             foreignKeyName: "unipathway_coursework_uploads_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_curriculum_reviews: {
+        Row: {
+          approval_evidence_reference: string | null
+          approved_at: string | null
+          approved_by: string | null
+          assessment_evidence_reference: string | null
+          awarding_body: string
+          centre_permission_reference: string | null
+          created_at: string
+          created_by: string | null
+          delivery_plan_reference: string | null
+          id: string
+          mapped_unit_count: number
+          programme_id: string | null
+          qualification_code: string
+          qualification_source_url: string
+          qualification_title: string
+          required_unit_count: number
+          review_status: string
+          spec_version: string | null
+          tenant_id: string
+          trainer_evidence_reference: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approval_evidence_reference?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          assessment_evidence_reference?: string | null
+          awarding_body: string
+          centre_permission_reference?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivery_plan_reference?: string | null
+          id?: string
+          mapped_unit_count?: number
+          programme_id?: string | null
+          qualification_code: string
+          qualification_source_url: string
+          qualification_title: string
+          required_unit_count?: number
+          review_status?: string
+          spec_version?: string | null
+          tenant_id: string
+          trainer_evidence_reference?: string | null
+          updated_at?: string
+        }
+        Update: {
+          approval_evidence_reference?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          assessment_evidence_reference?: string | null
+          awarding_body?: string
+          centre_permission_reference?: string | null
+          created_at?: string
+          created_by?: string | null
+          delivery_plan_reference?: string | null
+          id?: string
+          mapped_unit_count?: number
+          programme_id?: string | null
+          qualification_code?: string
+          qualification_source_url?: string
+          qualification_title?: string
+          required_unit_count?: number
+          review_status?: string
+          spec_version?: string | null
+          tenant_id?: string
+          trainer_evidence_reference?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_curriculum_reviews_programme_id_fkey"
+            columns: ["programme_id"]
+            isOneToOne: false
+            referencedRelation: "programmes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_curriculum_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_curriculum_reviews_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unipathway_curriculum_units: {
+        Row: {
+          approval_status: string
+          created_at: string
+          credits: number | null
+          guided_learning_hours: number | null
+          id: string
+          lms_module_id: string | null
+          material_manifest_reference: string | null
+          review_id: string
+          specification_source_url: string
+          tenant_id: string
+          unit_reference: string
+          unit_title: string
+        }
+        ComputedFields: never
+        Insert: {
+          approval_status?: string
+          created_at?: string
+          credits?: number | null
+          guided_learning_hours?: number | null
+          id?: string
+          lms_module_id?: string | null
+          material_manifest_reference?: string | null
+          review_id: string
+          specification_source_url: string
+          tenant_id: string
+          unit_reference: string
+          unit_title: string
+        }
+        Update: {
+          approval_status?: string
+          created_at?: string
+          credits?: number | null
+          guided_learning_hours?: number | null
+          id?: string
+          lms_module_id?: string | null
+          material_manifest_reference?: string | null
+          review_id?: string
+          specification_source_url?: string
+          tenant_id?: string
+          unit_reference?: string
+          unit_title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unipathway_curriculum_units_lms_module_id_fkey"
+            columns: ["lms_module_id"]
+            isOneToOne: false
+            referencedRelation: "modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_curriculum_units_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "unipathway_curriculum_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_curriculum_units_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unipathway_curriculum_units_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants_public"

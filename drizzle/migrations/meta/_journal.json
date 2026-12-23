@@ -526,6 +526,13 @@
       "when": 1798027253858,
       "tag": "0074_university_commission_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1798027334691,
+      "tag": "0075_accreditation_and_curriculum_readiness",
+      "breakpoints": true
     }
   ]
 }
