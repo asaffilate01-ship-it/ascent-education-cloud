@@ -547,6 +547,55 @@
       "when": 1798027532559,
       "tag": "0077_backend_repair_access_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798027791363,
+      "tag": "0078_centre_activities_and_teams",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1798027801723,
+      "tag": "0079_education_worker_contracts",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798027817699,
+      "tag": "0080_optional_school_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798027848711,
+      "tag": "0081_franchise_evidence_vault",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798027858602,
+      "tag": "0082_franchise_receipt_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798027867878,
+      "tag": "0083_campaign_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798027880394,
+      "tag": "0084_aws_lab_worker_health",
+      "breakpoints": true
     }
   ]
 }
