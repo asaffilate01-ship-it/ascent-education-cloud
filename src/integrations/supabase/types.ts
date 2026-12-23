@@ -267,6 +267,58 @@ export type Database = {
           },
         ]
       }
+      action_items: {
+        Row: {
+          action_type: string
+          action_url: string | null
+          completed_at: string | null
+          created_at: string
+          description: string | null
+          due_at: string | null
+          id: string
+          priority: string
+          source_id: string | null
+          source_type: string | null
+          status: string
+          tenant_id: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_type: string
+          action_url?: string | null
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          priority?: string
+          source_id?: string | null
+          source_type?: string | null
+          status?: string
+          tenant_id: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          action_type?: string
+          action_url?: string | null
+          completed_at?: string | null
+          created_at?: string
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          priority?: string
+          source_id?: string | null
+          source_type?: string | null
+          status?: string
+          tenant_id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       applications: {
         Row: {
           agent_id: string | null
