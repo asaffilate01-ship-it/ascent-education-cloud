@@ -1,0 +1,53 @@
+import { lessonPreparationMarker } from './sharedTeachingObjectives';
+
+// Original tutor planning examples. Times are local to Jhelum, with no calendar writes.
+const weeks = [
+  ['UP-L3-ACC','08:30–10:00',[
+    ['Bookkeeping','Follow the two entries','Record a cash purchase on both sides of a ledger.','Buying equipment for 800 increases equipment by 800 and decreases cash by 800. Debit equipment and credit cash.','Record a second purchase of 350 on credit. Which account replaces cash?','Check that debits equal credits and explain why cash is unchanged on credit.'],
+    ['Financial Statements','Trace a credit sale','Separate revenue from receipts.','A completed sale of 500 with 200 collected leaves 300 receivable. Revenue is 500 under the exercise assumptions.','Draw the statement entries for a sale of 900 with 250 collected.','Reconcile the receipt and outstanding amount to the sale total.'],
+    ['Payroll','Read a fictional payslip','Reconcile hours and deductions to take-home pay.','Ten hours at 150 gives 1,500 gross. A fictional advance recovery of 200 leaves 1,300.','Prepare a payslip for 12 hours at 180 with 250 recovered.','Explain how one missing hour affects both totals.'],
+    ['VAT Returns','Build a practice reconciliation','Distinguish output and recoverable input amounts.','In a fictional system, output of 90 less eligible input of 35 gives 55 due. Use supplied amounts only.','Reconcile output of 120 with input of 45, of which 10 is ineligible.','Show why subtracting the entire input would understate the balance.'],
+  ]],
+  ['UP-L4-BUS','10:15–11:45',[
+    ['Business Environment','Map a supplier shock','Distinguish external events from internal decisions.','A delayed shipment is external. Reordering earlier is an internal response that increases holding costs.','Map two responses to a supplier price increase.','Identify the trade-off in each response and a measure to monitor.'],
+    ['Business Law','Reconstruct an agreement','Separate stated terms from assumptions in a fictional exchange.','A quote offers 30 chairs. A reply asks for 40. The quantities differ, so the messages alone do not establish an agreed quantity.','Draft a timeline for a quotation, a changed delivery date and an ambiguous reply.','Quote the exact words that need clarification before drawing conclusions.'],
+    ['Communication Skills','Turn a vague note into a request','Specify audience, action and deadline.','“Please review soon” becomes “Team leads, send one correction to the rota by Thursday at noon.”','Rewrite a stock delay notice for a customer and a supervisor.','Underline the action and deadline and justify the difference in tone.'],
+    ['Financial Accounting','Roll forward an asset','Calculate carrying amount using a stated policy.','A 1,200 asset with no residual value over four years loses 300 per full year under straight-line depreciation.','Prepare a two-year schedule for 1,800 over six years with zero residual value.','Reconcile accumulated depreciation plus carrying amount to cost.'],
+    ['Management Accounting','Estimate break-even volume','Use contribution to calculate required sales.','A price of 50 and variable cost of 30 leave 20 contribution. Fixed costs of 400 require 20 units.','Increase variable cost to 34 and recalculate.','Verify your answer by comparing total revenue with total cost.'],
+    ['People Management','Design a fair interview','Write observable criteria for one job skill.','For prioritisation, score whether a candidate identifies a deadline and justifies a sequence, instead of scoring confidence.','Create a three-point rubric for resolving a timetable clash.','Have two peers score the same response and reconcile disagreements.'],
+  ]],
+  ['UP-L4-COM','12:00–13:30',[
+    ['Computer Systems','Trace a file through memory','Explain the difference between working memory and storage.','Opening a saved document loads a working copy. Unsaved edits in volatile memory can disappear when power is lost.','Diagram open, edit, save and restart on paper.','Predict which version returns if the save step is omitted.'],
+    ['Database Systems','Find the right key','Choose an identifier that distinguishes similar records.','Two students share a name. IDs S1 and S2 let each borrowing record reference one borrower.','Draw a table of three books and four loans with repeated titles.','Show how to identify the precise copy on loan.'],
+    ['IT Project','Define a testable milestone','Convert a feature into acceptance criteria.','“Export works” becomes “The downloaded file contains exactly the three selected rows and a header.”','Write two acceptance checks for a room booking form.','Include an invalid booking and describe what must remain unchanged.'],
+    ['Networking Basics','Follow a local message','Separate local delivery from routing.','Two devices on the same simple LAN can exchange a message through a switch. A remote destination needs the gateway.','Sketch two LANs joined by a router and trace one message of each kind.','Explain which message could still arrive if the router stopped.'],
+    ['Programming Fundamentals','Trace a running total','Predict variable values at each iteration.','Starting at zero, adding 4 then 3 gives successive totals of 4 and 7.','Write pseudocode and trace the list 2, 0, −1, 5.','Run through an empty list and justify the return value.'],
+    ['Web Technologies','Label an input','Connect visible instructions to a form control.','A label with htmlFor="city" in React points to the input with id="city". A placeholder disappears as users type.','Build a local two-field form with unique IDs and visible labels.','Use the keyboard to reach both fields and verify clicking each label focuses its field.'],
+  ]],
+  ['UP-L5-BUS','14:30–16:00',[
+    ['Business Environment','Compare two demand scenarios','Assess sensitivity to changing demand.','At 100 units and 12 contribution each, a 15% volume decline reduces contribution by 180 if unit economics hold.','Compare that decline with a 10% fall in unit contribution at unchanged volume.','Name one assumption that could reverse the ranking.'],
+    ['Financial Analysis','Interpret a liquidity ratio','Connect a ratio to the quality of assets.','Current assets of 300 and liabilities of 150 yield 2. If 180 is slow stock, the remaining assets cover only 0.8 times liabilities.','Compare a firm with 240 assets, 40 stock and 160 liabilities.','Explain why the higher current ratio may mask difficulty paying bills.'],
+    ['Marketing Strategy','Compare acquisition channels','Use conversion and cost together.','A campaign costing 600 produces 30 enquiries and six orders. Cost per order is 100.','Compare a campaign costing 800 with 50 enquiries and eight orders.','Explain what margin or repeat-order evidence you need before reallocating spend.'],
+    ['Operations Management','Locate a bottleneck','Calculate steady throughput for sequential stages.','Stages processing 15, 9 and 12 items per hour can sustain at most nine finished items per hour.','Compare adding four units of capacity to stage one versus stage two.','Identify the new limiting stage after each change.'],
+    ['Research Methods','Test a sampling plan','Identify selection bias and revise recruitment.','A lunchtime survey at a centre misses many evening learners. More lunchtime responses alone cannot fix this.','Design a sampling plan for online and classroom students across three shifts.','State how you will report non-response without identifying participants.'],
+    ['Strategic Management','Score a growth option','Use weighted criteria and test sensitivity.','With impact weighted 60% and feasibility 40%, scores of 4 and 2 give 3.2 out of five.','Compare an alternative scoring 3 and 4, then swap the weights.','Find a weighting at which both options tie and explain what that means.'],
+  ]],
+  ['UP-L5-COM','16:15–17:45',[
+    ['Cyber Security','Review access for a class','Apply least privilege to fictional records.','A tutor needs marks for the assigned group but has no teaching reason to read payroll.','Create a read/write matrix for tutor, learner and payroll staff.','Specify two denied actions and the evidence a reviewer should see.'],
+    ['Database Design','Remove a repeating group','Model a many-to-many relationship.','A course list inside one learner row complicates updates. An enrolment table can hold one learner and course pair per row.','Model two learners sharing one course and taking one other course each.','Explain how to prevent duplicate pairs while allowing different terms.'],
+    ['Networking','Estimate transfer time','Distinguish bandwidth from observed throughput.','An 80 megabit file takes at least four seconds at 20 megabits per second, ignoring overhead.','Estimate the time for 30 decimal megabytes at 12 megabits per second.','Explain why a measured transfer might take longer.'],
+    ['Project Management','Find the critical path','Compute dependencies and float.','After a two-day design, three-day coding and one-day documentation run together. Joining both for a day of review gives six days.','Extend documentation to four days and redraw the dependency chart.','Identify the new critical path and quantify coding float.'],
+    ['Software Engineering','Partition a validation rule','Select boundary cases for an integer range.','A class capacity from 1 to 20 accepts 1 and 20 but rejects 0 and 21.','Design cases for an optional whole-number score from 0 to 100.','Distinguish an omitted value from zero and explain the expected result for a fraction.'],
+    ['Web Development','Model a search interface','Distinguish loading, empty and failed requests.','A successful empty response can say “No results”. A failed request needs a retry action because results are unknown.','Sketch the state transitions for two overlapping searches with the older response arriving last.','Explain how a request identifier prevents stale results replacing the current list.'],
+  ]],
+] as const;
+const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+export const moduleStarters = weeks.flatMap(([code,time,rows]) =>
+  rows.map(([module,title,goal,example,practice,check],index) => ({
+    code, module, title, slot: days[index]+' '+time+' PKT',
+    body: [lessonPreparationMarker, 'Learning goal (10 min) — '+goal, 'Worked example (20 min) — '+example,
+      'Guided practice (40 min) — '+practice, 'Review (20 min) — '+check].join('\n\n'),
+  })));
+export function starterFor(code:string|null|undefined,title:string){
+  return moduleStarters.find(row=>row.code===code && row.module===title);
+}

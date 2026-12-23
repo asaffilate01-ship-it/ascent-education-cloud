@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button';
 import BrandLogo from '@/components/BrandLogo';
 import PublicBottomNav from '@/components/PublicBottomNav';
 import { cn } from '@/lib/utils';
-import { byLaunchPhase, routePhase } from '@/lib/launchPhases';
+import { routePhase } from '@/lib/launchPhases';
+import { teachingSchools } from '@/lib/schoolRoutes';
+import { Monitor, ChartColumn, Calculator, HeartHandshake, Map, Utensils, Plane, Ruler, Palette, Flower2, Languages, Atom } from 'lucide-react';
 import { isMobileTabActive } from '@/lib/mobileTabRoutes';
 
 const acquisitionLinks=[
@@ -35,15 +37,15 @@ export const studyLinks = [
   { label: 'Women’s Beauty & Aesthetics', detail: 'CIBTAC, VTCT Skills guidance, salon skills and CPD training', to: '/beauty-aesthetics', icon: GraduationCap },
   { label: 'Art, Crafts & Sewing', detail: 'Fine art, sewing, tailoring, embroidery, ceramics and selling handmade products', to: '/creative-crafts', icon: BookOpen },
 
-  { label: 'UK & international qualifications', detail: 'OTHM, Qualifi, ATHE, Pearson BTEC and VTCT Skills guidance', to: '/qualifications', icon: GraduationCap },
+  { label: 'UK & international qualifications', detail: 'OTHM, Qualifi, ATHE, Pearson BTEC NCFE, Highfield and VTCT Skills guidance', to: '/qualifications', icon: GraduationCap },
   { label: 'University progression directory', detail: 'OTHM and Qualifi named university routes with in-site guidance', to: '/university-progression', icon: GraduationCap },
   { label: 'Classes 9–12 tuition', detail: 'Pakistan boards, IGCSE, O/A Level: sciences, maths, English, tech, commerce', to: '/tuition', icon: School },
   { label: 'IELTS preparation', detail: 'Academic and General Training practice', to: '/ielts-preparation', icon: BookOpen },
   { label: 'German language courses', detail: 'A1–C1, Goethe, TestDaF, telc and DSH preparation', to: '/german-preparation', icon: BookOpen },
-  { label: 'Technology Academy', detail: 'AI courses; Microsoft, AWS and Cisco certification prep', to: '/tech-academy', icon: BookOpen },
-  { label: 'Accounting & Finance Academy', detail: 'ACCA preparation, accountancy and professional finance', to: '/finance-academy', icon: GraduationCap },
-  { label: 'Quantity Surveying & Construction Academy', detail: 'Assistant QS, take-off, BOQ, estimating, procurement, contracts, digital and retrofit cost management', to: '/quantity-surveying', icon: BriefcaseBusiness },
-  { label: 'UniPathway Trading Academy', detail: 'Financial markets, forex, investment banking, risk and quantitative finance', to: '/trading-academy', icon: GraduationCap },
+  { label: 'Technology & certification prep', detail: 'AI courses; Microsoft, AWS and Cisco certification prep', to: '/tech-academy', icon: BookOpen },
+  { label: 'ACCA & AAT preparation', detail: 'ACCA preparation, accountancy and professional finance', to: '/finance-academy', icon: GraduationCap },
+  { label: 'Quantity surveying courses', detail: 'Assistant QS, take-off, BOQ, estimating, procurement, contracts, digital and retrofit cost management', to: '/quantity-surveying', icon: BriefcaseBusiness },
+  { label: 'Quantminster Academy', detail: 'Financial markets, forex, investment banking, risk and quantitative finance', to: '/trading-academy', icon: GraduationCap },
   { label: 'Workforce development', detail: 'Skills needs, employer cohorts, education partnerships and funding feasibility', to: '/workforce-development', icon: BriefcaseBusiness },
   { label: 'Employer learning', detail: 'Skills for teams and organisations', to: '/employer-learning', icon: BriefcaseBusiness },
   { label: 'Education consultancy', detail: 'Universities, admissions, counselling and career guidance', to: '/pathways', icon: Globe2 },
@@ -67,8 +69,57 @@ export const destinationLinks = [
   { label: 'Canada', detail: 'English/French study routes and university options', to: '/canada' },
 ];
 
-const primaryStudyLinks = byLaunchPhase(studyLinks.filter(link => ['/schools','/find-a-course','/study', '/scholarships', '/qualifications', '/tuition', '/ielts-preparation', '/german-preparation', '/tech-academy', '/finance-academy', '/trading-academy', '/quantity-surveying', '/beauty-aesthetics', '/creative-crafts'].includes(link.to)), link => routePhase(link.to));
+const subjects = [
+  ['technology', Monitor, 'Computing · AI · tech prep'],
+  ['business', ChartColumn, 'Management · enterprise'],
+  ['finance', Calculator, 'ACCA · AAT · Quantminster'],
+  ['health', HeartHandshake, 'Health · social care'],
+  ['travel', Map, 'Tourism · travel planning'],
+  ['hospitality', Utensils, 'Hotels · food service'],
+  ['aviation', Plane, 'IATA · PCAA information'],
+  ['construction', Ruler, 'Estimating · surveying'],
+  ['creative', Palette, 'Art · crafts · sewing'],
+  ['beauty', Flower2, 'Beauty · salon skills'],
+  ['languages', Languages, 'IELTS · German · English'],
+  ['tuition', Atom, 'Classes 9–12 · O/A Levels'],
+] as const;
+const schoolLinks = subjects.map(([slug, icon, detail]) => {
+  const school = teachingSchools.find(s => s.slug === slug)!;
+  return { label: school.title.replace('School of ', ''), icon, detail, to: '/schools/' + slug };
+});
+const options = [...schoolLinks, ...studyLinks];
+const shortcut = 'flex min-h-11 items-center rounded-xl bg-secondary px-3 py-2 text-sm font-semibold hover:bg-primary hover:text-primary-foreground';
 
+function CourseDirectory({ query }: { query: string }) {
+  const links = query.trim() ? searchOptions(query) : schoolLinks;
+  return <>
+    {!query.trim() && <div className="my-3 flex flex-wrap gap-2">
+      <Link className={shortcut} to="/study">All courses</Link>
+      <Link className={shortcut} to="/schools">Browse schools</Link>
+      <Link className={shortcut} to="/find-a-course">Find courses & fees</Link>
+      <Link className={shortcut} to="/qualifications">Qualifications</Link>
+      <Link className={shortcut} to="/scholarships">Scholarships</Link>
+    </div>}
+    <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+      {links.map(({ label, detail, to, icon: Icon }) => <Link key={to} to={to}
+        className="flex min-w-0 items-center gap-3 rounded-xl p-2 hover:bg-secondary focus-visible:ring-2">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success/10 text-success"><Icon aria-hidden="true" size={20}/></span>
+        <span className="min-w-0 text-sm font-bold">{label}
+          {routePhase(to)===2 && <span className="ml-1 text-xs">Coming soon</span>}
+          <span className="block text-xs font-normal text-muted-foreground">{detail}</span>
+        </span>
+      </Link>)}
+    </div>
+    {!query.trim() && <div className="mt-3 flex flex-wrap gap-x-5 border-t text-sm font-medium">
+      {studyLinks.filter(l=>['/ielts-preparation','/tuition','/tech-academy','/finance-academy','/trading-academy','/university-progression'].includes(l.to)).map(l=>
+        <Link key={l.to} to={l.to} className="inline-flex min-h-11 items-center hover:underline">{l.label}{routePhase(l.to)===2?' · Coming soon':''}</Link>)}
+    </div>}
+    {!query.trim() && <section className="mb-6 space-y-2" aria-label="Enrolment shortcuts"><h2 className="text-sm font-bold">Start learning</h2><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{acquisitionLinks.map(({label,to,icon:Icon})=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Icon aria-hidden="true" className="size-4 shrink-0 text-success"/><span className="min-w-0 flex-1 break-words">{label}</span><ArrowRight aria-hidden="true" className="size-4 shrink-0"/></Link>)}</div></section>}
+  </>;
+}
+function searchOptions(query:string) {
+  return options.filter(link => matchesLocalSearch(link.label+' '+link.detail, query));
+}
 const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-2 py-2 xl:px-4 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
 
 export default function PublicNav() {
@@ -77,8 +128,8 @@ export default function PublicNav() {
   const coursesTrigger = useRef<HTMLButtonElement>(null);
   const destinationsTrigger = useRef<HTMLButtonElement>(null);
   const [courseQuery, setCourseQuery] = useState('');
-  const matchingCourses = studyLinks.filter(link => matchesLocalSearch(`${link.label} ${link.detail}`,courseQuery));
   const [open, setOpen] = useState(false);
+  const matchingCourses = searchOptions(courseQuery);
   const [studyOpen, setStudyOpen] = useState(false);
   const [destinationsOpen, setDestinationsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -134,13 +185,14 @@ export default function PublicNav() {
       <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-11 xl:h-14" /></Link>
       <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-1 lg:flex">
         <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={cn(linkCls(pathname === '/'), 'hidden xl:inline-flex')}>Home</Link>
+        <Link to="/schools" className={cn(linkCls(pathname.startsWith("/schools")), "hidden xl:inline-flex")}>Schools</Link>
         <div>
           <button ref={coursesTrigger} type="button" aria-expanded={studyOpen} aria-current={courseSection ? 'location' : undefined} aria-controls="desktop-course-navigation" onClick={() => { setStudyOpen(!studyOpen); setDestinationsOpen(false); setCourseQuery(''); }} className={cn(linkCls(studyOpen || courseSection), 'inline-flex items-center gap-1')}>Courses <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', studyOpen && 'rotate-180')} /></button>
-          {studyOpen && <div id="desktop-course-navigation" role="region" aria-label="Course options" className="absolute inset-x-4 top-full mx-auto max-h-[min(60dvh,40rem,calc(100dvh_-_100%_-_8px))] overflow-y-auto w-[760px] max-w-[calc(100%_-_2rem)] pt-3 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"><div className="flex flex-wrap rounded-2xl border border-border bg-card shadow-surface-xl">
-            <div className="min-w-0 flex-[3_1_30rem] p-3"><label className="block text-sm font-semibold" htmlFor="desktop-course-search">Search course options</label><input id="desktop-course-search" type="search" maxLength={120} value={courseQuery} onChange={e=>setCourseQuery(e.target.value)} placeholder="Search courses and services" className="mt-2 min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"/><div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span role="status">{courseQuery.trim()?matchingCourses.length+" matching options":"Popular courses and study routes"}</span>{courseQuery.trim()&&<button type="button" className="min-h-11 underline" onClick={()=>{setCourseQuery('');document.getElementById('desktop-course-search')?.focus();}}>Clear course options</button>}</div>{courseQuery.trim()&&!matchingCourses.length&&<p className="p-3 text-sm">No matching course options. Try another search or ask an adviser.</p>}<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-1">
-              {(courseQuery.trim()?matchingCourses:primaryStudyLinks).map(({ label, detail, to, icon: Icon }) => <Link key={label} to={to} className="group/item flex min-w-0 gap-3 rounded-xl p-3 transition-colors hover:bg-secondary"><span className="grid size-9 shrink-0 place-items-center rounded-lg bg-success/10 text-success transition-colors group-hover/item:bg-success group-hover/item:text-success-foreground"><Icon className="size-4" /></span><span className="min-w-0 [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}{routePhase(to)===2&&<span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Coming soon</span>}</span><span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{detail}</span></span></Link>)}
-            </div></div>
-            <div className="flex min-w-0 flex-[1_1_13.75rem] flex-col justify-between bg-primary p-5 text-primary-foreground"><div><p className="text-[11px] font-bold uppercase tracking-widest text-gold">Find your next step</p><p className="mt-2 text-lg font-bold leading-snug">Not sure where to start?</p><p className="mt-2 text-xs text-primary-foreground/75">Get free, personal guidance on the right course for you.</p></div><div className="mt-4 grid gap-1" aria-label="Enrolment shortcuts">{acquisitionLinks.map(({label,to})=><Link key={to} to={to} className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-primary-foreground/20 px-3 text-xs font-semibold hover:bg-primary-foreground/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-foreground">{label}<ArrowRight aria-hidden="true" className="size-4 shrink-0"/></Link>)}</div><Button variant="secondary" size="sm" asChild className="mt-4"><Link to="/consultation">Talk to an adviser <ArrowRight /></Link></Button></div>
+          {studyOpen && <div id="desktop-course-navigation" role="region" aria-label="Course options" className="absolute inset-x-4 top-full mx-auto max-h-[min(82dvh,40rem,calc(100dvh_-_100%_-_8px))] overflow-y-auto w-[946px] max-w-[calc(100%_-_2rem)] pt-3 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none"><div className="flex flex-wrap rounded-2xl border border-border bg-card shadow-surface-xl">
+            <div className="min-w-0 flex-[3_1_30rem] p-4"><label className="block text-sm font-semibold" htmlFor="desktop-course-search">Search course options</label><input id="desktop-course-search" type="search" maxLength={120} value={courseQuery} onChange={e=>setCourseQuery(e.target.value)} placeholder="Search courses and services" className="mt-2 min-h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"/><div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span role="status">{courseQuery.trim()?matchingCourses.length+" matching options":"Explore all 12 schools"}</span>{courseQuery.trim()&&<button type="button" className="min-h-11 underline" onClick={()=>{setCourseQuery('');document.getElementById('desktop-course-search')?.focus();}}>Clear course options</button>}</div>{courseQuery.trim()&&!matchingCourses.length&&<p className="p-3 text-sm">No matching course options. Try another search or ask an adviser.</p>}<CourseDirectory query={courseQuery}/></div>
+
+
+
           </div></div>}
         </div>
         <div>
@@ -159,13 +211,15 @@ export default function PublicNav() {
       <Button ref={mobileTrigger} variant="outline" size="icon" className="shrink-0 rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-public-navigation" onClick={() => {setOpen(!open);setCourseQuery('');}}>{open ? <X /> : <Menu />}</Button>
     </div>
     {open && <nav id="mobile-public-navigation" aria-label="Mobile navigation" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 pb-28 pt-4 animate-in fade-in-0 slide-in-from-top-2 sm:h-[calc(100dvh-5rem)] sm:px-8 lg:hidden">
-      <div className="mb-6 grid grid-cols-2 gap-2">{[['Find courses & fees','/find-a-course'],['Browse schools','/schools'],['All courses','/study'],['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
-      <section className="mb-6 space-y-2" aria-label="Enrolment shortcuts"><h2 className="text-sm font-bold">Start learning</h2><div className="grid gap-2 sm:grid-cols-2">{acquisitionLinks.map(({label,to,icon:Icon})=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border bg-card px-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Icon aria-hidden="true" className="size-4 shrink-0 text-success"/><span className="min-w-0 flex-1 break-words">{label}</span><ArrowRight aria-hidden="true" className="size-4 shrink-0"/></Link>)}</div></section>
+
+
       <label htmlFor="mobile-course-search" className="text-label">Find a course or service</label>
       <input id="mobile-course-search" type="search" maxLength={120} value={courseQuery} onChange={e => setCourseQuery(e.target.value)} placeholder="Try IELTS, tuition, technology…" className="mt-2 min-h-12 w-full rounded-xl border border-border bg-card px-4 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />
       <p role="status" className="mt-2 text-xs text-muted-foreground">{courseQuery.trim() ? `${matchingCourses.length} matching options` : 'Explore our most popular courses'}</p>
       {courseQuery.trim() && matchingCourses.length === 0 && <p className="mt-3 text-sm">No matches. <button type="button" className="min-h-11 underline font-semibold" onClick={()=>{setCourseQuery('');document.getElementById('mobile-course-search')?.focus();}}>Clear course search</button> or <Link className="underline" to="/contact">Ask an adviser for help</Link>.</p>}
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">{(courseQuery.trim() ? matchingCourses : primaryStudyLinks).map(({ label, detail, to, icon: Icon }) => <Link key={to} to={to} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 active:scale-[0.99] transition-transform motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-success/10 text-success"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-sm font-bold">{label}{routePhase(to)===2&&<span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Coming soon</span>}</span><span className="block text-xs leading-relaxed text-muted-foreground">{detail}</span></span><ArrowRight className="size-4 shrink-0 text-muted-foreground" /></Link>)}</div>
+      <CourseDirectory query={courseQuery}/>
+
+      <div className="mb-6 grid grid-cols-2 gap-2">{[['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
       <details className="mt-6 rounded-xl border p-4"><summary className="cursor-pointer py-2 font-semibold">Explore study-abroad destinations</summary>
       <div className="mt-3 flex flex-wrap gap-2">{destinationLinks.map(({ label, to }) => <Link key={to} to={to} className="inline-flex min-h-11 max-w-full items-center rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
       </details><div className="mt-7 grid grid-cols-2 gap-2">{[['Learning advice', '/blog'], ['Student admissions', '/apply']].map(([label, to]) => <Link key={to} to={to} className="rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold">{label}</Link>)}</div>

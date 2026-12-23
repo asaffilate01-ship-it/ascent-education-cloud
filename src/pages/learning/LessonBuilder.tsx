@@ -1,3 +1,4 @@
+import {starterFor} from '@/lib/learning/moduleStarters';
 import {useState,useEffect,useRef} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
@@ -34,6 +35,25 @@ function LessonEditor(){
  const lessons=useQuery({queryKey:key,enabled:allowed&&!!module,queryFn:async()=>{
   const r=await db.from('unipathway_lessons').select('*').eq('tenant_id',user!.tenantId).eq('module_id',module).order('position').order('id');if(r.error)throw r.error;return r.data as Lesson[];
  }});
+ const starter=useQuery({
+  queryKey:['active-module-starter',...key],
+  enabled:allowed&&!!module&&lessons.isSuccess&&lessons.data?.length===0,
+  retry:false,
+  queryFn:async()=>{
+   const tenant=user!.tenantId;
+   let query=db.from('modules').select('id,tenant_id,programme_id,title,lecturer_id,status')
+    .eq('tenant_id',tenant).eq('id',module).eq('status','active');
+   if(user!.role==='lecturer')query=query.eq('lecturer_id',user!.id);
+   const {data:m,error}=await query.maybeSingle();
+   if(error||!m||m.tenant_id!==tenant||m.id!==module||m.status!=='active'||!m.programme_id||
+      (user!.role==='lecturer'&&m.lecturer_id!==user!.id))return null;
+   const result=await db.from('programmes').select('id,tenant_id,course_number,status')
+    .eq('id',m.programme_id).eq('tenant_id',tenant).eq('status','active').maybeSingle();
+   const p=result.data;
+   if(result.error||!p||p.id!==m.programme_id||p.tenant_id!==tenant||p.status!=='active')return null;
+   return starterFor(p.course_number,m.title)??null;
+  }
+ });
  const history=useQuery({queryKey:['lesson-history',user?.id,user?.tenantId,user?.role,editing?.id,editing?.revision,historyLimit],enabled:allowed&&!!editing,queryFn:async()=>{
   const r=await db.from('unipathway_lesson_revisions').select('revision,snapshot,created_at').eq('tenant_id',user!.tenantId).eq('module_id',module).eq('lesson_id',editing!.id).order('revision',{ascending:false}).limit(historyLimit);if(r.error)throw r.error;return r.data as {revision:number;snapshot:Lesson;created_at:string}[];
  }});
@@ -116,6 +136,17 @@ function LessonEditor(){
  {!module?<p>Select a teaching module first.</p>:<div className="grid gap-6 lg:grid-cols-[16rem_1fr]"><aside><Button disabled={busy||lessons.isLoading||lessons.isFetching||lessons.isError} onClick={()=>choose(null)}>New lesson</Button>
  {lessons.isError?<p role="alert">Lessons failed to load. <button className="underline" onClick={()=>lessons.refetch()}>Retry</button></p>:lessons.isLoading?<p role="status">Loading…</p>:<ol className="mt-4 space-y-2">{lessons.data?.map(l=><li key={l.id}><button disabled={busy} onClick={()=>choose(l)} className="w-full rounded-lg border p-3 text-left"><span className="block font-semibold">{l.position}. {l.title}</span><span className="text-xs text-muted-foreground">{l.status} · version {l.revision}</span></button></li>)}</ol>}</aside>
  <section className="min-w-0 space-y-4">
+ {starter.data&&starter.isSuccess&&!starter.isFetching&&lessons.isSuccess&&!lessons.isFetching&&!lessons.data.length&&
+  !editing&&!uncertain&&!form.title&&!form.body&&!form.video_url&&!form.resource_url&&!form.transcript&&
+  <section className="space-y-2 rounded-xl border p-4">
+   <h2 className="font-semibold">Module draft · {starter.data.title}</h2>
+   <p>Proposed weekly time · {starter.data.slot}. Check the specification and teaching permissions first. Opening this example does not save or schedule it.</p>
+   <Button type="button" variant="outline" disabled={busy} onClick={()=>{
+    if(writeLock.current||!starter.data)return;
+    setReviewNote('');preparedPack.current=null;setSource(null);setMessage('');
+    setForm({...empty,title:starter.data.title,body:starter.data.body});setPreview(true);
+   }}>Preview draft in editor</Button>
+  </section>}
  <CourseStarterPicker disabled={busy||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError} existing={(lessons.data||[]).filter(l=>l.tenant_id===user?.tenantId&&l.module_id===module)} onApply={prepareStarter} onOpenExisting={id=>{
    if(!allowed||writeLock.current||uncertain||lessons.isLoading||lessons.isFetching||lessons.isError)return;
    const match=(lessons.data||[]).find(l=>l.id===id&&l.tenant_id===user?.tenantId&&l.module_id===module&&l.status!=='archived');
