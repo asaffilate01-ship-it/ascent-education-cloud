@@ -64,6 +64,7 @@ export default function AICourseBuilder() {
 
   return (
     <DashboardLayout title="AI Course Builder" subtitle="Auto-generate lesson plans, quizzes & learning paths using AI">
+          {/^https:\/\/[a-z0-9.-]+$/i.test(import.meta.env.VITE_COURSE_STUDIO_ORIGIN || "") && <div className="flex flex-wrap gap-x-5 text-sm font-semibold"><a className="inline-flex min-h-11 items-center underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={`${import.meta.env.VITE_COURSE_STUDIO_ORIGIN}/?org=unipathway`}>Staff course and slide studio</a><a className="inline-flex min-h-11 items-center underline underline-offset-4" target="_blank" rel="noopener noreferrer" href={`${import.meta.env.VITE_COURSE_STUDIO_ORIGIN}/?org=aviation`}>Aviation Academy studio</a></div>}
       <div className="grid lg:grid-cols-5 gap-6">
         {/* Input Panel */}
         <div className="lg:col-span-2 space-y-4">
