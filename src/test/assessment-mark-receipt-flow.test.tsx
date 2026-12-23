@@ -224,7 +224,8 @@ it('preserves an open review when the same verified memberships arrive in a diff
 it.each([null, undefined])('preserves the successful void resubmission contract with data %s', async data => {
   mock.rpc.mockResolvedValue({data, error: null}); await open(); fireEvent.click(screen.getByRole('button', {name: 'Request permitted revision'}));
   await waitFor(() => expect(mock.success).toHaveBeenCalledWith('Individual guidance sent for a permitted resubmission, no score released.'));
-  expect(mock.rpc).toHaveBeenCalledExactlyOnceWith('request_unipathway_assessment_resubmission', {p_attempt: ONE, p_guidance: guidance}); expect(screen.getByTestId('location')).not.toHaveTextContent('attempt=');
+  expect(mock.rpc).toHaveBeenCalledExactlyOnceWith('request_unipathway_assessment_resubmission', {p_attempt: ONE, p_guidance: guidance});
+  await waitFor(()=>expect(screen.getByTestId('location')).not.toHaveTextContent('attempt='));
 });
 it('retains guidance and releases the lock when resubmission throws', async () => {
   mock.rpc.mockRejectedValue(Error('Revision request unavailable')); await open(); fireEvent.click(screen.getByRole('button', {name: 'Request permitted revision'})); await screen.findByText('Revision request unavailable');

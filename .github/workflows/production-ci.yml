@@ -96,6 +96,8 @@ jobs:
         run: node scripts/test-unipathway-course-specification-rights-db.mjs
       - name: Cross-centre office role, invitation and tech lab RLS rehearsal
         run: node scripts/test-unipathway-office-and-tech-db.mjs
+      - name: School activity, task completion and director template isolation
+        run: node scripts/test-school-directories-db.mjs
       - name: Jhelum fee settlement and refund idempotency rehearsal
         run: node scripts/test-jhelum-fee-commissions-db.mjs
       - name: Agent network consent, isolation and admissions handoff
