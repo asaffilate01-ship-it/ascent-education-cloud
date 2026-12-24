@@ -1,3 +1,4 @@
+import DeliveryReview from './DeliveryReview';
 import {useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {integrationCurrent,type ReadinessIntegration,readinessCheckCurrent,type ReadinessCheck} from '@/lib/readiness';
@@ -44,6 +45,7 @@ export function LaunchWork({checks,now,director,integrations=[]}:{integrations?:
    </label>
    <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={pending} onChange={e=>setPending(e.target.checked)}/>Missing or expired evidence only</label>
   </div>
+  {director&&<DeliveryReview slug={school?.slug??null} checks={checks} now={now} assign={setWork}/>}
   <p role="status" className="text-sm">{rows.length} workstreams in view</p>
   <div className="grid gap-3 lg:grid-cols-2">
    {rows.map(row=><article key={row.title} className="min-w-0 rounded-xl border bg-background p-4 text-sm">

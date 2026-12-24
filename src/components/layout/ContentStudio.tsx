@@ -1,3 +1,4 @@
+import CreatorInbox from "./CreatorInbox";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { db } from "@/lib/db";
@@ -214,6 +215,7 @@ export default function ContentStudio({ role }: { role: string }) {
           )}
           {view && (
             <>
+              {view.manager && ["centre_director","programme_leader"].includes(role) && <CreatorInbox key={moduleId} role={role} target={moduleId} label={modules?.find(m=>m.id===moduleId)?.title || moduleId} disabled={busy||dirty} changed={()=>{search("Draft");void run("refresh")}}/>}
               {view.admin && (
                 <details>
                   <summary className="cursor-pointer py-2 font-semibold">

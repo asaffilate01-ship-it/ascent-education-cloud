@@ -1,3 +1,4 @@
+import RecordSummary from "./RecordSummary";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/db";
 import { pagedRows } from "@/lib/pagedRows";
@@ -122,9 +123,11 @@ function Timeline({
       </p>
     );
   if (!events) return <p role="status">Reading module activity…</p>;
-  if (!events.length) return <p>No activity visible for this module.</p>;
+
   return (
     <>
+      <RecordSummary events={events} moduleId={id} learner={learner}/>
+      {!events.length?<p>No activity visible for this module.</p>:<>
       <label>
         Show records
         <select
@@ -158,7 +161,7 @@ function Timeline({
               <small className="text-muted-foreground">Reference {e.ref}</small>
             </li>
           ))}
-      </ol>
+      </ol></>}
     </>
   );
 }
