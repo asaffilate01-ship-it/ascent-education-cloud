@@ -69,6 +69,10 @@ insert into tenants values('${tenant}','${brand}','active');
 insert into profiles values('${actor}','${tenant}');
 insert into user_roles values('${actor}','${tenant}','centre_director');
 insert into modules values('${target}','${tenant}','Example','EX');
+create table programmes(id uuid,tenant_id uuid,status text);
+alter table modules add column status text default 'active',add column lecturer_id uuid,add column programme_id uuid;
+insert into programmes values('${target}','${tenant}','active');
+update modules set programme_id='${target}';
 set test.actor='${actor}';set test.ok='yes';
 `);
   await db.exec(read("drizzle/migrations/0064_uni_course_studio.sql"));
@@ -141,6 +145,43 @@ set request.headers='{"x-oq-delivery":"${key}"}';set role anon;`);
     payload.classes.length,
   );
   await db.exec("set role anon");
+  const tutor = randomUUID(),
+    other = randomUUID(),
+    reviewer = randomUUID();
+  const handover = async (draft = null, revision = null) =>
+    (
+      await db.query(
+        "select public.uni_reviewed_creator_material($1,$2,$3) result",
+        [target, draft, revision],
+      )
+    ).rows[0].result;
+  await assert.rejects(handover());
+  await db.exec(`reset role;
+ insert into profiles values('${tutor}','${tenant}'),('${other}','${tenant}'),('${reviewer}','${tenant}');
+ insert into user_roles values('${tutor}','${tenant}','lecturer'),('${other}','${tenant}','lecturer'),('${reviewer}','${tenant}','programme_leader');
+ update modules set lecturer_id='${tutor}';set role authenticated;set test.actor='${tutor}';`);
+  assert.deepEqual(await handover(), []);
+  await db.exec(`set test.actor='${actor}';`);
+  const copied = await rpc("read");
+  const submit = async (role, op, revision) =>
+    db.query(
+      "select public.uni_course_studio(p_role=>$1,p_action=>$2,p_module=>$3,p_id=>$4,p_revision=>$5,p_title=>'Test title',p_body=>'Reviewed content for the assigned tutor',p_note=>'Checked with fixture')",
+      [role, op, target, copied.draft, revision],
+    );
+  await submit("centre_director", "submit", 1);
+  await assert.rejects(submit("centre_director", "approve", 2));
+  await db.exec(`set test.actor='${reviewer}';`);
+  await submit("programme_leader", "approve", 2);
+  await db.exec(`set test.actor='${other}';`);
+  await assert.rejects(handover());
+  await db.exec(`set test.actor='${tutor}';`);
+  assert.equal((await handover())[0].body, undefined);
+  assert.equal(
+    (await handover(copied.draft, 3))[0].body,
+    "Reviewed content for the assigned tutor",
+  );
+  assert.deepEqual(await handover(copied.draft, 2), []);
+  await db.exec("set role anon");
   const second = randomUUID();
   await send(
     2,
@@ -148,6 +189,8 @@ set request.headers='{"x-oq-delivery":"${key}"}';set role anon;`);
     second,
   );
   await db.exec("set role authenticated");
+  assert.deepEqual(await handover(), []);
+  await db.exec(`set test.actor='${actor}';`);
   await assert.rejects(rpc("copy"));
   await assert.rejects(rpc("read", { event: second, revision: 2 }));
   console.log(

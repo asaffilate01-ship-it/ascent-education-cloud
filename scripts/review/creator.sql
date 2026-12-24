@@ -59,3 +59,27 @@ begin
 end $$;
 revoke all on function public.oq_review_course(jsonb) from public,anon,authenticated,service_role;
 grant execute on function public.oq_review_course(jsonb) to authenticated;
+
+-- Assigned teaching staff can read independently reviewed teaching text only.
+create function public.uni_reviewed_creator_material(p_module uuid, p_draft uuid default null, p_revision integer default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare actor uuid:=auth.uid(); centre_id uuid; output jsonb;
+begin
+ if actor is null or unipathway_identity.session_approved() is not true then raise exception 'Restricted';end if;
+ select m.tenant_id into strict centre_id from public.modules m
+ join public.programmes p on p.id=m.programme_id and p.tenant_id=m.tenant_id and p.status='active'
+ join public.tenants t on t.id=m.tenant_id and t.slug='unipathway' and t.status::text='active'
+ where m.id=p_module and m.lecturer_id=actor and m.status='active' and m.tenant_id=public.get_user_tenant_id(actor)
+ and exists(select 1 from public.user_roles r where r.tenant_id=m.tenant_id and r.user_id=actor and r.role::text='lecturer');
+ select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'revision',d.revision,'title',d.title,'module',d.module_id)
+ ||case when p_draft is null then '{}'::jsonb else jsonb_build_object('body',d.body) end order by d.updated_at desc),'[]'::jsonb) into output
+ from public.uni_course_drafts d join oq_inbox.copies c on c.draft_id=d.id and c.target=d.module_id
+ join oq_inbox.drafts src on src.event_id=c.event_id and src.institution='unipathway'
+ where d.centre=centre_id and d.module_id=p_module and d.stage='Approved' and d.author<>d.reviewer
+ and (p_draft is null or (d.id=p_draft and d.revision=p_revision))
+ and exists(select from oq_inbox.binding where institution=src.institution and enabled)
+ and not exists(select from oq_inbox.drafts newer where newer.course=src.course and newer.revision>src.revision);
+ return output;
+end $$;
+revoke all on function public.uni_reviewed_creator_material(uuid,uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function public.uni_reviewed_creator_material(uuid,uuid,integer) to authenticated;
