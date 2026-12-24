@@ -2,9 +2,39 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { execFileSync } from "node:child_process";
+import { readFileSync, statSync } from "node:fs";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 import { previewWorkerReset } from "./src/lib/previewWorkerReset";
+
+// Capture the generated offline entry's static dependency closure. Never
+// follow dynamic imports (online app, sync, dashboard and lab code).
+type OfflineChunk = { type: string; imports?: string[]; viteMetadata?: { importedCss?: Set<string> } };
+let offlineBuildFiles = new Set<string>();
+let offlineBuildDir = "";
+const brandFiles = new Set(["favicon.png", "brand/unipathway-mark.svg", "pwa-192x192.png", "pwa-512x512.png", "pwa-maskable-512x512.png", "manifest.webmanifest"]);
+const PRECACHE_LIMIT = 2 * 1024 * 1024;
+function collectOfflineFiles(dir: string, bundle: Record<string, unknown>) {
+  const files = new Set<string>(["offline.html"]);
+  const html = readFileSync(path.join(dir, "offline.html"), "utf8");
+  const visit = (file: string) => {
+    if (files.has(file)) return;
+    if (!file.startsWith("assets/") || !bundle[file]) throw Error("Missing offline build dependency: " + file);
+    files.add(file);
+    const chunk = bundle[file] as OfflineChunk;
+    if (chunk.type !== "chunk") return;
+    for (const imported of chunk.imports ?? []) visit(imported);
+    for (const css of chunk.viteMetadata?.importedCss ?? []) visit(css);
+  };
+  const entryFiles = [...html.matchAll(/(?:src|href)=["']\/(assets\/[^"']+\.(?:js|css))["']/g)].map(match => match[1]);
+  if (!entryFiles.some(file => file.endsWith(".js"))) throw Error("Offline entry script missing");
+  for (const file of entryFiles) visit(file);
+  // Keep local WOFF2 fonts available for the reader. WOFF fallbacks and
+  // promotional media are deliberately outside the required install set.
+  for (const file of Object.keys(bundle)) if (file.startsWith("assets/") && file.endsWith(".woff2")) files.add(file);
+  offlineBuildFiles = files;
+  offlineBuildDir = dir;
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -29,39 +59,45 @@ export default defineConfig(({ mode }) => ({
       writeBundle(options: { dir?: string }, bundle: Record<string, unknown>) {
         if (!options.dir || !bundle["index.html"]) return;
         execFileSync(process.execPath, [path.resolve(__dirname, "scripts/build-public-seo.mjs"), path.resolve(options.dir)], { cwd: __dirname, stdio: "inherit" });
+        collectOfflineFiles(options.dir, bundle);
       },
     },
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: null,
       devOptions: { enabled: false },
-      includeAssets: ["favicon.png", "brand/unipathway-mark.svg", "robots.txt", "brand/unipathway-social.png", "pwa-192x192.png", "pwa-512x512.png", "pwa-maskable-512x512.png"],
+      includeAssets: ["favicon.png", "brand/unipathway-mark.svg", "pwa-192x192.png", "pwa-512x512.png", "pwa-maskable-512x512.png"],
       workbox: {
         importScripts: ["purge-private-cache.js"],
         navigateFallback: null,
         navigateFallbackDenylist: [/^\/~oauth/],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        globPatterns: ["**/*.{js,css,ico,png,svg,woff2,jpg,webp}", "offline.html"],
+        globPatterns: ["offline.html", "assets/**/*.{js,css,woff2}"],
+        cleanupOutdatedCaches: true,
+        manifestTransforms: [async (entries) => {
+          if (!offlineBuildFiles.size || !offlineBuildDir) throw Error("Offline dependency inventory missing");
+          const manifest = entries.filter(entry => {
+            const file = entry.url.split("?")[0].replace(/^\//, "");
+            return offlineBuildFiles.has(file) || brandFiles.has(file);
+          });
+          const present = new Set(manifest.map(entry => entry.url.split("?")[0].replace(/^\//, "")));
+          for (const file of offlineBuildFiles) if (!present.has(file)) throw Error("Missing required offline precache entry: " + file);
+          const size = [...present].reduce((total, file) => total + statSync(path.join(offlineBuildDir, file)).size, 0);
+          if (size > PRECACHE_LIMIT || present.size > 100) throw Error("Offline precache budget exceeded: " + size + " bytes / " + present.size + " files");
+          console.log("Required offline precache: " + present.size + " files / " + size + " bytes");
+          return { manifest, warnings: [] };
+        }],
         runtimeCaching: [
           {
-            urlPattern: ({ request, url, sameOrigin }) => request.mode === 'navigate' && sameOrigin && !url.pathname.startsWith('/~oauth'),
-            handler: "NetworkFirst",
-            options: { cacheName: "app-navigations", networkTimeoutSeconds: 10, expiration: { maxEntries: 20 }, precacheFallback: { fallbackURL: "/offline.html" } },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
-            options: { cacheName: "google-fonts-cache", expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 } },
-          },
-          {
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: "CacheFirst",
-            options: { cacheName: "google-fonts-webfonts", expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 } },
-          },
-          {
-            urlPattern: ({url,sameOrigin}) => sameOrigin && !url.pathname.startsWith('/storage/') && /\.(?:png|jpg|jpeg|svg|gif|webp)$/i.test(url.pathname),
-            handler: "CacheFirst",
-            options: { cacheName: "images-cache", expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 } },
+            // Fetch documents online, never persist institutional navigation
+            // responses. Only a public, static reader can answer offline.
+            urlPattern: ({ request, url, sameOrigin }) => request.mode === 'navigate' && sameOrigin &&
+              !/^\/(?:~oauth|api|auth|rest|storage|functions)(?:\/|$)/.test(url.pathname) &&
+              !url.pathname.startsWith('/~oauth'),
+            handler: "NetworkOnly",
+            // Workbox generateSW only permits networkTimeoutSeconds with NetworkFirst.
+            // Do not restore response caching to impose a timeout; fall back when fetch fails.
+            options: { precacheFallback: { fallbackURL: "/offline.html" } },
           },
         ],
       },

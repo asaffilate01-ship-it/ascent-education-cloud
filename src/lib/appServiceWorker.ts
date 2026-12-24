@@ -16,7 +16,7 @@ export function canRegisterAppWorker(context: WorkerContext): boolean {
     new URLSearchParams(context.search).get('sw') !== 'off';
 }
 
-export async function initialiseAppWorker(): Promise<void> {
+export async function initialiseAppWorker(retry = false): Promise<void> {
   if (!('serviceWorker' in navigator)) return;
   try {
     const allowed = canRegisterAppWorker({
@@ -42,9 +42,30 @@ export async function initialiseAppWorker(): Promise<void> {
       return;
     }
     const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-    await registration.update();
+    // register() already runs the first update check. Avoid an immediate second
+    // worker fetch during a cold install; explicitly retry only on request.
+    if (retry && !registration.installing) await registration.update();
   } catch (error) {
     // Offline support must never stop the page from opening.
     console.warn('App offline support unavailable', error);
   }
+}
+
+export type OfflineWorkerStatus = 'unsupported' | 'preparing' | 'ready';
+/** A browser install prompt is not proof that the offline reader is cached. */
+export async function offlineWorkerStatus(): Promise<OfflineWorkerStatus> {
+  if (!('serviceWorker' in navigator) || !('caches' in window) || !canRegisterAppWorker({
+    production: import.meta.env.PROD && !isNativeApp(), framed: window.self !== window.top,
+    hostname: window.location.hostname, search: window.location.search,
+  })) return 'unsupported';
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (registration?.active?.state !== 'activated' || navigator.serviceWorker.controller?.scriptURL !== registration.active.scriptURL) return 'preparing';
+    for (const name of await caches.keys()) {
+      if (!name.startsWith('workbox-precache-') || !name.endsWith(registration.scope)) continue;
+      const cache = await caches.open(name);
+      if (await cache.match(new URL('/offline.html', location.origin), { ignoreSearch: true })) return 'ready';
+    }
+  } catch { /* storage blocked or not yet available */ }
+  return 'preparing';
 }
