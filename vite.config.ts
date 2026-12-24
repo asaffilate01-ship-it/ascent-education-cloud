@@ -8,6 +8,7 @@ import { previewWorkerReset } from "./src/lib/previewWorkerReset";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  optimizeDeps: { include: ["pdfjs-dist/legacy/build/pdf.mjs"] },
   server: {
     host: "::",
     // Exact host used by the managed preview; keep Vite's host check enabled.

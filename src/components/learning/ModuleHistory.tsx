@@ -53,7 +53,7 @@ function RecordPanel({ tenant, moduleId, programme, self }: Scope) {
   return (
     <div className="space-y-3">
       <p className="text-muted-foreground">
-        Visible attendance, latest lesson progress, completed quizzes,
+        Visible register marks, class joins and departures, latest lesson progress, completed quizzes,
         submissions and released marks. Missing entries do not establish absence
         or non-completion.
       </p>

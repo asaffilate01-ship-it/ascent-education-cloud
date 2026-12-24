@@ -4,7 +4,8 @@ revoke all on schema uni_learning_private from public,anon,authenticated,service
 create table uni_learning_private.clips(
  id uuid primary key default gen_random_uuid(), centre uuid not null, author uuid not null,
  persona text not null, book text not null, mime text not null, audio bytea not null,
- created_at timestamptz not null default now(), check(octet_length(audio) between 16 and 900000)
+ created_at timestamptz not null default now(), check(octet_length(audio) between 16 and 900000),
+ foreign key (centre,author,persona,book) references public.uni_personal_books(centre,author,persona,title) on delete cascade on update cascade
 );
 create index on uni_learning_private.clips(centre,author,persona,book);
 create table uni_learning_private.checks(

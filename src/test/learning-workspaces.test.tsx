@@ -1,3 +1,4 @@
+import VoiceNotes from "@/components/tuition/VoiceNotes";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -117,6 +118,16 @@ it("stops camera and microphone if permission arrives after cancellation", async
 
 it("filters module sources and learner rows and refuses incomplete history", async () => {
   const tables: Record<string, unknown[]> = {
+    live_class_sessions: [{ id: "session", title: "Workshop" }],
+    live_class_attendance: [
+      {
+        id: "sessionRecord",
+        session_id: "session",
+        joined_at: "2026-12-02T10:00:00Z",
+        left_at: "2026-12-02T11:00:00Z",
+        attendance_minutes: 60,
+      },
+    ],
     attendance_records: [
       { id: "attendance", date: "2026-12-01", status: "absent" },
     ],
@@ -181,11 +192,15 @@ it("filters module sources and learner rows and refuses incomplete history", asy
     "Released result",
     "Submission",
     "Lesson",
+    "Left class",
+    "Joined class",
     "Attendance",
   ]);
   expect(events[2].detail).toContain("Older version");
   expect(filters).toEqual(
     expect.arrayContaining([
+      "live_class_attendance/session_id/session",
+      "live_class_attendance/student_id/learner",
       "attendance_records/tenant_id/school",
       "attendance_records/student_id/learner",
       "unipathway_lessons/module_id/module",
@@ -195,4 +210,66 @@ it("filters module sources and learner rows and refuses incomplete history", asy
   );
   fail = true;
   await expect(read()).rejects.toThrow(/verified/);
+});
+
+it("stops the microphone and saves only after preview and explicit confirmation", async () => {
+  const stopped = vi.fn();
+  const getUserMedia = vi.fn(async () => ({
+    getTracks: () => [{ stop: stopped }],
+  }));
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } });
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL = () => "blob:fixture";
+      static revokeObjectURL = vi.fn();
+    },
+  );
+  vi.stubGlobal(
+    "MediaRecorder",
+    class {
+      static isTypeSupported = () => true;
+      state = "inactive";
+      ondataavailable!: (e: { data: Blob }) => void;
+      onstop!: () => void;
+      constructor(public stream: MediaStream) {}
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable({ data: new Blob(["synthetic test container"]) });
+        this.onstop();
+      }
+    },
+  );
+  rpc.mockImplementation(async (_, args) => ({
+    data: args.p_action === "save" ? { id: args.p_id } : [],
+  }));
+  render(
+    <VoiceNotes
+      book="Notes"
+      role="student"
+      saved
+      pageText=""
+      append={vi.fn()}
+    />,
+  );
+  expect(getUserMedia).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText(/Voice notes and translation/));
+  await screen.findByText("Refresh private clips");
+  fireEvent.click(screen.getByText("Record voice"));
+  fireEvent.click(await screen.findByText(/Stop ·/));
+  const save = await screen.findByText("Save private clip");
+  expect(stopped).toHaveBeenCalled();
+  expect(rpc).toHaveBeenCalledTimes(1);
+  fireEvent.click(save);
+  await waitFor(() => expect(rpc).toHaveBeenCalledTimes(3));
+  expect(rpc.mock.calls[1][0]).toBe("uni_book_audio");
+  expect(rpc.mock.calls[1][1]).toMatchObject({
+    p_action: "save",
+    p_role: "student",
+    p_book: "Notes",
+    p_mime: "audio/webm",
+  });
 });

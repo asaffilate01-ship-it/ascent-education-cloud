@@ -9,7 +9,7 @@ create function auth.uid() returns uuid language sql as $$select current_setting
 create function unipathway_identity.session_approved() returns boolean language sql as $$select current_setting('test.verified')='yes'$$;
 create table profiles(user_id uuid,tenant_id uuid);
 create table user_roles(user_id uuid,tenant_id uuid,role text);
-create table uni_personal_books(centre uuid,author uuid,persona text,title text);
+create table uni_personal_books(centre uuid,author uuid,persona text,title text,primary key(centre,author,persona,title));
 create table programmes(id uuid,tenant_id uuid,status text);
 create table modules(id uuid,tenant_id uuid,programme_id uuid,lecturer_id uuid,status text);
 create table unipathway_lessons(id uuid,module_id uuid,tenant_id uuid,revision int,status text);

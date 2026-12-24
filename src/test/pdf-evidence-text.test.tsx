@@ -2,7 +2,7 @@ import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import PdfEvidencePreview from '@/components/assessment/PdfEvidencePreview';
 const state=vi.hoisted(()=>({getPage:vi.fn(),destroy:vi.fn(),cancel:vi.fn()}));
-vi.mock('pdfjs-dist',()=>({GlobalWorkerOptions:{workerSrc:''},getDocument:()=>({promise:Promise.resolve({numPages:2,getPage:state.getPage}),destroy:state.destroy})}));
+vi.mock('pdfjs-dist/legacy/build/pdf.mjs',()=>({GlobalWorkerOptions:{workerSrc:''},getDocument:()=>({promise:Promise.resolve({numPages:2,getPage:state.getPage}),destroy:state.destroy})}));
 beforeEach(()=>{
  vi.clearAllMocks();state.destroy.mockResolvedValue(undefined);
  state.getPage.mockImplementation(async(page:number)=>({getViewport:()=>({width:600,height:800}),render:()=>({promise:Promise.resolve(),cancel:state.cancel}),getTextContent:async()=>({items:[{str:`Page ${page} method`,hasEOL:true},{str:'Next line compares costs.',hasEOL:false}]})}));
