@@ -1,3 +1,4 @@
+import ModuleHistory from '@/components/learning/ModuleHistory';
 import {useEffect, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {ArrowLeft, ArrowRight, BookOpen, CalendarDays, ClipboardList, FolderOpen, GraduationCap, RefreshCw, Route, type LucideIcon} from 'lucide-react';
@@ -64,6 +65,7 @@ function Workspace({student, tenant, moduleId, teacher}: {student?: string; tena
         </div>
       </section>
       <ModuleJourney moduleId={moduleId} teacher={teacher}/>
+      {tenant&&student&&<ModuleHistory moduleId={moduleId} tenant={tenant} programme={state.module.programme_id} self={teacher?undefined:student}/>}
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         {state.panels.map(panel => {
           const Icon = panelIcons[panel.title] || BookOpen;

@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import type {PDFDocumentProxy,RenderTask} from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import EvidenceTextReader from './EvidenceTextReader';
 import {boundedPdfText,searchPdfEvidence,PDF_SEARCH_PAGE_LIMIT,PDF_SEARCH_TOTAL_LIMIT,type PdfSearchResult} from '@/lib/assessment/pdfEvidenceSearch';
 
@@ -17,7 +17,7 @@ export default function PdfEvidencePreview({url,page,onPages,onNavigate}:Props){
  useEffect(()=>{
   let active=true;let task:ReturnType<typeof import('pdfjs-dist')['getDocument']>|undefined;
   setDocument(null);setError('');onPages(0);
-  void import('pdfjs-dist').then(async pdf=>{
+  void import('pdfjs-dist/legacy/build/pdf.mjs').then(async pdf=>{
    if(!active)return;
    pdf.GlobalWorkerOptions.workerSrc=workerUrl;
    // PDF.js 6 removed isEvalSupported after removing its last eval-based code path.

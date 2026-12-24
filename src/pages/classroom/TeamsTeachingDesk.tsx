@@ -1,3 +1,4 @@
+import RoomCheck from '@/components/learning/RoomCheck';
 import ClassJourney from '@/components/classroom/ClassJourney';
 import TeamsLink from '@/components/native/TeamsLink';
 import {useEffect,useRef,useState} from 'react';
@@ -22,6 +23,7 @@ export default function TeamsTeachingDesk(){
  const {sessionId}=useParams();const {user}=useAuth();
  return <DashboardLayout title="Smart teaching studio" subtitle="Whole-class teaching, private tutor support and group work across all subjects">
   {sessionId&&<ClassJourney sessionId={sessionId}/>}
+  {sessionId&&user&&<RoomCheck key={sessionId+user.id+user.role}/>}
   <Link className="underline" to={activeClassroomTeacher(user)?'/lecturer/classroom':'/student/classroom'}>Back to my classes</Link>
   {sessionId&&user?<TeachingDesk key={`${sessionId}:${user.id}:${user.tenantId}:${user.role}:${user.roles?.join(',')}`} sessionId={sessionId}/>:<p role="alert">Select an invited class first.</p>}
  </DashboardLayout>;

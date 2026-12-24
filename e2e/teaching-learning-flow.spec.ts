@@ -54,7 +54,13 @@ test('a withdrawn lesson link stays unavailable until the learner explicitly cho
   await inspectLayouts(page, info, 'selected-lesson');
   expect(fixture.requests.filter(read => read.name === 'unipathway_lessons').every(read =>
     read.params.get('tenant_id') === `eq.${tenant}` && read.params.get('module_id') === `eq.${moduleId}` && read.params.get('status') === 'eq.published')).toBe(true);
-  expect(fixture.requests.filter(read => !['GET', 'HEAD'].includes(read.method) &&
+  const checks=fixture.requests.filter(r=>r.name==='uni_lesson_checks');
+  expect(checks.length).toBeGreaterThan(0);
+  for(const read of checks){
+    expect([firstLesson,secondLesson]).toContain(read.body?.p_lesson);
+    expect(read.body).toEqual({p_action:'list',p_data:{},p_lesson:read.body?.p_lesson,p_revision:1,p_role:'student'});
+  }
+  expect(fixture.requests.filter(read => !checks.includes(read) && !['GET', 'HEAD'].includes(read.method) &&
     !['ensure_my_account', 'consent_records'].includes(read.name)).map(read => ({method: read.method, path: read.pathname})),
   'Opening lessons must not mutate learning records; auth bootstrap and explicit cookie consent are separate').toEqual([]);
 });
@@ -297,4 +303,37 @@ test('class scheduling waits for verified candidates, preserves unconfirmed save
   await expect(page.getByText(`“${title}” is cancelled in UniPathway. Microsoft cancellation delivery is confirmed separately.`, {exact: true})).toBeVisible();
   await expect(page.getByRole('button', {name: `Cancel ${title}`, exact: true})).toHaveCount(0);
   expect(cancellations).toBe(2);
+});
+
+test('student follows a scoped module record and answers once without touching grades',async({context,page},info)=>{
+  test.setTimeout(90000);
+  const tables=enrolledTables();
+  const lesson={id:firstLesson,tenant_id:tenant,module_id:moduleId,title:'Practice branching',body:'Read the example. Which value will the expression return?',revision:1,status:'published',position:1,video_url:null,resource_url:null,transcript:null};
+  tables.unipathway_lessons=[lesson];
+  tables.attendance_records=[{id:'attendance-1',tenant_id:tenant,student_id:user.id,module_id:moduleId,date:'2026-12-01',status:'absent',method:'manual'},
+    {id:'other-person',tenant_id:tenant,student_id:attempt,module_id:moduleId,date:'2026-12-01',status:'present',method:'manual'}];
+  const fixture=await academicRecords(context,'student',tables);
+  const item={id:'check-1',at:0,question:'Which value is larger?',options:['Two','One']};
+  const answers:Row[]=[];
+  fixture.rpc.set('uni_lesson_checks',r=>{
+    if(r.body?.p_action==='list')return {body:[item]};
+    answers.push(r.body!);
+    return {body:{id:item.id,choice:0,correct:true,explanation:'Two exceeds one.'}};
+  });
+  await page.setViewportSize({width:360,height:900});
+  await page.goto('/student/module?module='+moduleId);
+  await dismissConsent(page);
+  await page.getByRole('button',{name:'View module record'}).click();
+  const history=page.getByRole('list',{name:'Module activity'});
+  await expect(history).toContainText('absent');
+  await expect(history).not.toContainText('other-person');
+  await inspectLayouts(page,info,'module-evidence');
+  await page.goto('/student/lessons?module='+moduleId+'&lesson='+firstLesson);
+  await page.getByRole('button',{name:'Start practice'}).click();
+  await page.getByRole('button',{name:'Two',exact:true}).click();
+  await expect(page.getByText('Two exceeds one.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'One',exact:true})).toBeDisabled();
+  expect(answers).toEqual([{p_action:'answer',p_data:{id:item.id,choice:0},p_lesson:firstLesson,p_revision:1,p_role:'student'}]);
+  expect(fixture.requests.filter(r=>r.name.includes('assessment')&&!['GET','HEAD'].includes(r.method))).toHaveLength(0);
+  await inspectLayouts(page,info,'practice-feedback');
 });

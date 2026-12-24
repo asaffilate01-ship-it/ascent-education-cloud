@@ -91,6 +91,9 @@ function RoleActions({
   const entries = shortcuts
     .map(([label, to], i) => ({ label, to, i }))
     .sort((a, b) => Number(b.to === valid) - Number(a.to === valid));
+  const [term,find]=useState('');
+  const query=term.trim().toLocaleLowerCase();
+  const matches=[...entries,...visibleMore].filter(({label})=>query.split(/\s+/).every(word=>label.toLocaleLowerCase().includes(word)));
   if (!guide) return null;
   return (
     <section
@@ -116,6 +119,13 @@ function RoleActions({
           <Grid2X2 className="size-4 shrink-0" aria-hidden="true" />
           Explore services
         </Link>
+      </div>
+      <div className="my-3">
+        <input type="search" aria-label="Find a dashboard action" placeholder="Find a dashboard action" value={term} onChange={e=>find(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')find('')}} className="min-h-11 w-full rounded-xl border bg-background px-4 text-base focus-visible:ring-2 focus-visible:ring-primary sm:max-w-sm"/>
+        {query&&<div className="mt-2 flex flex-wrap items-center gap-2">
+          <span role="status" className="text-sm text-muted-foreground">{matches.length?matches.length+' matching actions':'No matching actions. Try another keyword.'}</span>
+          {matches.map(({label,to},i)=><Link className="inline-flex min-h-11 items-center rounded-xl border bg-card px-3 text-sm font-semibold text-primary hover:bg-accent" key={to+i} to={workspacePath(to,search)}>{label}</Link>)}
+        </div>}
       </div>
       <nav
         aria-label="Dashboard quick actions"
