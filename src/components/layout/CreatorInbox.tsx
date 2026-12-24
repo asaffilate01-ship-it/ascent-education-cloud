@@ -1,3 +1,4 @@
+import { PackageReview } from "./PackageReview";
 import { useRef, useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 const institution: string = "unipathway";
@@ -262,6 +263,7 @@ function Review({ target, label, role, changed, disabled }: Props) {
               ? t("Checking access and version…", "Zugriff und Version prüfen…")
               : notice}
           </p>
+          {rows && !disabled && !busy && <PackageReview school="UniPathway" de={german} />}
           {rows?.length === 0 && (
             <p>
               {t(
