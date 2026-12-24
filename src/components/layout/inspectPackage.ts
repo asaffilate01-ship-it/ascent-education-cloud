@@ -24,7 +24,7 @@ export async function inspect(file: File, school: string) {
     start = u32(end + 16);
   check(n > 0 && n <= 5000 && start + u32(end + 12) === end);
   const files = new Set<string>();
-  let page: (() => Promise<string>) | undefined;
+  const pages = new Map<string, () => Promise<string>>();
   let pos = start,
     manifest = "",
     total = 0;
@@ -53,13 +53,18 @@ export async function inspect(file: File, school: string) {
         !files.has(name),
     );
     files.add(name);
-    if (name === "imsmanifest.xml" || (name === "index.html" && n === 2)) {
+    if (
+      name === "imsmanifest.xml" ||
+      name === "index.html" ||
+      /^S[1-9][0-9]{0,2}\.html$/.test(name)
+    ) {
       const header = pos;
       const read = async () => {
         const local = u32(header + 42),
           method = u16(header + 10);
         check(
-          size <= (name === "index.html" ? 12 * 1024 * 1024 : 512 * 1024) &&
+          size <=
+            (name !== "imsmanifest.xml" ? 12 * 1024 * 1024 : 512 * 1024) &&
             compressed <= 12 * 1024 * 1024 &&
             u32(local) === 0x04034b50 &&
             u16(local + 8) === method &&
@@ -84,7 +89,7 @@ export async function inspect(file: File, school: string) {
         check(at === size);
         return new TextDecoder("utf-8", { fatal: true }).decode(output);
       };
-      if (name === "index.html") page = read;
+      if (name !== "imsmanifest.xml") pages.set(name, read);
       else manifest = await read();
     }
     pos += 46 + len + u16(pos + 30) + u16(pos + 32);
@@ -124,48 +129,66 @@ export async function inspect(file: File, school: string) {
   const title = nodes("title")[0]?.textContent?.slice(0, 1500) ?? "";
   const slides: {
     lesson: string;
+    start: number;
     title: string;
     body: string;
     support: string;
   }[] = [];
   // Read only the JSON payload. Never mount the HTML or execute vendor code.
-  if (
-    page &&
-    /^OQ[a-f0-9]{24}$/.test(
-      xml.documentElement.getAttribute("identifier") ?? "",
-    )
-  ) {
-    check(title.startsWith(school + " · "));
-    const html = await page();
-    const line = html.split("\n").find((x) => x.startsWith("const data="));
-    check(line && line.lastIndexOf(",de=") > 11);
-    const data = JSON.parse(line.slice(11, line.lastIndexOf(",de=")));
+  const identifier = xml.documentElement.getAttribute("identifier") ?? "";
+  const series = /^OQSEQ[a-f0-9]{24}$/.test(identifier);
+  if (series || /^OQ[a-f0-9]{24}$/.test(identifier)) {
+    // Destination labels support editorial checking only. They do not authenticate a file.
     check(
-      Array.isArray(data?.classes) &&
-        data.classes.length > 0 &&
-        data.classes.length <= 120,
+      title.startsWith(school + " · ") &&
+        resources.length <= 120 &&
+        files.size === resources.length + 1,
     );
-    for (const lesson of data.classes) {
-      check(
-        typeof lesson?.title === "string" &&
-          lesson.title.length <= 300 &&
-          Array.isArray(lesson.slides) &&
-          lesson.slides.length > 0 &&
-          lesson.slides.length <= 30,
+    check(series ? version.startsWith("2004") : resources.length === 1);
+    const items = nodes("item");
+    check(items.length === resources.length && refs.size === items.length);
+    for (const [i, item] of items.entries()) {
+      const resource = resources.find(
+        (r) =>
+          r.getAttribute("identifier") === item.getAttribute("identifierref"),
       );
-      for (const row of lesson.slides) {
+      const path = series ? "S" + (i + 1) + ".html" : "index.html";
+      check(resource?.getAttribute("href") === path);
+      const page = pages.get(path);
+      check(page);
+      const html = await page();
+      const line = html.split("\n").find((x) => x.startsWith("const data="));
+      check(line && line.lastIndexOf(",de=") > 11);
+      const data = JSON.parse(line.slice(11, line.lastIndexOf(",de=")));
+      check(
+        Array.isArray(data?.classes) &&
+          data.classes.length > 0 &&
+          data.classes.length <= (series ? 1 : 120),
+      );
+      for (const lesson of data.classes) {
         check(
-          row &&
-            [row.title, row.body, row.support].every(
-              (v) => typeof v === "string" && v.length <= 400,
-            ),
+          typeof lesson?.title === "string" &&
+            lesson.title.length <= 300 &&
+            Array.isArray(lesson.slides) &&
+            lesson.slides.length > 0 &&
+            lesson.slides.length <= 30,
         );
-        slides.push({
-          lesson: lesson.title,
-          title: row.title,
-          body: row.body,
-          support: row.support,
-        });
+        const start = slides.length;
+        for (const row of lesson.slides) {
+          check(
+            row &&
+              [row.title, row.body, row.support].every(
+                (v) => typeof v === "string" && v.length <= 400,
+              ),
+          );
+          slides.push({
+            lesson: lesson.title,
+            start,
+            title: row.title,
+            body: row.body,
+            support: row.support,
+          });
+        }
       }
     }
   }

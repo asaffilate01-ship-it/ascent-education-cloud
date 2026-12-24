@@ -65,11 +65,29 @@ export function PackageReview({ school, de }: { school: string; de: boolean }) {
         )}
       </div>
       {result && slide && (
-        <article className="mt-3 space-y-3 rounded-xl bg-card p-4">
+        <article className="mt-3 break-words [overflow-wrap:anywhere] space-y-3 rounded-xl bg-card p-4">
           <p>
             {t("Text preview", "Textvorschau")} · {current + 1} /{" "}
             {result.slides.length}
           </p>
+          {result.slides.length > 1 && (
+            <label className="block">
+              {t("Go to lesson", "Zur Unterrichtseinheit")}
+              <select
+                className="mt-2 block min-h-11 w-full rounded-lg border bg-background p-2"
+                value={slide.start}
+                onChange={(e) => move(Number(e.target.value))}
+              >
+                {result.slides.map((x, i) =>
+                  i === x.start ? (
+                    <option value={i} key={i}>
+                      {x.lesson}
+                    </option>
+                  ) : null,
+                )}
+              </select>
+            </label>
+          )}
           <div aria-live="polite" dir="auto">
             <p>{slide.lesson}</p>
             <h4 className="text-lg font-semibold">{slide.title}</h4>
