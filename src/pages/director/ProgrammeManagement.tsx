@@ -1,3 +1,4 @@
+import IntakeReview from '@/components/learning/IntakeReview';
 import CatalogueCoverage from '@/components/CatalogueCoverage';
 import {planningWorkshop} from '@/lib/learning/planningWorkshop';
 import { starterFor } from '@/lib/learning/moduleStarters';
@@ -106,6 +107,7 @@ function ProgrammeWorkspace(){
       </section>
       <JhelumSlotPlanner/>
       <AcademySchemeReview/>
+      <IntakeReview key={school} school={school} tenant={user.tenantId!} programmes={programmes} modules={modules} director={user.role==='centre_director'}/>
       <div className="mb-4 grid gap-3 sm:grid-cols-2"><label className="text-sm font-medium">Find a programme<Input type="search" maxLength={120} className="mt-1 min-h-11" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label><label className="text-sm font-medium">Programme status<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={status} onChange={e=>{setStatus(e.target.value);setPage(0);}}><option value="all">All statuses</option>{[...new Set(programmes.map(p=>p.status))].sort().map(value=><option key={value}>{value}</option>)}</select></label><p role="status" className="text-sm text-muted-foreground sm:col-span-2">{matches.length} of {programmes.length} recorded programmes shown</p></div>
       <div className="flex flex-col lg:flex-row gap-4">
         <div className={`space-y-2 ${selectedProgramme ? 'w-full lg:w-1/2' : 'w-full'}`}>

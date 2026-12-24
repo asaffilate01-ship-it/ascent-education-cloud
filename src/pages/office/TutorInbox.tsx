@@ -350,7 +350,7 @@ export default function TutorInbox({ tenant }: { tenant: string }) {
               </>
             )}
           </div>
-          <CandidateNotes key={item.id} candidate={item.id} tenant={tenant} />
+          <CandidateNotes key={item.id} candidate={item.id} tenant={tenant} form={item.form} />
           <Matching criteria={criteria}
             item={item}
             save={(plan) =>

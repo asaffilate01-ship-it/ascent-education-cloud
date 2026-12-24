@@ -169,6 +169,7 @@ function CentreWorkspace(){
        <Button variant="outline" size="sm" disabled={busy} onClick={()=>startEdit(c)}>Edit name &amp; branding</Button>
        <a className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm hover:bg-accent" href={centrePublicUrl(c.slug)} target="_blank" rel="noopener noreferrer">Public page <ExternalLink className="ml-2 size-3.5"/></a>
       </div>
+      {c.status==='onboarding'&&<Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to={'/landlord/users?centre='+encodeURIComponent(c.id)}>Prepare staff onboarding for {c.name}</Link>}
       {c.status==='onboarding'&&<p className="mt-3 text-xs text-muted-foreground">Onboarding is not launch readiness; invite the director through verified staff setup and complete compliance checks.</p>}
      </article>)}
     </div>}

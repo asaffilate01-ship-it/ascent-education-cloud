@@ -72,3 +72,13 @@ it('does not read staff records for an unverified selected management role',()=>
  show();expect(screen.getByRole('alert')).toHaveTextContent('verified centre leadership');
  expect(mock.queries.every(q=>q.options.enabled===false)).toBe(true);
 });
+
+it('prepares only the requested onboarding centre without enabling invitations',()=>{
+ mock.user={id:'platform',tenantId:null,role:'superadmin',roles:['superadmin']};
+ mock.rows.tenants=[{id:'centre-b',name:'Jhelum',status:'onboarding'}];
+ render(<MemoryRouter initialEntries={['/landlord/users?centre=centre-b']}><StaffManagement/></MemoryRouter>);
+ expect(screen.getByText('Jhelum · Staff onboarding')).toBeInTheDocument();
+ expect(screen.queryByText(/Own centre lecturer/)).toBeNull();
+ expect(screen.queryByText('Invite or add staff')).toBeNull();
+ expect(mock.queries.find(q=>q.table==='profiles')?.options.filters).toContainEqual({column:'tenant_id',operator:'eq',value:'centre-b'});
+});
