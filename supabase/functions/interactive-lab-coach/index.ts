@@ -14,6 +14,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (Deno.env.get("UNIPATHWAY_LAB_COACH_ENABLED") !== "true") return json({error:"Online coaching is off."},503);
   const auth = await authenticateRequest(req);
   if (auth instanceof Response) return auth;
   const apiKey = Deno.env.get("LOVABLE_API_KEY");

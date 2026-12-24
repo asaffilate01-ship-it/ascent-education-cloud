@@ -33,20 +33,20 @@ export default function RecordSummary({
     >
       <h3 className="font-bold">Activity summary</h3>
       <div className="flex flex-wrap gap-2">
-        <label>
+        <label className="min-w-0 max-w-full flex-1 basis-48">
           From
           <input
             type="date"
-            className="block min-h-11 max-w-full rounded-lg border bg-background px-2"
+            className="block w-full min-w-0 min-h-11 max-w-full rounded-lg border bg-background px-2"
             value={from}
             onChange={(e) => start(e.target.value)}
           />
         </label>
-        <label>
+        <label className="min-w-0 max-w-full flex-1 basis-48">
           Through
           <input
             type="date"
-            className="block min-h-11 max-w-full rounded-lg border bg-background px-2"
+            className="block w-full min-w-0 min-h-11 max-w-full rounded-lg border bg-background px-2"
             value={until}
             onChange={(e) => end(e.target.value)}
           />

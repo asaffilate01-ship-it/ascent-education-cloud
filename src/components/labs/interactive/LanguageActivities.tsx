@@ -7,7 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/AuthContext';
 import { LAB_LANGUAGES, type ConversationScenario, type DrillSentence, type LabLanguage, type SpeakingPrompt } from '@/data/labs/languageLabCatalogue';
 import { wordAccuracy } from '@/lib/labs/grading';
-import { callCoach, saveAttempt, transcribe, uploadRecording } from '@/lib/labs/labApi';
+import { labSpeechEnabled, callCoach, saveAttempt, transcribe, uploadRecording } from '@/lib/labs/labApi';
 import { speak, speechSupported, stopSpeaking, useRecorder } from '@/lib/labs/speech';
 
 const voiceOf = (lang: LabLanguage) => LAB_LANGUAGES.find(l => l.id === lang)!;
@@ -74,6 +74,7 @@ function RecordControls({ rec, max }: { rec: ReturnType<typeof useRecorder>; max
     {(rec.state === 'recording' || rec.state === 'paused')
       ? <><Button type="button" variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop recording ({fmt(rec.elapsed)} / {fmt(max)})</Button><Button type="button" variant="outline" className="min-h-11" onClick={rec.state==='paused'?rec.resume:rec.pause}>{rec.state==='paused'?'Resume recording':'Pause recording'}</Button><p className="w-full text-xs text-muted-foreground">The session time limit continues while paused. Your microphone remains connected until you stop.</p></>
       : <Button type="button" variant="outline" className="min-h-11" onClick={() => void rec.start()} disabled={rec.state === 'requesting'}><Mic className="mr-2 size-4" />{rec.state === 'requesting' ? 'Allow the microphone…' : rec.url ? 'Record again' : 'Record yourself'}</Button>}
+    <p className="w-full text-sm text-muted-foreground">{labSpeechEnabled ? 'Submitting sends audio for transcription. Class submissions may also save audio for your tutor.' : 'Local practice only. Replay the recording here before leaving. Cloud transcription is off.'}</p>
     {rec.url && rec.state === 'idle' && <RecordingPlayback key={rec.url} url={rec.url} />}
     {rec.error && <p role="alert" className="w-full text-sm text-destructive">{rec.error}</p>}
   </div>;
@@ -113,7 +114,7 @@ export function ListenRepeat({ sentence, sessionId }: { sentence: DrillSentence 
     {sentence.translation && <p className="text-sm text-muted-foreground">{sentence.translation}</p>}
     <PlayButtons text={sentence.text} lang={sentence.language} />
     <RecordControls rec={rec} max={25} />
-    {rec.blob && <Button className="min-h-11" onClick={() => void check()} disabled={busy}>{busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CheckCircle2 className="mr-2 size-4" />}Check my pronunciation</Button>}
+    {labSpeechEnabled && rec.blob && <Button className="min-h-11" onClick={() => void check()} disabled={busy}>{busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <CheckCircle2 className="mr-2 size-4" />}Check my pronunciation</Button>}
     {heard !== null && <WordFeedback target={sentence.text} attempt={heard} />}
   </div>;
 }
@@ -190,7 +191,7 @@ export function SpeakingTask({ prompt, sessionId }: { prompt: SpeakingPrompt } &
     {prep !== null ? <p role="timer" className="text-2xl font-bold">Prepare… {prep}s <Button variant="outline" className="ml-2 min-h-11" onClick={() => { clearInterval(timer.current); setPrep(null); void rec.start(); }}>Start speaking now</Button></p>
       : rec.state === 'idle' && !rec.url ? <Button className="min-h-11" onClick={startPrep}><Mic className="mr-2 size-4" />Start the task</Button>
       : <RecordControls rec={rec} max={prompt.speakSeconds} />}
-    {rec.blob && rec.state === 'idle' && <Button className="min-h-11" onClick={() => void submit()} disabled={!!busy}>{busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Send className="mr-2 size-4" />}{busy || 'Submit for feedback'}</Button>}
+    {labSpeechEnabled && rec.blob && rec.state === 'idle' && <Button className="min-h-11" onClick={() => void submit()} disabled={!!busy}>{busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Send className="mr-2 size-4" />}{busy || 'Submit for feedback'}</Button>}
     {transcript && <p className="rounded-lg bg-secondary/40 p-3 text-sm"><span className="text-muted-foreground">Transcript:</span> {transcript}</p>}
     {feedback && <section className="rounded-xl border bg-card p-4" aria-label="Speaking feedback">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -216,7 +217,13 @@ export function ConversationPartner({ scenario, lang }: { scenario: Conversation
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { setTurns([{ role: 'assistant', content: scenario.opener[lang] }]); setDraft(''); }, [scenario.id, lang]);
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }); }, [turns.length]);
-  useEffect(() => { if (rec.blob) void (async () => { setBusy('Listening…'); try { setDraft(await transcribe(rec.blob!, lang)); } catch (e) { toast.error(e instanceof Error ? e.message : 'Could not hear that.'); } finally { setBusy(''); rec.clear(); } })(); }, [rec.blob]); // eslint-disable-line react-hooks/exhaustive-deps
+  const listen = async () => {
+    if (!labSpeechEnabled || !rec.blob || busy || draft.trim()) return;
+    setBusy('Listening…');
+    try { setDraft(await transcribe(rec.blob, lang)); rec.clear(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : 'Could not hear that.'); }
+    finally { setBusy(''); }
+  };
   const send = async () => {
     const text = draft.trim(); if (!text || busy) return;
     const next: Turn[] = [...turns, { role: 'user', content: text }]; setTurns(next); setDraft(''); setBusy('Thinking…');
@@ -246,11 +253,13 @@ export function ConversationPartner({ scenario, lang }: { scenario: Conversation
       {busy && <p role="status" className="text-sm text-muted-foreground">{busy}</p>}
       <div ref={end} />
     </div>
+    {rec.url && rec.state === 'idle' && <RecordingPlayback key={rec.url} url={rec.url} />}
+    {labSpeechEnabled && rec.blob && rec.state === 'idle' && <Button disabled={!!busy || !!draft.trim()} onClick={() => void listen()}>Send audio for transcription</Button>}
     <div className="flex flex-wrap items-end gap-2">
-      <Textarea aria-label="Your reply" rows={2} className="min-w-0 flex-1 basis-60" value={draft} onChange={e => setDraft(e.target.value)} maxLength={1500} placeholder="Type or record your reply…"
+      <Textarea disabled={!!busy} aria-label="Your reply" rows={2} className="min-w-0 flex-1 basis-60" value={draft} onChange={e => setDraft(e.target.value)} maxLength={1500} placeholder={labSpeechEnabled ? "Type or record your reply…" : "Type your reply…"}
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
-      {(rec.state === 'recording' || rec.state === 'paused') ? <Button variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop ({fmt(rec.elapsed)})</Button>
-        : <Button variant="outline" className="min-h-11" onClick={() => void rec.start()} disabled={!!busy}><Mic className="mr-2 size-4" />Speak</Button>}
+      {labSpeechEnabled && ((rec.state === 'recording' || rec.state === 'paused') ? <Button variant="destructive" className="min-h-11" onClick={rec.stop}><Square className="mr-2 size-4" />Stop ({fmt(rec.elapsed)})</Button>
+        : <Button variant="outline" className="min-h-11" onClick={() => void rec.start()} disabled={!!busy}><Mic className="mr-2 size-4" />Speak</Button>)}
       <Button className="min-h-11" onClick={() => void send()} disabled={!draft.trim() || !!busy}><Send className="mr-2 size-4" />Send</Button>
     </div>
     {rec.error && <p role="alert" className="text-sm text-destructive">{rec.error}</p>}

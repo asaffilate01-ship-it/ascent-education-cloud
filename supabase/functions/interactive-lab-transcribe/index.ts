@@ -13,6 +13,7 @@ const LANGS: Record<string, string> = { en: "en", de: "de", ur: "ur", fr: "fr", 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (Deno.env.get("UNIPATHWAY_LAB_SPEECH_ENABLED") !== "true") return json({error:"Cloud transcription is off. Use local playback."},503);
   const auth = await authenticateRequest(req);
   if (auth instanceof Response) return auth;
   const apiKey = Deno.env.get("LOVABLE_API_KEY");
@@ -49,14 +50,13 @@ Deno.serve(async (req) => {
   let response: Response;
   try {
     response = await fetch("https://ai.gateway.lovable.dev/v1/audio/transcriptions", {
-      method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "X-Lovable-AIG-SDK": "fetch" }, body: upstream, signal: req.signal,
+      method: "POST", redirect: "error", headers: { Authorization: `Bearer ${apiKey}`, "X-Lovable-AIG-SDK": "fetch" }, body: upstream, signal: req.signal,
     });
   } catch {
     return json({ error: "Speech recognition is temporarily unavailable. Please try again." }, 503);
   }
   if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("interactive-lab-transcribe upstream", response.status, detail.slice(0, 500));
+    console.error("interactive-lab-transcribe upstream", response.status);
     if (response.status === 400) return json({ error: "That recording could not be understood. Record again a little closer to the microphone." }, 400);
     if (response.status === 429) return json({ error: "Speech recognition is busy. Wait a minute and try again." }, 429);
     if (response.status === 402) return json({ error: "The centre's AI allowance has run out. Please tell your teacher." }, 402);

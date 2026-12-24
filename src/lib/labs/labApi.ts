@@ -31,7 +31,9 @@ export async function callCoach<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
+export const labSpeechEnabled = import.meta.env.VITE_UNIPATHWAY_LAB_SPEECH_ENABLED === "true";
 export async function transcribe(blob: Blob, language: string): Promise<string> {
+  if (!labSpeechEnabled) throw new Error("Cloud transcription is off. Use local playback.");
   const form = new FormData();
   const type = blob.type || 'audio/webm';
   form.append('file', new File([blob], `speech.${type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'}`, { type }));
