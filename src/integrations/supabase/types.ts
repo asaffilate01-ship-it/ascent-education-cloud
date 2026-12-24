@@ -22275,6 +22275,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      uni_book_audio: {
+        Args: {
+          p_action: string
+          p_audio?: string
+          p_book: string
+          p_id?: string
+          p_mime?: string
+          p_role: string
+        }
+        Returns: Json
+      }
       uni_calendar_candidates: { Args: { p_module: string }; Returns: Json }
       uni_calendar_manage: { Args: { p_session: string }; Returns: boolean }
       uni_calendar_read: { Args: { p_session: string }; Returns: boolean }
@@ -22378,6 +22389,16 @@ export type Database = {
           p_personal?: boolean
           p_target: string
           p_teacher: boolean
+        }
+        Returns: Json
+      }
+      uni_lesson_checks: {
+        Args: {
+          p_action: string
+          p_data?: Json
+          p_lesson: string
+          p_revision: number
+          p_role: string
         }
         Returns: Json
       }
