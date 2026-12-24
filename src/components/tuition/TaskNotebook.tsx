@@ -1,3 +1,4 @@
+import VoiceNotes from './VoiceNotes';
 import { useId, useEffect, useRef, useState, type PointerEvent } from "react";
 import { db } from "@/lib/db";
 export function tracePoints(previous: string, point: string, mode: string) {
@@ -153,6 +154,7 @@ export default function TaskNotebook({
     [width, setWidth] = useState(3),
     [pen, setPen] = useState(false),
     [help, setHelp] = useState(false);
+  const [pressure,setPressure]=useState(false);
   const [strokeErase, setStrokeErase] = useState(false);
   const [includePlan, setIncludePlan] = useState(false);
   const [status, message] = useState(""),
@@ -347,9 +349,11 @@ export default function TaskNotebook({
       setRedo([]);
       setUndo([...undo.slice(-59), page.ink]);
       edit({
-        ink: [...page.ink, { color: tool, width, points: point + " " + point }],
+        ink: [...page.ink, { color: tool, width: pressure && e.pointerType==='pen' && e.pressure>0 && tool!=='eraser' ? (e.pressure<0.33?1.5:e.pressure<0.67?3:6) : width, points: point + " " + point }],
       });
     } else if (e.pointerId === active.current) {
+      const samples = mode==='free' ? e.nativeEvent.getCoalescedEvents?.() : undefined;
+      const segment = samples?.length ? samples.slice(-32).map(sample=>coord((sample.clientX-r.left)/r.width,800)+','+coord((sample.clientY-r.top)/r.height,600)).join(' ') : point;
       setPages((old) =>
         old.map((p, i) =>
           i !== index
@@ -357,12 +361,12 @@ export default function TaskNotebook({
             : {
                 ...p,
                 ink: p.ink.map((s, j) =>
-                  j === p.ink.length - 1 && s.points.length < 59990
+                  j === p.ink.length - 1 && s.points.length + segment.length < 59998
                     ? {
                         ...s,
                         points: tracePoints(
                           s.points,
-                          point,
+                          segment,
                           s.color === "eraser" ? "free" : mode,
                         ),
                       }
@@ -608,6 +612,9 @@ export default function TaskNotebook({
                 <option key={x}>{x}</option>
               ))}
             </select>
+            <label className="inline-flex min-h-11 items-center gap-2 p-2 text-sm">
+              <input type="checkbox" checked={pressure} onChange={e=>setPressure(e.target.checked)}/> Set width from initial pen pressure
+            </label>
             {tool === "eraser" && (
               <label className="p-2 text-sm">
                 <input
@@ -698,6 +705,8 @@ export default function TaskNotebook({
             </div>
           </details>
         )}
+        {personal&&!attempt&&<VoiceNotes key={JSON.stringify([personal.role,personal.title])} role={personal.role} book={personal.title} saved={revision>0} pageText={page.text}
+          append={text=>edit({text:[page.text,text].filter(Boolean).join('\n\n')})}/>}
         <label className="block text-sm font-medium">
           Typed working
           <textarea

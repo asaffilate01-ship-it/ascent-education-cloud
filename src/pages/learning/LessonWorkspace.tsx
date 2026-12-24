@@ -1,3 +1,4 @@
+import LessonChecks from '@/components/learning/LessonChecks';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -154,6 +155,7 @@ function LearningWorkspace() {
      onTimeUpdate={e => { if (Date.now() - last.current > 15000) { last.current = Date.now(); void save(e.currentTarget.currentTime); } }}
      onPause={e => void save(e.currentTarget.currentTime)} />}
     {selected.video_url && online && <p className="text-sm text-muted-foreground">Playback position saves every 15 seconds and when paused. If video fails to load, use the transcript below.</p>}
+    {online&&selected.status==='published'&&<LessonChecks key={selected.id+':'+selected.revision} lesson={selected} video={video}/>}
     <div className="whitespace-pre-wrap break-words text-base leading-7">{selected.body}</div>
     {selected.transcript && <LessonTranscript key={`${selected.id}:${selected.revision}`} transcript={selected.transcript} offline={!online}/>}
     {selected.resource_url && online && <a href={selected.resource_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">Open lesson resource (new tab)</a>}

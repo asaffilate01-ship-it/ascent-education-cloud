@@ -1,3 +1,4 @@
+import ModuleHistory from '@/components/learning/ModuleHistory';
 import IntakeReview from '@/components/learning/IntakeReview';
 import CatalogueCoverage from '@/components/CatalogueCoverage';
 import {planningWorkshop} from '@/lib/learning/planningWorkshop';
@@ -196,6 +197,7 @@ function ProgrammeWorkspace(){
                   {!privateOutline(selected)&&selected.status==='active'&&mod.status==='active'&&
                     <ProposedLesson code={selected.course_number} title={mod.title}/>}
                   {!privateOutline(selected)&&<ModuleLecturerAssignment moduleId={mod.id} tenantId={mod.tenant_id} lecturerId={mod.lecturer_id} onSaved={()=>void refreshModules()}/>}
+                  {!privateOutline(selected)&&selected.status==="active"&&mod.status==="active"&&user?.tenantId===mod.tenant_id&&<ModuleHistory tenant={mod.tenant_id} programme={selected.id} moduleId={mod.id}/>}
                 </div>
               ))}
               {selectedModules.length === 0 && (
