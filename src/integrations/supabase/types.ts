@@ -21227,6 +21227,7 @@ export type Database = {
         Args: { p_kind: string; p_lesson: string; p_title: string }
         Returns: string
       }
+      oq_review_course: { Args: { p: Json }; Returns: Json }
       oq_stage_v1: { Args: { p_event: Json }; Returns: Json }
       prepare_uni_aws_lab_broker: {
         Args: {
@@ -22451,6 +22452,10 @@ export type Database = {
       uni_report_link: {
         Args: { p_latency: number; p_link: string; p_loss: number }
         Returns: undefined
+      }
+      uni_reviewed_creator_material: {
+        Args: { p_draft?: string; p_module: string; p_revision?: number }
+        Returns: Json
       }
       unipathway_approve_exam_session_plan: {
         Args: {
