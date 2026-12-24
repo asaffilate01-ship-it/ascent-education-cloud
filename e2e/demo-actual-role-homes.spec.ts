@@ -176,3 +176,35 @@ test('director can review delivery priorities and copy a scoped creator class wi
  await expect(page.getByText(/Sample topic · Draft/)).toBeVisible();
  expect(fixture.requests.filter(r=>r.name==='oq_review_course').map(r=>(r.body?.p as Record<string,unknown>).action)).toEqual(['list','read','copy','read']);
 });
+
+test('director isolates school follow-ups and downloads only the selected review rows',async({context,page})=>{
+ test.setTimeout(90000);
+ const title='Delivery 01 · School of Technology · School catalogue';
+ const task={tenant_id:tenant,id:'private-task',title,status:'blocked',due_on:'2025-01-01',detail:'Do not export'};
+ const fixture=await academicRecords(context,'centre_director',{unipathway_staff_tasks:[task]});
+ await page.setViewportSize({width:360,height:920});
+ await page.goto('/director/readiness');await dismissConsent(page);
+ const area=page.getByRole('region',{name:'All-school follow-ups'});
+ await area.getByRole('button',{name:/Review follow-ups/}).click();
+ await area.getByRole('button',{name:/1.*Blocked/}).click();
+ await expect(area.getByText('School catalogue',{exact:true})).toBeVisible();
+ for(const width of [360,768,1440]){
+  await page.setViewportSize({width,height:920});
+  expect(await area.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ }
+ const download=page.waitForEvent('download');
+ await area.getByRole('button',{name:'Export filtered CSV'}).click();
+ const file=await download;
+ const csv=await (await import('node:fs/promises')).readFile(await file.path(),'utf8');
+ expect(csv.split('\r\n')).toHaveLength(2);
+ expect(csv).toContain('School of Technology');
+ expect(csv).not.toContain('private-task');
+ expect(csv).not.toContain('Do not export');
+ await area.getByLabel('Filter schools').selectOption('aviation');
+ await expect(area.getByText(/0 matching school areas/)).toBeVisible();
+ await expect(area.getByRole('button',{name:'Export filtered CSV'})).toBeDisabled();
+ await area.getByLabel('Filter schools').selectOption('technology');
+ await area.getByRole('button',{name:'Review tasks'}).click();
+ await expect(page.getByRole('dialog').getByRole('heading',{name:title,exact:true}).first()).toBeVisible();
+ expect(fixture.requests.filter(r=>r.name==='unipathway_staff_tasks'&&r.method!=='GET'&&r.method!=='OPTIONS')).toHaveLength(0);
+});
