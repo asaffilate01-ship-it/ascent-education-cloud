@@ -1,3 +1,4 @@
+import ContentStudio from '@/components/layout/ContentStudio';
 import FormativeQuestionLibrary from '@/components/learning/FormativeQuestionLibrary';
 import JanuaryPreparationDesk from '@/components/learning/JanuaryPreparationDesk';
 import WebFoundationDesk from '@/components/learning/WebFoundationDesk';
@@ -83,6 +84,7 @@ function ContentWorkspace({programme}:{programme:string}){
  return <DashboardLayout title="Course content library" subtitle="Organise qualified teaching resources by board, programme and module">
   <div className="space-y-6">
    {!permitted?<section role="alert" className="rounded-xl border p-5">A verified centre assignment and an active teaching or curriculum-management role are required.</section>:<>
+    {user?.tenantId&&["centre_director","programme_leader"].includes(user.role)&&<div className="rounded-2xl border bg-card px-5 pb-4"><ContentStudio key={user.id+user.tenantId+user.role} role={user.role}/></div>}
     <section className="rounded-2xl border bg-card p-5 sm:p-7" aria-labelledby="content-library-intro">
      <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="max-w-3xl">

@@ -3,6 +3,8 @@ import { pagedRows, rowsByIds } from "@/lib/pagedRows";
 
 export type Evidence = {
   kind: string;
+  mark?: string;
+  progress?: "completed"|"started"|"older";
   when: string;
   detail: string;
   ref: string;
@@ -156,7 +158,7 @@ export async function moduleHistory(
   }
   for (const r of register)
     events.push({
-      kind: "Attendance",
+      kind: "Attendance", mark:r.status,
       when: r.date,
       detail: [r.status, r.method].filter(Boolean).join(" · "),
       ref: r.id,
@@ -164,7 +166,7 @@ export async function moduleHistory(
   for (const r of progress) {
     const lesson = lessons.find((l) => l.id === r.lesson_id)!;
     events.push({
-      kind: "Lesson",
+      kind: "Lesson", progress:r.revision!==lesson.revision?"older":r.completed?"completed":"started",
       when: r.updated_at,
       detail:
         lesson.title +

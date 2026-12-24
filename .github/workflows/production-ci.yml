@@ -77,6 +77,8 @@ jobs:
       - name: Private notebook, lesson practice and attendance isolation
         run: |
           node scripts/test-learning-interactions.mjs
+          node scripts/test-creator-intake.mjs
+          node scripts/test-omniqora-connector.mjs
           node scripts/test-attendance-scope.mjs
       - name: Classroom host scope and handoff checks
         run: node scripts/test-classroom-host-db.mjs

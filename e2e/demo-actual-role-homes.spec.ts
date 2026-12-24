@@ -134,3 +134,45 @@ test('director checks centre records and opens private module preparation for ev
    await expect(main.getByRole('button',{name:/Assign lecturer/i})).toHaveCount(0);
  }
 });
+
+test('director can review delivery priorities and copy a scoped creator class without a release',async({context,page})=>{
+ test.setTimeout(120000);
+ const target='00000000-0000-4000-8000-000000001101',id='00000000-0000-4000-8000-000000001102';
+ const fixture=await academicRecords(context,'centre_director',{});
+ const item={id,title:'Synthetic review',count:1,revision:2,version:'2',copied:0};
+ const lesson={title:'Sample topic',objective:'Explain the method',explanation:'Check the details',workedExample:'Compare two samples',activity:'Apply',lab:'Trial',quiz:'Question',revision:'Recall',reading:'Read',homework:'Reflect',slides:Array.from({length:6},(_,i)=>({title:'Sample '+(i+1),body:'Example',support:'Context'}))};
+ let copied=false;
+ fixture.rpc.set('uni_course_studio',r=>({body:r.body?.p_action==='modules'?{modules:[{id:target,title:'Teaching module',code:'SYN'}]}:{manager:true,admin:true,members:[],items:copied?[{id,title:'Sample topic',stage:'Draft',revision:1,mine:true}]:[]}}));
+ fixture.rpc.set('oq_review_course',r=>{
+  const args=r.body?.p as Record<string,unknown>;
+  if(args?.target!==target||args.institution!=='unipathway')return {status:403,body:{}};
+  if(args.action==='list')return {body:[item]};
+  if(args.event!==id||args.ordinal!==1||args.revision!==2)return {status:409,body:{}};
+  if(args.action==='copy'&&args.confirmed===true)copied=true;
+  return {body:{id,target,ordinal:1,revision:2,lesson,draft:copied?id:null,at:copied?'2026-12-24T08:00:00Z':null}};
+ });
+ await page.setViewportSize({width:390,height:920});
+ await page.goto('/director/readiness?school=technology');
+ await dismissConsent(page);
+ await page.getByRole('button',{name:/Delivery priorities/}).click();
+ await page.getByRole('combobox',{name:'Priority',exact:true}).selectOption('all');
+ await expect(page.getByRole('button',{name:/^Manage tasks for /})).toHaveCount(28);
+ await page.getByRole('searchbox',{name:'Find an area'}).fill('course creator');
+ await page.getByRole('link',{name:'Open Course creator',exact:true}).click();
+ await page.getByRole('button',{name:'Course Content Creator',exact:true}).click();
+ await page.getByLabel('Course module',{exact:true}).selectOption(target);
+ await page.getByText('Review incoming classes',{exact:true}).click();
+ await page.getByText('Synthetic review',{exact:true}).click();
+ await page.getByText('Next slide',{exact:true}).click();
+ await expect(page.getByText('Sample 2',{exact:true})).toBeVisible();
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:960});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+ expect(copied).toBe(false);
+ await page.getByRole('checkbox',{name:/I reviewed this class/}).check();
+ await page.getByText('Copy to private draft',{exact:true}).click();
+ await expect(page.getByText(/Draft reference/)).toBeVisible();
+ await expect(page.getByText(/Sample topic · Draft/)).toBeVisible();
+ expect(fixture.requests.filter(r=>r.name==='oq_review_course').map(r=>(r.body?.p as Record<string,unknown>).action)).toEqual(['list','read','copy','read']);
+});
