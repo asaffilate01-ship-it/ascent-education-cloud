@@ -1,3 +1,5 @@
+import {pagedRows,rowsByIds} from '@/lib/pagedRows';
+import {intakeCoverage,needsReview,type Coverage,type CoverageFilter,type Lesson,type Slot,type Assignment} from '@/lib/learning/intakeCoverage';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {db} from '@/lib/db';
@@ -10,27 +12,45 @@ import StaffTaskBoard from '@/components/StaffTaskBoard';
 type Props={tenant:string;school:string;programmes:Programme[];modules:Unit[];director:boolean};
 export default function IntakeReview({tenant,school,programmes,modules,director}:Props){
  const [data,setData]=useState<Proposal[]>();
+ const [coverage,setCoverage]=useState<Map<string,Coverage>>();
+ const [filter,focusOn]=useState<CoverageFilter>('all');
  const [busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
  const [query,setQuery]=useState(''),[day,setDay]=useState('');
  const [task,setTask]=useState<{title:string;detail:string}>();
  const matches=(code:string|null)=>!school||programmeSchool(code)?.slug===school;
  const routes=programmes.filter(p=>p.course_number&&matches(p.course_number)&&Object.hasOwn(candidates,p.course_number));
  async function load(){
-  setBusy(true);setFailed(false);setData(undefined);setDay('');setQuery('');
+  setBusy(true);setCoverage(undefined);focusOn('all');setTask(undefined);setFailed(false);setData(undefined);setDay('');setQuery('');
   try{
    const r=await db.from('uni_teaching_review_queue').select('tenant_id,programme_id,module_id,programme_code,module_code,module_title,lesson_sections,proposed_on,start_time,end_time,room,capacity,batch')
     .eq('tenant_id',tenant).eq('batch',batch).order('proposed_on').limit(70);
    if(r.error)throw r.error;
-   setData(checkedProposals(r.data,tenant,programmes,modules));
+   const proposals=checkedProposals(r.data,tenant,programmes,modules);
+   setData(proposals);
+   if(!proposals.length)return;
+   try{
+    const [assignments,lessons,slots]=await Promise.all([
+     rowsByIds<Assignment>(proposals.map(p=>p.module_id),ids=>()=>db.from('modules')
+      .select('id,tenant_id,programme_id,lecturer_id').eq('tenant_id',tenant).in('id',ids)),
+     rowsByIds<Lesson>(proposals.map(p=>p.module_id),ids=>()=>db.from('unipathway_lessons')
+      .select('id,tenant_id,module_id,status').eq('tenant_id',tenant).eq('status','published').in('module_id',ids)),
+     pagedRows<Slot>(()=>db.from('scheduled_lectures')
+      .select('id,tenant_id,module_id,lecturer_id,day_of_week,start_time,end_time,room,is_active,effective_from,effective_until')
+      .eq('tenant_id',tenant).eq('is_active',true)),
+    ]);
+    setCoverage(intakeCoverage(tenant,proposals,assignments,lessons,slots));
+   }catch{setCoverage(undefined)}
   }catch{setFailed(true)}finally{setBusy(false)}
  }
  const records=data?.filter(r=>matches(r.programme_code))??[];
- const visible=records.filter(r=>(!day||r.proposed_on===day)&&[r.module_code,r.module_title,r.room,r.programme_code].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+ const selection=records.filter(r=>(!day||r.proposed_on===day)&&[r.module_code,r.module_title,r.room,r.programme_code].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+ const visible=coverage?selection.filter(r=>needsReview(coverage.get(r.module_id)!,filter)):selection;
+ const filters:[CoverageFilter,string][]=[['all','All proposals'],['content','No published lesson'],['staff','No tutor linked'],['overlap','Possible clashes'],['private','Private outlines']];
  return <section aria-label="Private teaching review" className="surface-card mb-4 min-w-0 space-y-4 p-4 sm:p-6">
   <div className="flex flex-wrap items-center justify-between gap-3">
    <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">January 2027 · Private</p>
    <h2 className="text-lg font-bold">Lesson drafts and proposed timetable</h2></div>
-   <Button variant="outline" disabled={busy} className="min-h-11" onClick={load}>{busy?'Checking records…':data?'Refresh drafts':'Review lesson drafts'}</Button>
+   <Button variant="outline" disabled={busy||!!task} className="min-h-11" onClick={load}>{busy?'Checking records…':data?'Refresh drafts':'Review lesson drafts'}</Button>
   </div>
   <p className="text-sm text-muted-foreground">Pakistan time · Tutor keys included. No room or teacher is booked here. Verify availability, teaching rights and the live calendar separately.</p>
   {failed&&<p role="alert">The centre’s review queue could not be verified. Refresh the programme records and try again.</p>}
@@ -41,11 +61,23 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
      <option value="">All dates</option>{[...new Set(records.map(r=>r.proposed_on))].map(d=><option key={d}>{d}</option>)}
     </select></label>
    </div>
+   {records.length>0&&(busy?<p role="status">Checking the timetable and lesson records…</p>:coverage?
+    <div className="space-y-3 rounded-xl bg-muted/50 p-3">
+     <h3 className="font-semibold">Teaching preparation</h3>
+     <div role="group" aria-label="Filter by preparation status" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+      {filters.map(([key,label])=><button key={key} type="button" aria-pressed={filter===key}
+       onClick={()=>focusOn(key)} className="min-h-11 min-w-0 rounded-lg border bg-background p-3 text-left text-sm [overflow-wrap:anywhere] aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+       <span className="block text-xl font-bold tabular-nums">{selection.filter(p=>needsReview(coverage.get(p.module_id)!,key)).length}</span>{label}
+      </button>)}
+     </div>
+     <p className="text-xs leading-relaxed">Counts reflect visible records and may overlap. Tutor links do not verify credentials or availability. Check recurring slots, other room names and any bookings outside this centre separately.</p>
+    </div>:<p role="alert">Lesson coverage, tutor links and possible clashes could not be checked. Refresh drafts to retry.</p>)}
    <p role="status" className="text-sm">{visible.length} of {records.length} visible drafts in this selection</p>
    {!visible.length&&<p>No matching drafts are available to this account.</p>}
    <div className="divide-y">{visible.map(r=><details className="py-2 text-sm" key={r.module_id}>
     <summary className="min-h-11 cursor-pointer py-2 font-semibold">{r.module_title} · {r.module_code}
      <span className="mt-1 block font-normal text-muted-foreground">{r.proposed_on} · {r.start_time.slice(0,5)}–{r.end_time.slice(0,5)} · {r.room} · {r.capacity} seats</span>
+     {coverage&&<Preparation row={coverage.get(r.module_id)!}/>}
     </summary>
     <div className="max-w-3xl space-y-4 rounded-lg bg-muted/50 p-4">
      {r.lesson_sections.map((part,i)=><div key={i}><h3 className="font-semibold">{part.label}</h3><p className="mt-1 whitespace-pre-wrap break-words">{part.text}</p></div>)}
@@ -67,4 +99,13 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
     })}
   </details>}
  </section>
+}
+
+function Preparation({row}:{row:Coverage}){
+ return <span className="mt-2 flex flex-wrap gap-2 text-xs font-medium">
+  <span className="rounded-md bg-muted px-2 py-1">{row.published?row.published+' published '+(row.published===1?'lesson':'lessons'):'No published lesson'}</span>
+  <span className="rounded-md bg-muted px-2 py-1">{row.assigned?'Tutor linked · check credentials':'No tutor linked'}</span>
+  {row.conflicts>0&&<span className="rounded-md border border-destructive px-2 py-1">Review overlap · {row.conflicts}</span>}
+  {row.privateOutline&&<span className="rounded-md bg-muted px-2 py-1">Private outline</span>}
+ </span>;
 }
