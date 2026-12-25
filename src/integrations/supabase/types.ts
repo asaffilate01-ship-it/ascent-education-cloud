@@ -13871,6 +13871,40 @@ export type Database = {
           },
         ]
       }
+      uni_integration_receipts: {
+        Row: {
+          event_id: string
+          integration_id: string
+          observed_at: string
+          outcome: string
+          provider: string
+          reason: string
+          received_at: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          integration_id: string
+          observed_at: string
+          outcome: string
+          provider: string
+          reason: string
+          received_at?: string
+          tenant_id: string
+        }
+        Update: {
+          event_id?: string
+          integration_id?: string
+          observed_at?: string
+          outcome?: string
+          provider?: string
+          reason?: string
+          received_at?: string
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       uni_lab_subjects: {
         Row: {
           by_user: string
@@ -22453,6 +22487,19 @@ export type Database = {
           p_title?: string
         }
         Returns: Json
+      }
+      uni_report_integration_health: {
+        Args: {
+          p_centre: string
+          p_environment: string
+          p_event: string
+          p_integration: string
+          p_observed: string
+          p_outcome: string
+          p_provider: string
+          p_reason: string
+        }
+        Returns: string
       }
       uni_report_link: {
         Args: { p_latency: number; p_link: string; p_loss: number }
