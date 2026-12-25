@@ -1,3 +1,5 @@
+import RequiredConnections from './RequiredConnections';
+import {requiredServiceGap} from '@/lib/integrationActions';
 import {AcceptanceQueue} from './AcceptanceQueue';
 import DeliveryEvidence from './DeliveryEvidence';
 import SchoolFollowups from './SchoolFollowups';
@@ -23,7 +25,7 @@ export function LaunchWork({checks,now,director,integrations=[]}:{integrations?:
  ).map(row=>({...row,items:row.keys.split(' ').map(key=>{
    const record=checks.find(c=>c.check_key===key);
    return {key,record,current:!!record&&readinessCheckCurrent(record,now)};
- })})).filter(row=>!pending||row.items.some(item=>!item.current));
+ })})).filter(row=>!pending||requiredServiceGap(row.services,integrations,now)||row.items.some(item=>!item.current));
  return <section className="surface-card space-y-4 p-4 sm:p-6" aria-label="Operational work">
   <h2 className="text-xl font-bold">Centre launch plan</h2>
   <p className="text-sm text-muted-foreground">12 phases · 28 workstreams. School selection filters follow-ups, programme links and public school links. Evidence, services and other work areas cover the whole centre.</p>
@@ -48,6 +50,7 @@ export function LaunchWork({checks,now,director,integrations=[]}:{integrations?:
    </label>
    <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={pending} onChange={e=>setPending(e.target.checked)}/>Missing or expired evidence only</label>
   </div>
+  {director&&<RequiredConnections rows={integrations} now={now} assign={setWork}/>}
   {director&&checks.length>0&&<AcceptanceQueue checks={checks} now={now} assign={setWork}/>}
   {director&&<DeliveryEvidence slug={school?.slug??null} checks={checks} now={now} assign={setWork}/>}
   {director&&<SchoolFollowups checks={checks} now={now} assign={setWork}/>}

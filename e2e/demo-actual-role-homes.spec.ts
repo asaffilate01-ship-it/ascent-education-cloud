@@ -306,3 +306,27 @@ test('director collects centre evidence without saving decisions or assigning st
  await expect(page.getByRole('dialog').getByText('Evidence · teams classroom smoke test',{exact:true}).first()).toBeVisible();
  expect(fixture.requests.filter(r=>/readiness|staff_tasks/.test(r.name)&&!['GET','OPTIONS'].includes(r.method))).toHaveLength(0);
 });
+
+test('director reviews required connections without activating a provider',async({context,page})=>{
+ test.setTimeout(140000);
+ const keys=['institutional_payments','microsoft_education','payment_gateway','institutional_email','microsoft_entra_graph','stemcoach_sso','stemcoach_progress_sync'];
+ const fixture=await academicRecords(context,'centre_director',{
+ production_integrations:keys.map((integration_key,i)=>({id:'provider-'+i,tenant_id:tenant,integration_key,category:'Launch',required_for_launch:true,status:'not_configured',last_error:'private provider message',last_health_at:null})),
+ unipathway_staff_tasks:[]});
+ await page.setViewportSize({width:360,height:900});
+ await page.goto('/director/readiness',{timeout:60000});
+ await page.getByRole('dialog',{name:'Cookie preferences'}).waitFor({state:'visible',timeout:45000});
+ await dismissConsent(page);
+ await page.getByText('Required connections · 0 of 7 current').click();
+ const inspect=page.getByRole('button',{name:'Inspect StemCoach sign-in'});
+ for(const width of [360,768,1440]){
+  await page.setViewportSize({width,height:900});
+  expect(await inspect.evaluate(el=>{const area=el.closest('details')!;return area.scrollWidth-area.clientWidth})).toBeLessThanOrEqual(1);
+ }
+ await inspect.click();
+ await expect(page.locator('#readiness-integration-provider-5')).toBeFocused();
+ await page.getByRole('button',{name:'Follow up on StemCoach sign-in'}).click();
+ await expect(page.getByRole('dialog').getByText('Connection · StemCoach sign-in',{exact:true}).first()).toBeVisible();
+ await expect(page.getByText('private provider message')).toHaveCount(0);
+ expect(fixture.requests.filter(r=>/health|integrations|staff_tasks/.test(r.name)&&!['GET','OPTIONS'].includes(r.method))).toHaveLength(0);
+});
