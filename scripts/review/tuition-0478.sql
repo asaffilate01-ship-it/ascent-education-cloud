@@ -6,6 +6,9 @@ begin
  perform pg_catalog.pg_advisory_xact_lock(7218901,pg_catalog.hashtext('unipathway'));
  lock table public.programmes, public.modules in access exclusive mode;
  lock table oq_inbox.identity_review, oq_inbox.drafts, oq_inbox.copies in share mode;
+ if not exists(select from pg_trigger where tgrelid='oq_inbox.drafts'::regclass and tgname='protect_course_identity'
+   and tgenabled='O' and tgfoid='oq_inbox.prevent_duplicate_identity()'::regprocedure)
+ then raise exception 'Missing course identity guard'; end if;
  select id into strict centre from public.tenants where slug='unipathway' and status::text='active';
  select id into strict programme from public.programmes
  where tenant_id=centre and course_number='UP-SCH-TUITION' and status::text='draft'
@@ -52,6 +55,53 @@ begin
  then raise exception 'Private state or guard mismatch'; end if;
 end $tuition$;
 
+-- A matching payload alone is never authority to stage a second identity.
+-- The private decision must bind the precise legacy event, edition and active centre.
+create function oq_inbox.reviewed_reissue(cid uuid, rev int, content jsonb, centre_id uuid)
+returns boolean language sql stable set search_path='' as $$
+ select exists (
+  select from oq_inbox.identity_review r
+  join oq_inbox.drafts d on d.event_id=r.old_event and d.course=r.old_course and d.revision=r.old_revision
+  join public.tenants t on t.id=r.tenant and t.slug='unipathway' and t.status::text='active'
+  where r.source_course=cid and r.source_revision=rev and r.tenant=centre_id
+    and r.decision is not null and r.reviewer is not null and r.approved_at<=statement_timestamp()
+    and r.withdrawn_at is null and d.institution='unipathway' and d.state='pending_local_review'
+    and d.payload=content and r.fingerprint=encode(sha256(convert_to(content::text,'UTF8')),'hex')
+    and not exists(select from oq_inbox.drafts x where x.course=d.course and x.event_id<>d.event_id)
+    and not exists(select from oq_inbox.copies x where x.event_id=d.event_id)
+ )
+$$;
+revoke all on function oq_inbox.reviewed_reissue(uuid,int,jsonb,uuid) from public,anon,authenticated,service_role;
+
+create or replace function oq_inbox.prevent_duplicate_identity() returns trigger
+language plpgsql set search_path='' as $$
+declare centre_id uuid;
+begin
+ if new.institution is distinct from 'unipathway' then raise exception 'Unexpected institution'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(7218901,pg_catalog.hashtext(new.institution));
+ if exists(select from oq_inbox.identity_review where old_course=new.course) then
+  raise exception 'Legacy identity held for review';
+ end if;
+ if exists(select from oq_inbox.identity_review where source_course=new.course) then
+  select id into strict centre_id from public.tenants where slug='unipathway' and status::text='active';
+  if not oq_inbox.reviewed_reissue(new.course,new.revision,new.payload,centre_id)
+    or exists(select from oq_inbox.drafts d where d.payload=new.payload and not exists(
+      select from oq_inbox.identity_review r where r.source_course=new.course and r.old_event=d.event_id))
+  then raise exception 'Independent course identity review required'; end if;
+ elsif exists(select from oq_inbox.drafts d where d.institution=new.institution and d.course<>new.course and d.payload=new.payload)
+ then raise exception 'Content already exists under another course. Reconcile before staging.'; end if;
+ return new;
+end $$;
+
+create function oq_inbox.identity_held(cid uuid, rev int, content jsonb, centre_id uuid, actor_id uuid)
+returns boolean language sql stable set search_path='' as $$
+ select exists(select from oq_inbox.identity_review where old_course=cid or (source_course=cid and reviewer=actor_id))
+   or ((coalesce(content->>'title','')='Cambridge IGCSE Computer Science 0478'
+     or exists(select from oq_inbox.identity_review where source_course=cid))
+     and not oq_inbox.reviewed_reissue(cid,rev,content,centre_id))
+$$;
+revoke all on function oq_inbox.identity_held(uuid,int,jsonb,uuid,uuid) from public,anon,authenticated,service_role;
+
 create or replace function public.oq_review_course(p jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  actor uuid:=auth.uid(); dest uuid:=(p->>'target')::uuid; persona text:=p->>'role'; op text:=p->>'action'; scope_id uuid;
@@ -67,10 +117,7 @@ begin
  and public.can_manage_unipathway_module(m.id) is true for update of m;
  if scope_id is null or not exists(select 1 from oq_inbox.binding where institution='unipathway' and enabled) then raise exception 'Unavailable';end if;
  if op='list' then
-  return (select coalesce(jsonb_agg(jsonb_build_object('id',d.event_id,'title',left(d.payload->>'title',300),'revision',d.revision,'count',jsonb_array_length(d.payload->'classes'),'version',left(d.payload->>'version',120),'identityHold',exists(select from oq_inbox.identity_review r
-  where r.old_course=d.course or (r.source_course=d.course and
-   (r.decision is null or r.withdrawn_at is not null or r.source_revision<>d.revision
-    or r.fingerprint<>encode(sha256(convert_to(d.payload::text,'UTF8')),'hex')))),'copied',
+  return (select coalesce(jsonb_agg(jsonb_build_object('id',d.event_id,'title',left(d.payload->>'title',300),'revision',d.revision,'count',jsonb_array_length(d.payload->'classes'),'version',left(d.payload->>'version',120),'identityHold',oq_inbox.identity_held(d.course,d.revision,d.payload,scope_id,actor),'copied',
   (select count(*) from oq_inbox.copies c where c.event_id=d.event_id and c.target=dest)) order by d.received_at desc),'[]'::jsonb)
   from (select a.* from oq_inbox.drafts a where a.institution='unipathway' and a.state='pending_local_review' and not exists(select from oq_inbox.drafts b where b.course=a.course and b.revision>a.revision) order by a.received_at desc limit 100) d);
  end if;
@@ -79,10 +126,8 @@ begin
  if exists(select from oq_inbox.drafts where course=item.course and revision>item.revision) or item.revision is distinct from (p->>'revision')::int then raise exception 'Reload course';end if;
  -- A historic inbox event is never proof of release. Reissue only through the central review process.
  if op='copy' then
-  if exists(select from oq_inbox.identity_review r
-  where r.old_course=item.course or (r.source_course=item.course and
-   (r.decision is null or r.withdrawn_at is not null or r.source_revision<>item.revision
-    or r.fingerprint<>encode(sha256(convert_to(item.payload::text,'UTF8')),'hex')))) then raise exception 'Independent course identity review required'; end if;
+  perform 1 from oq_inbox.identity_review where old_course=item.course or source_course=item.course for share;
+  if oq_inbox.identity_held(item.course,item.revision,item.payload,scope_id,actor) then raise exception 'Independent course identity review required'; end if;
   if (item.payload->>'title'='Cambridge IGCSE Computer Science 0478') is distinct from
     exists(select from public.modules m where m.id=dest and m.tenant_id=scope_id and m.code='UP-SCH-TUITION-0478')
   then raise exception 'Check the tuition destination'; end if;

@@ -175,3 +175,19 @@ it('keeps draft courses separate from lesson, staffing and evidence gaps', () =>
     ),
   ).toThrow();
 });
+
+it('keeps school gaps separate from centre evidence in follow-ups', () => {
+  for (const [i, {slug}] of teachingSchools.entries()) {
+    const rows = actionRows(verified, slug, [], Date.now());
+    expect(rows[1].findings).toContain('16 new applications to review');
+    expect(rows[2].draft.detail).toContain(`${i+1} modules without a reviewed specification`);
+    expect(rows[5].draft.detail).toContain(`${i+1} modules without an active timetable`);
+    expect(rows[6].findings).toContain('42 acceptance checks pending');
+    expect(rows[7].findings).toContain('No Microsoft account records');
+  }
+  const updated = readEvidence({...data, totals:{...totals, creators:1, pending:0, catalogue:1}}, 'A');
+  const rows = actionRows(updated, null, [], Date.now());
+  expect(rows[3].findings).toEqual([]);
+  expect(rows[6].findings).toEqual([]);
+  expect(rows[6].gaps.length).toBeGreaterThan(0);
+});

@@ -260,6 +260,11 @@ test('director opens operational records for every school and checks the creator
  }
  await records.getByRole('button',{name:'All (16)',exact:true}).click();
  await expect(records.locator('article')).toHaveCount(16);
+ await expect(records.getByText('16 new applications to review',{exact:true})).toBeVisible();
+ await expect(records.getByText('42 acceptance checks pending',{exact:true})).toBeVisible();
+ await records.getByRole('button',{name:'Refresh records'}).click();
+ await expect(records.getByRole('button',{name:'Refresh records'})).toBeEnabled();
+ await expect(review.getByText('Sample '+slug,{exact:true})).toBeVisible();
  await expect(records.getByRole('link',{name:'Study enquiries'})).toHaveAttribute('href','/director/admissions?source=study&area='+slug);
  await expect(records.getByRole('link',{name:'Course creator'})).toHaveAttribute('href','/director/course-content?school='+slug);
  }

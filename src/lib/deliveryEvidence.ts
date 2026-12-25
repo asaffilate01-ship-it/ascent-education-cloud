@@ -122,10 +122,15 @@ type Area = {
   checks: string;
   links: [string, string][];
   signals: [Metric, string][];
+  followUp?: (t: Centre, c: ReturnType<typeof coverage>) => string[];
 };
 export const areas: Area[] = [
   {
     title: 'Admissions mailbox',
+    followUp: (t) => [
+      !t.mailboxes && 'No enabled admissions mailbox',
+      t.enquiries > t.receipts && `${t.enquiries - t.receipts} enquiries missing one or both email references`,
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Check archive routing and access. Compare the two provider receipts with the enquiry reference. Confirm inbox delivery separately.',
     checks: 'institutional_email_e2e',
     links: [
@@ -141,6 +146,10 @@ export const areas: Area[] = [
   },
   {
     title: 'Tutor verification',
+    followUp: (t) => [
+      t.applicants && `${t.applicants} new applications to review`,
+      !t.credentials && 'No current reviewed staff credentials',
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Review applications, credentials, safeguarding and expiry. Record the evidence before offering access.',
     checks: 'safeguarding_policies_approved marker_iqa_capacity',
     links: [
@@ -154,6 +163,10 @@ export const areas: Area[] = [
   },
   {
     title: 'Qualifications and rights',
+    followUp: (_t, c) => [
+      c.modules > c.specs && `${c.modules - c.specs} modules without a reviewed specification`,
+      c.modules > c.rights && `${c.modules - c.rights} modules without a current rights review`,
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Compare the official title, version and unit map with the course. Check permission and reuse terms separately.',
     checks: 'awarding_body_claims_verified centre_and_qualification_approvals',
     links: [
@@ -169,6 +182,10 @@ export const areas: Area[] = [
   },
   {
     title: 'Omniqora handover',
+    followUp: (t, c) => [
+      !t.creators && 'No enabled creator grants',
+      !c.modules && 'No destination modules',
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Choose the destination module, verify the edition and preview each class. Keep copies private until independent review.',
     checks: 'course_materials_approved',
     links: [['Course creator', '/director/course-content']],
@@ -180,6 +197,11 @@ export const areas: Area[] = [
   },
   {
     title: 'Lessons and assessment',
+    followUp: (_t, c) => [
+      !c.active && 'No active modules',
+      c.active > c.published && `${c.active - c.published} active modules without published lessons`,
+      c.modules > c.briefs && `${c.modules - c.briefs} modules without an assessment brief`,
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Check slides, video, lesson checkpoints, the marking rubric and learner access in each active module.',
     checks: 'launch_course_packs_approved course_materials_approved',
     links: [
@@ -194,6 +216,11 @@ export const areas: Area[] = [
   },
   {
     title: 'Staff and timetable',
+    followUp: (t, c) => [
+      !t.roles && 'No teaching or administrative roles recorded',
+      c.modules > c.staffed && `${c.modules - c.staffed} modules without a lecturer`,
+      c.modules > c.timetabled && `${c.modules - c.timetabled} modules without an active timetable`,
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Open the correct centre. Check staff membership, availability and clashes before approving rooms or teachers.',
     checks: 'critical_e2e_personas live_class_300_workflow',
     links: [
@@ -210,6 +237,12 @@ export const areas: Area[] = [
   },
   {
     title: 'Production acceptance',
+    followUp: (t, c) => [
+      !t.checks && 'No acceptance checks registered',
+      t.pending && `${t.pending} acceptance checks pending`,
+      !t.catalogue && 'No active linked courses',
+      c.unmapped && `${c.unmapped} unmatched programme codes at this centre`,
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Reconcile the public directory with operational schools and courses. Verify every required check, including recovery and role isolation.',
     checks:
       'tenant_role_isolation rls_cross_tenant_negative_tests backup_restore_drill ci_main_green',
@@ -226,6 +259,10 @@ export const areas: Area[] = [
   },
   {
     title: 'Teams classrooms',
+    followUp: (t) => [
+      !t.accounts && 'No Microsoft account records',
+      !t.templates && 'No active Teams templates',
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Rehearse joining, recording consent, playback access, expiry and attendance imports with synthetic accounts.',
     checks: 'teams_classroom_smoke_test live_class_300_workflow',
     links: [
@@ -287,6 +324,9 @@ export const areas: Area[] = [
   },
   {
     title: 'Employers and placements',
+    followUp: (t) => [
+      !t.employers && 'No verified employer records',
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Verify employer identity, supervisor, safety checks, learner consent and placement evidence.',
     checks: 'placement_partners_verified',
     links: [
@@ -301,6 +341,9 @@ export const areas: Area[] = [
   },
   {
     title: 'Exam centres',
+    followUp: (_t, c) => [
+      !c.exams && 'No verified syllabuses enabled for registration',
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Verify AAT, ACCA and other permissions for the venue and session before registering candidates.',
     checks: 'exam_controls_verified centre_and_qualification_approvals',
     links: [
@@ -311,6 +354,9 @@ export const areas: Area[] = [
   },
   {
     title: 'Corporate training',
+    followUp: (t) => [
+      !t.offers && 'No corporate offers recorded',
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Check the signed agreement, seat limits and learner eligibility before sending invitations.',
     checks: 'partner_agreement_verification',
     links: [
@@ -324,6 +370,9 @@ export const areas: Area[] = [
   },
   {
     title: 'Funding, franchise and labs',
+    followUp: (t) => [
+      !t.lab_health && 'No healthy lab worker reported in the last five minutes',
+    ].filter((line): line is string => typeof line === 'string'),
     next: 'Review sponsorship evidence and franchise documents independently. Verify the lab worker and spending controls before activation.',
     checks: 'sponsor_liability_reconciliation cloud_lab_lifecycle_e2e',
     links: [
@@ -378,10 +427,12 @@ export function actionRows(
       value: k in c ? c[k as keyof Course] : e.totals[k as keyof Centre],
       scope: school && k in c ? 'School' : 'Centre',
     }));
+    const findings = a.followUp?.(e.totals, c) ?? [];
     const draft = {
       title: priority + ' · ' + (school?.slug || 'centre') + ' · ' + a.title,
       detail: [
         a.next,
+        ...findings,
         links.map((l) => l.path).join(' '),
         'Review only. Record evidence in the source register.',
       ].join('\n'),
@@ -391,6 +442,7 @@ export function actionRows(
       title: a.title,
       next: a.next,
       gaps,
+      findings,
       links,
       signals,
       draft,
