@@ -1,3 +1,4 @@
+import AcademicDesk from "@/components/AcademicDesk";
 import {SubjectProvider} from '@/components/labs/SubjectDesk';
 import PersonalBooks from '../tuition/PersonalBooks';
 import CampusDesk from './CampusDesk';
@@ -127,7 +128,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
             )}
             {verified && user && user.tenantId && (user.role==='student'||user.role==='lecturer') && <PersonalBooks key={"notes-"+JSON.stringify([user.id,user.tenantId,user.role])} role={user.role}/>}
             <SectionJump key={location.pathname} />
-            <div id="workspace-overview" tabIndex={-1} className="min-w-0 scroll-mt-24">{children}</div>
+            <div id="workspace-overview" tabIndex={-1} className="min-w-0 scroll-mt-24">{verified && <AcademicDesk centre={user?.tenantId ?? undefined} />}{children}</div>
             {verified && user && homePath===location.pathname && (
               <section id="campus-services" tabIndex={-1} aria-label="Campus services" className="mt-6 scroll-mt-24 border-t pt-3">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
