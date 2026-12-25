@@ -21348,6 +21348,10 @@ export type Database = {
         Args: { p_id: string; p_role: string; p_tenant: string }
         Returns: string
       }
+      read_study_profile: {
+        Args: { p_application: string; p_role: string }
+        Returns: Json
+      }
       read_uni_mail_alert: { Args: { p_id: string }; Returns: undefined }
       reconcile_uni_agent_tuition_receipt: {
         Args: {
