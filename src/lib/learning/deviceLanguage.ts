@@ -152,3 +152,34 @@ export async function transcribeLocally(
     await ctx.close();
   }
 }
+
+// Capability probe only. No microphone, audio, installation or remote fallback.
+export async function localPackStatus(from: string, to: string) {
+  if (!Object.hasOwn(languages, from) || !Object.hasOwn(languages, to))
+    throw Error("Choose supported languages");
+  const device = window as Device;
+  const engine = device.SpeechRecognition ?? device.webkitSpeechRecognition;
+  const sourceLanguage = from.split("-")[0],
+    targetLanguage = to.split("-")[0];
+  const same = sourceLanguage === targetLanguage;
+  const [speech, translation] = await Promise.allSettled([
+    Promise.resolve().then(() =>
+      engine?.available &&
+      "processLocally" in engine.prototype &&
+      device.AudioContext
+        ? engine.available({ langs: [from], processLocally: true })
+        : "unavailable",
+    ),
+    Promise.resolve().then(() =>
+      same
+        ? "same"
+        : device.Translator?.availability({ sourceLanguage, targetLanguage }),
+    ),
+  ]);
+  return {
+    speech: speech.status === "fulfilled" && speech.value === "available",
+    translation:
+      translation.status === "fulfilled" && translation.value === "available",
+    same,
+  };
+}

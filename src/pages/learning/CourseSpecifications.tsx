@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useState} from 'react';
-import {Link} from 'react-router-dom';
+import {candidates} from '@/lib/learning/intakeReview';
+import {Link,useSearchParams} from 'react-router-dom';
 import {BookOpenCheck,ClipboardCheck,FileCheck2,ShieldCheck,ExternalLink} from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import {useAuth} from '@/contexts/AuthContext';
@@ -17,7 +18,7 @@ type Spec={
  authorisation_status:string;created_by:string;reviewed_by:string|null;created_at:string;
 };
 type Rights={
- id:string;material_id:string;module_id:string;specification_id:string;
+ id:string;tenant_id:string;material_id:string;module_id:string;specification_id:string;
  rights_basis:string;rights_holder:string;evidence_reference:string;
  expires_at:string|null;review_status:string;created_by:string;
 };
@@ -35,6 +36,9 @@ export default function CourseSpecifications(){
  return <Registry key={[user?.id,user?.tenantId,user?.role,user?.roles?.join(',')].join(':')}/>;
 }
 function Registry(){
+ const [params]=useSearchParams();
+ const selectedCode=params.get('candidate')||'';
+ const candidate=Object.hasOwn(candidates,selectedCode)?candidates[selectedCode]:null;
  const enabled=import.meta.env.VITE_UNIPATHWAY_COURSE_REGISTRY_ENABLED==='true';
  const {user}=useAuth();
  const allowed=Boolean(user?.id&&user.tenantId&&managers.has(user.role)&&user.roles?.includes(user.role));
@@ -53,12 +57,15 @@ function Registry(){
      'id,tenant_id,board_key,qualification_title,qualification_code,subject,syllabus_code,specification_version,exam_session,specification_source_url,module_id,review_status,authorisation_status,created_by,reviewed_by,created_at'
     ).eq('tenant_id',tenant),current),
     pagedRows<Rights>(()=>db.from('unipathway_material_rights').select(
-     'id,material_id,module_id,specification_id,rights_basis,rights_holder,evidence_reference,expires_at,review_status,created_by'
+     'id,tenant_id,material_id,module_id,specification_id,rights_basis,rights_holder,evidence_reference,expires_at,review_status,created_by'
     ).eq('tenant_id',tenant),current),
     pagedRows<TeachingModule>(()=>db.from('modules').select(
      'id,title,tenant_id,lecturer_id').eq('tenant_id',tenant),current)
    ]);
    if(!current())return;
+   for(const records of [s,r,m]){
+    if(records.some(row=>!row?.id||row.tenant_id!==tenant)||new Set(records.map(row=>row.id)).size!==records.length)throw Error('Unexpected centre records');
+   }
    setSpecs(s);setRights(r);setModules(m);
   }catch{
    if(current()){setSpecs([]);setRights([]);setModules([]);
@@ -69,6 +76,7 @@ function Registry(){
  const refresh=()=>setRevision(v=>v+1);
  const create=async(event:React.FormEvent)=>{
   event.preventDefault();if(!allowed||!enabled||busy)return;
+  if(form.moduleId&&!modules.some(m=>m.id===form.moduleId&&m.tenant_id===tenant))return;
   const body={
    tenant_id:tenant,board_key:form.board,qualification_title:form.qualificationTitle.trim(),
    qualification_code:form.qualificationCode.trim(),subject:form.subject.trim(),
@@ -129,6 +137,13 @@ function Registry(){
      {!loading&&!error&&<>
       <section className="rounded-xl border bg-card p-5">
        <h2 className="flex items-center gap-2 font-semibold"><BookOpenCheck className="size-4"/>Record a qualification specification</h2>
+       {candidate&&<div className="my-3 space-y-2 rounded-xl bg-muted p-4 text-sm">
+        <h3 className="font-bold">Candidate for reconciliation · {selectedCode}</h3>
+        <p>{candidate.issuer} · {candidate.award} · {candidate.reference}</p>
+        <p>{candidate.gap} Check the current specification, unit, version and delivery permissions before saving.</p>
+        <a href={candidate.url} target="_blank" rel="noreferrer" className="mr-4 inline-block py-3 underline">Check awarding body</a>
+        <Button type="button" variant="outline" disabled={busy||!!form.qualificationTitle||!!form.qualificationCode} onClick={()=>setForm(p=>({...p,board:candidate.issuer.toLowerCase(),qualificationTitle:candidate.award,qualificationCode:candidate.reference}))}>Use candidate details</Button>
+       </div>}
        <form onSubmit={create} className="mt-4 grid gap-4 sm:grid-cols-2">
         <label className="text-sm font-medium">Awarding body
          <select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={form.board} onChange={e=>setForm(p=>({...p,board:e.target.value}))}>

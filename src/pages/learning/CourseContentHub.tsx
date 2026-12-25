@@ -1,3 +1,4 @@
+import {programmeSchool,teachingSchools} from '@/lib/schoolRoutes';
 import ContentStudio from '@/components/layout/ContentStudio';
 import FormativeQuestionLibrary from '@/components/learning/FormativeQuestionLibrary';
 import JanuaryPreparationDesk from '@/components/learning/JanuaryPreparationDesk';
@@ -22,10 +23,10 @@ const allowedRoles=new Set(['lecturer','programme_leader','centre_director','sup
 const managerRoles=new Set(['programme_leader','centre_director','superadmin']);
 
 export default function CourseContentHub(){
- const {user,loading}=useAuth();const [params]=useSearchParams();const programme=params.get('programme')||'';
- return <ContentWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading),programme])} programme={programme}/>;
+ const {user,loading}=useAuth();const [params]=useSearchParams();const programme=params.get('programme')||'';const school=params.get('school')||'';const proposal=params.get('proposal')||'';
+ return <ContentWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading),programme,school,proposal])} programme={programme} school={school} proposal={proposal}/>;
 }
-function ContentWorkspace({programme}:{programme:string}){
+function ContentWorkspace({programme,school,proposal}:{programme:string;school:string;proposal:string}){
  const {user,loading:authLoading}=useAuth();
  const permitted=Boolean(!authLoading&&user?.id&&user?.tenantId&&allowedRoles.has(user.role)&&user.roles?.includes(user.role));
  const manager=Boolean(user&&managerRoles.has(user.role));
@@ -65,6 +66,10 @@ function ContentWorkspace({programme}:{programme:string}){
   }finally{if(current())setLoading(false);}
  },[permitted,tenant,user?.id,user?.role,user?.roles?.join(',')]);
  useEffect(()=>{let active=true;void load(()=>active);return()=>{active=false;};},[load,refresh]);
+ const chosen=teachingSchools.find(s=>s.slug===school);
+ const scopedProgrammes=programmes.filter(p=>(!proposal||!!programme)&&(!school||chosen&&programmeSchool(p.course_number)?.slug===chosen.slug)&&(!programme||p.id===programme));
+ const scopedIds=new Set(scopedProgrammes.map(p=>p.id));
+ const scope=school||programme||proposal?{label:chosen?.title||scopedProgrammes[0]?.title||'Selected programme',ids:new Set(modules.filter(m=>scopedIds.has(m.programme_id)&&(!proposal||proposal===m.id)).map(m=>m.id))}:undefined;
  const summary=useMemo(()=>{
   return COURSE_BOARDS.map(authority=>{
    const courses=programmes.filter(p=>catalogueBoardFor(p)?.id===authority.id);
@@ -84,7 +89,7 @@ function ContentWorkspace({programme}:{programme:string}){
  return <DashboardLayout title="Course content library" subtitle="Organise qualified teaching resources by board, programme and module">
   <div className="space-y-6">
    {!permitted?<section role="alert" className="rounded-xl border p-5">A verified centre assignment and an active teaching or curriculum-management role are required.</section>:<>
-    {user?.tenantId&&["centre_director","programme_leader"].includes(user.role)&&<div className="rounded-2xl border bg-card px-5 pb-4"><ContentStudio key={user.id+user.tenantId+user.role} role={user.role}/></div>}
+    {user?.tenantId&&["centre_director","programme_leader"].includes(user.role)&&<div className="rounded-2xl border bg-card px-5 pb-4"><ContentStudio key={user.id+user.tenantId+user.role+refresh} role={user.role} proposal={proposal&&programme?{tenant,programme,module:proposal}:undefined} scope={scope} scopeUnavailable={!!scope&&(loading||!!error)}/></div>}
     <section className="rounded-2xl border bg-card p-5 sm:p-7" aria-labelledby="content-library-intro">
      <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="max-w-3xl">
@@ -102,7 +107,7 @@ function ContentWorkspace({programme}:{programme:string}){
     <section className="rounded-xl border bg-card p-5" aria-labelledby="content-workflow">
      <h2 id="content-workflow" className="flex items-center gap-2 font-semibold"><ClipboardCheck className="size-4"/>Before uploading any board material</h2>
      <p className="mt-2 text-sm text-muted-foreground">Record the exact qualification and syllabus/unit code, edition or examination series, source/rights, intended audience and release decision. Upload centre-authored or properly licensed copies only. Link to an official publisher portal when redistribution is not authorised; do not copy its protected question bank into the LMS.</p>
-     <p className="mt-2 text-xs text-muted-foreground">The qualification-version and redistribution-rights registry is built but remains inactive until an independently verified UniPathway schema rollout. These are not yet permanent records of copyright permission or external awarding-body approval. Independent preparation is not an external awarding body.</p>
+     <p className="mt-2 text-xs text-muted-foreground">{import.meta.env.VITE_UNIPATHWAY_COURSE_REGISTRY_ENABLED==='true'?'Record the exact specification and propose rights evidence for each private file. An independent reviewer must check the evidence before release.':'The specification and rights registry is unavailable. Keep files private until the register is verified.'}</p>
     </section>
     {!loading&&!error&&user&&<ModuleDeliveryDesk actor={{id:user.id,tenantId:tenant,role:user.role}} programmes={programmes} modules={modules} initialProgramme={programme}/>}
     <JanuaryPreparationDesk/>

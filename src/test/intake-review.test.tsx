@@ -44,3 +44,15 @@ it('passes shared-room proposals across programmes to review while preserving pr
  expect(()=>check({...other,tenant_id:'b'})).toThrow();
  expect(()=>check({...other,capacity:10})).toThrow();
 });
+
+it('rejects a changed January source or destination and excludes the proposed room and time',async()=>{
+ const {prepareLesson}=await import('@/lib/learning/lessonPreparation');
+ const valid=prepareLesson('a',m.id,[p],[m],[row]);
+ expect(valid.body).toContain('Synthetic');
+ expect(valid.body).not.toMatch(/MAIN20|09:00|2027-01/);
+ for(const changes of [{tenant_id:'b'},{programme_id:'other'},{module_id:'b'},{module_code:'BUS407'},{lesson_sections:[]}]){
+ expect(()=>prepareLesson('a',m.id,[p],[m],[{...row,...changes}])).toThrow();
+ }
+ expect(()=>prepareLesson('a','other',[p],[m],[row])).toThrow();
+ expect(()=>prepareLesson('a',m.id,[p],[m],[row,row])).toThrow();
+});

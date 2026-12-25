@@ -1,3 +1,4 @@
+import LanguageCheck from "./LanguageCheck";
 import { useEffect, useRef, useState } from "react";
 import { Mic, Square, Languages } from "lucide-react";
 import { db } from "@/lib/db";
@@ -422,6 +423,7 @@ export default function VoiceNotes({
               </label>
             ))}
           </div>
+          <LanguageCheck key={from+to} from={from} to={to} disabled={disabled}/>
           <label className="block">
             Transcript or typed text
             <textarea
