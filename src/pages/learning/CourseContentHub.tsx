@@ -24,9 +24,10 @@ const managerRoles=new Set(['programme_leader','centre_director','superadmin']);
 
 export default function CourseContentHub(){
  const {user,loading}=useAuth();const [params]=useSearchParams();const programme=params.get('programme')||'';const school=params.get('school')||'';const proposal=params.get('proposal')||'';
- return <ContentWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading),programme,school,proposal])} programme={programme} school={school} proposal={proposal}/>;
+ const unit=params.get('unit')||'';
+ return <ContentWorkspace key={JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles,Boolean(loading),programme,school,proposal,unit])} unit={unit} programme={programme} school={school} proposal={proposal}/>;
 }
-function ContentWorkspace({programme,school,proposal}:{programme:string;school:string;proposal:string}){
+function ContentWorkspace({programme,school,proposal,unit}:{unit:string;programme:string;school:string;proposal:string}){
  const {user,loading:authLoading}=useAuth();
  const permitted=Boolean(!authLoading&&user?.id&&user?.tenantId&&allowedRoles.has(user.role)&&user.roles?.includes(user.role));
  const manager=Boolean(user&&managerRoles.has(user.role));
@@ -67,9 +68,9 @@ function ContentWorkspace({programme,school,proposal}:{programme:string;school:s
  },[permitted,tenant,user?.id,user?.role,user?.roles?.join(',')]);
  useEffect(()=>{let active=true;void load(()=>active);return()=>{active=false;};},[load,refresh]);
  const chosen=teachingSchools.find(s=>s.slug===school);
- const scopedProgrammes=programmes.filter(p=>(!proposal||!!programme)&&(!school||chosen&&programmeSchool(p.course_number)?.slug===chosen.slug)&&(!programme||p.id===programme));
+ const scopedProgrammes=programmes.filter(p=>(!(proposal||unit)||!!programme)&&(!school||chosen&&programmeSchool(p.course_number)?.slug===chosen.slug)&&(!programme||p.id===programme));
  const scopedIds=new Set(scopedProgrammes.map(p=>p.id));
- const scope=school||programme||proposal?{label:chosen?.title||scopedProgrammes[0]?.title||'Selected programme',ids:new Set(modules.filter(m=>scopedIds.has(m.programme_id)&&(!proposal||proposal===m.id)).map(m=>m.id))}:undefined;
+ const scope=school||programme||proposal||unit?{label:chosen?.title||scopedProgrammes[0]?.title||'Selected programme',ids:new Set(modules.filter(m=>scopedIds.has(m.programme_id)&&(!unit||unit===m.id)&&(!proposal||proposal===m.id)).map(m=>m.id))}:undefined;
  const summary=useMemo(()=>{
   return COURSE_BOARDS.map(authority=>{
    const courses=programmes.filter(p=>catalogueBoardFor(p)?.id===authority.id);

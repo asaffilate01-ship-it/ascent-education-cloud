@@ -16,6 +16,7 @@ type Edition = {
   revision: number;
   version: string;
   copied: number;
+  identityHold?: boolean;
 };
 const sections = [
   ["objective", "Objective", "Lernziel"],
@@ -90,7 +91,12 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
     [page, setPage] = useState<Detail>();
   const [overview, setOverview] = useState<ReturnType<typeof reconcileClassChecks>>();
   const [progress, setProgress] = useState(0);
-  const mismatch = course ? destinationIssue(course.title,label,code) : "";
+  const dedicated = code === "UP-SCH-TUITION-0478";
+  const incoming0478 = course?.title === "Cambridge IGCSE Computer Science 0478";
+  const identityHold = course?.identityHold === true || (incoming0478 && course?.identityHold !== false);
+  const mismatch = course && (destinationIssue(course.title,label,code) ||
+    (incoming0478 !== dedicated ? "Choose the dedicated 0478 module only for the matching Cambridge Computer Science edition." : "") ||
+    (identityHold ? "Course identity review pending. You can inspect every class, but copying is on hold until an independent release is verified." : ""));
   const [confirmed, confirm] = useState(false),
     [slide, move] = useState(0),
     live = useRef(true),
@@ -158,6 +164,7 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
             Number.isInteger(v.count) &&
             v.count >= 1 &&
             v.count <= 120 &&
+            (v.identityHold === undefined || typeof v.identityHold === "boolean") &&
             Number.isInteger(v.copied) &&
             v.copied >= 0 &&
             v.copied <= v.count,
@@ -320,6 +327,7 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
                   onClick={() => read(d, 1)}
                 >
                   <strong className="block">{d.title}</strong>
+                  {d.identityHold && <span className="block text-sm font-semibold">Identity hold · review only</span>}
                   {d.version} · v{d.revision} · {d.copied}/{d.count}{" "}
                   {t("copied", "kopiert")}
                 </button>

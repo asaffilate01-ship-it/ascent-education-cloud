@@ -385,3 +385,40 @@ for(const width of [1366,390]){
   await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(400);
  });
 }
+
+test('0478 opens only the dedicated private module and checks every held class without copying',async({context,page})=>{
+ test.setTimeout(90000);
+ const target='00000000-0000-4000-8000-000000001201',event='00000000-0000-4000-8000-000000001202';
+ const title='Cambridge IGCSE Computer Science 0478';
+ const modules=[{id:target,title,code:'UP-SCH-TUITION-0478'},{id:'other',title:'Class 9 STEM',code:'UP-SCH-TUITION-01'}]
+  .map(m=>({...m,tenant_id:tenant,programme_id:'tuition',lecturer_id:null,status:'draft'}));
+ const fixture=await academicRecords(context,'centre_director',{programmes:[{tenant_id:tenant,id:'tuition',course_number:'UP-SCH-TUITION',title:'Tuition',awarding_body:'UNIPATHWAY_DRAFT',level:'Planning',status:'draft'}],modules});
+ fixture.rpc.set('uni_course_studio',r=>({body:r.body?.p_action==='modules'?{modules}:{manager:true,admin:true,members:[],items:[]}}));
+ const lesson={objective:'Explain',explanation:'Study',workedExample:'Compare',activity:'Apply',lab:'Trial',quiz:'Quiz',revision:'Review',reading:'Notes',homework:'Reflect',slides:Array.from({length:6},(_,i)=>({title:'Slide '+i,body:'Example',support:'Context'}))};
+ fixture.rpc.set('oq_review_course',r=>{
+  const args=r.body?.p as Record<string,unknown>;
+  if(args.target!==target||args.institution!=='unipathway')return {status:403,body:{}};
+  if(args.action==='list')return {body:[{id:event,title,version:'1',revision:1,count:10,copied:0,identityHold:true}]};
+  if(args.action!=='read'||args.event!==event)return {status:409,body:{}};
+  return {body:{id:event,ordinal:args.ordinal,revision:1,draft:null,at:null,lesson:{...lesson,title:'Class '+args.ordinal}}};
+ });
+ await page.goto('/director/course-content?programme=tuition&unit='+target);
+ await dismissConsent(page);
+ await page.getByRole('button',{name:'Course Content Creator',exact:true}).click();
+ const select=page.getByLabel('Course module',{exact:true});
+ await expect(select.locator('option')).toHaveCount(2);
+ await select.selectOption(target);
+ await page.getByText('Review incoming classes',{exact:true}).click();
+ await page.getByText('Identity hold · review only',{exact:true}).click();
+ await expect(page.getByText(/Course identity review pending/)).toBeVisible();
+ await page.getByText('Check all classes',{exact:true}).click();
+ await expect(page.getByText('10 classes · 60 slides · 10 without a local copy')).toBeVisible();
+ await page.getByText('10. Class 10',{exact:true}).click();
+ await expect(page.getByText('Class 10',{exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Copy to private draft'})).toBeDisabled();
+ for(const width of [360,390,768,1440]){
+  await page.setViewportSize({width,height:920});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+ expect(fixture.requests.filter(r=>r.name==='oq_review_course').map(r=>(r.body?.p as Record<string,unknown>).action)).toEqual(['list',...Array(12).fill('read')]);
+});

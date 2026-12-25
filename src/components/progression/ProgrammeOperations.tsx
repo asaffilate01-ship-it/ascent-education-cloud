@@ -54,7 +54,9 @@ export default function ProgrammeOperations({course,report,actor,assign}:Props) 
               <p>Proposed · {m.proposal.proposed_on} · {m.proposal.start_time.slice(0,5)}–{m.proposal.end_time.slice(0,5)} · {m.proposal.room}</p>
               <p className={m.overlaps?'font-semibold text-destructive':''}>{m.overlaps} potential overlaps across centre proposals and saved classes</p>
               <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline" to={'/director/course-content?'+new URLSearchParams({programme:course.id,proposal:m.id})}>Review private lesson in creator</Link>
-            </div>:<p>No proposed session.</p>}
+            </div>:<div><p>No proposed session.</p>
+              <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline" to={'/director/course-content?'+new URLSearchParams({programme:course.id,unit:m.id})}>Review module in creator</Link>
+            </div>}
             {m.times.map((t,i)=><div className="mt-2 border-t pt-2" key={i}>
               <p>Saved · {days[t.day-1]} · {t.start.slice(0,5)}–{t.end.slice(0,5)} · {t.room||'No room recorded'}</p>
               <p>From {t.from}{t.until?' to '+t.until:''}</p>
