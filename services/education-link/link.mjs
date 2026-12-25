@@ -155,7 +155,7 @@ export function link(
       return stage;
     });
   }
-  function record(id, release, subject, type, value, module) {
+  function validate(id, release, subject, type, value, module) {
     check(grants.has(subject) && uuid(id) && Date.parse(expires) > now());
     const row = one(
       "SELECT content FROM inbox WHERE id=? AND stage='approved'",
@@ -181,6 +181,9 @@ export function link(
           ? Number.isFinite(value) && value >= 0 && value <= valid[type][1]
           : valid[type].includes(value)),
     );
+  }
+  function record(id,release,subject,type,value,module){
+    validate(id,release,subject,type,value,module)
     tx(() => enqueue(id, { release, subject, type, value, module }));
   }
   async function cycle() {
@@ -231,6 +234,9 @@ export function link(
     };
   }
   return {
+    scope:()=>{check(Date.parse(expires)>now());return {org,tenant}},
+    confirmed:(id)=>one("select sent from transfers where id=?",id)?.sent===1,
+    validate,
     cycle,
     status,
     record,
