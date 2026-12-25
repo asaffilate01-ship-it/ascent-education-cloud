@@ -1,6 +1,7 @@
 import VoiceNotes from './VoiceNotes';
 import { useId, useEffect, useRef, useState, type PointerEvent } from "react";
 import { db } from "@/lib/db";
+import { useLearningDraftPending } from "@/contexts/LearningDraftContext";
 export function tracePoints(previous: string, point: string, mode: string) {
   if (mode === "free") return previous + " " + point;
   const start = previous.split(" ", 1)[0];
@@ -160,6 +161,7 @@ export default function TaskNotebook({
   const [status, message] = useState(""),
     [dirty, change] = useState(false),
     [busy, lock] = useState(false);
+  useLearningDraftPending(dirty);
   const editNumber = useRef(0),
     autoSaving = useRef(false),
     failedAuto = useRef(false);
@@ -270,6 +272,7 @@ export default function TaskNotebook({
         onSubmitted?.();
         return;
       }
+      if (action === "save" && data.revision !== revision + 1) throw Error();
       failedAuto.current = false;
       setRevision(data.revision);
       change(false);
