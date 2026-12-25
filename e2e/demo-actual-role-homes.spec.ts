@@ -233,7 +233,9 @@ test('director opens operational records for every school and checks the creator
  const plan=page.getByRole('region',{name:'Operational work',exact:true});
  for(const {slug} of teachingSchools){
  await plan.getByRole('combobox',{name:'School',exact:true}).selectOption(slug);
- await records.getByRole('button',{name:/Delivery records/}).click();
+ const delivery=records.getByRole('button',{name:/Delivery records/});
+ await expect(delivery).toContainText(teachingSchools.find(s=>s.slug===slug)!.title);
+ await delivery.click();
  await records.getByRole('button',{name:'Review programme gaps'}).click();
  await expect(records.getByText('Mapped programmes · 1 / Private catalogue drafts · 1')).toBeVisible();
  await records.getByRole('combobox',{name:'Preparation filter'}).selectOption('Proposed sessions');
