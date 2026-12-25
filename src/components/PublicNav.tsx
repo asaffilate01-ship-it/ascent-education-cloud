@@ -14,6 +14,7 @@ import { Monitor, ChartColumn, Calculator, HeartHandshake, Map, Utensils, Plane,
 import { isMobileTabActive } from '@/lib/mobileTabRoutes';
 
 const acquisitionLinks=[
+  {label:'Study with us',detail:'Ask admissions about courses, tuition and study options',to:'/study-with-us',icon:GraduationCap},
   {label:'Online across Pakistan',detail:'Online tuition, IELTS, ACCA and technology programmes',to:'/online',icon:Globe2},
   {label:'Jhelum centre',detail:'In-class and online learning at 10 Civil Lines',to:'/jhelum',icon:School},
   {label:'Compare course fees',detail:'Monthly tuition and short-course fee guide',to:'/fees',icon:BookOpen},
@@ -201,6 +202,7 @@ export default function PublicNav() {
             {destinationLinks.map(({ label, detail, to }) => <Link key={to} to={to} className="min-w-0 rounded-xl p-3 transition-colors hover:bg-secondary [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span></Link>)}
           </div></div>}
         </div>
+        <Link to="/study-with-us" aria-current={pathname==='/study-with-us'?'page':undefined} className={linkCls(pathname==='/study-with-us')}>Study with us</Link>
         <Link to="/teach-with-us" aria-current={teaching?'location':undefined} className="inline-flex min-h-11 items-center rounded-full bg-[#07543e] px-3 text-sm font-bold text-white hover:bg-[#063e32]">Teach with us</Link>
         <Link to="/jobs" aria-current={pathname === '/jobs' || pathname === '/careers' ? 'page' : undefined} className={linkCls(pathname === '/jobs' || pathname === '/careers')}>Careers</Link>
         <Link to="/about" aria-current={pathname === '/about' || pathname === '/tenant/unipathway/about' ? 'page' : undefined} className={linkCls(pathname === '/about' || pathname === '/tenant/unipathway/about')}>About</Link>
@@ -219,7 +221,7 @@ export default function PublicNav() {
       {courseQuery.trim() && matchingCourses.length === 0 && <p className="mt-3 text-sm">No matches. <button type="button" className="min-h-11 underline font-semibold" onClick={()=>{setCourseQuery('');document.getElementById('mobile-course-search')?.focus();}}>Clear course search</button> or <Link className="underline" to="/contact">Ask an adviser for help</Link>.</p>}
       <CourseDirectory query={courseQuery}/>
 
-      <div className="mb-6 grid grid-cols-2 gap-2">{[['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
+      <div className="mb-6 grid grid-cols-2 gap-2">{[['Study with us','/study-with-us'],['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
       <details className="mt-6 rounded-xl border p-4"><summary className="cursor-pointer py-2 font-semibold">Explore study-abroad destinations</summary>
       <div className="mt-3 flex flex-wrap gap-2">{destinationLinks.map(({ label, to }) => <Link key={to} to={to} className="inline-flex min-h-11 max-w-full items-center rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
       </details><div className="mt-7 grid grid-cols-2 gap-2">{[['Learning advice', '/blog'], ['Student admissions', '/apply']].map(([label, to]) => <Link key={to} to={to} className="rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold">{label}</Link>)}</div>

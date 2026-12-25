@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const db=new PGlite();
 const tenant='10000000-0000-4000-8000-000000000001';
 const reqA='20000000-0000-4000-8000-000000000001',reqB='20000000-0000-4000-8000-000000000002';
-const payload={name:'Example Learner',email:'learner@example.invalid',phone:'',subject:'Course interest - Class 9',message:'Parent or guardian\nSubjects: Physics · 1 subject · Quote requested · 3 × 45 min weekly'};
+const payload={study_profile:{support:'PRIVATE_EXAMPLE'},name:'Example Learner',email:'learner@example.invalid',phone:'',subject:'Course interest - Class 9',message:'Parent or guardian\nSubjects: Physics · 1 subject · Quote requested · 3 × 45 min weekly'};
 await db.exec(`
  CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
  CREATE TABLE public.tenants(id uuid PRIMARY KEY,slug text UNIQUE,status text);
@@ -47,6 +47,33 @@ for(const [title,source] of [['IELTS academic','ielts_preparation'],['University
  await prepare(request,'admissions',{...payload,subject:'Course interest - '+title});
  assert.equal((await db.query('SELECT source FROM public.applications WHERE programme_name=$1',[title])).rows[0].source,source);
 }
+await db.exec(`
+ create schema auth;
+ create function auth.uid() returns uuid language sql as $$ select '${reqA}'::uuid $$;
+ create schema unipathway_identity;
+ create function unipathway_identity.session_approved() returns boolean language sql as $$ select current_setting('test.verified')='yes' $$;
+ create function unipathway_identity.admissions_session_allowed() returns boolean language sql as $$ select true $$;
+ create function public.get_user_tenant_id(uuid) returns uuid language sql as $$ select current_setting('test.centre')::uuid $$;
+ create table public.user_roles(user_id uuid,tenant_id uuid,role text);
+ insert into public.user_roles values ('${reqA}','${tenant}','marketing_officer');
+ set test.verified='yes';
+ set test.centre='${tenant}';
+`);
+await db.exec(readFileSync('scripts/review/study-profile.sql','utf8'));
+const read=(role,asRole='authenticated')=>as(asRole,async()=> (await db.query('select public.read_study_profile($1,$2) as result',[lead.id,role])).rows[0].result);
+await assert.rejects(()=>read('centre_director','anon'),/permission denied/i);
+assert.equal(await read('marketing_officer'),null);
+assert.equal(await read('centre_director'),null);
+for(const role of ['centre_director','admissions_admin']){
+ await db.query('update public.user_roles set role=$1',[role]);
+ assert.deepEqual((await read(role)).profile,payload.study_profile);
+ await db.exec("set test.verified='no'");
+ assert.equal(await read(role),null);
+ await db.exec("set test.verified='yes';set test.centre='"+reqB+"'");
+ assert.equal(await read(role),null);
+ await db.exec("set test.centre='"+tenant+"'");
+}
+assert.ok(!JSON.stringify(lead).includes('PRIVATE_EXAMPLE'));
 await db.query("UPDATE public.tenants SET status='suspended'");
 await assert.rejects(()=>prepare(reqA,'admissions',payload),/Active admissions centre required/i);
 await db.close();

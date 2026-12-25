@@ -222,6 +222,7 @@ const Careers = lazy(() => import("./pages/promo/Careers"));
 const Jobs = lazy(() => import("./pages/promo/Jobs"));
 const January = lazy(() => import("./pages/planning/January"));
 const TutorApply = lazy(() => import("./pages/promo/TutorApply"));
+const StudyWithUs = lazy(() => import("./pages/promo/StudyWithUs"));
 const TeachWithUs = lazy(() => import("./pages/promo/TeachWithUs"));
 const StudentSupport = lazy(() => import("./pages/promo/StudentSupport"));
 const ResidentialPlanner = lazy(() => import("./pages/residential/ResidentialPlanner"));
@@ -412,6 +413,7 @@ function AppRoutes() {
         <Route path="/funded-courses" element={<FundedCourses />} />
         <Route path="/careers" element={<Careers />} />
         <Route path="/jobs" element={<Jobs />} />
+        <Route path="/study-with-us" element={<StudyWithUs />} />
         <Route path="/teach-with-us" element={<TeachWithUs />} />
         <Route path="/teach-with-us/apply" element={<TutorApply />} />
         <Route path="/student-support" element={<StudentSupport />} />

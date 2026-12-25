@@ -1,4 +1,8 @@
+import StudyDetails from './StudyDetails';
+import {useState} from 'react';
 type Lead = {
+  id?: string;
+  tenant_id?: string;
   source?: string | null;
   notes?: string | null;
   phone?: string | null;
@@ -32,6 +36,7 @@ export function enquiryReference(lead: Lead) {
   );
 }
 export function FamilyEnquiry({ lead }: { lead: Lead }) {
+  const [expanded,expand]=useState(false);
   const title = enquiryTitle(lead);
   if (!title) return null;
   const message = lead
@@ -40,13 +45,14 @@ export function FamilyEnquiry({ lead }: { lead: Lead }) {
     .replace(/^Applicant message: /, '');
   const number = (lead.phone || '').replace(/[ ()-]/g, '');
   return (
-    <details className="mt-2 max-w-md rounded-lg border bg-secondary/40 px-3 text-sm">
+    <details onToggle={e=>expand(e.currentTarget.open)} className="mt-2 max-w-md rounded-lg border bg-secondary/40 px-3 text-sm">
       <summary className="min-h-11 cursor-pointer py-3 font-semibold [overflow-wrap:anywhere]">
         {tuitionQuoteLead(lead) ? 'Tuition quote' : 'Course interest'} · {title}
       </summary>
       <p className="whitespace-pre-wrap pb-3 [overflow-wrap:anywhere]">
         {message}
       </p>
+      {expanded && title.startsWith('Study with us · ') && lead.id && lead.tenant_id && <StudyDetails id={lead.id} tenant={lead.tenant_id}/>}
       {/^\+?\d{7,15}$/.test(number) && (
         <a
           className="inline-flex min-h-11 items-center underline"

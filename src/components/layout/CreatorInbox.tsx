@@ -307,7 +307,15 @@ function Review({ target, label, role, changed, disabled }: Props) {
                     ))}
                   </select>
                 </label>
-                <h4 className="text-lg font-bold" dir="auto">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" className={button} disabled={page.ordinal <= 1} onClick={() => read(course, page.ordinal - 1)}>
+                    {t("Previous class", "Vorherige Unterrichtseinheit")}
+                  </button>
+                  <button type="button" className={button} disabled={page.ordinal >= course.count} onClick={() => read(course, page.ordinal + 1)}>
+                    {t("Next class", "Nächste Unterrichtseinheit")}
+                  </button>
+                </div>
+                <h4 aria-live="polite" className="text-lg font-bold" dir="auto">
                   {page.lesson.title}
                 </h4>
                 <p dir="auto">{page.lesson.objective}</p>
