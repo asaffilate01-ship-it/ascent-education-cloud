@@ -22336,6 +22336,7 @@ export type Database = {
         }
         Returns: Json
       }
+      uni_delivery_evidence: { Args: Record<PropertyKey, never>; Returns: Json }
       uni_department_mail: {
         Args: {
           p_centre: string
