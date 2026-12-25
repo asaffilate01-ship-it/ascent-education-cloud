@@ -1,3 +1,4 @@
+import {destinationIssue, reconcileClassChecks, type ClassCheck} from "@/lib/learning/creatorCheck";
 import { PackageReview } from "./PackageReview";
 import { useRef, useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,6 +43,7 @@ type Detail = {
 type Props = {
   target: string;
   label: string;
+  code?: string;
   role: string;
   changed: () => void;
   disabled?: boolean;
@@ -55,19 +57,22 @@ type Service = {
 const id = (s: unknown) =>
   typeof s === "string" &&
   /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(s);
+function textFits(value:unknown, limit:number, min=1) {
+  return typeof value==="string" && value.trim().length>=min && Array.from(value).length<=limit;
+}
 function verified(x: Detail, d: Edition, n: number) {
   const l = x?.lesson;
   return (
     x?.id === d.id &&
     x.ordinal === n &&
     x.revision === d.revision &&
-    typeof l?.title === "string" &&
-    sections.every(([k]) => typeof l[k] === "string") &&
+    textFits(l?.title,150,2) &&
+    sections.every(([k]) => textFits(l[k],3000)) &&
     Array.isArray(l.slides) &&
     l.slides.length === 6 &&
     l.slides.every(
       (s) =>
-        s && [s.title, s.body, s.support].every((v) => typeof v === "string"),
+        s && [s.title, s.body, s.support].every((v) => textFits(v,400)),
     ) &&
     ((x.draft === null && x.at === null) ||
       (id(x.draft) && !!x.at && Number.isFinite(Date.parse(x.at))))
@@ -76,13 +81,16 @@ function verified(x: Detail, d: Edition, n: number) {
 export default function CreatorInbox(props: Props) {
   return <Review key={JSON.stringify([props.role, props.target])} {...props} />;
 }
-function Review({ target, label, role, changed, disabled }: Props) {
+function Review({ target, label, code, role, changed, disabled }: Props) {
   const [open, show] = useState(false),
     [busy, setBusy] = useState(false),
     [notice, say] = useState("");
   const [rows, list] = useState<Edition[]>(),
     [course, select] = useState<Edition>(),
     [page, setPage] = useState<Detail>();
+  const [overview, setOverview] = useState<ReturnType<typeof reconcileClassChecks>>();
+  const [progress, setProgress] = useState(0);
+  const mismatch = course ? destinationIssue(course.title,label,code) : "";
   const [confirmed, confirm] = useState(false),
     [slide, move] = useState(0),
     live = useRef(true),
@@ -110,6 +118,7 @@ function Review({ target, label, role, changed, disabled }: Props) {
       await task();
     } catch {
       if (live.current) {
+        setOverview(undefined);
         setPage(undefined);
         select(undefined);
         list(undefined);
@@ -122,6 +131,7 @@ function Review({ target, label, role, changed, disabled }: Props) {
         );
       }
     } finally {
+      if (live.current) setProgress(0);
       locked.current = false;
       if (live.current) setBusy(false);
     }
@@ -129,6 +139,7 @@ function Review({ target, label, role, changed, disabled }: Props) {
   function load() {
     show(true);
     void run(async () => {
+      setOverview(undefined);
       list(undefined);
       select(undefined);
       setPage(undefined);
@@ -136,10 +147,11 @@ function Review({ target, label, role, changed, disabled }: Props) {
       const r = await call<Edition[]>("list");
       if (
         !Array.isArray(r) ||
+        new Set(r.map(v=>v?.id)).size!==r.length ||
         !r.every(
           (v) =>
             id(v?.id) &&
-            typeof v.title === "string" &&
+            textFits(v.title,300) &&
             typeof v.version === "string" &&
             Number.isInteger(v.revision) &&
             v.revision > 0 &&
@@ -158,6 +170,7 @@ function Review({ target, label, role, changed, disabled }: Props) {
   function read(d: Edition, n: number) {
     void run(async () => {
       setPage(undefined);
+      if (course?.id !== d.id) setOverview(undefined);
       select(d);
       confirm(false);
       move(0);
@@ -170,8 +183,28 @@ function Review({ target, label, role, changed, disabled }: Props) {
       setPage(x);
     });
   }
+  function checkEdition(d: Edition) {
+    void run(async () => {
+      confirm(false);
+      setOverview(undefined);
+      const checks: ClassCheck[] = [];
+      let currentPage: Detail | undefined;
+      for (let ordinal=1; ordinal<=d.count; ordinal++) {
+        if (!live.current) return;
+        setProgress(ordinal);
+        const detail = await call<Detail>("read",{event:d.id,revision:d.revision,ordinal});
+        if (!verified(detail,d,ordinal)) throw Error();
+        if (page?.ordinal===ordinal) currentPage=detail;
+        checks.push({ordinal,title:detail.lesson.title,draft:detail.draft});
+      }
+      const checked=reconcileClassChecks(checks,d.count,d.copied);
+      setPage(currentPage);
+      setOverview(checked);
+      say("Class structure and local copies checked. Academic approval and the central release are separate.");
+    });
+  }
   function copy() {
-    if (!course || !page || page.draft || !confirmed) return;
+    if (!course || !page || page.draft || mismatch || !confirmed) return;
     void run(async () => {
       const args = {
         event: course.id,
@@ -199,6 +232,7 @@ function Review({ target, label, role, changed, disabled }: Props) {
         throw Error();
       setPage(x);
       confirm(false);
+      setOverview(undefined);
       list((old) =>
         old?.map((d) =>
           d.id === course.id
@@ -260,7 +294,7 @@ function Review({ target, label, role, changed, disabled }: Props) {
           </button>
           <p role="status">
             {busy
-              ? t("Checking access and version…", "Zugriff und Version prüfen…")
+              ? progress && course ? `Checking class ${progress} of ${course.count}` : t("Checking access and version…", "Zugriff und Version prüfen…")
               : notice}
           </p>
           {rows && !disabled && !busy && <PackageReview school="UniPathway" de={german} />}
@@ -293,6 +327,24 @@ function Review({ target, label, role, changed, disabled }: Props) {
             </div>
             {course && page && current && (
               <>
+                <div className="min-w-0 space-y-2 rounded-xl border bg-secondary/40 p-3">
+                  <h4 className="font-semibold">Edition review</h4>
+                  <p>{course.title} · {course.version} · revision {course.revision}</p>
+                  <p>Destination · {label} {code}</p>
+                  {mismatch && <p role="alert" className="font-semibold text-destructive">{mismatch}</p>}
+                  <button type="button" className={button} onClick={()=>checkEdition(course)}>Check all classes</button>
+                  {overview && <>
+                    <p className="font-semibold">{overview.length} {overview.length===1?"class":"classes"} · {overview.length*6} slides · {overview.filter(x=>!x.copied).length} without a local copy</p>
+                    <ol aria-label="Edition classes" className="max-h-64 space-y-1 overflow-auto">
+                      {overview.map(row=><li key={row.ordinal}>
+                        <button type="button" className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-2 text-left hover:bg-accent aria-current:border-primary" aria-current={page.ordinal===row.ordinal?"step":undefined} onClick={()=>read(course,row.ordinal)}>
+                          <span className="min-w-0">{row.ordinal}. {row.title}</span>
+                          <span className="text-xs font-semibold">{row.copied?"Private copy":"No copy"}</span>
+                        </button>
+                      </li>)}
+                    </ol>
+                  </>}
+                </div>
                 <label className="block">
                   {t("Class", "Unterrichtseinheit")}
                   <select
@@ -379,6 +431,7 @@ function Review({ target, label, role, changed, disabled }: Props) {
                     <label className="flex min-h-11 items-center gap-2">
                       <input
                         type="checkbox"
+                        disabled={!!mismatch}
                         checked={confirmed}
                         onChange={(e) => confirm(e.target.checked)}
                       />
@@ -394,7 +447,7 @@ function Review({ target, label, role, changed, disabled }: Props) {
                         button +
                         " bg-primary text-primary-foreground hover:bg-primary/90"
                       }
-                      disabled={!confirmed}
+                      disabled={!!mismatch || !confirmed}
                       onClick={copy}
                     >
                       {t(
