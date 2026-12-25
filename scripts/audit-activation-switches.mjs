@@ -30,3 +30,4 @@ const unreviewed=rows.filter(row=>row.key.startsWith('VITE_UNIPATHWAY_')&&row.ke
 console.log('Unlisted UniPathway client keys:',missing.map(row=>row.key).join(', ')||'none');
 console.log('Unreviewed activation switches:',unreviewed.map(row=>row.key).join(', ')||'none');
 console.log('Inventory is advisory; indirect references, server secrets and hosted provider status require separate review.');
+if(process.argv.includes('--strict')&&(missing.length||unreviewed.length))process.exitCode=1;

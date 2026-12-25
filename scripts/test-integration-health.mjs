@@ -2,6 +2,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
+assert.equal(readFileSync('drizzle/migrations/0096_integration_health_receipts.sql','utf8'),readFileSync('scripts/review/integration-health.sql','utf8'),'Review any drift from the deployed health migration');
 const db = new PGlite(),
   read = (p) => readFileSync(p, 'utf8');
 try {
