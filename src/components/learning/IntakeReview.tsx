@@ -45,32 +45,33 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
  const records=data?.filter(r=>matches(r.programme_code))??[];
  const selection=records.filter(r=>(!day||r.proposed_on===day)&&[r.module_code,r.module_title,r.room,r.programme_code].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
  const visible=coverage?selection.filter(r=>needsReview(coverage.get(r.module_id)!,filter)):selection;
- const filters:[CoverageFilter,string][]=[['all','All proposals'],['content','No published lesson'],['staff','No tutor linked'],['overlap','Possible clashes'],['private','Private outlines']];
+ const filters:[CoverageFilter,string][]=[['all','All proposals'],['content','No published lesson'],['staff','No tutor linked'],['private','Private outlines'],
+  ['overlap','Possible clashes'],['room','Room clashes'],['tutor','Tutor clashes'],['module','Module clashes']];
  return <section aria-label="Private teaching review" className="surface-card mb-4 min-w-0 space-y-4 p-4 sm:p-6">
   <div className="flex flex-wrap items-center justify-between gap-3">
    <div><p className="text-xs font-semibold uppercase tracking-wide text-primary">January 2027 · Private</p>
    <h2 className="text-lg font-bold">Lesson drafts and proposed timetable</h2></div>
    <Button variant="outline" disabled={busy||!!task} className="min-h-11" onClick={load}>{busy?'Checking records…':data?'Refresh drafts':'Review lesson drafts'}</Button>
   </div>
-  <p className="text-sm text-muted-foreground">Pakistan time · Tutor keys included. No room or teacher is booked here. Verify availability, teaching rights and the live calendar separately.</p>
+  <p className="text-sm text-muted-foreground">Pakistan time · Tutor keys included. No room or teacher is booked here. Verify tutor credentials, availability and the live calendar separately.</p>
   {failed&&<p role="alert">The centre’s review queue could not be verified. Refresh the programme records and try again.</p>}
   {data&&<>
    <div className="flex flex-wrap gap-3">
-    <label className="min-w-0 flex-1 text-sm">Search drafts<Input className="mt-1 min-h-11" type="search" placeholder="Subject, code or room" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-    <label className="text-sm">Proposed date<select className="mt-1 block min-h-11 rounded-lg border bg-background px-3" value={day} onChange={e=>setDay(e.target.value)}>
+    <label className="min-w-0 flex-[1_1_13rem] text-sm">Search drafts<Input className="mt-1 min-h-11" type="search" placeholder="Subject, code or room" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+    <label className="min-w-0 flex-[1_1_9rem] text-sm sm:grow-0">Proposed date<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={day} onChange={e=>setDay(e.target.value)}>
      <option value="">All dates</option>{[...new Set(records.map(r=>r.proposed_on))].map(d=><option key={d}>{d}</option>)}
     </select></label>
    </div>
    {records.length>0&&(busy?<p role="status">Checking the timetable and lesson records…</p>:coverage?
     <div className="space-y-3 rounded-xl bg-muted/50 p-3">
      <h3 className="font-semibold">Teaching preparation</h3>
-     <div role="group" aria-label="Filter by preparation status" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+     <div role="group" aria-label="Filter by preparation status" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7rem,22%)),1fr))] gap-2">
       {filters.map(([key,label])=><button key={key} type="button" aria-pressed={filter===key}
-       onClick={()=>focusOn(key)} className="min-h-11 min-w-0 rounded-lg border bg-background p-3 text-left text-sm [overflow-wrap:anywhere] aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+       onClick={()=>focusOn(key)} className="min-h-11 min-w-0 rounded-lg border bg-background px-2 py-3 text-left text-sm [overflow-wrap:anywhere] aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
        <span className="block text-xl font-bold tabular-nums">{selection.filter(p=>needsReview(coverage.get(p.module_id)!,key)).length}</span>{label}
       </button>)}
      </div>
-     <p className="text-xs leading-relaxed">Counts reflect visible records and may overlap. Tutor links do not verify credentials or availability. Check recurring slots, other room names and any bookings outside this centre separately.</p>
+     <p className="text-xs leading-relaxed">Filters count selected drafts. We check all visible proposals and timetable entries at this centre. Each overlapping session counts once, even if both room and tutor match. Check recurring slots, alternative room names and external bookings separately.</p>
     </div>:<p role="alert">Lesson coverage, tutor links and possible clashes could not be checked. Refresh drafts to retry.</p>)}
    <p role="status" className="text-sm">{visible.length} of {records.length} visible drafts in this selection</p>
    {!visible.length&&<p>No matching drafts are available to this account.</p>}
@@ -106,6 +107,9 @@ function Preparation({row}:{row:Coverage}){
   <span className="rounded-md bg-muted px-2 py-1">{row.published?row.published+' published '+(row.published===1?'lesson':'lessons'):'No published lesson'}</span>
   <span className="rounded-md bg-muted px-2 py-1">{row.assigned?'Tutor linked · check credentials':'No tutor linked'}</span>
   {row.conflicts>0&&<span className="rounded-md border border-destructive px-2 py-1">Review overlap · {row.conflicts}</span>}
+  {row.roomConflicts>0&&<span className="rounded-md border border-destructive px-2 py-1">Room clash · {row.roomConflicts}</span>}
+  {row.tutorConflicts>0&&<span className="rounded-md border border-destructive px-2 py-1">Tutor clash · {row.tutorConflicts}</span>}
+  {row.moduleConflicts>0&&<span className="rounded-md border border-destructive px-2 py-1">Module clash · {row.moduleConflicts}</span>}
   {row.privateOutline&&<span className="rounded-md bg-muted px-2 py-1">Private outline</span>}
  </span>;
 }

@@ -33,3 +33,14 @@ it('keeps application responses out of the checklist and saves only after confir
  fireEvent.click(screen.getByText('Save note'));
  expect(rpc).toHaveBeenLastCalledWith('january_tutor_notes',{p_id:'id',p_body:value});
 });
+
+it('passes shared-room proposals across programmes to review while preserving programme and centre checks',()=>{
+ const otherProgramme={...p,id:'q',course_number:'UP-L4-BUS'};
+ const otherModule={...m,id:'n',programme_id:'q',code:'BUS401',title:'Business'};
+ const other={...row,programme_id:'q',programme_code:otherProgramme.course_number,module_id:'n',
+  module_code:otherModule.code,module_title:otherModule.title,start_time:'09:30',end_time:'11:00'};
+ const check=(second:typeof other)=>checkedProposals([row,second],'a',[p,otherProgramme],[m,otherModule]);
+ expect(check(other)).toEqual([row,other]);
+ expect(()=>check({...other,tenant_id:'b'})).toThrow();
+ expect(()=>check({...other,capacity:10})).toThrow();
+});
