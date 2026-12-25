@@ -113,7 +113,7 @@ function RoleActions({
           </p>
         </div>
         <Link
-          to="/workspace"
+          to={workspacePath("/workspace", search)}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 py-2 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Grid2X2 className="size-4 shrink-0" aria-hidden="true" />
@@ -129,7 +129,7 @@ function RoleActions({
       </div>
       <nav
         aria-label="Dashboard quick actions"
-        className="mt-1 grid grid-cols-2 gap-2 md:[grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]"
+        className="mt-1 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))] md:[grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]"
       >
         {entries.map(({ label, to, i }) => {
           const Icon = icons[guide.icons[i] || 'grid'];
@@ -137,14 +137,14 @@ function RoleActions({
             <Link
               key={to}
               to={workspacePath(to, search)}
-              className="group flex min-h-12 min-w-0 items-center gap-2 rounded-xl border bg-background p-2 max-[359px]:flex-col max-[359px]:items-start sm:p-3 text-sm font-semibold first:border-primary first:bg-primary first:text-primary-foreground hover:border-primary/40 hover:bg-secondary first:hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="group relative flex min-h-24 min-w-0 flex-col items-start gap-2 rounded-2xl border bg-background p-3 shadow-sm hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-4 text-sm font-semibold first:border-primary first:bg-primary first:text-primary-foreground hover:border-primary/40 hover:bg-secondary first:hover:bg-primary/90 motion-safe:transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              <span className="flex shrink-0 items-center justify-center text-primary group-first:text-primary-foreground">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary group-first:bg-white/20 group-first:text-primary-foreground">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1 break-words">{label}</span>
+              <span className="w-full min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
               <ArrowUpRight
-                className="hidden size-4 shrink-0 text-muted-foreground group-first:text-primary-foreground 2xl:block"
+                className="absolute right-3 top-3 size-4 text-muted-foreground group-first:text-primary-foreground"
                 aria-hidden="true"
               />
             </Link>

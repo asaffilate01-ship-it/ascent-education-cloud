@@ -1,3 +1,4 @@
+import WhatsAppWidget from '@/components/WhatsAppWidget';
 import PublicHero from '@/components/PublicHero';
 import PakistanTradingAcademy from '@/components/finance/PakistanTradingAcademy';
 import QuantitySurveyingCatalogue from '@/components/construction/QuantitySurveyingCatalogue';
@@ -94,10 +95,22 @@ export default function TenantCoursesPage() {
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
 <PublicHero topic="guidance">          <p className="text-label text-success">Qualifications in Pakistan</p>
           <h1 className="mt-4 max-w-2xl text-3xl sm:text-5xl font-bold">Find the qualification for your next step.</h1>
-          <p className="text-muted-foreground mt-5 max-w-xl text-sm sm:text-base">
-            Browse Level 3–5 diplomas in business, computing and accounting, with progression options to explore.
+          <p className="mt-4 max-w-xl text-base text-muted-foreground">
+            {pakistanCatalogue ? 'Explore tuition, professional exams and qualifications. Ask admissions about start dates, fees and online or classroom study.' : 'Browse Level 3–5 qualifications in business, computing and accounting.'}
           </p>
-          <div className="mt-7 flex flex-wrap gap-3 text-sm"><CourseLink to="/tuition" className="font-bold text-success hover:underline">Looking for school tuition? →</CourseLink><CourseLink to="/employer-learning" className="font-bold text-success hover:underline">Learning for your team? →</CourseLink>{pakistanCatalogue&&<CourseLink to="/trading-academy" className="font-bold text-success hover:underline">UniPathway Trading Academy →</CourseLink>}{pakistanCatalogue&&<CourseLink to="/quantity-surveying" className="font-bold text-success hover:underline">Quantity Surveying &amp; Construction Academy →</CourseLink>}</div></PublicHero>
+          {pakistanCatalogue&&<div className="mt-5 flex flex-wrap gap-2">
+            <Button asChild className="min-h-11"><CourseLink to="/schools">Explore all 12 schools</CourseLink></Button>
+            <Button asChild variant="outline" className="min-h-11"><CourseLink to="/study-with-us">Study with us</CourseLink></Button>
+          </div>}
+          <nav aria-label="More study options" className="mt-5 grid gap-2 text-sm sm:grid-cols-2">
+            {[
+              ['/tuition','School tuition'],['/employer-learning','Employer training'],
+              ...(pakistanCatalogue?[['/trading-academy','UniPathway Trading Academy'],['/quantity-surveying','Quantity Surveying & Construction Academy']]:[])
+            ].map(([path,label])=><CourseLink key={path} to={path} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border bg-background px-3 py-2 font-semibold hover:border-primary">
+              {label}<ArrowRight aria-hidden className="size-4 shrink-0"/>
+            </CourseLink>)}
+          </nav>
+          {pakistanCatalogue&&<div className="mt-4"><WhatsAppWidget inline /></div>}</PublicHero>
         </div>
       </section>
 

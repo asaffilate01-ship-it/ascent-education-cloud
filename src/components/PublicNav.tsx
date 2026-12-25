@@ -9,7 +9,7 @@ import BrandLogo from '@/components/BrandLogo';
 import PublicBottomNav from '@/components/PublicBottomNav';
 import { cn } from '@/lib/utils';
 import { routePhase } from '@/lib/launchPhases';
-import { teachingSchools } from '@/lib/schoolRoutes';
+import { schoolRoutes, teachingSchools } from '@/lib/schoolRoutes';
 import { Monitor, ChartColumn, Calculator, HeartHandshake, Map, Utensils, Plane, Ruler, Palette, Flower2, Languages, Atom } from 'lucide-react';
 import { isMobileTabActive } from '@/lib/mobileTabRoutes';
 
@@ -138,9 +138,9 @@ export default function PublicNav() {
   // Campaign pages already have dedicated contact actions. Keep admissions off tutor forms.
   const teaching = /^\/teach-with-us(?:\/apply)?\/?$/.test(pathname);
   const studying = /^\/study-with-us\/?$/.test(pathname);
-  const school = teachingSchools.find(s => pathname === '/schools/' + s.slug);
+  const school = schoolRoutes.find(s => pathname.replace(/\/$/,'') === '/schools/' + s.slug);
   const studyPath = '/study-with-us' + (school ? '?school=' + school.slug : '');
-  const directContact = teaching || studying || pathname.startsWith('/tuition/') || pathname==='/prospectus' || /^\/(?:(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
+  const directContact = /^\/(schools|tenant\/unipathway\/courses)\/?$/.test(pathname) || teaching || studying || pathname.startsWith('/tuition/') || pathname==='/prospectus' || /^\/(?:(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
   const courseSection = !studying && !teaching && isMobileTabActive('/study', pathname);
   const abroadSection = isMobileTabActive('/international-study', pathname);
   // Selecting a link to this same path still completes the navigation task.

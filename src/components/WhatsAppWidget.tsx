@@ -4,7 +4,7 @@ import { X, ArrowUpRight } from 'lucide-react';
 import { WhatsappGlyph } from '@/components/SocialIcons';
 import { SOCIAL_LINKS } from '@/lib/publicContact';
 
-export default function WhatsAppWidget() {
+export default function WhatsAppWidget({inline=false}:{inline?:boolean}={}) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('Hello UniPathway, I would like advice about courses.');
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -14,8 +14,8 @@ export default function WhatsAppWidget() {
   useEffect(() => { if (open) closeRef.current?.focus(); }, [open]);
   const url = SOCIAL_LINKS.whatsapp ? new URL(SOCIAL_LINKS.whatsapp) : null;
   if (url) url.searchParams.set('text', message.trim());
-  return <aside aria-label="WhatsApp contact" className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 z-[60] lg:bottom-6">
-    {open && <section role="dialog" aria-modal="false" aria-labelledby="whatsapp-title" onKeyDown={e => { if (e.key === 'Escape') close(); }} className="mb-3 flex max-h-[calc(100dvh-12rem)] w-[350px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xl">
+  return <aside aria-label="WhatsApp contact" className={inline?"min-w-0 max-w-full":"fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-4 max-w-[calc(100vw-2rem)] z-[60] lg:bottom-6"}>
+    {open && <section role="dialog" aria-modal="false" aria-labelledby="whatsapp-title" onKeyDown={e => { if (e.key === 'Escape') close(); }} className="mb-3 flex max-h-[calc(100dvh-12rem)] w-[350px] max-w-full flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xl">
       <header className="flex items-center gap-3 bg-primary p-4 text-primary-foreground">
         <WhatsappGlyph className="size-8 shrink-0" />
         <div className="flex-1"><h2 id="whatsapp-title" className="font-bold">Chat with UniPathway</h2><p className="text-xs opacity-80">Course advice & admissions</p></div>
@@ -30,6 +30,6 @@ export default function WhatsAppWidget() {
         <p className="text-xs leading-relaxed text-muted-foreground">{url ? 'Opens WhatsApp with your draft. Your message is sent only when you send it there.' : 'You can reach our admissions team using the contact form.'}</p>
       </div>
     </section>}
-    <button type="button" onClick={open ? close : show} aria-expanded={open} aria-label={open ? 'Close WhatsApp widget' : 'Open WhatsApp chat'} className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full border border-success/30 bg-primary p-[12px] text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-success focus-visible:ring-offset-2 lg:min-h-[56px] lg:gap-2 lg:px-4"><WhatsappGlyph className="size-[24px] shrink-0 text-green-300" /><span className="hidden lg:inline">Chat with us</span></button>
+    <button type="button" onClick={open ? close : show} aria-expanded={open} aria-label={open ? 'Close WhatsApp widget' : 'Open WhatsApp chat'} className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-full border border-success/30 bg-primary p-[12px] text-sm font-bold text-primary-foreground shadow-lg hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-success focus-visible:ring-offset-2 lg:min-h-[56px] lg:gap-2 lg:px-4"><WhatsappGlyph className="size-[24px] shrink-0 text-green-300" /><span className={inline?"ml-2":"hidden lg:inline"}>Chat with us</span></button>
   </aside>;
 }

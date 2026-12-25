@@ -159,3 +159,30 @@ test('mobile study and teaching shortcuts stay visible and preserve the enquiry'
   await teach.click();
   await expect(page).toHaveURL(/\/teach-with-us$/);
 });
+
+test('directory contact stays in flow and market enquiries keep their study area',async({page})=>{
+ test.setTimeout(130000);
+ await page.route('**/*',r=>['127.0.0.1','localhost'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
+ await page.setViewportSize({width:360,height:844});
+ await page.goto('/tenant/unipathway/courses',{timeout:60000});
+ await page.getByRole('dialog',{name:'Cookie preferences'}).waitFor({timeout:45000});
+ await dismissConsent(page);
+ for(const place of ['courses','schools']){
+  const contact=page.getByLabel('WhatsApp contact',{exact:true});
+  await expect(contact).toHaveCount(1);
+  expect(await contact.evaluate(el=>getComputedStyle(el).position)).not.toBe('fixed');
+  await contact.getByRole('button',{name:'Open WhatsApp chat'}).click();
+  for(const width of [320,390,768,1440]){
+   await page.setViewportSize({width,height:844});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  }
+  await page.keyboard.press('Escape');
+  await expect(contact.getByRole('dialog')).toHaveCount(0);
+  if(place==='courses'){
+   await page.getByRole('main').getByRole('link',{name:'Explore all 12 schools'}).click();
+   await expect(page.getByRole('heading',{name:'Explore our schools'})).toBeVisible();
+  }
+ }
+ await page.goto('/schools/markets');
+ await expect(page.locator('header').first().getByRole('link',{name:'Study with us',exact:true})).toHaveAttribute('href','/study-with-us?school=markets');
+});

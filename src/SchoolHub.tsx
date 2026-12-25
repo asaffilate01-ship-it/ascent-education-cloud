@@ -1,3 +1,4 @@
+import WhatsAppWidget from '@/components/WhatsAppWidget';
 import { academyCatalogue } from "./academyCatalogue";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -217,7 +218,7 @@ function ClassLinks() {
   </nav>;
 }
 
-export function SchoolDirectory() {
+export function SchoolDirectory({contact=false}:{contact?:boolean}={}) {
   const searchBox = useRef<HTMLInputElement>(null);
   const [params] = useSearchParams();
   const [search, setSearch] = useState(() => (params.get("school") || "").slice(0,120));
@@ -277,6 +278,10 @@ export function SchoolDirectory() {
         }}>{label}</button>)}
       </nav>}
       {search && <button type="button" className="min-h-11 font-semibold underline" onClick={()=>{ setSearch(""); searchBox.current?.focus(); }}>Clear search</button>}
+      {contact&&<div className="my-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-muted p-3">
+       <Link className="inline-flex min-h-11 items-center font-semibold text-primary underline" to="/study-with-us">Ask about a course</Link>
+       <WhatsAppWidget inline />
+      </div>}
       {sections.map(([name, slugs]) => {
         const group = slugs.flatMap(slug => matches.filter(s => s.slug === slug));
         if (!group.length) return null;
@@ -466,7 +471,7 @@ export default function SchoolPage({slug,catalogue}: {slug?: string; catalogue?:
         <CourseList key={slug} travel={slug==="travel"} />
       </> : !school ? <>
         <h1 className="sr-only">UniPathway schools</h1>
-        <SchoolDirectory />
+        <SchoolDirectory contact />
       </> : <>
         <Link className="mb-4 inline-flex min-h-12 items-center gap-2 font-semibold" to="/schools">
           <ArrowLeft size={18} aria-hidden />All schools

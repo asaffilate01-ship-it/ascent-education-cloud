@@ -1,3 +1,4 @@
+import { useWorkspacePosition } from './useWorkspacePosition';
 import AcademicDesk from "@/components/AcademicDesk";
 import {SubjectProvider} from '@/components/labs/SubjectDesk';
 import PersonalBooks from '../tuition/PersonalBooks';
@@ -46,6 +47,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
 
   const verified = !!user && activeRoleVerified(user);
   const homePath = verified ? ROLE_HOME[user.role] : undefined;
+  useWorkspacePosition(verified ? JSON.stringify([user.id,user.tenantId,user.role,user.roles]) : '', homePath === location.pathname);
   const roleLabel = verified ? (user.role === 'superadmin' ? 'Platform Owner' : ROLE_LABELS[user.role]) : 'Your workspace';
   const showBreadcrumb = !!homePath && location.pathname.replace(/\/+$/, '') !== homePath;
 
@@ -104,7 +106,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
             {verified && user && (homePath === location.pathname ||
               ['/communications','/case-files','/messaging','/notifications'].includes(location.pathname)) && (
               <nav aria-label="Dashboard tools" className="mb-5 rounded-2xl border bg-card p-1.5 shadow-sm">
-                <div className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
                   {[
                     {to:'/communications',label:canRequestDomainMail(user)?'Email':'Communications',Icon:Mail},
                     ...(caseRoles.includes(user.role) && user.tenantId
@@ -113,8 +115,8 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
                     {to:'/notifications',label:'Notifications',Icon:Bell},
                   ].map(({to,label,Icon}) => (
                     <Link key={to} to={to} aria-current={location.pathname===to?'page':undefined}
-                      className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2 text-sm font-semibold hover:bg-muted focus-visible:ring-2 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-4">
-                      <Icon aria-hidden className="size-4 shrink-0"/>{label}
+                      className="group last:odd:col-span-2 sm:last:odd:col-span-1 flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border border-border/60 bg-background p-2 text-center text-xs font-semibold shadow-sm motion-safe:transition hover:border-primary/30 hover:shadow-md sm:flex-row sm:justify-start sm:gap-3 sm:text-left sm:text-sm focus-visible:ring-2 aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-4">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-900 group-even:bg-sky-100 group-even:text-sky-900 dark:bg-teal-950 dark:text-teal-200 dark:group-even:bg-sky-950 dark:group-even:text-sky-200"><Icon aria-hidden className="size-5"/></span><span className="min-w-0 break-words">{label}</span>
                     </Link>
                   ))}
                 </div>

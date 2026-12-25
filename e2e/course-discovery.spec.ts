@@ -164,7 +164,7 @@ test('career shortcuts activate tabs and failed reads offer explicit retry',asyn
  await context.route('https://unipathway-browser-ci.invalid/**',route=>{
   const url=new URL(route.request().url()),name=url.pathname.split('/').at(-1);let data:unknown=[];
   if(name==='profiles')data={full_name:'Synthetic learner',tenant_id:tenant};else if(name==='user_roles')data=[{role:'student',tenant_id:tenant}];else if(url.pathname.endsWith('/auth/v1/user'))data=user;
-  if(fail&&(name==='partner_universities'||name==='job_listings'))return route.fulfill({status:503,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify({message:'Synthetic unavailable'})});
+  if(fail&&(name==='partner_universities_public'||name==='job_listings'))return route.fulfill({status:503,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify({message:'Synthetic unavailable'})});
   return route.fulfill({status:200,headers:{'access-control-allow-origin':'*','content-type':'application/json'},body:JSON.stringify(data)});
  });
  await page.goto('/student/career');
