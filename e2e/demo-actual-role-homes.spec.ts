@@ -280,3 +280,29 @@ test('academic director can prepare January content without booking, approving o
  expect(fixture.requests.filter(r=>r.name==='uni_course_studio').map(r=>r.body?.p_action)).toEqual(['modules','view']);
  expect(fixture.requests.filter(r=>['scheduled_lectures','uni_teaching_review_queue','unipathway_lessons'].includes(r.name)&&!['GET','OPTIONS','HEAD'].includes(r.method))).toEqual([]);
 });
+
+test('director collects centre evidence without saving decisions or assigning staff',async({context,page})=>{
+ test.setTimeout(120000);
+ const keys=['teams_classroom_smoke_test','course_materials_approved','cloud_lab_lifecycle_e2e'];
+ const fixture=await academicRecords(context,'centre_director',{
+ production_readiness_checks:keys.map((check_key,i)=>({id:'check-'+i,tenant_id:tenant,check_key,category:'Launch',revision:1,status:'pending',notes:null,checked_at:null,checked_by:null,evidence_reference:null,valid_until:null})),
+ unipathway_staff_tasks:[]});
+ await page.setViewportSize({width:360,height:900});
+ await page.goto('/director/readiness',{timeout:60000});
+ await page.getByRole('dialog',{name:'Cookie preferences'}).waitFor({state:'visible',timeout:45000});
+ await dismissConsent(page);
+ await page.getByText('Collect launch evidence · 3 outstanding').click();
+ await page.getByLabel('Evidence view').selectOption('mandatory');
+ await expect(page.getByText('Showing 2 of 3 registered checks')).toBeVisible();
+ await page.getByLabel('Find a check').fill('Teams classroom');
+ await expect(page.getByText('Showing 1 of 3 registered checks')).toBeVisible();
+ for(const width of [360,768,1440]){
+  await page.setViewportSize({width,height:900});
+  expect(await page.getByLabel('Evidence area').evaluate(el=>{const card=el.closest('details')!;return card.scrollWidth-card.clientWidth})).toBeLessThanOrEqual(1);
+ }
+ await page.getByRole('button',{name:'Review record for teams classroom smoke test'}).click();
+ await expect(page.locator('#readiness-check-check-0 summary')).toBeFocused();
+ await page.getByRole('button',{name:'Evidence tasks for teams classroom smoke test'}).click();
+ await expect(page.getByRole('dialog').getByText('Evidence · teams classroom smoke test',{exact:true}).first()).toBeVisible();
+ expect(fixture.requests.filter(r=>/readiness|staff_tasks/.test(r.name)&&!['GET','OPTIONS'].includes(r.method))).toHaveLength(0);
+});
