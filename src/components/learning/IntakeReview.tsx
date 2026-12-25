@@ -1,5 +1,6 @@
 import {pagedRows,rowsByIds} from '@/lib/pagedRows';
 import {intakeCoverage,needsReview,type Coverage,type CoverageFilter,type Lesson,type Slot,type Assignment} from '@/lib/learning/intakeCoverage';
+import JanuaryPlanner from './JanuaryPlanner';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {db} from '@/lib/db';
@@ -13,6 +14,7 @@ type Props={tenant:string;school:string;programmes:Programme[];modules:Unit[];di
 export default function IntakeReview({tenant,school,programmes,modules,director}:Props){
  const [data,setData]=useState<Proposal[]>();
  const [coverage,setCoverage]=useState<Map<string,Coverage>>();
+ const [sources,setSources]=useState<{units:Assignment[];slots:Slot[]}>();
  const [filter,focusOn]=useState<CoverageFilter>('all');
  const [busy,setBusy]=useState(false),[failed,setFailed]=useState(false);
  const [query,setQuery]=useState(''),[day,setDay]=useState('');
@@ -20,7 +22,7 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
  const matches=(code:string|null)=>!school||programmeSchool(code)?.slug===school;
  const routes=programmes.filter(p=>p.course_number&&matches(p.course_number)&&Object.hasOwn(candidates,p.course_number));
  async function load(){
-  setBusy(true);setCoverage(undefined);focusOn('all');setTask(undefined);setFailed(false);setData(undefined);setDay('');setQuery('');
+  setBusy(true);setSources(undefined);setCoverage(undefined);focusOn('all');setTask(undefined);setFailed(false);setData(undefined);setDay('');setQuery('');
   try{
    const r=await db.from('uni_teaching_review_queue').select('tenant_id,programme_id,module_id,programme_code,module_code,module_title,lesson_sections,proposed_on,start_time,end_time,room,capacity,batch')
     .eq('tenant_id',tenant).eq('batch',batch).order('proposed_on').limit(70);
@@ -39,6 +41,7 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
       .eq('tenant_id',tenant).eq('is_active',true)),
     ]);
     setCoverage(intakeCoverage(tenant,proposals,assignments,lessons,slots));
+    setSources({units:assignments,slots});
    }catch{setCoverage(undefined)}
   }catch{setFailed(true)}finally{setBusy(false)}
  }
@@ -56,6 +59,7 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
   <p className="text-sm text-muted-foreground">Pakistan time · Tutor keys included. No room or teacher is booked here. Verify tutor credentials, availability and the live calendar separately.</p>
   {failed&&<p role="alert">The centre’s review queue could not be verified. Refresh the programme records and try again.</p>}
   {data&&<>
+   {coverage&&sources&&records.length>0&&<JanuaryPlanner key={JSON.stringify([tenant,school,director])} tenant={tenant} director={director} rows={data} visibleIds={records.map(r=>r.module_id)} coverage={coverage} {...sources}/>}
    <div className="flex flex-wrap gap-3">
     <label className="min-w-0 flex-[1_1_13rem] text-sm">Search drafts<Input className="mt-1 min-h-11" type="search" placeholder="Subject, code or room" value={query} onChange={e=>setQuery(e.target.value)}/></label>
     <label className="min-w-0 flex-[1_1_9rem] text-sm sm:grow-0">Proposed date<select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3" value={day} onChange={e=>setDay(e.target.value)}>
