@@ -121,7 +121,7 @@ function CourseDirectory({ query }: { query: string }) {
 function searchOptions(query:string) {
   return options.filter(link => matchesLocalSearch(link.label+' '+link.detail, query));
 }
-const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-2 py-2 xl:px-2.5 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
+const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-1.5 py-2 xl:px-2 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
 
 export default function PublicNav() {
   const headerRef = useRef<HTMLElement>(null);
@@ -183,9 +183,8 @@ export default function PublicNav() {
   }, [open]);
   return <>{!open && !directContact && <WhatsAppWidget />}{!open && <PublicBottomNav />}<header ref={headerRef} className={cn('sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-shadow', scrolled ? 'border-border shadow-surface-lg' : 'border-transparent')}>
     <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-2 xl:gap-x-3 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8 lg:px-4 xl:px-5">
-      <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-11 xl:h-12" /></Link>
-      <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-1 lg:flex">
-        <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={cn(linkCls(pathname === '/'), 'hidden xl:inline-flex')}>Home</Link>
+      <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-10 xl:h-12" /></Link>
+      <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-0 xl:gap-1 lg:flex">
         <Link to="/schools" className={cn(linkCls(pathname.startsWith("/schools")), "hidden xl:inline-flex")}>Schools</Link>
         <div>
           <button ref={coursesTrigger} type="button" aria-expanded={studyOpen} aria-current={courseSection ? 'location' : undefined} aria-controls="desktop-course-navigation" onClick={() => { setStudyOpen(!studyOpen); setDestinationsOpen(false); setCourseQuery(''); }} className={cn(linkCls(studyOpen || courseSection), 'inline-flex items-center gap-1')}>Courses <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', studyOpen && 'rotate-180')} /></button>
