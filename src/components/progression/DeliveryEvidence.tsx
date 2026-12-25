@@ -33,6 +33,7 @@ export default function DeliveryEvidence(props: Props) {
 type Scope = Props & { actor: string; tenant: string };
 function Panel(props: Scope) {
   const [open, show] = useState(false);
+  const school = teachingSchools.find(s => s.slug === props.slug);
   return (
     <section
       className="min-w-0 rounded-2xl border bg-card p-4 text-sm [overflow-wrap:anywhere]"
@@ -44,7 +45,13 @@ function Panel(props: Scope) {
         aria-expanded={open}
         onClick={() => show(!open)}
       >
-        Delivery records · 16 workstreams<span>{open ? 'Close' : 'Open'}</span>
+        <span className="min-w-0 pr-2">
+          Delivery records · 16 workstreams
+          <span className="block text-sm font-medium text-muted-foreground">
+            {school?.title ?? 'Centre-wide'}
+          </span>
+        </span>
+        <span>{open ? 'Close' : 'Open'}</span>
       </button>
       {open && <Records {...props} />}
     </section>

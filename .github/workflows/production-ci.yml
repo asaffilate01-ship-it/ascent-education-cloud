@@ -82,6 +82,7 @@ jobs:
           node scripts/test-domain-mail.mjs
           node --test services/education-link/*.test.mjs
           node scripts/test-creator-intake.mjs
+          node scripts/test-tuition-0478.mjs
           node scripts/test-omniqora-connector.mjs
           node scripts/test-attendance-scope.mjs
       - name: Classroom host scope and handoff checks
