@@ -112,7 +112,7 @@ function Records({ actor, tenant, slug, checks, now, assign }: Scope) {
               </div>
             ))}
           </div>
-          <ProgrammePreparation report={result} slug={slug} actor={actor} />
+          <ProgrammePreparation report={result} slug={slug} actor={actor} assign={assign} />
           {c.unmapped > 0 && (
             <p>
               {c.unmapped} programmes have no school match. They appear in the
