@@ -1,6 +1,12 @@
 import { useState, useRef } from "react";
 import { db } from "@/lib/db";
 import { Button } from "@/components/ui/button";
+const reviewFields = [
+ 'Identity and consent', 'Award issuer, level and validity', 'References and safeguarding',
+ 'Teaching sample and subject suitability', 'Centre membership and MFA',
+ 'Availability and timetable conflicts', 'Independent second review',
+];
+const outcomes = ['Pending','Request clarification','Evidence received for review','Escalate discrepancy'];
 type Note = { id: string; body: string; created: string };
 export default function CandidateNotes({
   candidate,
@@ -20,15 +26,14 @@ export default function CandidateNotes({
     const value=form?.[key];
     return Array.isArray(value)?!value.length:!value?.trim();
   }).map(([,label])=>label);
+  const [answers,answer]=useState<Record<string,string>>({});
+  const [next,choose]=useState('Request outstanding evidence');
   const checklist = [
     'Verification pending. Application responses are self-reported.',
     missing.length?'Clarify missing responses — '+missing.join(', '):'Review all supplied responses against independent records.',
-    'Identity and consent — pending review',
-    'Issuer, award, subject, level, validity and evidence reference — pending',
-    'References and safeguarding review — pending',
-    'Teaching sample and subject suitability — pending',
-    'Centre, availability and timetable conflicts — pending',
-    'Independent reviewer and next action — pending',
+    ...reviewFields.map(field=>field+' — '+(answers[field]||'Pending')),
+    'Next action — '+next,
+    'No appointment, access or allocation authorised by this note.',
   ].join('\n');
   const lock = useRef(false);
   async function read(save = false) {
@@ -49,7 +54,7 @@ export default function CandidateNotes({
       )
         throw Error();
       set(data.notes);
-      if (save) edit("");
+      if (save) {edit("");answer({});choose("Request outstanding evidence");}
     } catch {
       set(undefined);
       fail(true);
@@ -76,6 +81,18 @@ export default function CandidateNotes({
         </Button>
       ) : (
         <>
+          {form&&<details className="rounded-lg border p-3">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold">Record verification progress</summary>
+          <fieldset disabled={busy||!!body.trim()} className="grid min-w-0 gap-3 sm:grid-cols-2">
+          {reviewFields.map(field=><label key={field} className="min-w-0 text-sm">{field}
+          <select className="block min-h-11 w-full rounded-lg border bg-background px-2" value={answers[field]||'Pending'} onChange={e=>answer({...answers,[field]:e.target.value})}>
+          {outcomes.map(option=><option key={option}>{option}</option>)}</select></label>)}
+          <label className="min-w-0 text-sm">Next review action
+          <select className="block min-h-11 w-full rounded-lg border bg-background px-2" value={next} onChange={e=>choose(e.target.value)}>
+          {['Request outstanding evidence','Check issuer records','Arrange a teaching sample','Review safeguarding concerns','Request independent review','Recheck proposed hours'].map(option=><option key={option}>{option}</option>)}</select></label>
+          </fieldset>
+          <p className="my-2 text-sm">Prepare a note to include these selections. Review the text before saving. Clear the draft to change the selections.</p>
+          </details>}
           {form&&<Button type="button" variant="outline" disabled={busy||!!body.trim()} onClick={()=>edit(checklist)}>Prepare verification note</Button>}
           <form
             className="space-y-2"

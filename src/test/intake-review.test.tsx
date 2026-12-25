@@ -56,3 +56,19 @@ it('rejects a changed January source or destination and excludes the proposed ro
  expect(()=>prepareLesson('a','other',[p],[m],[row])).toThrow();
  expect(()=>prepareLesson('a',m.id,[p],[m],[row,row])).toThrow();
 });
+
+it('records outstanding checks without granting credentials or membership',async()=>{
+ rpc.mockResolvedValue({data:{tenant:'a',candidate:'id',notes:[]}});
+ render(<MemoryRouter><CandidateNotes candidate="id" tenant="a" form={{cv:'do not copy'}}/></MemoryRouter>);
+ fireEvent.click(screen.getByText('Load notes'));
+ fireEvent.click(await screen.findByText('Record verification progress'));
+ fireEvent.change(screen.getByLabelText('Availability and timetable conflicts'),{target:{value:'Request clarification'}});
+ fireEvent.change(screen.getByLabelText('Next review action'),{target:{value:'Recheck proposed hours'}});
+ fireEvent.click(screen.getByText('Prepare verification note'));
+ const note=(screen.getByRole('textbox') as HTMLTextAreaElement).value;
+ expect(note).toContain('Availability and timetable conflicts — Request clarification');
+ expect(note).toContain('Centre membership and MFA — Pending');
+ expect(note).toContain('Next action — Recheck proposed hours');
+ expect(note).not.toContain('do not copy');
+ expect(rpc).toHaveBeenCalledTimes(1);
+});

@@ -78,16 +78,18 @@ set test.actor='${actor}';set test.ok='yes';
   await db.exec(read("drizzle/migrations/0064_uni_course_studio.sql"));
   await db.exec(read("drizzle/migrations/0090_omniqora_lms_receiver.sql"));
   await db.exec(read("scripts/review/creator.sql"));
+  await db.exec(read("drizzle/migrations/0095_oq_inbox_course_identity_guard.sql"));
   const key = "b".repeat(64);
   await db.exec(`insert into oq_inbox.binding values('${brand}',encode(sha256(convert_to('${key}','UTF8')),'hex'),true);
 set request.headers='{"x-oq-delivery":"${key}"}';set role anon;`);
-  const send = async (revision, content, id = event) =>
+  const send = async (revision, content, id = event, identity = course) =>
     db.query("select public.oq_stage_v1($1)", [
-      JSON.stringify({ id, course, revision, content, institution: brand }),
+      JSON.stringify({ id, course:identity, revision, content, institution: brand }),
     ]);
   await assert.rejects(rpc("list"));
   await assert.rejects(send(1, { ...payload, answer: "forbidden" }));
   await send(1, payload);
+  await assert.rejects(send(1,payload,randomUUID(),randomUUID()),/another course/);
   await send(1, payload);
   await db.exec("set role authenticated");
   await assert.rejects(db.query("select * from oq_inbox.drafts"));
