@@ -129,7 +129,7 @@ function RoleActions({
       </div>
       <nav
         aria-label="Dashboard quick actions"
-        className="mt-1 grid grid-cols-2 gap-2 md:[grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]"
+        className="mt-1 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))] md:[grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]"
       >
         {entries.map(({ label, to, i }) => {
           const Icon = icons[guide.icons[i] || 'grid'];
@@ -142,7 +142,7 @@ function RoleActions({
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary group-first:bg-white/20 group-first:text-primary-foreground">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1 break-words">{label}</span>
+              <span className="w-full min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
               <ArrowUpRight
                 className="absolute right-3 top-3 size-4 text-muted-foreground group-first:text-primary-foreground"
                 aria-hidden="true"

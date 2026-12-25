@@ -106,7 +106,7 @@ export default function DashboardLayout({ children, title, subtitle, actions, sh
             {verified && user && (homePath === location.pathname ||
               ['/communications','/case-files','/messaging','/notifications'].includes(location.pathname)) && (
               <nav aria-label="Dashboard tools" className="mb-5 rounded-2xl border bg-card p-1.5 shadow-sm">
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
                   {[
                     {to:'/communications',label:canRequestDomainMail(user)?'Email':'Communications',Icon:Mail},
                     ...(caseRoles.includes(user.role) && user.tenantId
