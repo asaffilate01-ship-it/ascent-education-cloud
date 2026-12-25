@@ -166,7 +166,7 @@ export async function localPackStatus(from: string, to: string) {
     Promise.resolve().then(() =>
       engine?.available &&
       "processLocally" in engine.prototype &&
-      device.AudioContext
+      window.AudioContext
         ? engine.available({ langs: [from], processLocally: true })
         : "unavailable",
     ),
