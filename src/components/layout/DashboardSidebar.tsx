@@ -1,3 +1,4 @@
+import { useMenuPosition } from './useWorkspacePosition';
 import {useSubjects} from '@/components/labs/SubjectDesk';
 import {labVisible} from '@/lib/labs/subjectAccess';
 import BrandLogo from '@/components/BrandLogo';
@@ -687,9 +688,10 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
     return()=>{panel.removeEventListener('touchstart',touchStart);panel.removeEventListener('touchend',touchEnd);panel.removeEventListener('touchcancel',cancel)};
   },[mobileOpen]);
 
+  const sections = user && Array.isArray(user.roles) && user.roles.includes(user.role) ? getNavigationSections(user.role, navSearch).map(section=>({...section,items:section.items.filter(item=>labVisible(item.path,access.allowed,user.role))})).filter(section=>section.items.length) : [];
+  const navRef = useMenuPosition(JSON.stringify([user?.id,user?.tenantId,user?.role,user?.roles]), mobileOpen, collapsed, navSearch, sections.map(s=>[s.title,s.items.length].join(':')).join('|'));
   if (!user || !Array.isArray(user.roles) || !user.roles.includes(user.role)) return null;
 
-  const sections = getNavigationSections(user.role, navSearch).map(section=>({...section,items:section.items.filter(item=>labVisible(item.path,access.allowed,user.role))})).filter(section=>section.items.length);
   const isLandlord = user.role === 'superadmin';
 
   const sidebarContent = (
@@ -714,13 +716,13 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
       </div>
 
       {/* Nav */}
-      <nav aria-label="Workspace navigation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 px-2.5">
+      <nav ref={navRef} aria-label="Workspace navigation" className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 px-2.5">
         {!collapsed && <input type="search" ref={searchRef} maxLength={120} aria-label="Find a page" aria-describedby="sidebar-search-count" placeholder="Find a page…" value={navSearch} onChange={e => setNavSearch(e.target.value)} className="mb-3 w-full rounded-lg border border-sidebar-border bg-sidebar-accent px-3 py-2 text-sm text-sidebar-foreground" />}
         <p id="sidebar-search-count" role="status" className={navSearch.trim()?'mb-2 px-3 text-xs text-sidebar-foreground/90':'sr-only'}>{navSearch.trim()? `${sections.reduce((count,section)=>count+section.items.length,0)} matching pages`:'Search your authorised workspace pages by keyword.'}</p>
         {navSearch && <button type="button" onClick={() => { setNavSearch(''); searchRef.current?.focus(); }} className="mb-2 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-sidebar-foreground underline underline-offset-4 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring">Clear page search</button>}
         {navSearch && !sections.some(s => s.items.length) && <p className="px-3 text-sm">No matching pages. Try another name.</p>}
         {sections.map((section, si) => (
-          <details key={`${user.role}-${si}-${navSearch}`} open={collapsed || si === 0 || !!navSearch || section.items.some(i => i.path === location.pathname)} className={si > 0 ? (collapsed ? 'mt-2 border-t border-sidebar-border pt-2' : 'mt-5') : ''}>
+          <details data-group={section.title || String(si)} key={`${user.role}-${si}-${navSearch}`} open={collapsed || si === 0 || !!navSearch || section.items.some(i => i.path === location.pathname)} className={si > 0 ? (collapsed ? 'mt-2 border-t border-sidebar-border pt-2' : 'mt-5') : ''}>
             {(
 
               <summary className={collapsed ? "sr-only" : "min-h-11 cursor-pointer rounded-lg px-3 py-3 text-xs font-semibold text-sidebar-foreground/90 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"}>
@@ -736,14 +738,14 @@ export default function DashboardSidebar({collapsed: collapsedProp, onCollapsedC
                   title={item.label}
                   aria-label={item.label}
                   className={({ isActive }) =>
-                    `flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-default ${
+                    `flex min-h-11 items-center gap-2 px-2 py-1.5 rounded-xl text-sm font-medium transition-default ${
                       isActive
                         ? 'bg-sidebar-primary font-semibold text-sidebar-primary-foreground shadow-sm'
                         : 'text-sidebar-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent'
                     } ${collapsed ? 'justify-center' : ''}`
                   }
                 >
-                  <item.icon className="w-[18px] h-[18px] shrink-0" />
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/10"><item.icon aria-hidden="true" className="size-[18px]" /></span>
                   {!collapsed && <span className="min-w-0 break-words leading-snug">{item.label}</span>}
                 </NavLink>
               ))}

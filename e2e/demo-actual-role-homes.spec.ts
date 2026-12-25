@@ -330,3 +330,35 @@ test('director reviews required connections without activating a provider',async
  await expect(page.getByText('private provider message')).toHaveCount(0);
  expect(fixture.requests.filter(r=>/health|integrations|staff_tasks/.test(r.name)&&!['GET','OPTIONS'].includes(r.method))).toHaveLength(0);
 });
+
+for(const width of [1366,390]){
+ test(`lower workspace navigation stays in view and Back restores dashboard at ${width}px`,async({context,page})=>{
+  test.setTimeout(90000);
+  await context.route('**/*',r=>['127.0.0.1','localhost'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
+  await academicRecords(context,'student',{programmes:[],modules:[],student_enrolments:[]});
+  await page.setViewportSize({width,height:720});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(homeRows.find(r=>r.role==='student')!.home);
+  await dismissConsent(page);
+  const main=page.locator('#dashboard-content');
+  await expect(main).toBeVisible();
+  const open=async()=>{if(width<1024) await page.getByRole('button',{name:'Open navigation',exact:true}).click()};
+  await page.evaluate(()=>window.scrollTo({top:560,behavior:'instant'}));
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(400);
+  await open();
+  const nav=page.getByRole('navigation',{name:'Workspace navigation'});
+  const lower=nav.locator('a[href="/student/library"]');
+  await lower.evaluate(el=>{el.closest('details')!.open=true;el.scrollIntoView({block:'center',behavior:'instant'})});
+  await expect.poll(()=>nav.evaluate(el=>el.scrollTop)).toBeGreaterThan(20);
+  await lower.click();
+  await expect(page).toHaveURL(/\/student\/library$/);
+  await expect(main).toBeVisible();
+  await open();
+  await expect(lower).toBeInViewport({ratio:0.9});
+  await expect(lower).toHaveAttribute('aria-current','page');
+  await expect.poll(()=>nav.evaluate(el=>el.scrollTop)).toBeGreaterThan(20);
+  if(width<1024) await page.keyboard.press('Escape');
+  await page.goBack();
+  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(400);
+ });
+}
