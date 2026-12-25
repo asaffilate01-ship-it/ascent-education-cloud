@@ -202,7 +202,7 @@ jobs:
     needs: manifest-preflight
     # Playwright 1.58.2 does not support the Ubuntu 26.04 ubuntu-latest image.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       VITE_SUPABASE_URL: https://unipathway-browser-ci.invalid
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_ci_only
@@ -223,6 +223,10 @@ jobs:
         run: npx playwright test e2e/unipathway-ielts-admissions.spec.ts e2e/public-smoke.spec.ts e2e/jobs-entry.spec.ts e2e/school-journey.spec.ts e2e/production-workspace-upgrade.spec.ts e2e/assessment-evidence.spec.ts e2e/private-feedback.spec.ts e2e/centre-feedback.spec.ts e2e/course-discovery.spec.ts e2e/qualification-accessibility.spec.ts e2e/admissions-deadline-planner.spec.ts e2e/formative-practice-studio.spec.ts
       - name: Pakistan course enquiry selection, review and responsive editing (synthetic only)
         run: npx playwright test e2e/pakistan-course-enquiry.spec.ts --workers=1 --output=test-results/course-enquiry
+      - name: Study enquiries and reference retries (synthetic only)
+        env:
+          VITE_UNIPATHWAY_PUBLIC_MESSAGES_ENABLED: 'true'
+        run: npx playwright test e2e/study-with-us.spec.ts --workers=1 --output=test-results/study-with-us
       - name: Public fee guide and delivery navigation across device widths (synthetic only)
         run: npx playwright test e2e/january-fee-guide-navigation.spec.ts e2e/acquisition-delivery-navigation.spec.ts --workers=1 --output=test-results/admissions-navigation
       - name: Retain course enquiry responsive evidence before other suites clean output

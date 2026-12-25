@@ -11,7 +11,7 @@ export default function PrivacyPolicyPage() {
 
       <main id="main-content" tabIndex={-1} className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
         <h1 className="text-3xl font-bold mb-2">Privacy Policy</h1>
-        <p className="text-muted-foreground mb-8">Last updated: 16 March 2026</p>
+        <p className="text-muted-foreground mb-8">Last updated: 25 December 2026</p>
 
         <div className="prose prose-sm max-w-none space-y-6 text-foreground/80">
           <section>
@@ -22,6 +22,7 @@ export default function PrivacyPolicyPage() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">2. Data We Collect</h2>
             <ul className="list-disc pl-5 space-y-1">
+              <li><strong>Study enquiries.</strong> We use contact details and study interests to respond to requests. The admissions team and centre directors can review the learner’s age, education, goals, support preferences, schedule, device access and funding plans. We ask for a parent or guardian’s contact for learners under 18. Please leave out medical details, ID numbers and financial account information.</li>
               <li><strong>Account data:</strong> Name, email, phone number, role, and profile photo.</li>
               <li><strong>Education data:</strong> Enrolment records, grades, attendance, submissions, and progression history.</li>
               <li><strong>Financial data:</strong> Invoice records, payment status, and instalment plans.</li>

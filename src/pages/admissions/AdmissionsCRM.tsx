@@ -64,7 +64,7 @@ function AdmissionsWorkspace() {
   const search = (params.get('q') || '').slice(0, 120);
   const stageFilter = PIPELINE_STAGES.some(stage => stage.key === params.get('stage')) ? params.get('stage')! : 'all';
   const destFilter = ['pakistan', 'germany', 'uk', 'usa', 'canada', 'australia'].includes(params.get('destination') || '') ? params.get('destination')! : 'all';
-  const sourceFilter = ['quotes','family','ielts', 'university', 'consultation','introductory','centre-visit','agent'].includes(params.get('source') || '') ? params.get('source')! : 'all';
+  const sourceFilter = ['study','quotes','family','ielts', 'university', 'consultation','introductory','centre-visit','agent'].includes(params.get('source') || '') ? params.get('source')! : 'all';
   const setFilter = (key: 'q' | 'stage' | 'source' | 'destination' | 'view', value: string) => {
     setParams(current => {
       const next = new URLSearchParams(current);
@@ -96,6 +96,7 @@ function AdmissionsWorkspace() {
   const filtered = scoped.filter((app) => {
     if (stageFilter !== 'all' && app.stage !== stageFilter) return false;
     const source = (app.source || '').toLowerCase();
+    if (sourceFilter === 'study' && !enquiryTitle(app).startsWith('Study with us · ')) return false;
     if (sourceFilter === 'quotes' && !tuitionQuoteLead(app)) return false;
     if (sourceFilter === 'family' && !enquiryTitle(app)) return false;
     if (sourceFilter === 'agent' && source !== 'agent_referral') return false;
@@ -186,6 +187,7 @@ function AdmissionsWorkspace() {
           <SelectTrigger aria-label="Filter by lead source" className="h-auto min-h-11 w-full min-w-0 text-sm [&>span]:line-clamp-none [&>span]:whitespace-normal [&>span]:text-left"><SelectValue placeholder="Lead source" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All lead sources</SelectItem>
+            <SelectItem value="study">Study with us</SelectItem>
             <SelectItem value="quotes">Tuition quotes</SelectItem>
             <SelectItem value="family">Course and tuition interest</SelectItem>
             <SelectItem value="ielts">IELTS enquiries</SelectItem>

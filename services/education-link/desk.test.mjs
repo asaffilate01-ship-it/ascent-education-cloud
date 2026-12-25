@@ -76,6 +76,7 @@ for (const org of ["unipathway"])
       { tenant: randomUUID() },
       { uid: randomUUID() },
       { role: "director" },
+      { path: "/" + randomUUID() + "/review-batch" },
       { path: "/../settings" },
       { path: "//elsewhere.invalid" },
       { path: "/" + randomUUID() + "/study", payload: {} },

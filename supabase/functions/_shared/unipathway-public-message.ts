@@ -1,3 +1,4 @@
+import {areas,parseStudy,type StudyProfile} from './study-profile.ts';
 import { emailLogo } from './email-brand.mjs';
 import {validateSecureContact} from './unipathway-secure-contact.ts';
 export const MAIL_FROM='UniPathway <notifications@unipathway.pk>';
@@ -5,7 +6,7 @@ export const MESSAGE_TEAMS={admissions:'admissions@unipathway.pk',recruitment:'j
 export type MessageChannel=keyof typeof MESSAGE_TEAMS;
 const roles=['Tutor','Lecturer','Both / flexible'] as const;
 const modes=['Online','Hybrid','In-class (Jhelum)','Flexible'] as const;
-export type MessagePayload={name:string;email:string;phone:string;subject:string;message:string;role?:string;mode?:string;subjects?:string;qualifications?:string;availability?:string};
+export type MessagePayload={study_profile?:StudyProfile;name:string;email:string;phone:string;subject:string;message:string;role?:string;mode?:string;subjects?:string;qualifications?:string;availability?:string};
 export type PublicMessage={requestId:string;channel:MessageChannel;captchaToken:string;payload:MessagePayload};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const singleMailbox=(email:string)=>/^[a-z0-9][a-z0-9._%+-]{0,63}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(email)&&!email.split('@')[0].includes('..')&&!email.split('@')[0].endsWith('.');
@@ -19,6 +20,15 @@ export function parsePublicMessage(input:unknown):PublicMessage|null{
  const v=input as Record<string,unknown>;
  if(v.tenant_slug!=='unipathway'||v.privacy_acknowledged!==true||typeof v.request_id!=='string'||!uuid.test(v.request_id)||(typeof v.channel!=='string'||!['admissions','recruitment'].includes(v.channel)))return null;
  const channel=v.channel as MessageChannel;
+ if(Object.hasOwn(v,'study_profile')){
+  if(channel!=='admissions'||Object.keys(v).some(k=>!['tenant_slug','privacy_acknowledged','request_id','channel','captcha_token','study_profile'].includes(k)))return null;
+  const profile=parseStudy(v.study_profile);
+  if(!profile)return null;
+  const parsed=parsePublicMessage({tenant_slug:v.tenant_slug,privacy_acknowledged:true,channel,request_id:v.request_id,captcha_token:v.captcha_token,
+   name:profile.contact||profile.learner,email:profile.email,phone:profile.phone,subject:'Course interest - Study with us · '+areas[profile.area][0],
+   message:'Open the private study profile in Admissions using the reference below.'});
+  return parsed?{...parsed,payload:{...parsed.payload,study_profile:profile}}:null;
+ }
  const allowed=new Set(['tenant_slug','privacy_acknowledged','request_id','channel','captcha_token','name','email','phone','subject','message',...(channel==='recruitment'?['role','mode','subjects','qualifications','availability']:[])]);
  if(Object.keys(v).some(key=>!allowed.has(key)))return null;
  if(channel==='admissions'){
@@ -48,7 +58,7 @@ export function publicMessageEmails(message:PublicMessage){
  const course=payload.subject.startsWith('Course interest - ')||payload.subject==='Course Enquiry';
  const quote=course&&(/(?:1 subject|[34] subjects) · Quote requested · /.test(payload.message)||
   (payload.subject.startsWith('Course interest - School tuition · ')&&payload.message.includes('Ask for a tailored quote')));
- const label=recruitment?'Teaching expression of interest':quote?'Tuition quote request':course?'Course interest':'Admissions enquiry';
+ const label=payload.study_profile?'Study with us enquiry':recruitment?'Teaching expression of interest':quote?'Tuition quote request':course?'Course interest':'Admissions enquiry';
  const first=payload.name.split(/\s+/)[0];
  const greeting=!recruitment&&/^[\p{L}\p{M}'’-]{1,40}$/u.test(first)?'Hello '+first+',':'Hello,';
  const lines=[['Reference',requestId],['Name',payload.name],['Email',payload.email],['Phone',payload.phone||'Not supplied'],['Subject',payload.subject],...(recruitment?[['Role',payload.role||''],['Teaching mode',payload.mode||''],['Subjects',payload.subjects||''],['Qualifications',payload.qualifications||''],['Availability',payload.availability||'']]:[]),['Message',payload.message]];

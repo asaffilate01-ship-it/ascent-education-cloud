@@ -109,13 +109,14 @@ function Desk({ access }: { access: Access }) {
 export default function AcademicDesk({ centre }: { centre?: string }) {
   const [grants, setGrants] = useState<Access[]>([]);
   useEffect(() => {
+    if (typeof supabase.auth?.onAuthStateChange !== "function") return;
     let alive = true;
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!alive) return;
       const user = session?.user;
-      const map = user?.app_metadata?.academic_delivery as
+      const map = user?.app_metadata?.["academic_delivery"] as
         Record<string, Grant> | undefined;
       const next: Access[] = [];
       if (user && map)

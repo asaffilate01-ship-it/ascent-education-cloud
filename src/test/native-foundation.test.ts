@@ -18,7 +18,7 @@ it('rejects corrupt native sessions',async()=>{storage.get.mockResolvedValue({in
 
 import {nativeLearningPath} from '@/lib/native';
 it('accepts only public course or teaching links from the learning scheme',()=>{
- for(const p of ['/jhelum/open-day','/online/technology?channel=facebook','/teach-with-us?channel=google','/teach-with-us/apply','/jhelum/tuition'])
+ for(const p of ['/jhelum/open-day','/online/technology?channel=facebook','/study-with-us','/teach-with-us?channel=google','/teach-with-us/apply','/jhelum/tuition'])
  expect(nativeLearningPath('unipathway://learn'+p)).toBe(p);
  for(const p of ['/security','/online?next=/security','/online?code=abc','/auth/callback','/online#access_token=a','/online/../security','/online?channel=google&channel=flyer'])
  expect(nativeLearningPath('unipathway://learn'+p)).toBeNull();

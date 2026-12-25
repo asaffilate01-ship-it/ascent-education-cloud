@@ -44,7 +44,8 @@ export function checkedProposals(data:unknown,tenant:string,programmes:Programme
   if(!/^2027-01-\d\d$/.test(row.proposed_on)||row.proposed_on<'2027-01-04'||row.proposed_on>'2027-01-30'||
      new Date(row.proposed_on).getUTCDay()===0||start<480||end>1260||end-start!==90||
      !JHELUM_CENTRE.rooms.some(r=>r.code===row.room&&r.capacity===row.capacity)||
-     rows.some(r=>r.proposed_on===row.proposed_on&&(r.room===row.room||r.programme_id===p.id)&&minutes(r.start_time)<end&&minutes(r.end_time)>start))return fail();
+     // Review shared rooms across programmes, but keep one session per programme at a time.
+     rows.some(r=>r.proposed_on===row.proposed_on&&r.programme_id===p.id&&minutes(r.start_time)<end&&minutes(r.end_time)>start))return fail();
   if(!Array.isArray(row.lesson_sections)||row.lesson_sections.length<4||row.lesson_sections.length>12||
      !row.lesson_sections.every(s=>s&&typeof s.label==='string'&&s.label.trim()&&typeof s.text==='string'&&s.text.trim()))return fail();
   seen.add(row.module_id);

@@ -105,7 +105,7 @@ export default function EmployerLearning({tenant,actor,employers}:{tenant:string
       <p>{o.agreement_ref} · {o.status} · {seats.length} of {o.seats} places used</p>
       {!ready&&<p>New reservations paused. Check employer and course approval.</p>}
       {ready&&o.status==='proposed'&&(o.proposed_by===actor?<p>Awaiting another centre director’s review.</p>:
-       <form onSubmit={e=>{e.preventDefault();void submit('confirm',e.currentTarget)}}>{evidence}<Button disabled={busy}>Confirm reviewed agreement</Button></form>)}
+       <form onSubmit={e=>{e.preventDefault();void submit('confirm',e.currentTarget,o)}}>{evidence}<Button disabled={busy}>Confirm reviewed agreement</Button></form>)}
       {o.status==='confirmed'&&<>
        {reserved.length>0&&<p>Reserved codes · {reserved.map(s=>s.employee_reference).join(', ')}</p>}
        {['reserve','release'].filter(action=>action==='reserve'?ready&&seats.length<o.seats:reserved.length>0).map(action=>
