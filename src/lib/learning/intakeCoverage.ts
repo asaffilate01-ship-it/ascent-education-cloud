@@ -8,11 +8,14 @@ export type Slot=Identity & Pick<Proposal,'module_id'|'start_time'|'end_time'> &
  lecturer_id:string|null;room:string|null;day_of_week:number;effective_from:string;
  effective_until:string|null;is_active:boolean;
 };
-export type Coverage={published:number;assigned:boolean;conflicts:number;privateOutline:boolean};
-export type CoverageFilter='all'|'content'|'staff'|'overlap'|'private';
+export type Coverage={published:number;assigned:boolean;privateOutline:boolean;
+ conflicts:number;roomConflicts:number;tutorConflicts:number;moduleConflicts:number};
+export type CoverageFilter='all'|'content'|'staff'|'overlap'|'room'|'tutor'|'module'|'private';
 export function needsReview(row:Coverage,filter:CoverageFilter) {
  return filter==='all'||(filter==='content'&&!row.published)||(filter==='staff'&&!row.assigned)
-  ||(filter==='overlap'&&row.conflicts>0)||(filter==='private'&&row.privateOutline);
+  ||(filter==='overlap'&&row.conflicts>0)||(filter==='room'&&row.roomConflicts>0)
+  ||(filter==='tutor'&&row.tutorConflicts>0)||(filter==='module'&&row.moduleConflicts>0)
+  ||(filter==='private'&&row.privateOutline);
 }
 
 function ensure(valid:unknown):asserts valid {
@@ -44,11 +47,26 @@ export function intakeCoverage(tenant:string,proposals:Proposal[],units:Assignme
  const results=new Map<string,Coverage>();
  for(const row of proposals){
   const tutor=tutors.get(row.module_id);
-  const pending=tutor?proposals.filter(p=>p!==row&&p.proposed_on===row.proposed_on&&tutors.get(p.module_id)===tutor&&overlaps(row,p)):[];
+  const room=row.room.trim().toUpperCase();
+  const counts={conflicts:0,roomConflicts:0,tutorConflicts:0,moduleConflicts:0};
+  function check(other:Pick<Slot,'module_id'|'room'|'start_time'|'end_time'>,otherTutor:string|null|undefined){
+   if(!overlaps(row,other))return;
+   const sameRoom=room!==''&&room===other.room?.trim().toUpperCase();
+   const sameTutor=!!tutor&&tutor===otherTutor;
+   const sameModule=row.module_id===other.module_id;
+   // One session may explain several warnings, but contributes only once to the total.
+   if(sameRoom||sameTutor||sameModule)counts.conflicts++;
+   if(sameRoom)counts.roomConflicts++;
+   if(sameTutor)counts.tutorConflicts++;
+   if(sameModule)counts.moduleConflicts++;
+  }
+  for(const p of proposals){
+   if(p.module_id!==row.module_id&&p.proposed_on===row.proposed_on)check(p,tutors.get(p.module_id));
+  }
   const active=savedTeachingPlanForPakistanDate(slots,new Date(row.proposed_on+'T12:00:00+05:00'));
-  const clashes=active.filter(s=>overlaps(row,s)&&(s.module_id===row.module_id||s.room?.trim().toUpperCase()===row.room||tutor&&tutor===s.lecturer_id));
+  for(const slot of active)check(slot,slot.lecturer_id);
   results.set(row.module_id,{published:lessons.filter(l=>l.module_id===row.module_id).length,assigned:!!tutor,
-   privateOutline:row.programme_code.startsWith('UP-SCH-'),conflicts:pending.length+clashes.length});
+   privateOutline:row.programme_code.startsWith('UP-SCH-'),...counts});
  }
  return results;
 }
