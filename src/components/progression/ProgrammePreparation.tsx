@@ -1,3 +1,5 @@
+import ProgrammeOperations from './ProgrammeOperations';
+import type { StaffTaskDraft } from '@/lib/admissionsTaskHandoff';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -11,10 +13,12 @@ export default function ProgrammePreparation({
   report,
   slug,
   actor,
+  assign,
 }: {
   report: Evidence;
   slug: string | null;
   actor: string;
+  assign: (task:StaffTaskDraft)=>void;
 }) {
   const [open, toggle] = useState(false);
   const [filter, select] = useState('All programmes');
@@ -124,7 +128,7 @@ export default function ProgrammePreparation({
               Showing {visible?.length} of {rows.length}. Lecturer links do not
               confirm credentials. Proposed sessions still need approval.
             </p>
-            <div className="max-h-[32rem] overflow-y-auto">
+            <div className="max-h-[32rem] overflow-y-auto has-[details[open]]:max-h-none has-[details[open]]:overflow-visible">
               {visible?.map((p) => (
                 <details key={p.code} className="border-t py-2">
                   <summary className="min-h-11 cursor-pointer py-2 font-semibold">
@@ -151,6 +155,7 @@ export default function ProgrammePreparation({
                       </div>
                     ))}
                   </dl>
+                  <ProgrammeOperations course={p} actor={actor} report={report} assign={assign} />
                   <div className="flex flex-wrap gap-x-4 font-semibold underline [&_a]:py-3">
                     <Link
                       to={
@@ -176,7 +181,7 @@ export default function ProgrammePreparation({
                     <Link to="/office/recruitment-evidence">
                       Review credentials
                     </Link>
-                    <Link to="/director/schedule">Open timetable</Link>
+                    <Link to="/director/schedule">Open full timetable</Link>
                   </div>
                 </details>
               ))}

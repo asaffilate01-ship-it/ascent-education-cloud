@@ -1,6 +1,8 @@
 import {savedTeachingPlanForPakistanDate,teachingHours} from '@/lib/teachingPlan';
 import type {Proposal,Unit} from './intakeReview';
 
+export type PlanningProposal = Pick<Proposal, 'tenant_id' | 'programme_id' | 'module_id' |
+ 'programme_code' | 'room' | 'proposed_on' | 'start_time' | 'end_time'>;
 type Identity={id:string;tenant_id:string};
 export type Assignment=Pick<Unit,'id'|'tenant_id'|'programme_id'> & {lecturer_id:string|null};
 export type Lesson=Identity & {module_id:string;status:string};
@@ -25,12 +27,12 @@ function unique(rows:Identity[],tenant:string){
  ensure(new Set(rows.map(r=>r.id)).size===rows.length&&rows.every(r=>r.id&&r.tenant_id===tenant));
 }
 const clock=(time:string)=>time.slice(0,5);
-const overlaps=(a:Proposal,b:Pick<Slot,'start_time'|'end_time'>)=>
+const overlaps=(a:PlanningProposal,b:Pick<Slot,'start_time'|'end_time'>)=>
  clock(a.start_time)<clock(b.end_time)&&clock(b.start_time)<clock(a.end_time);
 const date=(v:string)=>/^\d{4}-\d\d-\d\d$/.test(v)&&new Date(v).toISOString().slice(0,10)===v;
 
 // Check the entire visible centre queue before narrowing by school or date.
-export function intakeCoverage(tenant:string,proposals:Proposal[],units:Assignment[],lessons:Lesson[],slots:Slot[]){
+export function intakeCoverage(tenant:string,proposals:PlanningProposal[],units:Assignment[],lessons:Lesson[],slots:Slot[]){
  ensure(tenant&&units.length===proposals.length);
  unique(units,tenant);unique(lessons,tenant);unique(slots,tenant);
  const tutors=new Map<string,string|null>();

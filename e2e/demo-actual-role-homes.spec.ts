@@ -211,10 +211,13 @@ test('director isolates school follow-ups and downloads only the selected review
 
 test('director opens operational records for every school and checks the creator destination',async({context,page})=>{
  test.setTimeout(150000);
+ await page.emulateMedia({reducedMotion:'reduce'});
  const {teachingSchools}=await import('../src/lib/schoolRoutes');
  const programmes=teachingSchools.map(({slug})=>({id:slug,tenant_id:tenant,course_number:'UP-SCH-'+slug.toUpperCase(),title:'Synthetic '+slug,status:'draft',awarding_body:'UNIPATHWAY_DRAFT',level:'Test'}));
  const modules=programmes.map(p=>({id:p.id+'-01',programme_id:p.id,tenant_id:tenant,title:'Sample '+p.id,lecturer_id:null,code:p.course_number+'-01',status:'draft'}));
- const fixture=await academicRecords(context,'centre_director',{programmes,modules,
+ const proposals=modules.map((m,i)=>({tenant_id:tenant,module_id:m.id,programme_id:m.programme_id,
+  programme_code:programmes[i].course_number,proposed_on:'2027-01-11',start_time:'09:00',end_time:'10:30',room:'Lab A'}));
+ const fixture=await academicRecords(context,'centre_director',{programmes,modules,uni_teaching_review_queue:proposals,
  schools:programmes.map(p=>({id:p.id,code:p.id,tenant_id:tenant,active:false})),
  course_catalogue:programmes.map(p=>({id:p.id,school_id:p.id,tenant_id:tenant,external_code:p.course_number,approval_status:'draft',active:false}))});
  const totals={mailboxes:0,archived:0,enquiries:3,receipts:2,applicants:16,credentials:0,schools:0,catalogue:0,accreditation:0,creators:0,roles:2,checks:42,pending:42,accounts:0,templates:0,imports:0,marks:0,moderation:0,guardian:0,reports:0,audio_api:1,employers:0,opportunities:0,offers:0,seats:0,fund:0,franchise:0,lab_health:0};
@@ -234,6 +237,23 @@ test('director opens operational records for every school and checks the creator
  await records.getByRole('combobox',{name:'Preparation filter'}).selectOption('Proposed sessions');
  await records.locator('summary').filter({hasText:'Synthetic '+slug}).click();
  await expect(records.getByRole('link',{name:'Prepare course',exact:true})).toHaveAttribute('href','/director/course-content?programme='+slug);
+ await records.getByRole('button',{name:'Review modules and timetable'}).click();
+ const review=records.getByRole('region',{name:'Operations for UP-SCH-'+slug.toUpperCase()});
+ await expect(review.getByText('Sample '+slug,{exact:true})).toBeVisible();
+ await expect(review.getByText(/11 potential overlaps/)).toBeVisible();
+ await expect(review.getByRole('link',{name:'Review private lesson in creator'})).toHaveAttribute('href','/director/course-content?programme='+slug+'&proposal='+slug+'-01');
+ if(slug===teachingSchools[0].slug){
+  for(const [level,label,target] of [['P0','Teaching team','/office/recruitment-evidence'],['P1','Classroom equipment','/director/classroom-devices'],['P2','Employer placements','/director/placements']]){
+   await review.getByRole('button',{name:level,exact:true}).click();
+   await expect(review.getByRole('link',{name:'Open '+label.toLowerCase()})).toHaveAttribute('href',target);
+   await review.getByRole('button',{name:'Follow-ups for '+label}).click();
+   await expect(page.getByRole('dialog').getByRole('heading',{name:level+' · UP-SCH-'+slug.toUpperCase()+' · '+label}).first()).toBeVisible();
+   await page.getByRole('dialog').getByRole('button',{name:'New task'}).click();
+   await expect(page.getByRole('dialog').getByLabel('Instructions')).toHaveValue(new RegExp(target));
+   await page.keyboard.press('Escape');
+   await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+ }
  await records.getByRole('button',{name:'All (16)',exact:true}).click();
  await expect(records.locator('article')).toHaveCount(16);
  await expect(records.getByRole('link',{name:'Study enquiries'})).toHaveAttribute('href','/director/admissions?source=study&area='+slug);
@@ -243,6 +263,7 @@ test('director opens operational records for every school and checks the creator
  await page.setViewportSize({width,height:900});
  expect(await records.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  }
+ expect(fixture.requests.filter(r=>['unipathway_staff_tasks','scheduled_lectures','uni_teaching_review_queue'].includes(r.name)&&!['GET','OPTIONS'].includes(r.method))).toHaveLength(0);
  mismatch=true;
  await records.getByRole('button',{name:'Refresh records'}).click();
  await expect(records.getByRole('alert')).toBeVisible();
