@@ -48,6 +48,9 @@ try{
  await db.exec(synthetic(migration));
  const plan=synthetic(read('scripts/review/tuition-0478.sql'));
  const apply=sql=>db.transaction(async tx=>{await tx.exec(sql)});
+ await db.exec("alter table oq_inbox.drafts disable trigger protect_course_identity");
+ await assert.rejects(apply(plan),/Missing course identity guard/);
+ await db.exec("alter table oq_inbox.drafts enable trigger protect_course_identity");
  await assert.rejects(apply(plan.replace("and modules_count=4;\n if not found","and modules_count=8;\n if not found")),/Outline changed/);
  assert.equal((await db.query("select count(*) from modules")).rows[0].count,8);
  await apply(plan);
@@ -73,4 +76,46 @@ try{
  await db.exec('reset role');
  assert.equal((await db.query("select count(*) from oq_inbox.copies")).rows[0].count,0);
  console.log('Private 0478 module, rollback, replay, Jhelum isolation, both guards and 10 held classes passed');
+ // Exercise the real receiver in this disposable database. No decision API is exposed.
+ const source=(await db.query('select source_course from oq_inbox.identity_review')).rows[0].source_course;
+ const next=randomUUID(), reviewer=randomUUID(), token='a'.repeat(64);
+ await db.query("update oq_inbox.binding set digest=encode(sha256(convert_to($1,'UTF8')),'hex')",[token]);
+ await db.query("select set_config('request.headers',$1,false)",[JSON.stringify({'x-oq-delivery':token})]);
+ const stage=async (cid=source,content=payload,revision=1)=>{
+   await db.exec('set role anon');
+   try {
+     return (await db.query("select public.oq_stage_v1($1) r",[JSON.stringify({id:next,course:cid,revision,institution:'unipathway',content})])).rows[0].r;
+   }finally{await db.exec('reset role')}
+ };
+ await assert.rejects(stage(),/identity review/);
+ await assert.rejects(stage(course,payload,2),/Legacy identity/);
+ await assert.rejects(stage(randomUUID()),/Content already exists/);
+ await db.query("update oq_inbox.identity_review set tenant=$1,reviewer=$2,decision=gen_random_uuid(),approved_at=now()",[other,reviewer]);
+ await assert.rejects(stage(),/identity review/);
+ await db.query("update oq_inbox.identity_review set tenant=$1,approved_at=now()+interval '1 day'",[tenant]);
+ await assert.rejects(stage(),/identity review/);
+ await db.exec("update oq_inbox.identity_review set approved_at=now()");
+ await assert.rejects(stage(source,{...payload,version:'different'}),/identity review/);
+ await assert.rejects(stage(source,payload,2),/identity review/);
+ assert.equal((await stage()).durable,true);
+ assert.equal((await stage()).id,next);
+ const copy=()=>db.query('select public.oq_review_course($1) r',[JSON.stringify({action:'copy',target:m.id,role:'centre_director',event:next,institution:'unipathway',revision:1,ordinal:1,confirmed:true})]);
+ const held=async()=> (await rpc('list')).find(x=>x.id===next).identityHold;
+ await db.exec("update oq_inbox.identity_review set withdrawn_at=now();set role authenticated");
+ assert.equal(await held(),true);
+ await assert.rejects(copy(),/identity review/);
+ await db.exec('reset role');
+ await db.query('update oq_inbox.identity_review set withdrawn_at=null, reviewer=$1',[actor]);
+ await assert.rejects(copy(),/identity review/);
+ await db.query('update oq_inbox.identity_review set reviewer=$1',[reviewer]);
+ await db.exec(`create or replace function public.uni_course_studio(p_role text,p_action text,p_module uuid,p_title text,p_body text) returns jsonb language sql as $$
+   insert into public.uni_course_drafts values(gen_random_uuid()) returning jsonb_build_object('id',id) $$;
+   set role authenticated`);
+ assert.equal(await held(),false);
+ await assert.rejects(rpc('copy'),/identity review/);
+ const first=(await copy()).rows[0].r;
+ assert.equal((await copy()).rows[0].r.draft,first.draft);
+ await db.exec('reset role');
+ assert.equal((await db.query('select count(*) from uni_course_drafts')).rows[0].count,1);
+ console.log('Synthetic reissue, withdrawal, reviewer separation and idempotent private copy passed');
 }finally{await db.close()}

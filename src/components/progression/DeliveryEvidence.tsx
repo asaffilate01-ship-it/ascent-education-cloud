@@ -72,7 +72,7 @@ function Records({ actor, tenant, slug, checks, now, assign }: Scope) {
       return readEvidence(data, tenant);
     },
   });
-  const result = report.isError || report.isFetching ? null : report.data;
+  const result = report.isError ? null : report.data;
   const selected = teachingSchools.find((s) => s.slug === slug);
   const c = result && coverage(result, slug);
   const actions = result ? actionRows(result, slug, checks, now) : [];
@@ -100,9 +100,10 @@ function Records({ actor, tenant, slug, checks, now, assign }: Scope) {
         <p role="status">Checking centre access and records…</p>
       ) : (
         <>
-          <p className="font-bold">
+          <p className="font-bold" aria-live="polite">
             {result.site === 'jhelum' ? 'Jhelum' : 'UniPathway'} ·{' '}
             {selected?.title || 'All programmes'}
+            {report.isFetching && ' · Refreshing records…'}
           </p>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             {[
@@ -156,6 +157,11 @@ function Records({ actor, tenant, slug, checks, now, assign }: Scope) {
                   <h3 className="font-bold">
                     {row.number}. {row.title}
                   </h3>
+                  {row.findings.length > 0 && (
+                    <ul aria-label="Follow-up items" className="list-disc space-y-1 rounded-lg bg-muted py-3 pl-7 pr-3 font-medium">
+                      {row.findings.map((line) => <li key={line}>{line}</li>)}
+                    </ul>
+                  )}
                   <dl className="space-y-1">
                     {row.signals.map((s) => (
                       <div key={s.label} className="flex justify-between gap-2">
@@ -201,6 +207,7 @@ function Records({ actor, tenant, slug, checks, now, assign }: Scope) {
                       className="min-h-11"
                       aria-label={'Prepare follow-up for ' + row.title}
                       variant="outline"
+                      disabled={report.isFetching}
                       onClick={() => assign(row.draft)}
                     >
                       Prepare follow-up
