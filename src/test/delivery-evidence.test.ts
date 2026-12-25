@@ -118,3 +118,60 @@ it('keeps the hosted function identical to the SQL tested in isolation', () => {
       read('drizzle/migrations/0094_director_delivery_evidence.sql'),
   ).toBe(true);
 });
+
+import { filters, preparationRows } from '@/lib/programmePreparation';
+it('keeps draft courses separate from lesson, staffing and evidence gaps', () => {
+  const schools = teachingSchools.map((s) => ({
+    code: s.slug,
+    id: s.slug,
+    tenant_id: 'A',
+    active: false,
+  }));
+  const courses = programmes.map((p, i) => ({
+    id: p.code,
+    school_id: schools[i].id,
+    tenant_id: 'A',
+    external_code: p.code,
+    active: false,
+    approval_status: 'draft',
+  }));
+  const local = programmes.map((p) => ({
+    id: p.code,
+    title: 'Local course',
+    course_number: p.code,
+    tenant_id: 'A',
+  }));
+  const rows = preparationRows(verified, schools, courses, local, null);
+  expect(rows).toHaveLength(12);
+  expect(rows.every((p) => p.status === 'Private draft')).toBe(true);
+  expect(rows.filter(filters['Active lesson gaps'])).toHaveLength(12);
+  expect(rows.filter(filters['Proposed sessions'])).toHaveLength(12);
+  const first = { ...rows[0], active: 1, published: 1, staffed: 1, modules: 1 };
+  expect(filters['Active lesson gaps'](first)).toBe(false);
+  expect(filters['Missing lecturer links'](first)).toBe(false);
+  expect(filters['Missing timetable entries'](first)).toBe(true);
+  expect(
+    preparationRows(verified, schools, courses.slice(1), local, 'finance')[0]
+      .status,
+  ).toBe('Missing course');
+  for (const broken of [
+    [{ ...courses[0], tenant_id: 'B' }],
+    [...courses, courses[0]],
+    [{ ...courses[0], school_id: 'technology' }],
+  ])
+    expect(() =>
+      preparationRows(verified, schools, broken, local, null),
+    ).toThrow();
+  expect(() =>
+    preparationRows(verified, schools, courses, local.slice(1), null),
+  ).toThrow();
+  expect(() =>
+    preparationRows(
+      { ...verified, programmes: [programmes[1], ...programmes.slice(1)] },
+      schools,
+      courses,
+      local,
+      null,
+    ),
+  ).toThrow();
+});
