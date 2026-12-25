@@ -128,3 +128,36 @@ it("moves between classes without carrying approval or copying drafts", async ()
   expect(screen.getByText("Next class")).toBeDisabled();
   expect(rpc).toHaveBeenCalledTimes(3);
 });
+
+it("checks ten private classes without copying or losing the destination warning",async()=>{
+  const incoming={...course,count:10,title:"Cambridge IGCSE Computer Science 0478"};
+  rpc.mockResolvedValueOnce({data:[incoming]});
+  for(const ordinal of [1,1,2,3,4,5,6,7,8,9,10,9]){
+    rpc.mockResolvedValueOnce({data:{id:eid,revision:1,ordinal,lesson:{...lesson,title:"Topic "+ordinal},draft:null,at:null}});
+  }
+  render(<CreatorInbox role="centre_director" label="Class 9 STEM" code="TUITION-01" target={target} changed={vi.fn()}/>);
+  fireEvent.click(screen.getByText("Review incoming classes"));
+  fireEvent.click(await screen.findByText(incoming.title));
+  expect(await screen.findByRole("alert")).toHaveTextContent("0478");
+  fireEvent.click(screen.getByText("Check all classes"));
+  await screen.findByText("10 classes · 60 slides · 10 without a local copy");
+  fireEvent.click(screen.getByText("9. Topic 9"));
+  await screen.findByText("Topic 9");
+  expect(screen.getByRole("checkbox")).toBeDisabled();
+  expect(screen.getByText("Copy to private draft")).toBeDisabled();
+  expect(rpc.mock.calls.map(c=>c[1].p.action)).toEqual(["list",...Array(12).fill("read")]);
+});
+
+it("discards partial coverage and confirmation when a class receipt is stale",async()=>{
+  rpc.mockResolvedValueOnce({data:[{...course,count:2}]});
+  for(const ordinal of [1,1,2])rpc.mockResolvedValueOnce({data:{id:eid,revision:1,ordinal,lesson,
+    draft:ordinal===2?draft:null,at:ordinal===2?"2026-12-25T12:00:00Z":null}});
+  render(<CreatorInbox role="programme_leader" label="Module" target={target} changed={vi.fn()}/>);
+  fireEvent.click(screen.getByText("Review incoming classes"));
+  fireEvent.click(await screen.findByText(course.title));
+  fireEvent.click(await screen.findByRole("checkbox"));
+  fireEvent.click(screen.getByText("Check all classes"));
+  await screen.findByText(/Cannot confirm this record/);
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.queryByText("Copy to private draft")).not.toBeInTheDocument();
+});

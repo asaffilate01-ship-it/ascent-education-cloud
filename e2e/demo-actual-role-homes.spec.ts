@@ -163,6 +163,8 @@ test('director can review delivery priorities and copy a scoped creator class wi
  await page.getByLabel('Course module',{exact:true}).selectOption(target);
  await page.getByText('Review incoming classes',{exact:true}).click();
  await page.getByText('Synthetic review',{exact:true}).click();
+ await page.getByRole('button',{name:'Check all classes'}).click();
+ await expect(page.getByRole('list',{name:'Edition classes'})).toContainText('No copy');
  await page.getByText('Next slide',{exact:true}).click();
  await expect(page.getByText('Sample 2',{exact:true})).toBeVisible();
  for(const width of [360,390,768,1440]){
@@ -174,7 +176,7 @@ test('director can review delivery priorities and copy a scoped creator class wi
  await page.getByText('Copy to private draft',{exact:true}).click();
  await expect(page.getByText(/Draft reference/)).toBeVisible();
  await expect(page.getByText(/Sample topic · Draft/)).toBeVisible();
- expect(fixture.requests.filter(r=>r.name==='oq_review_course').map(r=>(r.body?.p as Record<string,unknown>).action)).toEqual(['list','read','copy','read']);
+ expect(fixture.requests.filter(r=>r.name==='oq_review_course').map(r=>(r.body?.p as Record<string,unknown>).action)).toEqual(['list','read','read','copy','read']);
 });
 
 test('director isolates school follow-ups and downloads only the selected review rows',async({context,page})=>{
