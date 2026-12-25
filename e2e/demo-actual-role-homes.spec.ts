@@ -214,7 +214,9 @@ test('director opens operational records for every school and checks the creator
  const {teachingSchools}=await import('../src/lib/schoolRoutes');
  const programmes=teachingSchools.map(({slug})=>({id:slug,tenant_id:tenant,course_number:'UP-SCH-'+slug.toUpperCase(),title:'Synthetic '+slug,status:'draft',awarding_body:'UNIPATHWAY_DRAFT',level:'Test'}));
  const modules=programmes.map(p=>({id:p.id+'-01',programme_id:p.id,tenant_id:tenant,title:'Sample '+p.id,lecturer_id:null,code:p.course_number+'-01',status:'draft'}));
- const fixture=await academicRecords(context,'centre_director',{programmes,modules});
+ const fixture=await academicRecords(context,'centre_director',{programmes,modules,
+ schools:programmes.map(p=>({id:p.id,code:p.id,tenant_id:tenant,active:false})),
+ course_catalogue:programmes.map(p=>({id:p.id,school_id:p.id,tenant_id:tenant,external_code:p.course_number,approval_status:'draft',active:false}))});
  const totals={mailboxes:0,archived:0,enquiries:3,receipts:2,applicants:16,credentials:0,schools:0,catalogue:0,accreditation:0,creators:0,roles:2,checks:42,pending:42,accounts:0,templates:0,imports:0,marks:0,moderation:0,guardian:0,reports:0,audio_api:1,employers:0,opportunities:0,offers:0,seats:0,fund:0,franchise:0,lab_health:0};
  const summary=programmes.map(p=>({code:p.course_number,modules:1,active:0,published:0,staffed:0,specs:0,rights:0,briefs:0,registers:0,timetabled:0,drafts:0,copies:0,proposals:1,exams:0,curriculum:0,placements:0}));
  let mismatch=false;
@@ -227,6 +229,11 @@ test('director opens operational records for every school and checks the creator
  for(const {slug} of teachingSchools){
  await plan.getByRole('combobox',{name:'School',exact:true}).selectOption(slug);
  await records.getByRole('button',{name:/Delivery records/}).click();
+ await records.getByRole('button',{name:'Review programme gaps'}).click();
+ await expect(records.getByText('Mapped programmes · 1 / Private catalogue drafts · 1')).toBeVisible();
+ await records.getByRole('combobox',{name:'Preparation filter'}).selectOption('Proposed sessions');
+ await records.locator('summary').filter({hasText:'Synthetic '+slug}).click();
+ await expect(records.getByRole('link',{name:'Prepare course',exact:true})).toHaveAttribute('href','/director/course-content?programme='+slug);
  await records.getByRole('button',{name:'All (16)',exact:true}).click();
  await expect(records.locator('article')).toHaveCount(16);
  await expect(records.getByRole('link',{name:'Study enquiries'})).toHaveAttribute('href','/director/admissions?source=study&area='+slug);

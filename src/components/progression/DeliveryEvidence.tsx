@@ -1,3 +1,4 @@
+import ProgrammePreparation from './ProgrammePreparation';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -111,6 +112,7 @@ function Records({ actor, tenant, slug, checks, now, assign }: Scope) {
               </div>
             ))}
           </div>
+          <ProgrammePreparation report={result} slug={slug} actor={actor} />
           {c.unmapped > 0 && (
             <p>
               {c.unmapped} programmes have no school match. They appear in the
