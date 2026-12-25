@@ -21,7 +21,7 @@ const nonWaivable=new Set(nonWaivableLaunchChecks);
 export const healthMaxAgeMs=24*60*60*1000;
 export function integrationCurrent(integration:EducationTables['production_integrations']['Row'],now:number){
  const stamp=parseZonedAcademicTimestamp(integration.last_health_at);
- return integration.status==='healthy'&&Number.isFinite(now)&&stamp!==null&&stamp<=now&&now-stamp<healthMaxAgeMs;
+ return integration.status==='healthy'&&!integration.last_error?.trim()&&Number.isFinite(now)&&stamp!==null&&stamp<=now&&now-stamp<healthMaxAgeMs;
 }
 export function evidenceCurrent(check:ReadinessCheck,now:number){
  const reviewed=parseZonedAcademicTimestamp(check.checked_at);

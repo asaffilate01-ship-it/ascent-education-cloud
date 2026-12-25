@@ -10,7 +10,8 @@ export function settingsCapabilities(user:Actor){
  const centre=!!user?.tenantId;
  return {role,owner,director,leadership,centre,integrations:leadership&&centre,branding:leadership,users:leadership&&centre,data:leadership||role==='finance_officer',readinessPath:owner?'/landlord/readiness':director?'/director/readiness':null,brandingPath:owner?'/landlord/centres':director&&centre?'/director/branding':null,studentPath:leadership&&centre?'/director/students':null,financePath:centre&&(leadership||role==='finance_officer')?'/finance':null,auditPath:leadership&&centre?'/audit':null};
 }
-const providerNames:Record<string,string>={
+export const providerNames:Record<string,string>={
+ stemcoach_sso:'StemCoach sign-in',stemcoach_progress_sync:'StemCoach progress sync',
  microsoft_education:'Microsoft Teams Education',microsoft_entra_graph:'Microsoft Entra / Graph',
  institutional_payments:'Institutional payments',payment_gateway:'Payment gateway',
  institutional_email:'Institutional email',sms_whatsapp:'SMS / WhatsApp',
