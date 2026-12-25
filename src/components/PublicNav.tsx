@@ -185,7 +185,7 @@ export default function PublicNav() {
     return () => document.removeEventListener('keydown', containFocus);
   }, [open]);
   return <>{!open && !directContact && <WhatsAppWidget />}{!open && <PublicBottomNav />}<header ref={headerRef} className={cn('sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-shadow', scrolled ? 'border-border shadow-surface-lg' : 'border-transparent')}>
-    <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-1.5 sm:gap-x-2 xl:gap-x-3 gap-y-2 px-2 min-[375px]:px-3 py-2 sm:min-h-20 sm:px-8 lg:px-4 xl:px-5">
+    <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-[6px] lg:gap-x-2 xl:gap-x-3 gap-y-2 px-2 min-[375px]:px-3 py-2 sm:min-h-20 sm:px-8 lg:px-4 xl:px-5">
       <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto">{!teaching && <BrandLogo compact className="h-11 min-[390px]:hidden" />}<BrandLogo className={cn("h-11 max-w-full object-left lg:h-10 xl:h-12", !teaching && "hidden min-[390px]:block")} /></Link>
       <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-0 xl:gap-1 lg:flex">
         <Link to="/schools" className={cn(linkCls(pathname.startsWith("/schools")), "hidden xl:inline-flex")}>Schools</Link>
@@ -211,13 +211,13 @@ export default function PublicNav() {
         <Link to="/contact" aria-current={pathname === '/contact' || pathname === '/tenant/unipathway/contact' ? 'page' : undefined} className={linkCls(pathname === '/contact' || pathname === '/tenant/unipathway/contact')}>Contact</Link>
       </nav>
       <div className="hidden items-center gap-2 lg:flex"><Button variant="ghost" className="rounded-full px-2 xl:px-4 font-semibold" asChild><Link to="/login">Sign in</Link></Button>{!teaching && <Button className="rounded-full px-3 xl:px-5 shadow-surface-lg" asChild><Link to="/apply">Apply now <ArrowRight /></Link></Button>}</div>
-      {!teaching && <div className="flex shrink-0 gap-1.5 text-xs font-bold sm:gap-2 sm:text-sm lg:hidden">
+      {!teaching && <div className="grid max-w-[calc(100%_-_100px)] grid-cols-2 gap-[6px] text-center text-xs font-bold [overflow-wrap:anywhere] sm:text-sm lg:hidden">
         <Link to={studying ? '#study-enquiry' : studyPath} aria-current={studying ? 'page' : undefined}
           onClick={studying ? e=>{e.preventDefault();setOpen(false);document.getElementById('study-enquiry')?.focus();} : undefined}
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-2.5 text-primary-foreground hover:bg-primary/90 sm:px-4">Study with us</Link>
-        <Link to="/teach-with-us" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#07543e] px-2.5 text-white hover:bg-[#063e32] sm:px-4">Teach with us</Link>
+          className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-[10px] text-primary-foreground hover:bg-primary/90 sm:px-4">Study with us</Link>
+        <Link to="/teach-with-us" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#07543e] px-[10px] text-white hover:bg-[#063e32] sm:px-4">Teach with us</Link>
       </div>}
-      <Button ref={mobileTrigger} variant="outline" size="icon" className="size-11 shrink-0 rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-public-navigation" onClick={() => {setOpen(!open);setCourseQuery('');}}>{open ? <X /> : <Menu />}</Button>
+      <Button ref={mobileTrigger} variant="outline" size="icon" className="size-[44px] shrink-0 rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-public-navigation" onClick={() => {setOpen(!open);setCourseQuery('');}}>{open ? <X /> : <Menu />}</Button>
     </div>
     {open && <nav id="mobile-public-navigation" aria-label="Mobile navigation" className="h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 pb-28 pt-4 animate-in fade-in-0 slide-in-from-top-2 sm:h-[calc(100dvh-5rem)] sm:px-8 lg:hidden">
 

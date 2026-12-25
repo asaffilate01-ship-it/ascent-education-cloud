@@ -140,6 +140,11 @@ test('mobile study and teaching shortcuts stay visible and preserve the enquiry'
     ).toBe(true);
   }
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect(study).toBeInViewport();
+  await expect(teach).toBeInViewport();
+  expect(await header.evaluate(el => el.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   await study.click();
   await page.locator('#study-learner').fill('Synthetic Learner');
   await page
