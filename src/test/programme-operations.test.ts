@@ -6,8 +6,18 @@ import type {Preparation} from '@/lib/programmePreparation';
 const units=['a','b'].map(id=>({id,tenant_id:'centre',title:id+' module',programme_id:'course-'+id,status:'draft',lecturer_id:null}));
 const proposals=units.map(u=>({module_id:u.id,tenant_id:'centre',programme_id:u.programme_id,
  programme_code:'code-'+u.id,room:'Lab',proposed_on:'2027-01-11',start_time:'09:00',end_time:'10:30'}));
-const course={id:'course-a',code:'code-a',modules:1,staffed:0,proposals:1,timetabled:0} as Preparation;
-const report={tenant:'centre',programmes:[course,{...course,code:'code-b'}]} as Evidence;
+const course:Preparation={
+ id:'course-a',code:'code-a',title:'Sample',school:'finance',status:'Private draft',
+ modules:1,staffed:0,proposals:1,timetabled:0,active:0,published:0,specs:0,rights:0,
+ briefs:0,registers:0,drafts:0,copies:0,exams:0,curriculum:0,placements:0,
+};
+const totals:Evidence['totals']={
+ mailboxes:0,archived:0,enquiries:0,receipts:0,applicants:0,credentials:0,schools:0,catalogue:0,
+ accreditation:0,creators:0,roles:2,checks:42,pending:42,accounts:0,templates:0,imports:0,marks:0,
+ moderation:0,guardian:0,reports:0,audio_api:0,employers:0,opportunities:0,offers:0,seats:0,
+ fund:0,franchise:0,lab_health:0,
+};
+const report:Evidence={tenant:'centre',site:'unipathway',totals,programmes:[course,{...course,code:'code-b'}]};
 
 it('checks other programmes without returning their proposals or identities',()=>{
  const result=reviewPlan(report,course,units,proposals,[]);
@@ -41,7 +51,7 @@ it('blocks partial, stale, cross-centre and duplicate planning rows',()=>{
 });
 
 it('retains the exact encoded course destination and separates optional services',()=>{
- const actions=operationalActions({...course,id:'a&other=x'},{} as Evidence['totals']);
+ const actions=operationalActions({...course,id:'a&other=x'},totals);
  expect(actions.find(a=>a.path.includes('course-content'))?.path).toBe('/director/course-content?programme=a%26other%3Dx');
  expect(new Set(actions.map(a=>a.priority))).toEqual(new Set(['P0','P1','P2']));
 });
