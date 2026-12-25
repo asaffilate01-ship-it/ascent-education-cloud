@@ -108,3 +108,23 @@ for (const success of [true, false])
       expect(changed).toHaveBeenCalledTimes(success ? 1 : 0);
     },
   );
+
+it("moves between classes without carrying approval or copying drafts", async () => {
+  const page = (ordinal: number) => ({
+    data: { id: eid, target, revision: 1, ordinal, draft: null, at: null,
+      lesson: { ...lesson, title: "Lesson " + ordinal } },
+  });
+  rpc.mockResolvedValueOnce({ data: [{ ...course, count: 2 }] })
+    .mockResolvedValueOnce(page(1)).mockResolvedValueOnce(page(2));
+  render(<CreatorInbox target={target} label="Module 1" role="centre_director" changed={vi.fn()} />);
+  fireEvent.click(screen.getByText("Review incoming classes"));
+  fireEvent.click(await screen.findByText("Teaching example"));
+  await screen.findByText("Lesson 1");
+  expect(screen.getByText("Previous class")).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByText("Next class"));
+  await screen.findByText("Lesson 2");
+  expect(screen.getByRole("checkbox")).not.toBeChecked();
+  expect(screen.getByText("Next class")).toBeDisabled();
+  expect(rpc).toHaveBeenCalledTimes(3);
+});

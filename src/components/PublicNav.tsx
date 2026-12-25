@@ -14,6 +14,7 @@ import { Monitor, ChartColumn, Calculator, HeartHandshake, Map, Utensils, Plane,
 import { isMobileTabActive } from '@/lib/mobileTabRoutes';
 
 const acquisitionLinks=[
+  {label:'Study with us',detail:'Ask admissions about courses, tuition and study options',to:'/study-with-us',icon:GraduationCap},
   {label:'Online across Pakistan',detail:'Online tuition, IELTS, ACCA and technology programmes',to:'/online',icon:Globe2},
   {label:'Jhelum centre',detail:'In-class and online learning at 10 Civil Lines',to:'/jhelum',icon:School},
   {label:'Compare course fees',detail:'Monthly tuition and short-course fee guide',to:'/fees',icon:BookOpen},
@@ -120,7 +121,7 @@ function CourseDirectory({ query }: { query: string }) {
 function searchOptions(query:string) {
   return options.filter(link => matchesLocalSearch(link.label+' '+link.detail, query));
 }
-const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-2 py-2 xl:px-2.5 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
+const linkCls = (active: boolean) => cn('relative inline-flex min-h-11 items-center rounded-full px-1.5 py-2 xl:px-2 text-sm font-semibold transition-colors', active ? 'bg-primary/5 text-primary' : 'text-foreground/80 hover:bg-accent hover:text-foreground');
 
 export default function PublicNav() {
   const headerRef = useRef<HTMLElement>(null);
@@ -182,9 +183,8 @@ export default function PublicNav() {
   }, [open]);
   return <>{!open && !directContact && <WhatsAppWidget />}{!open && <PublicBottomNav />}<header ref={headerRef} className={cn('sticky top-0 z-50 border-b bg-background/85 backdrop-blur-xl transition-shadow', scrolled ? 'border-border shadow-surface-lg' : 'border-transparent')}>
     <div className="relative mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-2 xl:gap-x-3 gap-y-2 px-4 py-2 sm:min-h-20 sm:px-8 lg:px-4 xl:px-5">
-      <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-11 xl:h-12" /></Link>
-      <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-1 lg:flex">
-        <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={cn(linkCls(pathname === '/'), 'hidden xl:inline-flex')}>Home</Link>
+      <Link to="/" aria-label="UniPathway home" className="min-w-0 flex-1 basis-0 lg:flex-none lg:basis-auto"><BrandLogo className="h-11 max-w-full object-left lg:h-10 xl:h-12" /></Link>
+      <nav aria-label="Main navigation" className="hidden min-w-0 max-w-full flex-wrap items-center gap-0 xl:gap-1 lg:flex">
         <Link to="/schools" className={cn(linkCls(pathname.startsWith("/schools")), "hidden xl:inline-flex")}>Schools</Link>
         <div>
           <button ref={coursesTrigger} type="button" aria-expanded={studyOpen} aria-current={courseSection ? 'location' : undefined} aria-controls="desktop-course-navigation" onClick={() => { setStudyOpen(!studyOpen); setDestinationsOpen(false); setCourseQuery(''); }} className={cn(linkCls(studyOpen || courseSection), 'inline-flex items-center gap-1')}>Courses <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', studyOpen && 'rotate-180')} /></button>
@@ -201,6 +201,7 @@ export default function PublicNav() {
             {destinationLinks.map(({ label, detail, to }) => <Link key={to} to={to} className="min-w-0 rounded-xl p-3 transition-colors hover:bg-secondary [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span></Link>)}
           </div></div>}
         </div>
+        <Link to="/study-with-us" aria-current={pathname==='/study-with-us'?'page':undefined} className={linkCls(pathname==='/study-with-us')}>Study with us</Link>
         <Link to="/teach-with-us" aria-current={teaching?'location':undefined} className="inline-flex min-h-11 items-center rounded-full bg-[#07543e] px-3 text-sm font-bold text-white hover:bg-[#063e32]">Teach with us</Link>
         <Link to="/jobs" aria-current={pathname === '/jobs' || pathname === '/careers' ? 'page' : undefined} className={linkCls(pathname === '/jobs' || pathname === '/careers')}>Careers</Link>
         <Link to="/about" aria-current={pathname === '/about' || pathname === '/tenant/unipathway/about' ? 'page' : undefined} className={linkCls(pathname === '/about' || pathname === '/tenant/unipathway/about')}>About</Link>
@@ -219,7 +220,7 @@ export default function PublicNav() {
       {courseQuery.trim() && matchingCourses.length === 0 && <p className="mt-3 text-sm">No matches. <button type="button" className="min-h-11 underline font-semibold" onClick={()=>{setCourseQuery('');document.getElementById('mobile-course-search')?.focus();}}>Clear course search</button> or <Link className="underline" to="/contact">Ask an adviser for help</Link>.</p>}
       <CourseDirectory query={courseQuery}/>
 
-      <div className="mb-6 grid grid-cols-2 gap-2">{[['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
+      <div className="mb-6 grid grid-cols-2 gap-2">{[['Study with us','/study-with-us'],['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
       <details className="mt-6 rounded-xl border p-4"><summary className="cursor-pointer py-2 font-semibold">Explore study-abroad destinations</summary>
       <div className="mt-3 flex flex-wrap gap-2">{destinationLinks.map(({ label, to }) => <Link key={to} to={to} className="inline-flex min-h-11 max-w-full items-center rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
       </details><div className="mt-7 grid grid-cols-2 gap-2">{[['Learning advice', '/blog'], ['Student admissions', '/apply']].map(([label, to]) => <Link key={to} to={to} className="rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold">{label}</Link>)}</div>

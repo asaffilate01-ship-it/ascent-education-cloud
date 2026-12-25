@@ -476,6 +476,7 @@ export default function SchoolPage({slug,catalogue}: {slug?: string; catalogue?:
           <h1 className="my-5 text-3xl font-bold tracking-tight sm:text-5xl">{school.title}</h1>
           <p className="max-w-3xl text-lg">{school.description}</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link className="py-3 font-semibold underline" to={"/study-with-us?school="+school.slug}>Study with us</Link>
             {academy && <Link className="py-3 font-semibold underline" to={"/schools/"+slug+"/courses"}>View course information</Link>}
             {school.path && <Link className="inline-flex min-h-12 items-center font-semibold underline" to={school.path}>
               {school.path.startsWith("/qualifications") ? "Browse qualifications" : "View course details"}
