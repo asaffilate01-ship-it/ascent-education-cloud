@@ -1,3 +1,4 @@
+import {areas as studyAreas} from '../../../supabase/functions/_shared/study-profile';
 import EmailReceipts from '@/components/admissions/EmailReceipts';
 import {FamilyEnquiry,enquiryTitle,tuitionQuoteLead,enquiryReference} from '@/components/admissions/FamilyEnquiry';
 import {TrialDesk} from '@/components/school/TrialTimes';
@@ -65,9 +66,11 @@ function AdmissionsWorkspace() {
   const stageFilter = PIPELINE_STAGES.some(stage => stage.key === params.get('stage')) ? params.get('stage')! : 'all';
   const destFilter = ['pakistan', 'germany', 'uk', 'usa', 'canada', 'australia'].includes(params.get('destination') || '') ? params.get('destination')! : 'all';
   const sourceFilter = ['study','quotes','family','ielts', 'university', 'consultation','introductory','centre-visit','agent'].includes(params.get('source') || '') ? params.get('source')! : 'all';
-  const setFilter = (key: 'q' | 'stage' | 'source' | 'destination' | 'view', value: string) => {
+  const studyArea=sourceFilter==='study'&&Object.hasOwn(studyAreas,params.get('area')||'')?params.get('area')!:'all';
+  const setFilter = (key: 'area' | 'q' | 'stage' | 'source' | 'destination' | 'view', value: string) => {
     setParams(current => {
       const next = new URLSearchParams(current);
+      if(key==='source')next.delete('area');
       if (!value || value === 'all' || (key === 'view' && value === 'table')) next.delete(key);
       else next.set(key, key === 'q' ? value.slice(0, 120) : value);
       return next;
@@ -76,7 +79,7 @@ function AdmissionsWorkspace() {
   const clearFilters = () => {
     setParams(current => {
       const next = new URLSearchParams(current);
-      for (const key of ['q', 'stage', 'source', 'destination']) next.delete(key);
+      for (const key of ['q', 'stage', 'source', 'destination','area']) next.delete(key);
       return next;
     }, {replace: true, preventScrollReset: true});
     searchRef.current?.focus();
@@ -97,6 +100,7 @@ function AdmissionsWorkspace() {
     if (stageFilter !== 'all' && app.stage !== stageFilter) return false;
     const source = (app.source || '').toLowerCase();
     if (sourceFilter === 'study' && !enquiryTitle(app).startsWith('Study with us · ')) return false;
+    if(studyArea!=='all' && enquiryTitle(app)!=='Study with us · '+studyAreas[studyArea][0])return false;
     if (sourceFilter === 'quotes' && !tuitionQuoteLead(app)) return false;
     if (sourceFilter === 'family' && !enquiryTitle(app)) return false;
     if (sourceFilter === 'agent' && source !== 'agent_referral') return false;
@@ -114,7 +118,7 @@ function AdmissionsWorkspace() {
     return true;
   });
 
-  const filterKey=JSON.stringify([search,stageFilter,destFilter,sourceFilter,view]);
+  const filterKey=JSON.stringify([search,stageFilter,destFilter,sourceFilter,studyArea,view]);
   const pageCount=Math.max(1,Math.ceil(filtered.length/25));
   const page=Math.min(pageState.filter===filterKey?pageState.index:0,pageCount-1);
   const visible=filtered.slice(page*25,page*25+25);
@@ -160,7 +164,7 @@ function AdmissionsWorkspace() {
       }
     >
       {import.meta.env.VITE_UNIPATHWAY_ADMISSIONS_RECEIPTS_ENABLED==='true'&&<EmailReceipts centre={tenant} find={reference=>{
-        setParams(current=>{const next=new URLSearchParams(current);for(const key of ['stage','source','destination','view'])next.delete(key);next.set('q',reference);return next;},{replace:true,preventScrollReset:true});
+        setParams(current=>{const next=new URLSearchParams(current);for(const key of ['stage','source','destination','view','area'])next.delete(key);next.set('q',reference);return next;},{replace:true,preventScrollReset:true});
         searchRef.current?.focus();
       }}/>}
       <PrivateWhatsAppInbox/>
@@ -183,6 +187,11 @@ function AdmissionsWorkspace() {
             ))}
           </SelectContent>
         </Select>
+        {sourceFilter==='study'&&<label className="min-w-0 text-sm font-semibold">Study area
+          <select className="mt-1 min-h-11 w-full rounded-lg border bg-background px-2" value={studyArea} onChange={e=>setFilter('area',e.target.value)}>
+            <option value="all">All study areas</option>
+            {Object.entries(studyAreas).map(([slug,[title]])=><option key={slug} value={slug}>{title}</option>)}
+          </select></label>}
         <Select value={sourceFilter} onValueChange={value => setFilter('source', value)}>
           <SelectTrigger aria-label="Filter by lead source" className="h-auto min-h-11 w-full min-w-0 text-sm [&>span]:line-clamp-none [&>span]:whitespace-normal [&>span]:text-left"><SelectValue placeholder="Lead source" /></SelectTrigger>
           <SelectContent>

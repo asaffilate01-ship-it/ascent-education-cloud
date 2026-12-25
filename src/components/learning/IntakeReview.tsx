@@ -82,6 +82,7 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
     </summary>
     <div className="max-w-3xl space-y-4 rounded-lg bg-muted/50 p-4">
      {r.lesson_sections.map((part,i)=><div key={i}><h3 className="font-semibold">{part.label}</h3><p className="mt-1 whitespace-pre-wrap break-words">{part.text}</p></div>)}
+     <Link className="mr-4 inline-flex min-h-11 items-center font-semibold text-primary underline" to={(director?'/director':'/programme')+'/course-content?'+new URLSearchParams({programme:r.programme_id,proposal:r.module_id})}>Prepare in course creator</Link>
      <Button variant="outline" disabled={!!task} onClick={()=>setTask({title:'Review teaching draft · '+r.module_code,detail:'Check '+r.module_title+' against the specification. Review tutor eligibility and room capacity for '+r.proposed_on+' '+r.start_time.slice(0,5)+' PKT, '+r.room+'. Keep approval and booking separate.'})}>Prepare review task</Button>
     </div>
    </details>)}</div>
@@ -95,7 +96,7 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
       <h3 className="font-semibold">{p.course_number} · {p.awarding_body} · {p.title}</h3>
       <a className="block py-2 text-primary underline" href={c.url} target="_blank" rel="noreferrer">{c.issuer} · {c.award} · {c.reference} ↗</a>
       <p>{c.gap}</p>
-      {director&&<Link className="inline-block py-3 font-semibold underline" to="/director/specifications">Review specifications</Link>}
+      {director&&<Link className="inline-block py-3 font-semibold underline" to={'/director/specifications?candidate='+encodeURIComponent(p.course_number!)}>Review specifications</Link>}
      </article>
     })}
   </details>}

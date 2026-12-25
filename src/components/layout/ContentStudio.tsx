@@ -1,3 +1,4 @@
+import ProposalHandoff, {type Destination} from '@/components/learning/ProposalHandoff';
 import CreatorInbox from "./CreatorInbox";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -37,7 +38,7 @@ export const studioRoles = [
   "iqa_officer",
   "marketing_officer",
 ];
-export default function ContentStudio({ role }: { role: string }) {
+export default function ContentStudio({ role,scope,scopeUnavailable,proposal }: { role: string;proposal?:Destination;scope?:{ids:ReadonlySet<string>;label:string};scopeUnavailable?:boolean }) {
   const [modules, setModules] = useState<Module[] | null>(null),
     [moduleId, choose] = useState(""),
     [view, setView] = useState<View | null>(null);
@@ -57,6 +58,8 @@ export default function ContentStudio({ role }: { role: string }) {
     set(null);
   }
   async function run(action: string, target = "", member = "") {
+    if (scopeUnavailable || (action==='view' && !modules?.some(m=>m.id===target)) ||
+      (scope && action!=='modules' && !scope.ids.has(action==='view'?target:moduleId))) return;
     if (
       busy ||
       (["modules", "view", "read", "grant", "revoke"].includes(action) &&
@@ -98,11 +101,13 @@ export default function ContentStudio({ role }: { role: string }) {
         setView(null);
         setModules(null);
         const data = await call("modules");
-        setModules(data.modules);
+        if(!Array.isArray(data.modules)||data.modules.some((m:Module)=>!m?.id||typeof m.title!=='string'))throw Error();
+        const visible:Module[]=data.modules.filter((m:Module)=>!scope||scope.ids.has(m.id));
+        setModules(visible);
         say(
-          data.modules.length
+          visible.length
             ? "Select a module."
-            : "No assigned modules. Ask your centre director for creator access.",
+            : scope ? "No accessible creator modules in this selection. Check the mapping and creator role." : "No assigned modules. Ask your centre director for creator access.",
         );
         return;
       }
@@ -158,11 +163,12 @@ export default function ContentStudio({ role }: { role: string }) {
       aria-label="Course Content Creator"
       className="mt-4 min-w-0 space-y-3 border-t pt-3 [overflow-wrap:anywhere]"
     >
+      {scope&&<p className="text-sm">Creator destination · {scope.label}. {scopeUnavailable?'Waiting for a verified module list.':'Only accessible modules in this selection are listed.'} <Link className="underline" to={hub[role]}>Show all destinations</Link></p>}
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           className={button}
-          disabled={busy}
+          disabled={busy||scopeUnavailable}
           onClick={() => void run("modules")}
         >
           {modules ? "Refresh creator dashboard" : "Course Content Creator"}
@@ -215,6 +221,11 @@ export default function ContentStudio({ role }: { role: string }) {
           )}
           {view && (
             <>
+              {view.manager && proposal?.module===moduleId && scope?.ids.has(moduleId) && <ProposalHandoff key={moduleId} target={proposal} existing={view.items.map(i=>i.title)} load={lesson=>{
+                if(!discard())return;
+                reset();set({...lesson,id:'',mine:true,stage:'Draft',revision:0});mark(true);
+                say('Prepared in the editor. Check the text before saving a private draft.');
+              }}/>}
               {view.manager && ["centre_director","programme_leader"].includes(role) && <CreatorInbox key={moduleId} role={role} target={moduleId} label={modules?.find(m=>m.id===moduleId)?.title || moduleId} disabled={busy||dirty} changed={()=>{search("Draft");void run("refresh")}}/>}
               {view.admin && (
                 <details>

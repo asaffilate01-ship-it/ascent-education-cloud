@@ -208,3 +208,68 @@ test('director isolates school follow-ups and downloads only the selected review
  await expect(page.getByRole('dialog').getByRole('heading',{name:title,exact:true}).first()).toBeVisible();
  expect(fixture.requests.filter(r=>r.name==='unipathway_staff_tasks'&&r.method!=='GET'&&r.method!=='OPTIONS')).toHaveLength(0);
 });
+
+test('director opens operational records for every school and checks the creator destination',async({context,page})=>{
+ test.setTimeout(150000);
+ const {teachingSchools}=await import('../src/lib/schoolRoutes');
+ const programmes=teachingSchools.map(({slug})=>({id:slug,tenant_id:tenant,course_number:'UP-SCH-'+slug.toUpperCase(),title:'Synthetic '+slug,status:'draft',awarding_body:'UNIPATHWAY_DRAFT',level:'Test'}));
+ const modules=programmes.map(p=>({id:p.id+'-01',programme_id:p.id,tenant_id:tenant,title:'Sample '+p.id,lecturer_id:null,code:p.course_number+'-01',status:'draft'}));
+ const fixture=await academicRecords(context,'centre_director',{programmes,modules});
+ const totals={mailboxes:0,archived:0,enquiries:3,receipts:2,applicants:16,credentials:0,schools:0,catalogue:0,accreditation:0,creators:0,roles:2,checks:42,pending:42,accounts:0,templates:0,imports:0,marks:0,moderation:0,guardian:0,reports:0,audio_api:1,employers:0,opportunities:0,offers:0,seats:0,fund:0,franchise:0,lab_health:0};
+ const summary=programmes.map(p=>({code:p.course_number,modules:1,active:0,published:0,staffed:0,specs:0,rights:0,briefs:0,registers:0,timetabled:0,drafts:0,copies:0,proposals:1,exams:0,curriculum:0,placements:0}));
+ let mismatch=false;
+ fixture.rpc.set('uni_delivery_evidence',()=>({body:{site:'unipathway',tenant:mismatch?'other':tenant,totals,programmes:summary}}));
+ fixture.rpc.set('uni_course_studio',()=>({body:{modules}}));
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('/director/readiness');await dismissConsent(page);
+ const records=page.getByRole('region',{name:'Operational records'});
+ const plan=page.getByRole('region',{name:'Operational work',exact:true});
+ for(const {slug} of teachingSchools){
+ await plan.getByRole('combobox',{name:'School',exact:true}).selectOption(slug);
+ await records.getByRole('button',{name:/Delivery records/}).click();
+ await records.getByRole('button',{name:'All (16)',exact:true}).click();
+ await expect(records.locator('article')).toHaveCount(16);
+ await expect(records.getByRole('link',{name:'Study enquiries'})).toHaveAttribute('href','/director/admissions?source=study&area='+slug);
+ await expect(records.getByRole('link',{name:'Course creator'})).toHaveAttribute('href','/director/course-content?school='+slug);
+ }
+ for(const width of [360,768,1440]){
+ await page.setViewportSize({width,height:900});
+ expect(await records.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ }
+ mismatch=true;
+ await records.getByRole('button',{name:'Refresh records'}).click();
+ await expect(records.getByRole('alert')).toBeVisible();
+ await expect(records.locator('article')).toHaveCount(0);
+ mismatch=false;
+ await records.getByRole('button',{name:'Refresh records'}).click();
+ await records.getByRole('link',{name:'Course creator'}).click();
+ await page.getByRole('button',{name:'Course Content Creator',exact:true}).click();
+ const select=page.getByRole('combobox',{name:'Course module',exact:true});
+ await expect(select.locator('option')).toHaveCount(2);
+ await expect(select.locator('option').last()).toHaveAttribute('value',modules.at(-1)!.id);
+ expect(fixture.requests.filter(r=>r.name==='uni_course_studio').map(r=>r.body?.p_action)).toEqual(['modules']);
+});
+
+test('academic director can prepare January content without booking, approving or saving',async({context,page})=>{
+ test.setTimeout(90000);
+ const p={id:'p',tenant_id:tenant,course_number:'UP-L3-ACC',status:'active',awarding_body:'IAB',title:'Accounting',modules_count:1};
+ const m={id:'m',tenant_id:tenant,programme_id:p.id,code:'ACC301',title:'Bookkeeping',status:'active',lecturer_id:null};
+ const fixture=await academicRecords(context,'centre_director',{programmes:[p],modules:[m],student_enrolments:[],scheduled_lectures:[],unipathway_lessons:[],
+ uni_teaching_review_queue:[{batch:'jan-2027-v1',tenant_id:tenant,programme_id:p.id,module_id:m.id,programme_code:p.course_number,module_code:m.code,module_title:m.title,
+ lesson_sections:Array.from({length:5},(_,i)=>({label:'Step '+i,text:'Synthetic example '+i})),room:'MAIN20',capacity:20,proposed_on:'2027-01-04',start_time:'09:00:00',end_time:'10:30:00'}]});
+ fixture.rpc.set('uni_course_studio',r=>({body:r.body?.p_action==='modules'?{modules:[m]}:{admin:true,manager:true,items:[],members:[]}}));
+ await page.setViewportSize({width:390,height:900});
+ await page.goto('/director/programmes?school=finance');await dismissConsent(page);
+ const panel=page.getByRole('region',{name:'Private teaching review'});
+ await panel.getByText('Review lesson drafts').click();
+ await panel.locator('summary').filter({hasText:'ACC301'}).first().click();
+ await panel.getByRole('link',{name:'Prepare in course creator'}).click();
+ await page.getByRole('button',{name:'Course Content Creator',exact:true}).click();
+ await page.getByRole('combobox',{name:'Course module',exact:true}).selectOption('m');
+ await page.getByRole('button',{name:'Preview proposed lesson'}).click();
+ await page.getByRole('button',{name:'Prepare unsaved draft'}).click();
+ await expect(page.getByLabel('Course material',{exact:true})).toHaveValue(/Synthetic example 4/);
+ await expect(page.getByLabel('Course material',{exact:true})).not.toHaveValue(/MAIN20|2027-01-04/);
+ expect(fixture.requests.filter(r=>r.name==='uni_course_studio').map(r=>r.body?.p_action)).toEqual(['modules','view']);
+ expect(fixture.requests.filter(r=>['scheduled_lectures','uni_teaching_review_queue','unipathway_lessons'].includes(r.name)&&!['GET','OPTIONS','HEAD'].includes(r.method))).toEqual([]);
+});

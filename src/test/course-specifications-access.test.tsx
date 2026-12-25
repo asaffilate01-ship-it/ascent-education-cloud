@@ -1,4 +1,4 @@
-import {cleanup,render,screen,waitFor,within} from '@testing-library/react';
+import {fireEvent,cleanup,render,screen,waitFor,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
@@ -72,4 +72,22 @@ it('enforces different reviewer and owned rights checks in the SQL source',()=>{
  expect(sql).toContain('AS RESTRICTIVE');
  expect(sql).toContain("authorisation_status = 'unverified'");
  expect(sql).toContain("rights_basis='official_link_only'");
+});
+
+it.each([
+ ['UP-L3-ACC','iab','601/9058/9'],
+ ['UP-L4-COM','qualifi','603/4781/8'],
+ ['UP-L5-COM','qualifi','603/4791/0'],
+])('keeps %s as an editable suggestion until a reviewer supplies evidence',async(code,board,reference)=>{
+ vi.stubEnv('VITE_UNIPATHWAY_COURSE_REGISTRY_ENABLED','true');
+ render(<MemoryRouter initialEntries={['/director/specifications?candidate='+code]}><CourseSpecifications/></MemoryRouter>);
+ const use=await screen.findByRole('button',{name:'Use candidate details'});
+ expect(screen.getByLabelText('Qualification title')).toHaveValue('');
+ fireEvent.click(use);
+ expect(screen.getByLabelText('Awarding body')).toHaveValue(board);
+ expect(screen.getByLabelText('Qualification / board code')).toHaveValue(reference);
+ expect(screen.getByLabelText('Original HTTPS specification source')).toHaveValue('');
+ expect(screen.getByLabelText('Specification version / years')).toHaveValue('');
+ expect(use).toBeDisabled();
+ expect(mock.tables).toHaveLength(3);
 });

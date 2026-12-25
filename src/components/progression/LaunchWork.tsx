@@ -1,3 +1,4 @@
+import DeliveryEvidence from './DeliveryEvidence';
 import SchoolFollowups from './SchoolFollowups';
 import DeliveryReview from './DeliveryReview';
 import {useState} from 'react';
@@ -46,6 +47,7 @@ export function LaunchWork({checks,now,director,integrations=[]}:{integrations?:
    </label>
    <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={pending} onChange={e=>setPending(e.target.checked)}/>Missing or expired evidence only</label>
   </div>
+  {director&&<DeliveryEvidence slug={school?.slug??null} checks={checks} now={now} assign={setWork}/>}
   {director&&<SchoolFollowups checks={checks} now={now} assign={setWork}/>}
   {director&&<DeliveryReview slug={school?.slug??null} checks={checks} now={now} assign={setWork}/>}
   <p role="status" className="text-sm">{rows.length} workstreams in view</p>
