@@ -1,7 +1,7 @@
 import XpertJobsDraftExport from "@/components/career/XpertJobsDraftExport";
 import {downloadText} from '@/lib/downloadText';
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import { Briefcase, FileText, GraduationCap, Globe, ChevronRight, ExternalLink, Download, Sparkles, MapPin, Calendar, Star, Loader2 } from 'lucide-react';
+import { Briefcase, FileText, GraduationCap, Globe, ExternalLink, Download, Sparkles, MapPin, Calendar, Star, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSupabaseQuery } from '@/hooks/useSupabaseQuery';
 import { useMemo, useState } from 'react';
@@ -16,16 +16,31 @@ import EntryRequirements from '@/components/career/EntryRequirements';
 import AccreditationPartners from '@/components/career/AccreditationPartners';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
+function ApplicationLink({url,name,university=false}:{url:unknown;name:string;university?:boolean}){
+  let target: URL | undefined;
+  try { if(typeof url==='string') target=new URL(url); } catch { /* no published destination */ }
+  if(!target||target.protocol!=='https:'||target.username||target.password)
+    return <span className="block text-xs text-muted-foreground">No application link available</span>;
+  return <Button asChild variant={university?'default':'outline'} size="sm" className={university?'min-h-11 w-full':'min-h-11'}>
+    <a href={target.href} target="_blank" rel="noopener noreferrer" aria-label={'Open '+name+' in a new tab'}>
+      {university?'Visit university':'View job'} <ExternalLink aria-hidden className="ml-1 size-4"/>
+    </a>
+  </Button>;
+}
+
 export default function StudentCareer() {
   const [cvOpen, setCvOpen] = useState(false);
   const [tab,setTab]=useState('pathway');
   const [selectedCountry, setSelectedCountry] = useState<string>('All');
 
-  const { data: universities, loading: unisLoading, error: unisError, refetch: retryUniversities } = useSupabaseQuery('partner_universities', {
+  const { data: universities, loading: unisLoading, error: unisError, refetch: retryUniversities } = useSupabaseQuery('partner_universities_public', {
+    select:'id,name,country,flag,programme,url,fee,ielts,intake',
+    filters:[{column:'status',operator:'eq',value:'active'}],
     orderBy: { column: 'country', ascending: true },
   });
 
   const { data: jobListings, loading: jobsLoading, error: jobsError, refetch: retryJobs } = useSupabaseQuery('job_listings', {
+    filters:[{column:'status',operator:'eq',value:'active'}],
     orderBy: { column: 'created_at', ascending: false },
   });
 
@@ -53,18 +68,6 @@ export default function StudentCareer() {
     downloadText('unipathway-cv-draft.txt', [...fields.entries()].map(([name, value]) => `${name.toUpperCase()}\n${String(value)}`).join('\n\n'));
     setCvOpen(false);
     toast.success('CV text draft downloaded. Review it before sharing.');
-  };
-
-  const handleApplyUni = (uni: any) => {
-    window.open(uni.url, '_blank', 'noopener,noreferrer');
-    toast.success(`Opening ${uni.name} application portal...`);
-  };
-
-  const handleApplyJob = (job: any) => {
-    if (job.url) {
-      window.open(job.url, '_blank', 'noopener,noreferrer');
-    }
-    toast.success(`Opening application for ${job.title} at ${job.company}`);
   };
 
   return (
@@ -122,7 +125,7 @@ export default function StudentCareer() {
           </div>
           <p className="text-sm font-semibold">Visa Guide</p>
           <p className="text-xs text-muted-foreground mt-0.5">UK, Canada, Australia, USA</p>
-          <Button variant="outline" size="sm" className="mt-3 text-xs" onClick={() => toast.info('Visa guide coming soon — speak to your admissions team for immediate help.')}>Read</Button>
+          <Button asChild variant="outline" size="sm" className="mt-3 min-h-11 text-xs"><a href="/international-study#global-visa-guidance">Read visa guide</a></Button>
         </div>
       </div>
 
@@ -188,9 +191,7 @@ export default function StudentCareer() {
                           <p className="text-[10px] text-muted-foreground">{uni.country}</p>
                         </div>
                       </div>
-                      <a href={uni.url} target="_blank" rel="noopener noreferrer" className="p-1 hover:bg-accent rounded transition-default">
-                        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground hover:text-primary" />
-                      </a>
+
                     </div>
                     <p className="text-xs font-medium mb-2">{uni.programme}</p>
                     <div className="grid grid-cols-2 gap-1.5 text-[10px] text-muted-foreground mb-3">
@@ -199,9 +200,7 @@ export default function StudentCareer() {
                       <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> {uni.country}</span>
                       <span className="font-semibold text-primary">{uni.fee || 'Contact'}</span>
                     </div>
-                    <Button size="sm" className="w-full text-xs" onClick={() => handleApplyUni(uni)}>
-                      Apply Now <ChevronRight className="w-3 h-3 ml-1" />
-                    </Button>
+                    <ApplicationLink university url={uni.url} name={uni.name}/>
                   </div>
                 ))}
                 {filteredUnis.length === 0 && !unisLoading && (
@@ -233,9 +232,7 @@ export default function StudentCareer() {
                     <span className="text-[10px] font-medium bg-secondary px-2 py-0.5 rounded hidden sm:inline">{job.type}</span>
                     <span className="text-xs font-medium text-primary hidden md:inline">{job.salary}</span>
                     <span className="text-xs text-muted-foreground hidden sm:inline">Due {job.deadline}</span>
-                    <Button variant="outline" size="sm" className="text-xs" onClick={() => handleApplyJob(job)}>
-                      Apply
-                    </Button>
+                    <ApplicationLink url={job.url} name={job.title}/>
                   </div>
                 ))}
                 {jobs.length === 0 && (
