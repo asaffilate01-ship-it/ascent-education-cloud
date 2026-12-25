@@ -102,3 +102,60 @@ for (const width of [360, 390, 768, 1440])
     ).toBeVisible();
     expect(refs).toEqual([refs[0], refs[0]]);
   });
+
+test('mobile study and teaching shortcuts stay visible and preserve the enquiry', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.route('**/*', (r) =>
+    ['127.0.0.1', 'localhost'].includes(new URL(r.request().url()).hostname)
+      ? r.continue()
+      : r.abort(),
+  );
+  await page.setViewportSize({ width: 390, height: 812 });
+  await page.goto('/schools/finance');
+  await dismissConsent(page);
+  const header = page.locator('header').first();
+  const study = header.getByRole('link', {
+    name: 'Study with us',
+    exact: true,
+  });
+  const teach = header.getByRole('link', {
+    name: 'Teach with us',
+    exact: true,
+  });
+  await expect(study).toHaveAttribute('href', '/study-with-us?school=finance');
+  await expect(teach).toHaveAttribute('href', '/teach-with-us');
+  for (const width of [320, 360, 375, 390, 430, 768, 1023]) {
+    await page.setViewportSize({ width, height: 812 });
+    await expect(study).toBeInViewport();
+    await expect(teach).toBeInViewport();
+    for (const link of [study, teach])
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await header.evaluate((el) => el.offsetHeight)).toBeLessThan(100);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect(study).toBeInViewport();
+  await expect(teach).toBeInViewport();
+  expect(await header.evaluate(el => el.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await study.click();
+  await page.locator('#study-learner').fill('Synthetic Learner');
+  await page
+    .getByRole('navigation', { name: 'Quick navigation' })
+    .getByRole('link', { name: 'Study', exact: true })
+    .click();
+  await expect(page.locator('#study-enquiry')).toBeFocused();
+  await expect(page.locator('#study-learner')).toHaveValue('Synthetic Learner');
+  await expect(
+    page.getByRole('link', { name: 'Open WhatsApp chat' }),
+  ).toHaveCount(0);
+  await teach.click();
+  await expect(page).toHaveURL(/\/teach-with-us$/);
+});

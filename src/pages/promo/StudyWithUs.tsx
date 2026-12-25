@@ -32,7 +32,7 @@ const titles = [
 ];
 const nav = [...steps, 'Review'];
 const input =
-  'w-full min-h-12 rounded-xl border border-input bg-background p-3 font-normal text-base focus-visible:outline-primary aria-[invalid=true]:border-destructive';
+  'w-full min-h-12 min-w-0 scroll-mt-28 scroll-mb-32 rounded-xl border border-input bg-background p-3 font-normal text-base focus-visible:outline-primary aria-[invalid=true]:border-destructive';
 export default function StudyWithUs() {
   const [params] = useSearchParams();
   const school = params.get('school') || '';
@@ -160,12 +160,12 @@ export default function StudyWithUs() {
         description="Ask about tuition, qualifications and courses online across Pakistan or in Jhelum. Learners, parents and guardians can request guidance."
       />
       <PublicNav />
-      <main id="main-content" className="bg-secondary/40 px-4 py-8 sm:py-14">
-        <div className="mx-auto grid max-w-6xl items-start gap-6 lg:grid-cols-[19rem_1fr]">
-          <aside className="rounded-3xl bg-primary p-6 text-primary-foreground sm:p-8">
-            <GraduationCap className="mb-4 size-9" aria-hidden />
-            <h1 className="text-3xl font-bold">Study with us</h1>
-            <p className="mt-3 text-sm leading-relaxed">
+      <main id="main-content" className="bg-secondary/40 px-3 py-4 sm:px-4 sm:py-6 lg:py-14">
+        <div className="mx-auto grid max-w-6xl items-start gap-4 lg:gap-6 lg:grid-cols-[19rem_1fr]">
+          <aside className="rounded-2xl bg-primary p-4 text-primary-foreground sm:p-6 lg:rounded-3xl lg:p-8">
+            <GraduationCap className="float-left mr-3 size-7 lg:float-none lg:mb-4 lg:size-9" aria-hidden />
+            <h1 className="text-xl font-bold sm:text-2xl lg:text-3xl">Study with us</h1>
+            <p className="mt-2 clear-both text-sm leading-relaxed lg:mt-3">
               Tell us what you want to learn. Admissions can help you compare
               courses, fees and times. This enquiry won’t reserve a place.
             </p>
@@ -198,7 +198,7 @@ export default function StudyWithUs() {
               </ol>
             )}
           </aside>
-          <section className="min-w-0 rounded-3xl border bg-card p-5 shadow-sm sm:p-9">
+          <section className="min-w-0 rounded-2xl border bg-card p-4 shadow-sm sm:p-7 lg:rounded-3xl lg:p-9">
             {!done && (
               <>
                 <div className="mb-3 flex gap-1" aria-hidden>
@@ -220,7 +220,8 @@ export default function StudyWithUs() {
             <h2
               tabIndex={-1}
               ref={title}
-              className="mb-5 mt-2 scroll-mt-32 text-2xl font-bold outline-none"
+              id="study-enquiry"
+              className="mb-5 mt-2 scroll-mt-24 text-xl sm:text-2xl font-bold outline-none"
             >
               {done ? 'Enquiry recorded' : titles[step]}
             </h2>
@@ -413,21 +414,22 @@ export default function StudyWithUs() {
                     />
                   </>
                 )}
-                <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t pt-4">
                   {step > 0 && !reference ? (
                     <Button
                       type="button"
                       variant="outline"
+                      className="min-h-12 rounded-full px-4"
                       onClick={() => go(step - 1)}
                     >
                       Back
                     </Button>
                   ) : (
-                    <span />
+                    <span className="hidden sm:inline" />
                   )}
                   <Button
                     type="submit"
-                    className="min-h-12 rounded-full px-6"
+                    className="min-h-12 flex-1 rounded-full px-3 sm:flex-none sm:px-6"
                     disabled={busy || (review && (!token || !consent))}
                   >
                     {busy
