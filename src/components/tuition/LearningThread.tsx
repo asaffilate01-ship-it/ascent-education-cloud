@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLearningDraftPending } from "@/contexts/LearningDraftContext";
 import { db } from "@/lib/db";
 type Props = {
   kind: "practice" | "assignment";
@@ -22,6 +23,17 @@ function Messages({
     [status, set] = useState(""),
     [request, key] = useState(""),
     [uncertain, hold] = useState(false);
+  const pending = Boolean(text.trim() || uncertain);
+  useLearningDraftPending(pending);
+  useEffect(() => {
+    if (!pending) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pending]);
   const other = teacher ? "Student" : "Tutor";
   async function run(send: boolean) {
     if (busy || (send && !text.trim())) return;
@@ -117,7 +129,7 @@ function Messages({
           )}
         </>
       )}
-      {(entries || uncertain) && (
+      {(entries || uncertain || text) && (
         <>
           <label className="block text-sm font-medium">
             {personal
