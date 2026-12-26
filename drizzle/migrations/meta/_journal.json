@@ -687,6 +687,13 @@
       "when": 1798234174931,
       "tag": "0097_oq_inbox_identity_review",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798292624695,
+      "tag": "0098_disabled_omniqora_timetable",
+      "breakpoints": true
     }
   ]
 }
