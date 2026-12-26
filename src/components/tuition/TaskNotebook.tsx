@@ -140,6 +140,7 @@ export default function TaskNotebook({
   plan?: PlanContext;
 }) {
   const [mode, setMode] = useState("free");
+  const [split,setSplit]=useState(false);
   const [zoom, setZoom] = useState(100);
   const [pan, setPan] = useState(false);
   const [open, setOpen] = useState(!!personal),
@@ -300,7 +301,9 @@ export default function TaskNotebook({
   }
   function draw(e: PointerEvent<HTMLDivElement>, start = false) {
     if (pan || attempt || busy || (pen && e.pointerType !== "pen")) return;
+    if (start && (active.current !== null || e.button !== 0 || e.isPrimary === false)) return;
     const r = e.currentTarget.getBoundingClientRect();
+    if (!r.width || !r.height) return;
     const coord = (n: number, max: number) =>
       Math.max(0, Math.min(max, Math.round(n * max)));
     const point =
@@ -339,7 +342,7 @@ export default function TaskNotebook({
       return;
     }
     if (start) {
-      if (active.current !== null) return;
+
       if (page.ink.length >= 1500) {
         message("This page is full. Add another page to continue drawing.");
         return;
@@ -450,6 +453,9 @@ export default function TaskNotebook({
               : "My notebook"}{" "}
           · {index + 1} / {pages.length}
         </strong>
+        <button className={style} type="button" aria-pressed={split} onClick={()=>setSplit(!split)}>
+          {split?"Stack notes":"Show notes beside paper"}
+        </button>
         {pages.length > 1 && (
           <button
             type="button"
@@ -635,6 +641,7 @@ export default function TaskNotebook({
             </label>
           </div>
         )}
+        <div className={split?"grid min-w-0 items-start gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]":"grid min-w-0 grid-cols-1 gap-3"}>
         <div
           className="max-h-[68dvh] w-full overflow-auto rounded-lg border"
           tabIndex={0}
@@ -648,12 +655,31 @@ export default function TaskNotebook({
             }
             onPointerDown={(e) => draw(e, true)}
             onPointerMove={(e) => draw(e)}
+            onPointerUp={e=>{
+              if (active.current !== e.pointerId) return;
+              draw(e);
+              active.current=null;
+            }}
+            onPointerCancel={e=>{if(active.current===e.pointerId) active.current=null}}
             onLostPointerCapture={(e) => {
               if (e.pointerId === active.current) active.current = null;
             }}
           >
             <Sheet page={page} />
           </div>
+        </div>
+        <label className="block text-sm font-medium">
+          Typed working
+          <textarea
+            className="mt-1 block w-full rounded-lg border bg-background p-3 text-base"
+            rows={split?12:4}
+            dir="auto"
+            maxLength={8000}
+            readOnly={!!attempt}
+            value={page.text}
+            onChange={(e) => edit({ text: e.target.value })}
+          />
+        </label>
         </div>
         {!attempt && (
           <details className="text-sm">
@@ -707,18 +733,7 @@ export default function TaskNotebook({
         )}
         {personal&&!attempt&&<VoiceNotes key={JSON.stringify([personal.role,personal.title])} role={personal.role} book={personal.title} saved={revision>0} pageText={page.text}
           append={text=>edit({text:[page.text,text].filter(Boolean).join('\n\n')})}/>}
-        <label className="block text-sm font-medium">
-          Typed working
-          <textarea
-            className="mt-1 block w-full rounded-lg border bg-background p-3 text-base"
-            rows={4}
-            dir="auto"
-            maxLength={8000}
-            readOnly={!!attempt}
-            value={page.text}
-            onChange={(e) => edit({ text: e.target.value })}
-          />
-        </label>
+
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"

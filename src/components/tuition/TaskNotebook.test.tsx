@@ -121,3 +121,35 @@ it.each(["Ruled", "Grid", "Plain"])("restores %s paper under saved eraser marks"
   expect(Array.from(sheet.querySelectorAll("polyline"), line => line.getAttribute("stroke")))
     .toEqual(["#133358", paint, "#ae2346"]);
 });
+
+it('captures the final pen point and ignores secondary contacts', async()=>{
+ rpc.mockResolvedValueOnce({data:{pages:null,revision:0}});
+ render(<TaskNotebook task="lesson" canSubmit/>);
+ fireEvent.click(screen.getByText('Open my notebook'));
+ const pad=(await screen.findByRole('region',{name:'Notebook paper'})).firstElementChild as HTMLElement;
+ pad.setPointerCapture=vi.fn();
+ pad.getBoundingClientRect=()=>({left:0,top:0,width:800,height:600} as DOMRect);
+ function pointer(type:string,x:number,id=1){
+   const event=new MouseEvent(type,{bubbles:true,clientX:x,clientY:42,button:0});
+   Object.assign(event,{pointerId:id,pointerType:'pen',isPrimary:id===1});
+   fireEvent(pad,event);
+ }
+ pointer('pointerdown',10);
+ pointer('pointerdown',90,2);
+ pointer('pointerup',55);
+ pointer('pointerdown',100,2);
+ expect(pad.querySelectorAll('polyline')).toHaveLength(1);
+ expect(pad.querySelector('polyline')?.getAttribute('points')).toMatch(/55,42$/);
+});
+it('keeps typed working when switching between split and stacked notes',async()=>{
+ rpc.mockResolvedValueOnce({data:{pages:null,revision:0}});
+ render(<TaskNotebook task="lesson" canSubmit/>);
+ fireEvent.click(screen.getByText('Open my notebook'));
+ const notes=await screen.findByLabelText('Typed working');
+ fireEvent.change(notes,{target:{value:'Keep this explanation'}});
+ fireEvent.click(screen.getByText('Show notes beside paper'));
+ expect(notes).toHaveValue('Keep this explanation');
+ expect(notes).toHaveAttribute('rows','12');
+ fireEvent.click(screen.getByText('Stack notes'));
+ expect(notes).toHaveAttribute('rows','4');
+});

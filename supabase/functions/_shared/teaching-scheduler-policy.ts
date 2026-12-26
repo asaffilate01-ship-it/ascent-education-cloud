@@ -4,7 +4,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const dayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const id=(v:unknown):v is string=>typeof v==='string'&&uuid.test(v);
-const norm=(v:unknown)=>typeof v==='string'?v.trim().toLowerCase():'';
+const norm=(v:unknown)=>typeof v==='string'?v.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase():'';
 function date(v:unknown):v is string{
  if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
  const t=Date.parse(v+'T00:00:00Z');
@@ -23,7 +23,7 @@ export function parseSchedulingRequest(raw:unknown):SchedulerRequest{
  const cohort=raw.cohortReference??'';
  if(typeof cohort!=='string'||cohort.length>100)throw Error('Invalid cohort');
  const requiredSlots=raw.requiredSlots.map(s=>{
-  if(!object(s)||!keys(s,['date','start','end','mode','room'])||!date(s.date)||typeof s.start!=='string'||typeof s.end!=='string'||!['online','centre','both'].includes(String(s.mode)))throw Error('Invalid slot');
+  if(!object(s)||!keys(s,['date','start','end','mode','room'])||!date(s.date)||typeof s.start!=='string'||typeof s.end!=='string'||typeof s.mode!=='string'||!['online','centre','both'].includes(s.mode))throw Error('Invalid slot');
   const a=minutes(s.start),b=minutes(s.end);
   if(a===null||b===null||![45,90].includes(b-a)||s.start.length!==5||s.end.length!==5)throw Error('Use a 45- or 90-minute session');
   const room=s.room??'';

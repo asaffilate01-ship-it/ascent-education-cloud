@@ -135,7 +135,6 @@ function AdmissionsWorkspace() {
   return (
     <DashboardLayout
       title="Admissions Pipeline"
-      showShortcuts={false}
       subtitle="Review offers, enrol learners and follow up on applications"
       actions={
         <div className="flex flex-wrap items-center gap-2">

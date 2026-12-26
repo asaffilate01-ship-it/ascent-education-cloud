@@ -7,7 +7,7 @@ export function factoryQueueState(row:FactoryQueueEvent,now:number):keyof typeof
  if(row.status==='processing'&&row.lease_until&&Date.parse(row.lease_until)>now)return 'leased';
  if(row.attempts>=10)return 'attention';
  if(row.status==='processing')return row.lease_until&&Date.parse(row.lease_until)<now?'ready':'attention';
- if(['pending','failed'].includes(row.status))return Date.parse(row.next_attempt_at)<=now?'ready':'backoff';
+ if(['pending','failed'].includes(row.status))return Date.parse(row.next_attempt_at ?? row.created_at)<=now?'ready':'backoff';
  return 'attention';
 }
 function count(value:unknown,max:number){return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=max;}

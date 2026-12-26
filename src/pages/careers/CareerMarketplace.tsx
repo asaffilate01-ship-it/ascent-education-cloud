@@ -64,7 +64,7 @@ function StudentJobs({ student, tenant }: { student: string; tenant: string }) {
   const filtered = useMemo(() => jobs.filter(o =>
     (kind === 'all' || o.opportunity_type === kind) &&
     (workMode === 'all' || (workMode === 'remote' ? o.remote : !o.remote)) &&
-    `${o.title} ${o.employer_display_name} ${o.city || ''} ${o.country} ${o.opportunity_type}`.toLowerCase().includes(search.trim().toLowerCase())
+    `${o.title} ${o.employer_display_name} ${o.city || ''} ${o.country} ${o.opportunity_type} ${o.opportunity_type==='workplace_learning'?'work experience workplace learning':''}`.toLowerCase().includes(search.trim().toLowerCase())
   ), [jobs, kind, workMode, search]);
   const chosen = jobs.find(j => j.id === selected);
   function clearSelection() { setSelected(''); setStatement(''); setConsent(false); }
@@ -110,7 +110,7 @@ function StudentJobs({ student, tenant }: { student: string; tenant: string }) {
         <ShieldCheck aria-hidden="true" className="size-7 text-success"/>
         <h2 className="mt-3 text-xl font-bold">Your next career step</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Browse centre-approved vacancies. Your full student record is not shared with recruiters. Submit only the information you want considered for a specific role.</p>
-        <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" disabled={busy || loading} onClick={() => {setActionError('');setWithdrawId('');setRefresh(n => n + 1);}}>Refresh records</Button><Button variant="outline" asChild><Link to="/student/career">Career preparation</Link></Button><Button variant="outline" asChild><a href="https://xpertjobs.co.uk/sectors" target="_blank" rel="noopener noreferrer">Explore XpertJobs specialist sectors</a></Button></div>
+        <div className="mt-4 flex flex-wrap gap-2"><Button variant="outline" disabled={busy || loading} onClick={() => {setActionError('');setWithdrawId('');setRefresh(n => n + 1);}}>Refresh records</Button><Button variant="outline" asChild><Link to="/student/placements">My work experience</Link></Button><Button variant="outline" asChild><Link to="/student/career">Career preparation</Link></Button><Button variant="outline" asChild><a href="https://xpertjobs.co.uk/sectors" target="_blank" rel="noopener noreferrer">Explore XpertJobs specialist sectors</a></Button></div>
         {loading && <p className="mt-3 text-sm" role="status">Checking your career records…</p>}
         {!loading&&!error&&!privacyReady&&<p className="mt-3 rounded-lg border p-3 text-sm" role="status">Online applicant actions are paused until the protected recruitment service is verified. Browse roles and contact admissions for applications or withdrawals.</p>}
         {error && <p className="mt-3 text-sm text-destructive" role="alert">{error}</p>}

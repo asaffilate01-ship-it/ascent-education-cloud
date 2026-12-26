@@ -1,0 +1,32 @@
+import {test,expect} from '@playwright/test';
+import {academicRecords} from './support/syntheticAcademicRecords';
+import {dismissConsent} from './support/layoutEvidence';
+
+for(const width of [360,390,768,1024,1440]) test('School and dashboard navigation at '+width,async({page,context},info)=>{
+  await context.route('**/*',r=>['localhost','127.0.0.1'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
+  await academicRecords(context,'student',{});
+  await page.setViewportSize({width,height:900});
+  await page.goto('/schools/aviation/courses');
+  await dismissConsent(page);
+  const action=page.locator('header a:visible').filter({hasText:/^Study with us$/}).first();
+  await expect(action).toHaveCSS('background-color','rgb(20, 85, 189)');
+  await expect(action).toHaveAttribute('href',/study-with-us\?school=aviation/);
+  await page.getByLabel('Course track').selectOption({label:'Cabin crew'});
+  await expect(page.getByRole('button',{name:'Clear filters'})).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await page.screenshot({path:info.outputPath('school.png')});
+  await page.goto('/student');
+  const desk=page.getByRole('region',{name:'Dashboard next steps'});
+  await desk.getByRole('button',{name:'List view'}).click();
+  await expect(desk.getByRole('button',{name:'List view'})).toHaveAttribute('aria-pressed','true');
+  await desk.scrollIntoViewIfNeeded();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await page.screenshot({path:info.outputPath('student.png')});
+  const field=desk.getByRole('searchbox');
+  await field.fill('Quantminster');
+  await expect(desk.getByRole('link',{name:'Financial trading lab'})).toHaveAttribute('href','/student/trading-lab');
+  await field.fill('Course builder');
+  await expect(desk.getByText(/No matching actions/)).toBeVisible();
+  await field.press('Escape');
+  await expect(desk.getByRole('navigation',{name:'Dashboard quick actions'})).toBeVisible();
+});

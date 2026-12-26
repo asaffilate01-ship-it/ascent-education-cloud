@@ -41,7 +41,7 @@ export default function QADashboard(){
   return <DashboardLayout title="Quality assurance" showShortcuts={false}><p role="alert">An active, centre-verified QA, Programme Leader or Director role is required. No submissions were loaded.</p></DashboardLayout>;
  }
  const section=pathname.startsWith('/qa/')?pathname.slice(4):'';
- return <DashboardLayout title={role==='iqa_officer'?'My IQA quality desk':'Academic quality oversight'} subtitle="Authorised, independently allocated workflows" showShortcuts={false}><div className="text-sm">
+ return <DashboardLayout title={role==='iqa_officer'?'My IQA quality desk':'Academic quality oversight'} subtitle="Authorised, independently allocated workflows" ><div className="text-sm">
   {role==='iqa_officer'&&<IqaWorkload key={user!.id+':'+user!.tenantId} reviewer={user!.id} tenant={user!.tenantId!}/>}
   {section&&UNCONNECTED[section]&&<section className="mb-5 rounded-xl border bg-card p-5" role="status"><h2 className="font-semibold capitalize">{section} readiness</h2><p className="mt-2 text-sm">{UNCONNECTED[section]}</p></section>}
   <section aria-label="Authorised quality workflows" className="grid gap-4 md:grid-cols-2">
