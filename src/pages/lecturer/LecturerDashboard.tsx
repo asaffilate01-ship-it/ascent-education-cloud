@@ -30,11 +30,12 @@ function TeachingHome(){
  if(error)return <DashboardLayout showShortcuts={false} title="Teaching"><p role="alert">Your assigned teaching modules could not be verified.</p><Button variant="outline" onClick={()=>void refetch()}>Retry modules</Button></DashboardLayout>;
  return <DashboardLayout title="Teaching" subtitle={'Welcome back, '+(user?.name||'Lecturer')}>
   <details className="mb-5 rounded-xl border bg-card p-4"><summary className="cursor-pointer py-2 font-semibold">Teaching tools and delivery checks</summary><section aria-labelledby="lecturer-next-steps">
-   <h2 id="lecturer-next-steps" className="text-lg font-semibold">Prepare, deliver and follow up</h2>
+   <h2 id="lecturer-next-steps" className="text-lg font-semibold">Module tools</h2>
    <p className="mt-2 text-sm text-muted-foreground">Classroom delivery, resources and attendance remain separate from independent summative marking and IQA approval.</p>
    <nav aria-label="Teaching quick actions" className="mt-4 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
     {[
       ['Schedule a class','/lecturer/class-scheduler'],
+      ['Review weekly timetable','/schedule'],
       ['Open classroom','/lecturer/classroom'],
       ['Share materials','/lecturer/materials'],
       ['Module discussions','/lecturer/forums'],

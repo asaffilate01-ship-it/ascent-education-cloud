@@ -5,7 +5,7 @@ export type ActionIcon='video'|'book'|'calendar'|'clipboard'|'shield'|'people'|'
 /** Descriptive workflow guidance, not a permission grant or live activation claim. */
 export const roleDashboardGuide:Record<UserRole,Guide>={
  student:{heading:'Learn and stay on track',summary:'Open your invited lessons, resources, practical labs and career opportunities.',scope:'Your enrolled learning and released records.',icons:['video','book','clipboard','document']},
- lecturer:{heading:'Prepare, teach and follow up',summary:'Organise your assigned teaching, resources and attendance.',scope:'Assigned modules and authorised learners; independent marking remains separate.',icons:['video','calendar','book','clipboard']},
+ lecturer:{heading:'Prepare, deliver and follow up',summary:'Organise your assigned teaching, resources and attendance.',scope:'Assigned modules and authorised learners; independent marking remains separate.',icons:['video','calendar','book','clipboard']},
  centre_director:{heading:'Run centre operations',summary:'Oversee admissions, learner support, staff and teaching delivery.',scope:'Your assigned centre; provider and approval gates still apply.',icons:['document','people','people','calendar']},
  superadmin:{heading:'Oversee the platform',summary:'Manage platform accounts, centres, finance and oversight across all centres.',scope:'Platform controls and explicitly authorised centre services.',icons:['building','people','shield','finance']},
  agent:{heading:'Manage your recruitment pipeline',summary:'Manage recruitment sources, assigned applications, referrals and verified financial statements.',scope:'Your allocated recruitment records and separately verified financial statements.',icons:['people','document','message']},

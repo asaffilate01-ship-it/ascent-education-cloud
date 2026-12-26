@@ -46,9 +46,10 @@ const TIME_SLOTS = [
 
 export { DAY_NAMES, TIME_SLOTS };
 
-export function useScheduledLectures() {
+export function useScheduledLectures(retainOnRefresh = false) {
   const { user } = useAuth();
   const {data,loading,error,refetch:fetchLectures}=useSupabaseQuery('scheduled_lectures',{
+    retainOnRefresh,
     enabled:!!user?.id&&!!user?.tenantId,
     select:'*, modules!inner(title, code, programme_id, programmes!inner(title))',
     filters:[{column:'tenant_id',operator:'eq',value:user?.tenantId},{column:'is_active',operator:'eq',value:true},...(user?.role==='lecturer'?[{column:'lecturer_id',operator:'eq' as const,value:user.id}]:[])],

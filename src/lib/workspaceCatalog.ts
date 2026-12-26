@@ -64,6 +64,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['Lesson builder','/lecturer/lessons','Manage teaching materials for your modules.'],
   ['IELTS Academy','/lecturer/ielts','Independent preparation lessons, tutorials and authorised tutor feedback.'],
   ['Schedule classes','/lecturer/class-scheduler','Prepare class invitations and delivery times.'],
+  ['Omniqora timetable review','/schedule','Propose a change to the weekly timetable for your assigned class.'],
   ['Confirm class end and release','/lecturer/class-release','Record actual delivery and apply post-class embargo.'],
   ['Classroom','/lecturer/classroom','Manage invited in-class and remote sessions.'],
   ['Attendance and registers','/lecturer/attendance','Record daily marks and inspect attendance.'],

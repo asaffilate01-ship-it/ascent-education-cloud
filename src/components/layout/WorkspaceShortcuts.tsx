@@ -13,7 +13,7 @@ import {
   ClipboardCheck,
   CreditCard,
   FileText,
-  Grid2X2, List, Search,
+  Grid2X2, List, Search, Pin, X,
   MessageSquare,
   ShieldCheck,
   Users,
@@ -102,12 +102,27 @@ function RoleActions({
     ...visibleMore.map(item=>({...item,icon:icons[moreDashboardIcons[role]?.[item.i] || 'grid']})),
   ];
   const seen=new Set(tools.map(item=>item.to));
-  if(query) for(const group of workspaceCatalog[role] || []) {
+  for(const group of workspaceCatalog[role] || []) {
     for(const {label,to} of group.items) {
       if((['/student/managed-labs','/student/labs'].includes(to) && !access.allowed.includes('tech')) || seen.has(to) || !labVisible(to,access.allowed,role)) continue;
       seen.add(to);
       tools.push({label,to,i:tools.length,icon:Grid2X2});
     }
+  }
+  const [pins,setPins]=useState<string[]>(()=>{
+    try {
+      const values:unknown=JSON.parse(sessionStorage.getItem(storageKey+'-pins')||'[]');
+      return Array.isArray(values)?[...new Set(values.filter((v):v is string=>typeof v==='string'))].slice(0,4):[];
+    } catch {return []}
+  });
+  const candidates=tools.filter(item=>!entries.some(e=>e.to===item.to));
+  const pinned=pins.flatMap(path=>candidates.filter(item=>item.to===path));
+  function togglePin(path:string){
+    const paths=pinned.map(item=>item.to);
+    const next=paths.includes(path)?paths.filter(p=>p!==path):[...paths,path].slice(0,4);
+    setPins(next);
+    try{sessionStorage.setItem(storageKey+'-pins',JSON.stringify(next));say('Pinned services updated for this role.')}
+    catch{say('Pinned services updated for this page only.')}
   }
   const matches=tools.filter(({label,to})=>query.split(/\s+/).every(word=>
     (label+' '+to.replace(/[-/]/g,' ')+(to==='/student/trading-lab'?' Quantminster':'')).toLowerCase().includes(word)));
@@ -179,6 +194,12 @@ function RoleActions({
           );
         })}
       </nav>
+      {!!pinned.length&&<nav aria-label="Pinned services" className="mt-3 grid gap-2 sm:grid-cols-2">
+        {pinned.map(({to,label})=><div key={to} className="flex min-w-0 items-center rounded-xl border bg-card">
+          <Link to={workspacePath(to,search)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere] hover:bg-accent"><Pin className="size-4 shrink-0" aria-hidden/>{label}</Link>
+          <button type="button" aria-label={'Unpin '+label} onClick={()=>togglePin(to)} className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-accent"><X className="size-4" aria-hidden/></button>
+        </div>)}
+      </nav>}
       {visibleMore.length > 0 && (
         <details className="mt-1 rounded-lg px-1">
           <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
@@ -245,6 +266,13 @@ function RoleActions({
             ))}
           </select>
         </label>
+        {candidates.length>0&&<label className="mt-3 block text-sm">
+          Pin a service for this tab ({pinned.length}/4)
+          <select className="mt-1 block min-h-11 w-full rounded-lg border bg-background px-3 sm:max-w-sm" disabled={pinned.length===4} value="" onChange={e=>{if(e.target.value)togglePin(e.target.value)}}>
+            <option value="">{pinned.length===4?'Unpin a service to add another':'Choose a service'}</option>
+            {candidates.filter(c=>!pins.includes(c.to)).map(({label,to})=><option key={to} value={to}>{label}</option>)}
+          </select>
+        </label>}
         <span role="status" className="text-sm">
           {notice}
         </span>

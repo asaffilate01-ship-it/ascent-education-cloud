@@ -1,0 +1,164 @@
+-- Optional, separate from schedule-notifications.sql. Empty bindings disable all access.
+-- Requires authenticated institutional access, timetable audit and exclusion constraints.
+create schema uni_timetable;
+revoke all on schema uni_timetable from public,anon,authenticated,service_role;
+
+create table uni_timetable.binding(
+ run uuid primary key, tenant uuid not null, lecture uuid unique not null,
+ module uuid not null, tutor uuid not null, director uuid not null check(director<>tutor),
+ enabled boolean not null default false, expires timestamptz not null,
+ credential_digest bytea not null check(length(credential_digest)=32),
+ approval uuid not null
+);
+-- Each option is a separately verified weekly window for this exact run.
+create table uni_timetable.choice(
+ id uuid primary key, run uuid not null references uni_timetable.binding,
+ weekday integer not null check(weekday between 1 and 7),
+ starts time not null check(extract(second from starts)=0),
+ room text not null check(room ~ '^[A-Za-z0-9_-]{1,80}$'),
+ valid_from date not null, valid_until date not null check(valid_until>=valid_from),
+ evidence uuid not null, expires timestamptz not null, enabled boolean not null default false
+);
+create table uni_timetable.review(
+ id uuid primary key, run uuid not null references uni_timetable.binding,
+ tenant uuid not null, lecture uuid not null, proposer uuid not null, version timestamptz not null,
+ baseline jsonb not null, proposed jsonb not null, created timestamptz not null default clock_timestamp(),
+ state text not null default 'pending' check(state in ('pending','approved','declined','withdrawn','stale')),
+ decided timestamptz, reviewer uuid, applied_version timestamptz, reason text
+);
+create unique index one_open_proposal on uni_timetable.review(run) where state='pending';
+revoke all on all tables in schema uni_timetable from public,anon,authenticated,service_role;
+alter table uni_timetable.binding enable row level security;
+alter table uni_timetable.choice enable row level security;
+alter table uni_timetable.review enable row level security;
+
+-- Ordinary staff edits cannot bypass independent review for a linked class.
+-- Disable a binding explicitly before returning a class to manual control.
+create function uni_timetable.manual_allowed(p_id uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+ select not exists(select from uni_timetable.binding where lecture=p_id and enabled)
+$$;
+revoke all on function uni_timetable.manual_allowed(uuid) from public,anon,service_role;
+grant execute on function uni_timetable.manual_allowed(uuid) to authenticated;
+create policy uni_managed_timetable on public.scheduled_lectures as restrictive
+ for update to authenticated using (uni_timetable.manual_allowed(id)) with check (uni_timetable.manual_allowed(id));
+create policy uni_managed_deletion on public.scheduled_lectures as restrictive
+ for delete to authenticated using (uni_timetable.manual_allowed(id));
+
+create function public.uni_timetable_exchange(p_run uuid,p_tenant uuid,p_lecture uuid,p_tutor uuid,p_director uuid,p_role text,p_command jsonb)
+returns jsonb language plpgsql security definer set search_path='' set lock_timeout='1500ms' as $$
+declare
+ b uni_timetable.binding; l public.scheduled_lectures; r uni_timetable.review;
+ actor uuid:=auth.uid(); cmd text:=p_command->>'action'; request_id uuid:=(p_command->>'id')::uuid;
+ token text:=current_setting('request.headers',true)::jsonb->>'x-uni-timetable';
+ choices jsonb; slot jsonb; original jsonb; minutes int; why text:=btrim(p_command->>'reason');
+ receipt jsonb; history jsonb; current_slot jsonb; first_day date;
+begin
+ select * into strict b from uni_timetable.binding where run=p_run and tenant=p_tenant and lecture=p_lecture and tutor=p_tutor and director=p_director and enabled for update;
+ if actor is null or b.expires<=clock_timestamp() or token is null or length(token)<32
+    or pg_catalog.sha256(convert_to(token,'UTF8')) is distinct from b.credential_digest
+    or (auth.jwt()->>'aal') is distinct from 'aal2'
+    or public.unipathway_institutional_access() is not true
+    or public.get_user_tenant_id(actor) is distinct from b.tenant
+    or not exists(select 1 from public.user_roles where user_id=b.tutor and tenant_id=b.tenant and role='lecturer')
+    or not exists(select 1 from public.user_roles where user_id=b.director and tenant_id=b.tenant and role='centre_director')
+    or (case when actor=b.tutor then 'tutor' when actor=b.director then 'director' else 'denied' end) is distinct from p_role
+    or p_role is null or p_role not in ('tutor','director') then raise exception 'Unavailable'; end if;
+
+ select * into strict l from public.scheduled_lectures where id=b.lecture and tenant_id=b.tenant
+   and module_id=b.module and lecturer_id=b.tutor for update;
+ perform 1 from public.module_staff_eligibility where tenant_id=b.tenant and module_id=b.module
+    and user_id=b.tutor and active and approved_by<>b.tutor and approved_at<=now() for share;
+ if not found then raise exception 'Eligibility unavailable'; end if;
+ if l.room is null or l.room !~ '^[A-Za-z0-9_-]{1,80}$' or not exists(select 1 from public.modules where tenant_id=b.tenant and id=b.module and lecturer_id=b.tutor)
+   then raise exception 'Assignment unavailable'; end if;
+ if cmd is null or cmd not in ('read','propose','approve','decline','withdraw') or
+    (cmd<>'read' and request_id is null) then raise exception 'Unknown command'; end if;
+ minutes:=extract(epoch from (l.end_time-l.start_time))/60;
+ original:=jsonb_build_object('weekday',l.day_of_week,'start',to_char(l.start_time,'HH24:MI'),
+    'room',l.room,'from',l.effective_from,'until',l.effective_until,'minutes',minutes,'active',l.is_active);
+ -- Protect all proposals against external changes, including a cancelled class.
+ update uni_timetable.review set state='stale',decided=clock_timestamp()
+   where run=p_run and state='pending' and (version is distinct from l.updated_at or baseline<>original
+     or proposer<>b.tutor or lecture<>l.id or tenant<>b.tenant);
+ if l.is_active and l.recurrence='weekly' and minutes in (45,90)
+    and extract(epoch from (l.end_time-l.start_time))=minutes*60
+    and l.effective_until-l.effective_from between 0 and 366
+    and l.effective_from>(clock_timestamp() at time zone 'Asia/Karachi')::date then
+   perform 1 from uni_timetable.choice where run=p_run for share;
+   select jsonb_agg(jsonb_build_object('id',c.id,'weekday',c.weekday,'start',to_char(c.starts,'HH24:MI'),
+     'room',c.room,'evidence',c.evidence) order by c.weekday,c.starts,c.id) into choices
+   from uni_timetable.choice c where c.run=p_run and c.enabled and c.expires>clock_timestamp()
+     and c.valid_from<=l.effective_from and c.valid_until>=l.effective_until
+     and c.starts+make_interval(mins=>minutes)>c.starts
+     and l.effective_from+((c.weekday-extract(isodow from l.effective_from)::int+7)%7)<=l.effective_until
+     and not exists(select from public.scheduled_lectures x where x.id<>l.id and x.tenant_id=b.tenant
+        and x.is_active and x.day_of_week=c.weekday and x.effective_from<=l.effective_until
+        and (x.effective_until is null or x.effective_until>=l.effective_from)
+        and x.start_time<c.starts+make_interval(mins=>minutes) and c.starts<x.end_time
+        and (x.lecturer_id=b.tutor or x.module_id=b.module or
+          (lower(c.room)<>'virtual' and lower(btrim(x.room))=lower(c.room)) or
+          (nullif(btrim(l.cohort_reference),'') is not null and lower(btrim(x.cohort_reference))=lower(btrim(l.cohort_reference)))))
+
+     and (c.weekday,c.starts,c.room) is distinct from (l.day_of_week,l.start_time,l.room);
+ end if;
+ choices:=coalesce(choices,'[]'::jsonb);
+ if jsonb_array_length(choices)>32 then raise exception 'Too many verified windows'; end if;
+ if cmd<>'read' then
+   select * into r from uni_timetable.review where id=request_id and run=p_run and tenant=b.tenant and lecture=b.lecture;
+   if cmd='propose' then
+     if p_role<>'tutor' then raise exception 'Tutor required'; end if;
+     if r.id is null then
+       select value into strict slot from jsonb_array_elements(choices) where value->>'id'=p_command->>'choice';
+       if (p_command->>'version')::timestamptz is distinct from l.updated_at or l.updated_at is null then raise exception 'Stale class'; end if;
+       insert into uni_timetable.review(id,run,tenant,lecture,proposer,version,baseline,proposed)
+         values(request_id,p_run,b.tenant,l.id,actor,l.updated_at,original,slot) returning * into r;
+     elsif r.proposer<>actor or r.proposed->>'id' is distinct from p_command->>'choice'
+       or r.version is distinct from (p_command->>'version')::timestamptz then raise exception 'Reused request'; end if;
+   else
+     if r.id is null or why is null or length(why) not between 5 and 300
+       or (cmd='withdraw' and (actor<>r.proposer or p_role<>'tutor'))
+       or (cmd<>'withdraw' and (p_role<>'director' or actor=r.proposer)) then raise exception 'Decision unavailable'; end if;
+     if r.state='pending' then
+       if cmd='approve' then
+         select value into slot from jsonb_array_elements(choices) where value=r.proposed;
+         if not found then raise exception 'Schedule conflict or expired choice'; end if;
+         if slot is distinct from p_command->'expected' or r.version is distinct from l.updated_at
+           or r.baseline<>original then raise exception 'Review again'; end if;
+         first_day:=l.effective_from+(((slot->>'weekday')::int-extract(isodow from l.effective_from)::int+7)%7);
+         if first_day>l.effective_until then raise exception 'No occurrence'; end if;
+         -- A concurrent conflicting weekly write is also rejected by the existing GiST constraints.
+         lock table public.teaching_assignments in share mode;
+         if exists(select 1 from public.teaching_assignments a
+            cross join generate_series(0,(l.effective_until-first_day)/7) n
+            cross join lateral (select (first_day+7*n+(slot->>'start')::time) at time zone 'Asia/Karachi' as start_at) s
+            where a.tenant_id=b.tenant and a.status is distinct from 'cancelled'
+            and (a.lecturer_id=b.tutor or a.module_id=b.module or lower(btrim(a.room_or_link))=lower(slot->>'room')
+              or (nullif(btrim(l.cohort_reference),'') is not null and lower(btrim(a.cohort_reference))=lower(btrim(l.cohort_reference))))
+            and (a.starts_at is null or a.ends_at is null or a.ends_at<=a.starts_at
+              or (a.starts_at<s.start_at+make_interval(mins=>minutes) and a.ends_at>s.start_at)))
+            then raise exception 'Dated booking conflict'; end if;
+         update public.scheduled_lectures set day_of_week=(slot->>'weekday')::int,
+           start_time=(slot->>'start')::time,end_time=(slot->>'start')::time+make_interval(mins=>minutes),
+           room=slot->>'room',updated_at=clock_timestamp(),change_reason=why
+           where id=l.id and tenant_id=b.tenant and updated_at=r.version and is_active returning * into strict l;
+         if l.updated_at is null or l.updated_at<=r.version then raise exception 'Version not advanced'; end if;
+       end if;
+       update uni_timetable.review set state=case cmd when 'approve' then 'approved' when 'decline' then 'declined' else 'withdrawn' end,
+         reviewer=actor,decided=clock_timestamp(),reason=why,applied_version=case when cmd='approve' then l.updated_at end
+         where id=request_id returning * into r;
+     elsif r.state<>(case cmd when 'approve' then 'approved' when 'decline' then 'declined' else 'withdrawn' end)
+       or r.reviewer is distinct from actor or r.reason is distinct from why or (cmd='approve' and r.proposed is distinct from p_command->'expected')
+       then raise exception 'Decision changed'; end if;
+   end if;
+   receipt:=jsonb_build_object('id',r.id,'state',r.state,'version',r.applied_version);
+ end if;
+ select coalesce(jsonb_agg(to_jsonb(h) order by h.created desc),'[]'::jsonb) into history from (
+    select id,proposed,state,version,created,decided,applied_version from uni_timetable.review
+    where run=p_run and tenant=b.tenant and lecture=l.id order by created desc limit 10) h;
+ current_slot:=original||jsonb_build_object('weekday',l.day_of_week,'start',to_char(l.start_time,'HH24:MI'),'room',l.room);
+ return jsonb_build_object('run',p_run,'tenant',b.tenant,'lecture',l.id,'version',l.updated_at,
+    'current',current_slot,'history',history,'choices',choices,'receipt',receipt);
+end $$;
+revoke all on function public.uni_timetable_exchange(uuid,uuid,uuid,uuid,uuid,text,jsonb) from public,anon,service_role;
+grant execute on function public.uni_timetable_exchange(uuid,uuid,uuid,uuid,uuid,text,jsonb) to authenticated;

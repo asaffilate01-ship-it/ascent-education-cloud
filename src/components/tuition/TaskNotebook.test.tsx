@@ -141,3 +141,15 @@ it('captures the final pen point and ignores secondary contacts', async()=>{
  expect(pad.querySelectorAll('polyline')).toHaveLength(1);
  expect(pad.querySelector('polyline')?.getAttribute('points')).toMatch(/55,42$/);
 });
+it('keeps typed working when switching between split and stacked notes',async()=>{
+ rpc.mockResolvedValueOnce({data:{pages:null,revision:0}});
+ render(<TaskNotebook task="lesson" canSubmit/>);
+ fireEvent.click(screen.getByText('Open my notebook'));
+ const notes=await screen.findByLabelText('Typed working');
+ fireEvent.change(notes,{target:{value:'Keep this explanation'}});
+ fireEvent.click(screen.getByText('Show notes beside paper'));
+ expect(notes).toHaveValue('Keep this explanation');
+ expect(notes).toHaveAttribute('rows','12');
+ fireEvent.click(screen.getByText('Stack notes'));
+ expect(notes).toHaveAttribute('rows','4');
+});
