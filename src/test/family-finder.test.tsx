@@ -174,3 +174,32 @@ it.each([
       expect(dialog).toHaveTextContent(text);
   },
 );
+
+it('compares both fees and sends only the chosen fee to the enquiry', () => {
+  render(<MemoryRouter initialEntries={['/find-a-course?school=languages']}><CourseFinder /></MemoryRouter>);
+  const card = within(screen.getByRole('heading',{name:'IELTS preparation'}).closest('article')!);
+  expect(card.getByText('PKR 14,000')).toBeVisible();
+  expect(card.getByText('PKR 18,000')).toBeVisible();
+  expect(card.getByText('Online costs PKR 4,000 less')).toBeVisible();
+  fireEvent.click(card.getByRole('button',{name:/In class/}));
+  fireEvent.click(card.getByText('Register interest'));
+  expect(screen.getByRole('dialog')).toHaveTextContent('Jhelum · PKR 18,000 / 8-week course');
+  expect(screen.getByRole('dialog')).not.toHaveTextContent('PKR 14,000');
+});
+
+it('offers course guidance across every school and quotes for unpriced options', () => {
+  render(<MemoryRouter initialEntries={['/find-a-course?school=aviation']}><CourseFinder /></MemoryRouter>);
+  const filter=screen.getByLabelText('School or academy') as HTMLSelectElement;
+  for(const opt of Array.from(filter.options).slice(1)){
+    fireEvent.change(filter,{target:{value:opt.value}});
+    expect(screen.getAllByRole('article').length).toBeGreaterThan(0);
+  }
+  fireEvent.change(filter,{target:{value:'travel'}});
+  const travel=screen.getAllByRole('article');
+  expect(travel).toHaveLength(12);
+  const first=within(travel[0]);
+  expect(first.getByText('Course details').getAttribute('href')).toContain('/schools/travel/courses?course=');
+  expect(first.queryByText(/PKR/)).toBeNull();
+  fireEvent.click(first.getByText('Request a fee quote'));
+  expect(screen.getByRole('dialog')).toHaveTextContent('itemised fee quote');
+});

@@ -1,6 +1,6 @@
 import AcademyPractice from "@/components/AcademyPractice";
 import WhatsAppWidget from '@/components/WhatsAppWidget';
-import { academyCatalogue } from "./academyCatalogue";
+import { academyCatalogue, isTravelCourse } from "./academyCatalogue";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -335,7 +335,7 @@ function CourseList({ travel = false }: { travel?: boolean }) {
   const [params, setParams] = useSearchParams();
   const options = academyCatalogue.filter(
     (c) =>
-      !travel || [2, 3, 8, 10, 12, 13, 16, 17, 19, 22, 23, 25].includes(c.id),
+      !travel || isTravelCourse(c.id),
   );
   const name = (c: (typeof options)[number]) =>
     c.title;
@@ -510,6 +510,12 @@ export default function SchoolPage({slug,catalogue,practice}: {slug?: string; ca
             </Link>
           </div>
         </header>
+        <Link to={"/find-a-course?school="+school.slug} className="mt-5 flex items-center gap-4 rounded-2xl border bg-card p-5 shadow-sm hover:border-primary">
+          <Calculator className="size-7 shrink-0 text-primary" aria-hidden/>
+          <span><strong className="block">Compare online and in-class fees</strong>
+          <span className="text-sm text-muted-foreground">See course details, guide prices and options for requesting a quote.</span></span>
+          <ArrowUpRight aria-hidden className="ml-auto shrink-0"/>
+        </Link>
         {slug === "tuition" && <div className="mt-6"><ClassLinks /></div>}
         <div className="mt-8 grid gap-8 md:grid-cols-2">
           <section>

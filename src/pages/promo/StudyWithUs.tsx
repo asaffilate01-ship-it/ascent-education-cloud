@@ -1,3 +1,4 @@
+import { schoolLink } from '@/lib/schoolRoutes';
 import { useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Check, GraduationCap } from 'lucide-react';
@@ -169,6 +170,7 @@ export default function StudyWithUs() {
               Tell us what you want to learn. Admissions can help you compare
               courses, fees and times. This enquiry won’t reserve a place.
             </p>
+            <Link to={schoolLink('/find-a-course',params)} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-white px-4 text-sm font-bold text-[#1455bd]">Compare courses and fees</Link>
             {!done && (
               <ol
                 aria-label="Enquiry progress"

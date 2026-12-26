@@ -1,11 +1,15 @@
+import { feeLabel } from '@/lib/studentFees';
+import { FeeWindows } from '@/components/school/FeeWindows';
+import { schoolRoutes, selectedSchool } from '@/lib/schoolRoutes';
+import { academyCatalogue, isTravelCourse } from '@/academyCatalogue';
+import { Clock, BookOpen, ListChecks } from 'lucide-react';
 import {
   courseSchedule,
   technologyTopics,
-  tradingPrice,
 } from '@/lib/courseCampaigns';
 import { PAKISTAN_ACADEMY_PROGRAMMES } from '@/lib/pakistanTradingAcademy';
 import { TuitionPricing } from '@/components/school/TuitionPricing';
-import { tuitionBase, tuitionSchedule } from '@/lib/tuitionPricing';
+import { tuitionSchedule } from '@/lib/tuitionPricing';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -21,7 +25,6 @@ import Seo from '@/components/Seo';
 import { RegisterInterest } from '@/components/enquiry/FamilyInterest';
 import {
   feeOptions,
-  formatPkr,
   accaPapers,
   type FeeProgramme,
   type FeeMode,
@@ -50,6 +53,8 @@ type Course = {
   availability?: string;
   tradingId?: string;
   schedule?: string;
+  schools?: string[];
+  preparation?: string;
 };
 const primary: Course[] = [
   {
@@ -87,6 +92,26 @@ const primary: Course[] = [
     programme: 'acca',
   },
 ];
+const programmeSchools: Record<FeeProgramme,string> = {
+  tuition: 'tuition', technology: 'technology', acca: 'finance', ielts: 'languages',
+};
+const mappedSchools: Record<string, string[]> = {
+  german: ['languages'], beauty: ['beauty'], qs: ['construction'],
+  othm: ['business','finance','technology'], qualifi: ['health','technology','business'],
+};
+const guidance: Record<string,string> = {
+  tuition: 'Bring your class, board and subject list. For one, three or four subjects, request a separate monthly quote.',
+  ielts: 'Check whether you need Academic or General Training. Share your target band and test date.',
+  technology: 'Ask about starting skills, laptop requirements and access to practice labs.',
+  acca: 'Confirm your paper, previous passes and exemptions before choosing a class.',
+  markets: 'Ask about the simulator and practice sessions. Training uses simulated portfolios.',
+  beauty: 'Check the kit list, hygiene requirements and practical attendance dates.',
+  construction: 'Check drawing skills, measurement exercises and access to estimating software.',
+  creative: 'Ask which fabrics, tools and materials you need for your project.',
+  languages: 'Share your current language level and the exam or university you are working towards.',
+  health: 'Check the qualification level and any workplace or placement requirements.',
+  business: 'Share your prior qualifications and check the awarding body and progression route.',
+};
 const courses: Course[] = [
   ...primary.flatMap((c) =>
     feeOptions[c.programme!]
@@ -94,6 +119,7 @@ const courses: Course[] = [
       .map((o) => ({
         ...c,
         option: o.id,
+        schools: [programmeSchools[c.programme!]],
         schedule: courseSchedule(c.programme!),
         description:
           c.group === 3
@@ -131,7 +157,7 @@ const courses: Course[] = [
   ...PAKISTAN_ACADEMY_PROGRAMMES.map((p) => ({
     group: 6,
     title: p.title,
-    tradingId: p.id,
+    tradingId: p.id, schools: ['markets'],
     to: '/trading-academy#programme-' + p.id,
     keywords: ['Quantminster', 'CISI ACI FMA', p.group, ...p.themes].join(' '),
     description:
@@ -150,25 +176,37 @@ const courses: Course[] = [
     .filter((p) =>
       ['german', 'beauty', 'qs', 'othm', 'qualifi', 'funded'].includes(p.id),
     )
-    .map((p) => ({ ...p, group: p.id === 'german' ? 2 : 5, keywords: p.id })),
+    .map((p) => ({ ...p, schools: mappedSchools[p.id], group: p.id === 'german' ? 2 : 5, keywords: p.id })),
   {
-    title: 'Art, crafts & sewing',
+    title: 'Art, crafts & sewing', schools: ['creative'],
     group: 5,
     to: '/creative-crafts',
     description:
       'Ask about drawing, embroidery, tailoring, ceramics and creative projects.',
   },
+  ...academyCatalogue.map(c => ({
+    title: c.title, group: 5, schools: isTravelCourse(c.id) ? ['aviation','travel'] : ['aviation'],
+    keywords: [c.track,c.level,c.code,...c.topics].join(' '),
+    description: c.level + ' · ' + c.description + ' Topics include ' + c.topics.join(', ') + '.',
+    preparation: 'Check entry level, practical attendance and assessment costs. ' + c.detail,
+    to: '/schools/aviation/courses?course=' + c.code,
+  })),
+  { title: 'Hospitality and guest services', group: 5, schools: ['hospitality'],
+    description: 'Explore hotel operations, guest service and food service. Ask about practical training.',
+    preparation: 'Check the timetable for supervised practice and any uniform or equipment costs.',
+    to: '/schools/hospitality' },
 ];
 const choice = { online: 'Online', centre: 'Jhelum' };
 function Result({
   course,
-  mode,
+  mode: defaultMode,
   facebook,
 }: {
   course: Course;
   mode: FeeMode;
   facebook: boolean;
 }) {
+  const [mode, choose] = useState(defaultMode);
   const band =
     course.programme &&
     feeOptions[course.programme].find((o) => o.id === course.option);
@@ -182,17 +220,14 @@ function Result({
         ? ['Academic', 'General Training']
         : [];
   const phase = routePhase(course.to);
-  const price = course.tradingId
-    ? tradingPrice(course.tradingId, mode)
-    : course.group === 1 && band
-      ? tuitionBase(band[mode])
-      : band
-        ? formatPkr(band[mode]) + ' / ' + band.unit
-        : 'Ask for fees';
-  const status = band?.availability || (phase && launchPhaseLabel[phase]);
+  const rates = { band, tradingId: course.tradingId, tuition: course.group === 1 };
+  const price = feeLabel(rates, mode);
+  const status = course.availability || band?.availability || (phase && launchPhaseLabel[phase]);
+  const prepare = course.preparation || guidance[course.programme ?? course.schools?.[0] ?? ''] ||
+    'Confirm eligibility, entry qualifications and any conditions for fee support.';
   return (
     <article className="flex min-w-0 flex-col rounded-2xl border bg-card p-5 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-primary/30 hover:shadow-md sm:p-6">
-      <p className="text-xs font-bold uppercase tracking-wider text-success">
+      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-success"><BookOpen aria-hidden className="size-4"/>
         {groups[course.group]} · {choice[mode]}
       </p>
       <h2 className="mt-2 text-xl font-bold">{course.title}</h2>
@@ -203,7 +238,7 @@ function Result({
         <p className="mt-3 rounded-xl bg-secondary/60 px-3 py-2 text-sm font-medium">{tuitionSchedule}</p>
       )}
       {!!course.schedule && (
-        <p className="mt-3 text-sm font-semibold">{course.schedule}</p>
+        <p className="mt-3 flex gap-2 text-sm font-semibold"><Clock aria-hidden className="size-4 shrink-0"/>{course.schedule}</p>
       )}
       {!!variants.length && (
         <label className="mt-3 block text-sm font-semibold">
@@ -222,15 +257,21 @@ function Result({
       )}
       <p className="mb-4 mt-2 text-sm font-medium">{status}</p>
       <div className="mt-auto border-t pt-4">
-        <p className="text-lg font-bold tracking-tight text-primary">{price}</p>
+        <FeeWindows rates={rates} mode={mode} onChoose={choose}/>
+        <details className="mt-2 border-b text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 font-bold">Before you enrol</summary>
+          <p className="mb-3 flex items-start gap-2"><ListChecks className="size-5 shrink-0" aria-hidden/>{prepare}</p>
+          <p className="mb-4 text-muted-foreground">Ask for a written breakdown of tuition, materials, registration and external exam costs before paying.</p>
+        </details>
         <div className="mt-3 grid items-center gap-1 sm:flex sm:flex-wrap sm:gap-x-4">
           <RegisterInterest
+            label={price === 'Ask for fees' || course.tradingId === 'foundation' ? 'Request a fee quote' : 'Register interest'}
             selection={{
               title: course.title,
               details: [
                 focus,
                 choice[mode],
-                price,
+                price === 'Ask for fees' ? 'Please confirm availability and send an itemised fee quote' : price,
                 course.schedule,
                 facebook ? 'Facebook' : '',
                 course.tradingId ? 'Proposed March 2027 intake' : '',
@@ -255,6 +296,7 @@ function Result({
 }
 export default function CourseFinder() {
   const [params, changeParams] = useSearchParams();
+  const school = selectedSchool(params);
   const areas = [
     'all',
     'tuition',
@@ -264,9 +306,10 @@ export default function CourseFinder() {
     'more',
     'trading',
   ];
-  const group = Math.max(0, areas.indexOf(params.get('area') ?? ''));
+  const group = school ? 0 : Math.max(0, areas.indexOf(params.get('area') ?? ''));
   function setGroup(i: number) {
     const next = new URLSearchParams(params);
+    next.delete('school');
     next.set('area', areas[i]);
     changeParams(next, { replace: true, preventScrollReset: true });
   }
@@ -279,9 +322,10 @@ export default function CourseFinder() {
   const [query, setQuery] = useState('');
   const found = courses.filter(
     (c) =>
+      (!school || c.schools?.includes(school.slug)) &&
       (!group || c.group === group) &&
       matchesLocalSearch(
-        [c.title, c.description, c.keywords, groups[c.group]].join(' '),
+        [c.title, c.description, c.keywords, groups[c.group], ...(c.schools ?? [])].join(' '),
         query,
       ),
   );
@@ -314,8 +358,21 @@ export default function CourseFinder() {
               Find courses and tuition
             </h1>
             <p className="my-3 max-w-2xl text-sm sm:text-base">
-              Compare fees and register interest. No account needed.
+              Compare online and classroom fees. Choose a default location below or change it on a course card before you enquire.
             </p>
+            <label className="mb-3 block text-sm font-semibold">School or academy
+              <select className="mt-1 block min-h-12 w-full rounded-xl border bg-background px-3 text-base"
+                value={school?.slug ?? ''} onChange={e => {
+                  const next = new URLSearchParams(params);
+                  next.delete('area');
+                  if (e.target.value) next.set('school',e.target.value);
+                  else next.delete('school');
+                  changeParams(next,{replace:true, preventScrollReset:true});
+                }}>
+                <option value="">All schools and academies</option>
+                {schoolRoutes.map(s => <option key={s.slug} value={s.slug}>{s.title}</option>)}
+              </select>
+            </label>
             <div className="grid gap-3 md:grid-cols-[1fr_auto]">
               <label className="relative">
                 <Search
@@ -382,7 +439,7 @@ export default function CourseFinder() {
           <div className="flex flex-wrap items-center justify-between gap-x-4">
             <p role="status" className="font-bold">
               {results.length} {results.length === 1 ? 'option' : 'options'} ·{' '}
-              {choice[mode]}
+              Default location · {choice[mode]}
             </p>
             <Link
               to="/scholarships"
@@ -393,11 +450,11 @@ export default function CourseFinder() {
             </Link>
           </div>
           <p className="mb-4 text-sm text-muted-foreground">
-            Indicative fees in PKR. Confirm intake dates with admissions.
+            January 2027 guide prices in PKR. Trading programmes have a separate proposed March intake. Confirm intake dates with admissions.
             External exam and certification fees are separate. Funding and
             instalments depend on approval.
           </p>
-          {(group !== 0 || query) && (
+          {(school || group !== 0 || query) && (
             <button
               className="mb-3 min-h-11 text-sm font-semibold underline"
               onClick={() => {
@@ -426,8 +483,8 @@ export default function CourseFinder() {
           <div className="grid gap-4 md:grid-cols-2">
             {results.map((c) => (
               <Result
-                key={c.to + c.title}
-                course={c}
+                key={mode + c.to + c.title}
+                course={school?.slug === 'travel' ? {...c, to: c.to.replace('/aviation/', '/travel/')} : c}
                 mode={mode}
                 facebook={
                   params.get('channel') === 'facebook' ||
