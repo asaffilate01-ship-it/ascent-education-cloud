@@ -1,3 +1,5 @@
+import {useShortlist,type Shortlist} from '@/hooks/useShortlist';
+import {Comparison,PlanningTools} from '@/components/school/StudyPlanner';
 import { feeLabel } from '@/lib/studentFees';
 import { FeeWindows } from '@/components/school/FeeWindows';
 import { schoolRoutes, selectedSchool } from '@/lib/schoolRoutes';
@@ -199,10 +201,12 @@ const courses: Course[] = [
 const choice = { online: 'Online', centre: 'Jhelum' };
 function Result({
   course,
+  list,
   mode: defaultMode,
   facebook,
 }: {
   course: Course;
+  list: Shortlist;
   mode: FeeMode;
   facebook: boolean;
 }) {
@@ -258,6 +262,7 @@ function Result({
       <p className="mb-4 mt-2 text-sm font-medium">{status}</p>
       <div className="mt-auto border-t pt-4">
         <FeeWindows rates={rates} mode={mode} onChoose={choose}/>
+        <PlanningTools list={list} item={course} mode={mode}/>
         <details className="mt-2 border-b text-sm">
           <summary className="min-h-11 cursor-pointer py-3 font-bold">Before you enrol</summary>
           <p className="mb-3 flex items-start gap-2"><ListChecks className="size-5 shrink-0" aria-hidden/>{prepare}</p>
@@ -295,6 +300,7 @@ function Result({
   );
 }
 export default function CourseFinder() {
+  const list=useShortlist(courses);
   const [params, changeParams] = useSearchParams();
   const school = selectedSchool(params);
   const areas = [
@@ -320,6 +326,7 @@ export default function CourseFinder() {
     changeParams(next, { replace: true, preventScrollReset: true });
   }
   const [query, setQuery] = useState('');
+  const [limit,showMore]=useState(12);
   const found = courses.filter(
     (c) =>
       (!school || c.schools?.includes(school.slug)) &&
@@ -340,6 +347,7 @@ export default function CourseFinder() {
             (c, i) => found.findIndex((other) => other.group === c.group) !== i,
           ),
         ];
+  const displayed=group||school||query.trim()?results:results.slice(0,limit);
   return (
     <div className="public-site min-h-dvh bg-background text-foreground">
       <Seo
@@ -480,9 +488,11 @@ export default function CourseFinder() {
               <TuitionPricing mode={mode} />
             </details>
           )}
+          <Comparison list={list}/>
           <div className="grid gap-4 md:grid-cols-2">
-            {results.map((c) => (
+            {displayed.map((c) => (
               <Result
+                list={list}
                 key={mode + c.to + c.title}
                 course={school?.slug === 'travel' ? {...c, to: c.to.replace('/aviation/', '/travel/')} : c}
                 mode={mode}
@@ -493,6 +503,7 @@ export default function CourseFinder() {
               />
             ))}
           </div>
+          {displayed.length<results.length&&<button type="button" className="mt-4 min-h-12 w-full rounded-xl border bg-secondary p-3 font-bold" onClick={()=>showMore(n=>n+12)}>Show more courses · {displayed.length} of {results.length} shown</button>}
           <aside className="my-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-secondary p-6">
             <div>
               <h2 className="font-bold">Not sure which course fits?</h2>

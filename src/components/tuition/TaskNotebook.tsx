@@ -302,6 +302,7 @@ export default function TaskNotebook({
   function draw(e: PointerEvent<HTMLDivElement>, start = false) {
     if (pan || attempt || busy || (pen && e.pointerType !== "pen")) return;
     if (start && (active.current !== null || e.button !== 0 || e.isPrimary === false)) return;
+    if (!start && e.pointerId !== active.current) return;
     const r = e.currentTarget.getBoundingClientRect();
     if (!r.width || !r.height) return;
     const coord = (n: number, max: number) =>
@@ -356,7 +357,9 @@ export default function TaskNotebook({
       });
     } else if (e.pointerId === active.current) {
       const samples = mode==='free' ? e.nativeEvent.getCoalescedEvents?.() : undefined;
-      const segment = samples?.length ? samples.slice(-32).map(sample=>coord((sample.clientX-r.left)/r.width,800)+','+coord((sample.clientY-r.top)/r.height,600)).join(' ') : point;
+      const points = samples?.slice(-32).map(sample=>coord((sample.clientX-r.left)/r.width,800)+','+coord((sample.clientY-r.top)/r.height,600)) ?? [];
+      if (points.at(-1)!==point) points.push(point);
+      const segment=points.filter((p,i)=>p!==points[i-1]).join(' ');
       setPages((old) =>
         old.map((p, i) =>
           i !== index

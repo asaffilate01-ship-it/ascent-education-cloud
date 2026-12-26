@@ -1,3 +1,4 @@
+import WeeklyBoard from './WeeklyBoard';
 import {weeklyPreview,type WeeklyReview} from '@/lib/learning/weeklyPreview';
 import {pagedRows,rowsByIds} from '@/lib/pagedRows';
 import {intakeCoverage,needsReview,type Coverage,type CoverageFilter,type Lesson,type Slot,type Assignment} from '@/lib/learning/intakeCoverage';
@@ -87,6 +88,10 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
     </div>:<p role="alert">Lesson coverage, tutor links and possible clashes could not be checked. Refresh drafts to retry.</p>)}
    <p role="status" className="text-sm">{visible.length} of {records.length} visible drafts in this selection</p>
    {!visible.length&&<p>No matching drafts are available to this account.</p>}
+   {preview&&coverage&&!task&&!!visible.length&&<WeeklyBoard rows={visible} preview={preview} coverage={coverage} prepare={draft=>{
+    if(!task)setTask(draft);
+    requestAnimationFrame(()=>document.getElementById('weekly-task')?.focus());
+   }}/>}
    <div className="divide-y">{visible.map(r=><details className="py-2 text-sm" key={r.module_id}>
     <summary className="min-h-11 cursor-pointer py-2 font-semibold">{r.module_title} · {r.module_code}
      <span className="mt-1 block font-normal text-muted-foreground">{r.proposed_on} · {r.start_time.slice(0,5)}–{r.end_time.slice(0,5)} · {r.room} · {r.capacity} seats</span>
@@ -100,7 +105,7 @@ export default function IntakeReview({tenant,school,programmes,modules,director}
     </div>
    </details>)}</div>
   </>}
-  {task&&<div className="space-y-3 rounded-xl border p-3"><Button variant="outline" onClick={()=>setTask(undefined)}>Close task board</Button><StaffTaskBoard initialDraft={task}/></div>}
+  {task&&<div id="weekly-task" tabIndex={-1} className="space-y-3 rounded-xl border p-3"><p className="font-semibold">{task.title}</p><Button variant="outline" onClick={()=>setTask(undefined)}>Close task board</Button><StaffTaskBoard initialDraft={task}/></div>}
   {routes.length>0&&<details><summary className="min-h-11 cursor-pointer py-3 font-semibold">Qualification title checks · {routes.length}</summary>
     <p className="text-sm">Research candidates only. Verify the current specification, centre and site permission, unit mapping and assessment rights before any change.</p>
     {routes.map(p=>{

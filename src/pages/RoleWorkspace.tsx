@@ -115,7 +115,7 @@ function Workspace(){
    </div>
    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
     {g.items.map(i=><div key={i.to} className="relative flex min-w-0 rounded-xl border bg-card shadow-sm transition-colors hover:border-primary/50">
-     <Link to={workspacePath(i.to,location.search)}
+     <Link aria-label={i.label} title={i.description} to={workspacePath(i.to,location.search)}
       className="group flex min-h-20 min-w-0 flex-1 flex-col rounded-xl p-4 pr-1 transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
      <div className="flex items-start justify-between gap-2"><h3 className="min-w-0 break-words text-sm font-bold group-hover:text-primary">{i.label}</h3><ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true"/></div>
      <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">{i.description}</p>

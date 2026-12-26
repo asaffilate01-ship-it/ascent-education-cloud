@@ -119,6 +119,7 @@ const NAV_CONFIG: Record<UserRole, NavSection[]> = {
       { label: 'Classroom screen', icon: Monitor, path: '/classroom-screen' },
       { label: 'Admissions', icon: UserPlus, path: '/director/admissions' },
       { label: 'Programmes', icon: BookOpen, path: '/director/programmes' },
+      { label: 'Course reviews and fees', icon: ClipboardCheck, path: '/director/course-factory' },
       { label: 'Course Content Library', icon: BookOpen, path: '/director/course-content' },
       { label: 'Specification & rights reviews', icon: ClipboardCheck, path: '/director/specifications' },
       { label: 'Syllabuses & Board Readiness', icon: GraduationCap, path: '/director/syllabuses' },
