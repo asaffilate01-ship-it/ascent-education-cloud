@@ -6,12 +6,21 @@ Companion service [Omniqora PR 314](https://github.com/asaffilate01-ship-it/seam
 
 | Journey | What happens |
 | --- | --- |
-| Lecturer at /schedule | Check linked classes, select a future weekly class, choose a verified time and room, review and send. While pending, the tutor can withdraw with a reason. |
+| Lecturer at /schedule | Check linked classes, select a reserved draft or weekly class, choose a verified creation, move or cancellation, review and send. While pending, the tutor can withdraw with a reason. |
 | Centre director at /director/schedule | Open the same linked class, compare current and proposed times, then approve or decline with a reason and explicit confirmation. |
-| Learners and staff | Existing authorised timetable queries and realtime updates read the committed lecture. An approval preserves its ID, lecturer, module, cohort, duration and effective dates. |
+| Learners and staff | Existing authorised timetable queries and realtime updates read the committed lecture. An approval preserves its ID, lecturer, module, cohort, duration and term end. Mid-term moves update the effective start in the timetable and retain the old schedule in the audit trail. |
 | Recovery | Reopen the class to read the authoritative state and latest ten requests. If an approval response is lost, compare the saved class and version with the decision before retrying. Replaying the same ID and payload cannot apply it twice. |
 
-This covers future, bounded weekly teaching of 45 or 90 minutes in Pakistan time. It does not automatically create classes, cancel entire courses, allocate tutors, send Teams invitations, move a series already in progress, publish teaching content or authorise live providers. An expired or withdrawn grant blocks decisions. Classes outside the exchange continue to use their existing routes.
+## Supported operations
+
+The centre provisions explicit options for a bounded weekly run of up to 366 days. The original schema allows weekdays and 90-minute lessons. Existing 45-minute rows are supported only in centres whose schema already permits them. The exchange does not alter teaching limits.
+
+- For creation, reserve an unused lecture UUID in the binding. Provide a private draft with term dates, cohort, academic year and semester and one or more create choices. A director approval inserts one 90-minute class and consumes the draft in the same transaction. Keep each draft revision immutable.
+- For moves, use move choices. A future series keeps its original dates. An ongoing series changes from tomorrow in Pakistan time, with no edits to historical attendance. Review the separate dated meetings, recordings and assignments first. The previous weekly pattern is available in the audit journal.
+- To offer cancellation, provision a cancel choice matching the current weekday, time and room exactly. Approval deactivates the entire remaining series. It cannot be used to cancel just one meeting or restore an inactive class. No changes are offered on an ongoing class's teaching day.
+- Tutors submit the complete reviewed choice with their proposal. A changed time, operation, effective date or evidence reference requires a fresh review. Directors see the operation and must confirm explicitly. Never repurpose a choice UUID.
+
+The open dashboard checks the selected class every minute and on reconnect or return. For unattended reconciliation, register `select uni_timetable.reconcile()` with an approved database owner scheduler after private testing. A five-minute interval is a starting point. Each invocation marks up to 100 pending requests stale on role, eligibility, binding, choice, date or version changes and skips locked reviews. A full batch warrants another pass. The function cannot create classes, grant access, send invitations or approve proposals. Monitor failures and the last successful run in the scheduler. Stop the job before disabling the service. A fresh authenticated check still evaluates room capacity and all dates before approval.
 
 ## Commissioning checklist
 

@@ -1,1 +1,1 @@
-location.replace('/schools/aviation/courses')
+location.replace('/schools/aviation/labs')

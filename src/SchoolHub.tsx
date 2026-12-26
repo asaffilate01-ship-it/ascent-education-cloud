@@ -1,3 +1,4 @@
+import AcademyPractice from "@/components/AcademyPractice";
 import WhatsAppWidget from '@/components/WhatsAppWidget';
 import { academyCatalogue } from "./academyCatalogue";
 import { useRef, useState } from "react";
@@ -466,14 +467,21 @@ function CourseList({ travel = false }: { travel?: boolean }) {
   );
 }
 
-export default function SchoolPage({slug,catalogue}: {slug?: string; catalogue?: boolean}) {
+export default function SchoolPage({slug,catalogue,practice}: {slug?: string; catalogue?: boolean; practice?:boolean}) {
   const [params] = useSearchParams();
   const academy = slug === "travel" || slug === "aviation";
   const school = schools.find(item => item.slug === slug);
   return <div className="public-site min-h-dvh bg-background">
     <PublicNav />
     <main id="main-content" className={school ? "mx-auto max-w-7xl px-4 pb-24 pt-5 sm:px-8" : "pb-24"}>
-      {academy && (catalogue || params.has("course")) ? <>
+      {practice && slug==="aviation" ? <>
+        <Link className="inline-flex min-h-12 items-center underline" to="/schools/aviation">Back to Aviation Academy</Link>
+        <h1 className="text-center text-3xl font-semibold">Airport passenger service practice</h1>
+        <AcademyPractice subject="aviation" />
+        <div className="flex flex-wrap justify-center gap-5">
+        <Link className="inline-flex min-h-12 items-center font-semibold underline" to="/schools/aviation/courses">View aviation courses</Link>
+        <Link className="inline-flex min-h-12 items-center rounded-full bg-[#1455bd] px-5 font-bold text-white" to="/study-with-us?school=aviation">Study with us</Link></div>
+      </> : academy && (catalogue || params.has("course")) ? <>
         <Link className="inline-flex min-h-12 items-center underline" to={"/schools/"+slug}>Back to school</Link>
         <h1 className="text-3xl font-semibold">{school?.title}</h1>
         <CourseList key={slug} travel={slug==="travel"} />
@@ -494,6 +502,7 @@ export default function SchoolPage({slug,catalogue}: {slug?: string; catalogue?:
             {school.path && <Link className="inline-flex min-h-12 items-center font-semibold underline" to={school.path}>
               {school.path.startsWith("/qualifications") ? "Browse qualifications" : "View course details"}
             </Link>}
+            {slug==="aviation" && <Link className="py-3 underline" to="/schools/aviation/labs">Try passenger service practice</Link>}
             {slug === "finance" && <Link className="py-3 underline" to="/trading-academy">Quantminster Academy</Link>}
             {slug === "languages" && <Link className="py-3 underline" to="/german-preparation">German preparation</Link>}
             <Link className="inline-flex min-h-12 items-center rounded-xl bg-background px-5 font-semibold text-foreground" to={registerInterestUrl(school.area)}>

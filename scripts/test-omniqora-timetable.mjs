@@ -28,10 +28,11 @@ try {
  create table public.user_roles(user_id uuid,tenant_id uuid,role text);
  create table public.module_staff_eligibility(tenant_id uuid,module_id uuid,user_id uuid,active boolean,approved_by uuid,approved_at timestamptz);
  insert into module_staff_eligibility values('${tenant}','${moduleId}','${tutor}',true,'${director}',now());
- create table public.modules(id uuid,tenant_id uuid,lecturer_id uuid);
+ create table public.modules(id uuid,tenant_id uuid,lecturer_id uuid,title text default 'English');
  create table public.teaching_assignments(tenant_id uuid,lecturer_id uuid,module_id uuid,room_or_link text,cohort_reference text,status text,starts_at timestamptz,ends_at timestamptz);
  create table public.scheduled_lectures(id uuid primary key,tenant_id uuid,module_id uuid,lecturer_id uuid,day_of_week smallint,start_time time,end_time time,room text,effective_from date,effective_until date,recurrence text,is_active boolean,updated_at timestamptz default now());
  ${constraints}
+ alter table scheduled_lectures add column academic_year text default '2030',add column semester smallint default 1;
  alter table scheduled_lectures enable row level security;
  grant select,update on scheduled_lectures to authenticated;
  create policy ordinary_access on scheduled_lectures to authenticated using(true) with check(true);
@@ -75,7 +76,13 @@ try {
   await assert.rejects(rpc("tutor"), /Eligibility/);
   await db.exec("update module_staff_eligibility set active=true");
   const version = (await rpc("tutor")).version;
-  const proposal = { action: "propose", id: randomUUID(), version, choice };
+  const proposal = {
+    action: "propose",
+    id: randomUUID(),
+    version,
+    choice,
+    expected: (await rpc("tutor")).choices[0],
+  };
   await assert.rejects(rpc("director", proposal));
   const proposed = (await rpc("tutor", proposal)).history[0].proposed;
   await assert.rejects(rpc("tutor", { ...proposal, id: randomUUID() }));
@@ -124,6 +131,103 @@ try {
   console.log(
     "Database role, MFA, stale, duplicate, room, dated conflict, decline and withdrawal checks passed",
   );
+  const sweep = async () =>
+    (await db.query("select uni_timetable.reconcile() n")).rows[0].n;
+  await db.exec("set role authenticated");
+  await assert.rejects(sweep());
+  await db.exec("reset role");
+  await rpc("tutor", { ...next, id: randomUUID() });
+  assert.equal(await sweep(), 0);
+  await db.exec("update uni_timetable.choice set enabled=false");
+  assert.equal(await sweep(), 1);
+  assert.equal(await sweep(), 0);
+  await db.exec("update uni_timetable.choice set enabled=true");
+  assert.equal((await rpc("director")).history[0].state, "stale");
+  assert.equal((await rpc("tutor")).current.room, "Studio3");
+  console.log(
+    "Owner-only reconciliation, withdrawal of evidence and repeated sweep passed",
+  );
+  async function lifecycle(call) {
+    // Exercise the original timetable constraints in addition to the extended short-class fixture.
+    const schema = readFileSync(
+      "supabase/migrations/20260317154315_94fbaf03-26d2-487b-809b-6a2c1e3208c3.sql",
+      "utf8",
+    );
+    const limits = schema
+      .slice(
+        schema.indexOf("CONSTRAINT valid_duration"),
+        schema.indexOf(");\n\n-- Conflict prevention"),
+      )
+      .trim()
+      .replace(",\n  CONSTRAINT", ", ADD CONSTRAINT");
+    await db.exec(`delete from uni_timetable.review;delete from scheduled_lectures;
+      alter table scheduled_lectures alter column is_active set default true, alter column recurrence set default 'weekly',
+        add check(day_of_week between 1 and 5), add ${limits};
+      insert into uni_timetable.draft values('${run}',current_date+9,current_date+32,'Group A','2030',2);
+      update uni_timetable.choice set operation='create',starts='09:30';`);
+    const execute = async (operation) => {
+      const snapshot = await call("tutor");
+      const option = snapshot.choices[0];
+      assert.equal(option?.operation, operation);
+      const command = {
+        action: "propose",
+        version: snapshot.version,
+        id: randomUUID(),
+        choice,
+        expected: option,
+      };
+      await assert.rejects(
+        rpc("tutor", {
+          ...command,
+          expected: { ...option, operation: "unexpected" },
+        }),
+      );
+      await call("tutor", command);
+      if (operation === "create")
+        assert.equal(
+          (await db.query("select * from scheduled_lectures")).rows.length,
+          0,
+        );
+      const decision = {
+        action: "approve",
+        id: command.id,
+        reason: "Centre verified change",
+        expected: option,
+      };
+      const result = await call("director", decision);
+      assert.equal(result.receipt.state, "approved");
+      assert.equal((await call("director", decision)).version, result.version);
+      return result.current;
+    };
+    const created = await execute("create");
+    assert.equal(created.active, true);
+    assert.equal(created.minutes, 90);
+    assert.equal(created.cohort, "Group A");
+    await db.exec(`update scheduled_lectures set effective_from=current_date-10,updated_at=clock_timestamp(),
+      day_of_week=case when extract(isodow from now() at time zone 'Asia/Karachi')=1 then 3 else 1 end;
+      update uni_timetable.choice set operation='move',starts='10:30';`);
+    const moved = await execute("move");
+    assert.equal(moved.start, "10:30");
+    assert.equal(
+      moved.from,
+      (
+        await db.query(
+          "select ((now() at time zone 'Asia/Karachi')::date+1)::text d",
+        )
+      ).rows[0].d,
+    );
+    await db.exec("update uni_timetable.choice set operation='cancel'");
+    const cancelled = await execute("cancel");
+    assert.equal(cancelled.active, false);
+    assert.equal((await call("tutor")).choices.length, 0);
+    assert.equal(
+      (await db.query("select * from scheduled_lectures")).rows.length,
+      1,
+    );
+    console.log(
+      "Original teaching limits, new class, mid-term move, cancellation and exact replay passed",
+    );
+  }
   if (process.argv[2]) {
     const base = resolve(process.argv[2]);
     const { delivery } = await import(
@@ -401,6 +505,7 @@ try {
       recovered.version,
     );
     await call("director", { ...decision, reason: "Changed decision" }, 409);
+    await lifecycle(call);
     await db.exec("delete from user_roles where role='centre_director'");
     await call("director", undefined, 409);
     console.log(
@@ -416,6 +521,7 @@ try {
     assert.equal(first.current.room, "Studio2");
     assert.equal(first.version, (await rpc("director", yes)).version);
     await assert.rejects(rpc("director", { ...yes, action: "decline" }));
+    await lifecycle(rpc);
     console.log(
       "Committed approval, exact replay and conflicting decision checks passed",
     );

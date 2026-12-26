@@ -1,3 +1,4 @@
+import AcademyPractice from "./AcademyPractice";
 import { useState } from "react";
 
 export default function QuantminsterLaunch() {
@@ -62,6 +63,10 @@ export default function QuantminsterLaunch() {
                   ? "That is the gross change. What did both transactions cost?"
                   : "Choose a result. This practice question carries no course credit."}
           </p>
+        </details>
+        <details>
+          <summary className="cursor-pointer py-2 font-semibold">Practise prices, costs and interpretation</summary>
+          <AcademyPractice subject="markets" />
         </details>
         <details>
           <summary className="cursor-pointer py-2 font-semibold">

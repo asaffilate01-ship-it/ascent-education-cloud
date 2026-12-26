@@ -1,6 +1,6 @@
 # UniPathway • academy integration
 
-The public course finder at /aviation-labs.html requests anonymous catalogue metadata only. The bundled version stays usable during an outage or a release mismatch. Refresh both catalogue copies together. The links are for practice only.
+The legacy /aviation-labs.html link opens /schools/aviation/labs for fictional passenger service exercises. No personal data or results are sent to a partner. Course information remains at /schools/aviation/courses.
 
 Run the server component outside the public directory in a private Node 24 service using the reviewed kirankk123 aviation/connectors runtime. Pass createNode(participant, privateDatabaseFile) as journal, handler and deliver from api.mjs, and locally authorised assignment mappings. Resolve every token at this institution and re-read enrolment, active membership, consent and key status on each request. Never trust the query string to identify a user. The caller supplies a server-selected transport per assignment.
 

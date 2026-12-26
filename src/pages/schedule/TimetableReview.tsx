@@ -8,7 +8,20 @@ import {
 } from "@/hooks/useScheduledLectures";
 
 type Slot = { weekday: number; start: string; room: string };
-type Choice = Slot & { id: string };
+type Choice = Slot & {
+  id: string;
+  from?: string;
+  operation?: "move" | "create" | "cancel";
+};
+function description(c: Choice) {
+  const action =
+    c.operation === "cancel"
+      ? "Cancel remaining classes"
+      : c.operation === "create"
+        ? "Create weekly class"
+        : "Move weekly class";
+  return action + " · " + slotText(c) + (c.from ? " · from " + c.from : "");
+}
 type Item = {
   id: string;
   state: "pending" | "approved" | "declined" | "withdrawn" | "stale";
@@ -28,13 +41,22 @@ type RecordView = {
     until: string | null;
     minutes: number;
     active: boolean;
+    draft?: boolean;
+    module?: string;
+    cohort?: string | null;
   };
   choices: Choice[];
   history: Item[];
   receipt?: { id: string; state: string };
 };
 type Command =
-  | { action: "propose"; id: string; version: string; choice: string }
+  | {
+      action: "propose";
+      id: string;
+      version: string;
+      choice: string;
+      expected: Choice;
+    }
   | { action: "approve" | "decline" | "withdraw"; id: string; reason: string };
 type Props = {
   uid: string;
@@ -56,7 +78,12 @@ const slotText = (v: Slot) =>
   DAY_NAMES[v.weekday - 1] + " · " + v.start + " PKT · " + v.room;
 const same = (a: Slot, b: Slot) =>
   a.weekday === b.weekday && a.start === b.start && a.room === b.room;
-const validChoice = (c: Choice) => validSlot(c) && uuid(c.id);
+const validChoice = (c: Choice) =>
+  validSlot(c) &&
+  uuid(c.id) &&
+  (c.operation === undefined ||
+    (["move", "create", "cancel"].includes(c.operation) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(c.from ?? "")));
 const labels = {
   approve: "Approve",
   decline: "Decline",
@@ -91,7 +118,9 @@ function readTimetable(
     !uuid(run) ||
     !uuid(lecture) ||
     !Number.isFinite(Date.parse(data.version)) ||
-    !validSlot(data.current) ||
+    (data.current?.draft
+      ? data.current.active || !data.current.module
+      : !validSlot(data.current)) ||
     typeof data.current.active !== "boolean" ||
     !Number.isInteger(data.current.minutes) ||
     !Array.isArray(data.choices) ||
@@ -122,7 +151,8 @@ function readTimetable(
       entry.state !== data.receipt.state ||
       (command.action === "approve" &&
         (entry.applied_version !== data.version ||
-          !same(entry.proposed, data.current))) ||
+          !same(entry.proposed, data.current) ||
+          data.current.active !== (entry.proposed.operation !== "cancel"))) ||
       (command.action === "propose" &&
         (entry.proposed.id !== command.choice ||
           entry.version !== command.version))
@@ -167,14 +197,17 @@ export default function TimetableReview({
   async function run(
     task?: { run: string; lecture: string },
     command?: Command,
+    silent = false,
   ) {
     if (lock.current) return;
     const token = ++generation.current;
-    lock.current = true;
-    setBusy(true);
-    setStatus("");
-    setError("");
-    setConfirm(null);
+    lock.current = !silent;
+    if (!silent) {
+      setBusy(true);
+      setStatus("");
+      setError("");
+      setConfirm(null);
+    }
     if (!task) {
       setRows(null);
       setRecord(null);
@@ -208,7 +241,7 @@ export default function TimetableReview({
           new Set(mapped.map((m) => m.lecture)).size !== mapped.length
         )
           throw Error();
-        setRows(mapped.filter((m) => assigned.some((l) => l.id === m.lecture)));
+        setRows(mapped);
       } else {
         const checked = readTimetable(
           data,
@@ -217,23 +250,48 @@ export default function TimetableReview({
           task.lecture,
           command,
         );
+        if (
+          silent &&
+          JSON.stringify([
+            record?.version,
+            record?.history,
+            record?.choices,
+            record?.current,
+          ]) ===
+            JSON.stringify([
+              checked.version,
+              checked.history,
+              checked.choices,
+              checked.current,
+            ])
+        )
+          return;
+        setError("");
+        setConfirm(null);
         setRecord(checked);
         setChoice("");
         setReason("");
         setStatus(
           command
             ? "Change " + states[command.action] + "."
-            : "Latest UniPathway timetable checked.",
+            : silent
+              ? "Timetable changed. Review the latest details before continuing."
+              : "Latest UniPathway timetable checked.",
         );
         if (
           command?.action === "approve" ||
-          assigned.find((l) => l.id === checked.lecture)?.updated_at !==
-            checked.version
+          (checked.current.active &&
+            assigned.find((l) => l.id === checked.lecture)?.updated_at !==
+              checked.version) ||
+          (!checked.current.active &&
+            assigned.some((l) => l.id === checked.lecture))
         )
           refresh();
       }
     } catch {
       if (token === generation.current) {
+        setStatus("");
+        setConfirm(null);
         setRecord(null);
         setError(
           command
@@ -248,6 +306,22 @@ export default function TimetableReview({
       }
     }
   }
+  // Refresh the open review only. No timer can send a decision or use saved credentials.
+  useEffect(() => {
+    if (!record || busy) return;
+    const check = () => {
+      if (document.visibilityState === "visible" && navigator.onLine)
+        void run({ run: record.run, lecture: record.lecture }, undefined, true);
+    };
+    const timer = window.setInterval(check, 60000);
+    window.addEventListener("online", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("online", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  });
   const available =
     pending?.eligible === true &&
     pending.version === record?.version &&
@@ -255,7 +329,14 @@ export default function TimetableReview({
       (c) => c.id === pending.proposed.id && same(c, pending.proposed),
     );
   const selected = record?.choices.find((c) => c.id === choice);
-  const matches = record && current && current.updated_at === record.version;
+  const matches =
+    record &&
+    (record.current.draft
+      ? !current
+      : current
+        ? current.updated_at === record.version
+        : !record.current.active);
+  const title = current?.module_title || record?.current.module;
   return (
     <section
       aria-label="Omniqora timetable review"
@@ -278,8 +359,8 @@ export default function TimetableReview({
       </div>
       <p>
         {role === "tutor"
-          ? "Propose a weekly time or room for an assigned class. A centre director must approve it."
-          : "Review tutor proposals for future weekly classes. Approval changes the saved timetable."}{" "}
+          ? "Propose a verified new class, a change or a cancellation. A centre director must approve it."
+          : "Review new classes, changes and cancellations. Approval changes the saved timetable."}{" "}
         Teams invitations are managed separately.
       </p>
       {busy && <p role="status">Checking the saved timetable…</p>}
@@ -293,33 +374,49 @@ export default function TimetableReview({
         <p>No linked classes match your current timetable.</p>
       )}
       <div className="grid gap-2 sm:grid-cols-2">
-        {rows?.map((row) => {
+        {rows?.map((row, index) => {
           const l = assigned.find((x) => x.id === row.lecture);
           return (
-            l && (
-              <button
-                key={row.run}
-                disabled={busy}
-                className="min-h-12 rounded-lg border p-3 text-left font-medium hover:bg-accent aria-pressed:border-primary aria-pressed:bg-primary/10"
-                aria-pressed={row.run === record?.run}
-                onClick={() => void run(row)}
-              >
-                {l.module_title} · {DAY_NAMES[l.day_of_week - 1]}{" "}
-                {l.start_time.slice(0, 5)} · {l.room}
-              </button>
-            )
+            <button
+              key={row.run}
+              disabled={busy}
+              className="min-h-12 rounded-lg border p-3 text-left font-medium hover:bg-accent aria-pressed:border-primary aria-pressed:bg-primary/10"
+              aria-pressed={row.run === record?.run}
+              onClick={() => void run(row)}
+            >
+              {l
+                ? l.module_title +
+                  " · " +
+                  DAY_NAMES[l.day_of_week - 1] +
+                  " " +
+                  l.start_time.slice(0, 5) +
+                  " · " +
+                  l.room
+                : "Review linked class " +
+                  (index + 1) +
+                  " · " +
+                  row.run.slice(0, 8)}
+            </button>
           );
         })}
       </div>
-      {record && current && !busy && (
+      {record && title && !busy && (
         <div className="space-y-3 border-t pt-3">
           <h3 className="font-semibold">
-            {current.module_title} · {record.current.minutes} minutes
+            {title} · {record.current.minutes} minutes
           </h3>
           <p>
-            Saved weekly class · {slotText(record.current)}
+            {record.current.draft
+              ? "New class awaiting scheduling"
+              : record.current.active
+                ? "Saved weekly class · " + slotText(record.current)
+                : "Cancelled · " + slotText(record.current)}
+            {record.current.cohort && " · " + record.current.cohort}
             <br />
             {record.current.from} to {record.current.until || "open end"}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Checks for changes every minute while open and online.
           </p>
           {!matches && (
             <p role="alert">
@@ -330,7 +427,7 @@ export default function TimetableReview({
           {pending ? (
             <div className="rounded-lg border bg-background p-3">
               <p className="font-semibold">
-                Proposed · {slotText(pending.proposed)}
+                Proposed · {description(pending.proposed)}
               </p>
               {!available && (
                 <p className="my-2">
@@ -380,6 +477,7 @@ export default function TimetableReview({
             </div>
           ) : (
             role === "tutor" &&
+            (record.current.active || record.current.draft) &&
             (record.choices.length ? (
               <div className="flex flex-wrap items-end gap-2">
                 <label className="min-w-0 flex-1 basis-64">
@@ -395,7 +493,7 @@ export default function TimetableReview({
                     <option value="">Choose a slot</option>
                     {record.choices.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {slotText(c)}
+                        {description(c)}
                       </option>
                     ))}
                   </select>
@@ -409,6 +507,7 @@ export default function TimetableReview({
                       action: "propose",
                       version: record.version,
                       choice,
+                      expected: selected!,
                     })
                   }
                 >
@@ -429,9 +528,15 @@ export default function TimetableReview({
               aria-label="Confirm timetable action"
             >
               <p>
-                {confirmText[confirm.action]} for {current.module_title} ·{" "}
-                {slotText((pending?.proposed || selected)!)}
+                {confirmText[confirm.action]} for {title} ·{" "}
+                {description((pending?.proposed || selected)!)}
               </p>
+              {(pending?.proposed || selected)?.operation === "cancel" && (
+                <p className="font-semibold text-destructive">
+                  Approval removes all remaining weeks from the active
+                  timetable. Check any separate meetings and bookings.
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button
                   className="min-h-11"
@@ -460,7 +565,7 @@ export default function TimetableReview({
           {record.history.map((h) => (
             <p key={h.id} className="border-t py-2">
               <strong className="capitalize">{h.state}</strong> ·{" "}
-              {slotText(h.proposed)} ·{" "}
+              {description(h.proposed)} ·{" "}
               {new Date(h.created).toLocaleDateString("en-GB", {
                 timeZone: "Asia/Karachi",
               })}

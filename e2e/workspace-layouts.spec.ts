@@ -30,3 +30,27 @@ for(const width of [360,390,768,1024,1440]) test('School and dashboard navigatio
   await field.press('Escape');
   await expect(desk.getByRole('navigation',{name:'Dashboard quick actions'})).toBeVisible();
 });
+
+for (const width of [360,768,1440]) test('Aviation practice at '+width,async({page,context})=>{
+  test.setTimeout(90000);
+  await context.route('**/*',r=>['localhost','127.0.0.1'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
+  await academicRecords(context,'student',{});
+  await page.setViewportSize({width,height:900});
+  await page.goto('/aviation-labs.html');
+  await dismissConsent(page);
+  const practice=page.getByRole('region',{name:'Practice activity'});
+  const choose=async(name:string)=>practice.getByRole('button',{name,exact:true}).click();
+  await choose('35 minutes');
+  await expect(practice.getByRole('status')).toContainText('Try again');
+  await expect(practice.getByText('Next exercise')).toHaveCount(0);
+  await choose('45 minutes');
+  await choose('Next exercise');
+  await choose('15:20 · B7');
+  await choose('Next exercise');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+  await choose('UP42 is now shown at 15:20 from B7.');
+  await choose('Finish practice');
+  await choose('Start again');
+  await expect(practice.getByText('45 minutes')).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('main a[href="/study-with-us?school=aviation"]')).toBeVisible();
+});
