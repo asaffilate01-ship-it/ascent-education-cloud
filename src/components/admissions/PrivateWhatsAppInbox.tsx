@@ -1,3 +1,4 @@
+import {OmniqoraWhatsApp} from "@/lib/OmniqoraWhatsApp";
 import {useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {useAuth} from '@/contexts/AuthContext';
@@ -6,8 +7,8 @@ import {parsePrivateInbox,type InboxScope,type InboxSnapshot} from '@/lib/privat
 export default function PrivateWhatsAppInbox(){
  const {user}=useAuth();
  if(!user?.id||!user.tenantId||!user.roles?.includes(user.role)||(user.role!=='admissions_admin'&&user.role!=='centre_director'))return null;
- if(import.meta.env.VITE_UNIPATHWAY_WHATSAPP_PRIVATE_INBOX_ENABLED!=='true'||import.meta.env.VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED!=='true')return <section className="mb-5 rounded-xl border bg-card p-4"><h2 className="font-semibold">WhatsApp admissions inbox</h2><p className="mt-1 text-sm text-muted-foreground">Private inbox activation is pending. Use the approved WhatsApp Business workflow. No automated messages are sent by UniPathway.</p></section>;
- return <Inbox key={JSON.stringify([user.id,user.tenantId,user.role])} scope={{actor:user.id,tenant:user.tenantId,role:user.role}}/>;
+ if(import.meta.env.VITE_UNIPATHWAY_WHATSAPP_PRIVATE_INBOX_ENABLED!=='true'||import.meta.env.VITE_UNIPATHWAY_INSTITUTIONAL_AUTH_ENABLED!=='true')return <section className="mb-5 rounded-xl border bg-card p-4"><OmniqoraWhatsApp/><h2 className="font-semibold">WhatsApp admissions inbox</h2><p className="mt-1 text-sm text-muted-foreground">Private inbox activation is pending. Use the approved WhatsApp Business workflow. No automated messages are sent by UniPathway.</p></section>;
+ return <><OmniqoraWhatsApp/><Inbox key={JSON.stringify([user.id,user.tenantId,user.role])} scope={{actor:user.id,tenant:user.tenantId,role:user.role}}/></>;
 }
 function Inbox({scope}:{scope:InboxScope}){
  const [snapshot,setSnapshot]=useState<InboxSnapshot|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[filter,setFilter]=useState('new'),[selected,setSelected]=useState('');
