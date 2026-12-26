@@ -40,3 +40,17 @@ it('keeps the latest refresh when an older verification fails late',async()=>{
  await waitFor(()=>expect(screen.queryByRole('alert')).not.toBeInTheDocument());
  expect(screen.getByText('Organisation approval pending')).toBeInTheDocument();
 });
+
+it.each(['jobs','internships','candidates'] as const)('limits %s to its own workflow',async view=>{
+ const data=['job','internship','workplace_learning'].map((opportunity_type,i)=>({
+   id:'role-'+i,organisation_id:'old-org',title:'Opening '+i,status:'draft',opportunity_type
+ }));
+ state.query.mockResolvedValueOnce(verified).mockResolvedValueOnce({data});
+ render(<EmployerPortal view={view}/>);
+ await screen.findByText('Verified organisations');
+ expect(!!screen.queryByText('Opening 0')).toBe(view==='jobs');
+ expect(!!screen.queryByText('Opening 1')).toBe(view==='internships');
+ expect(!!screen.queryByText('Opening 2')).toBe(view==='internships');
+ expect(!!screen.queryByText('Save draft for approval')).toBe(view!=='candidates');
+ if(view==='candidates')expect(screen.getByText(/Applicant records withheld/)).toBeVisible();
+});

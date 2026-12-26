@@ -102,3 +102,11 @@ it('passes the requested programme to the real message parser across all schools
   expect(programmeSubject('x'.repeat(181),'Course Enquiry')).toBe('Course Enquiry');
   expect(programmeSubject('Accounting','Other')).toBe('Other');
 });
+
+it('offers optional passenger service practice from the aviation catalogue and keeps the return path',()=>{
+  const {rerender}=render(<MemoryRouter><SchoolPage slug="aviation" catalogue/></MemoryRouter>);
+  expect(screen.getByRole('link',{name:'Try passenger service practice'})).toHaveAttribute('href','/schools/aviation/labs');
+  rerender(<MemoryRouter><SchoolPage slug="aviation" practice/></MemoryRouter>);
+  expect(screen.getByRole('link',{name:'View aviation courses'})).toHaveAttribute('href','/schools/aviation/courses');
+  expect(screen.getByRole('link',{name:'Study with us'})).toHaveAttribute('href','/study-with-us?school=aviation');
+});

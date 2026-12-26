@@ -164,7 +164,7 @@ test('student withdrawal requires confirmation and a scoped returned receipt',as
 test('employer reads one consenting statement on demand without returning withdrawn applicants',async({context,page})=>{
  const tables=recruitmentRecords(),fixture=await isolated(context,'employer_partner',tables);
  verifiedPrivacy(fixture,'employer_partner');
- await page.goto('/employer/jobs');await dismissConsent(page);
+ await page.goto('/employer/internships');await dismissConsent(page);
  await page.getByRole('button',{name:'Review applicants',exact:true}).click();
  const region=page.getByRole('region',{name:'Consented applicants'});
  await expect(region.getByRole('button',{name:/Read application/})).toHaveCount(1);
@@ -198,7 +198,7 @@ test('centre review records a permitted stage with exact previous status',async(
 
 test('employer cannot retrieve applicant summaries or statements before protected release verification',async({context,page})=>{
  const tables=recruitmentRecords(),fixture=await isolated(context,'employer_partner',tables);
- await page.goto('/employer/jobs');await dismissConsent(page);
+ await page.goto('/employer/internships');await dismissConsent(page);
  await expect(page.getByText('Applicant records withheld until the protected recruitment service is verified.')).toBeVisible();
  await expect(page.getByRole('button',{name:'Review applicants',exact:true})).toBeDisabled();
  expect(fixture.requests.filter(r=>r.name==='unipathway_employer_applications')).toHaveLength(0);

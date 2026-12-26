@@ -11,7 +11,7 @@ type Student=Pick<EducationTables['omniqora_student_intelligence']['Row'],'id'|'
 type Executive=EducationTables['omniqora_executive_snapshots']['Row'];
 type Course=Pick<EducationTables['omniqora_cohort_intelligence']['Row'],'id'|'course_id'|'cohort_reference'|'completion_rate'|'attendance_rate'|'resubmission_rate'|'calculated_at'|'learner_count'|'high_attention_count'>;
 export default function EducationIntelligence(){
- const {user}=useAuth();const allowed=user?.roles.some(r=>['superadmin','centre_director'].includes(r));
+ const {user}=useAuth();const allowed=user&&user.roles.includes(user.role)&&['superadmin','centre_director'].includes(user.role);
  return <DashboardLayout title="Omniqora Education Intelligence" subtitle="Recorded student and course signals for staff review">{!allowed?<p role="alert">Centre management access is required.</p>:!user?.tenantId?<p role="alert">A centre assignment is required.</p>:<><FactoryOperations/><Signals key={`${user.tenantId}-${user.id}-${user.roles.join(',')}`} tenant={user.tenantId}/></>}</DashboardLayout>;
 }
 function Signals({tenant}:{tenant:string}){

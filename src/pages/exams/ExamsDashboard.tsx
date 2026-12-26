@@ -38,7 +38,7 @@ export default function ExamsDashboard() {
   const safeEvents=snapshot.rows,readiness=snapshot.index.summary,snapshotError=snapshot.error;
   const filtered=useMemo(()=>safeEvents.filter(event=>(!issuesOnly||!!snapshot.index.checks.get(event.id)?.length)&&matchesLocalSearch([event.title,event.location||'',event.start_date||'',event.id].join(' '),search)),[safeEvents,snapshot.index,issuesOnly,search]);
   const pageCount=Math.max(1,Math.ceil(filtered.length/20)),effectivePage=Math.min(page,pageCount-1);
-  return <DashboardLayout showShortcuts={false} title="Exams" subtitle="Recorded exam events and operational readiness"><div className="text-sm">
+  return <DashboardLayout  title="Exams" subtitle="Recorded exam events and operational readiness"><div className="text-sm">
     {user?.role==="exams_officer"&&user.roles?.includes(user.role)&&user.tenantId&&<ReviewTasks key={user.tenantId+user.id}/>}
     <nav aria-label="Examination sections" className="mb-5 flex flex-wrap gap-2">{sections.map(item => <Link key={item} to={`/exams/${item}`} aria-current={section === item ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-semibold capitalize focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${section===item?'bg-primary text-primary-foreground':'bg-card hover:bg-accent'}`}>{item}</Link>)}</nav>
     {!verified ? <p role="alert">An active, verified Exams Officer role and assigned centre are required.</p> : section === 'schedule' || section === 'rooms' ? <section aria-labelledby="exam-work-queue" className="surface-card min-w-0 p-3 sm:p-5 space-y-4">

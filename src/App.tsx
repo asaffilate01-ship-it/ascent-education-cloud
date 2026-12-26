@@ -751,9 +751,9 @@ function AppRoutes() {
         <Route path="/partner/offers" element={<PartnerR><UniversityPartnerPortal /></PartnerR>} />
         <Route path="/partner/commissions" element={<PartnerR><UniversityPartnerPortal /></PartnerR>} />
         <Route path="/employer" element={<EmployerR><EmployerPortal /></EmployerR>} />
-        <Route path="/employer/jobs" element={<EmployerR><EmployerPortal /></EmployerR>} />
-        <Route path="/employer/candidates" element={<EmployerR><EmployerPortal /></EmployerR>} />
-        <Route path="/employer/internships" element={<EmployerR><EmployerPortal /></EmployerR>} />
+        <Route path="/employer/jobs" element={<EmployerR><EmployerPortal view="jobs" /></EmployerR>} />
+        <Route path="/employer/candidates" element={<EmployerR><EmployerPortal view="candidates" /></EmployerR>} />
+        <Route path="/employer/internships" element={<EmployerR><EmployerPortal view="internships" /></EmployerR>} />
         <Route path="/parent" element={<ParentR><ParentDashboard /></ParentR>} />
         <Route path="/parent/attendance" element={<ParentR><ParentDashboard /></ParentR>} />
         <Route path="/parent/schedule" element={<ParentR><ParentDashboard /></ParentR>} />
@@ -820,7 +820,7 @@ function AppRoutes() {
     <Route path="/schools/international" element={<Navigate replace to="/international-study" />} />
     <Route path="/schools/aviation/courses" element={<SchoolHub slug="aviation" catalogue />} />
     <Route path="/schools/travel/courses" element={<SchoolHub slug="travel" catalogue />} />
-    <Route path="/schools/aviation/labs" element={<Navigate replace to="/schools/aviation" />} />
+    <Route path="/schools/aviation/labs" element={<SchoolHub key="aviation-practice" slug="aviation" practice />} />
     <Route path="*" element={<NotFound />} />
       </Routes>
       </div>

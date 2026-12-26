@@ -65,7 +65,7 @@ export default function ClassroomScreenSetup() {
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <DisplayCheck system={system} />
             <ConnectionCheck />
-            <CameraMicCheck />
+            <CameraMicCheck key={JSON.stringify([user.id,user.tenantId,user.role])} />
             <SpeakerCheck />
           </div>
         </section>
@@ -153,13 +153,14 @@ function ConnectionCheck() {
   </CheckCard>;
 }
 
-function CameraMicCheck() {
+export function CameraMicCheck() {
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const frame = useRef(0);
   const audioCtx = useRef<AudioContext | null>(null);
   const [level, setLevel] = useState(0);
-  const [devices, setDevices] = useState<{ cameras: string[]; mics: string[] }>({ cameras: [], mics: [] });
+  const [devices,setDevices]=useState<MediaDeviceInfo[]>([]);
+  const [camera,setCamera]=useState(''),[mic,setMic]=useState('');
   const [error, setError] = useState('');
   const [on, setOn] = useState(false);
   const [starting,setStarting]=useState(false);
@@ -173,18 +174,34 @@ function CameraMicCheck() {
     if(active.current){setOn(false);setLevel(0);setStarting(false);}
   };
   useEffect(()=>{active.current=true;return()=>{active.current=false;stop();};},[]);
+  useEffect(()=>{
+    const hide=()=>{if(document.hidden) stop()};
+    document.addEventListener('visibilitychange',hide);
+    window.addEventListener('pagehide',stop);
+    return ()=>{
+      document.removeEventListener('visibilitychange',hide);
+      window.removeEventListener('pagehide',stop);
+    };
+  },[]);
   const start = async () => {
     if(!active.current||pending.current||stream.current)return;
     pending.current=true;setStarting(true);setError('');const token=++generation.current;
     const current=()=>active.current&&generation.current===token;
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      const s = await navigator.mediaDevices.getUserMedia({
+        video:camera?{deviceId:{exact:camera}}:true,
+        audio:mic?{deviceId:{exact:mic}}:true
+      });
       if(!current()){s.getTracks().forEach(t=>t.stop());return;}
-      stream.current = s; setOn(true);
+      stream.current = s;
+      for(const track of s.getTracks())track.addEventListener('ended',()=>{
+        if(current()){stop();setError('An input disconnected. Choose a device and test again.')}
+      },{once:true});
+      setOn(true);
       if (video.current) { video.current.srcObject = s; void video.current.play().catch(() => undefined); }
       const list = await navigator.mediaDevices.enumerateDevices();
       if(!current())return;
-      setDevices({ cameras: list.filter(d => d.kind === 'videoinput').map(d => d.label || 'Camera'), mics: list.filter(d => d.kind === 'audioinput').map(d => d.label || 'Microphone') });
+      setDevices(list.filter(d=>d.deviceId && ['videoinput','audioinput'].includes(d.kind)));
       const ctx = new AudioContext(); audioCtx.current = ctx;
       const analyser = ctx.createAnalyser(); analyser.fftSize = 512;
       ctx.createMediaStreamSource(s).connect(analyser);
@@ -196,11 +213,24 @@ function CameraMicCheck() {
     } finally {if(current()){pending.current=false;setStarting(false);}}
   };
   return <CheckCard icon={Camera} title="Camera and microphones">
+    {devices.length>0&&<div className="grid min-w-0 gap-2">
+      {(['videoinput','audioinput'] as const).map(kind=>{
+        const isVideo=kind==='videoinput';
+        const label=isVideo?'Camera':'Microphone';
+        return <label key={kind} className="min-w-0">{label}
+          <select className="block min-h-11 w-full rounded-lg border bg-background px-2" disabled={starting}
+            value={isVideo?camera:mic} onChange={e=>{stop();setError('');(isVideo?setCamera:setMic)(e.target.value)}}>
+            <option value="">System default</option>
+            {devices.filter(d=>d.kind===kind).map((d,i)=><option key={d.deviceId} value={d.deviceId}>{d.label||label+' '+(i+1)}</option>)}
+          </select>
+        </label>
+      })}
+    </div>}
     <video ref={video} muted playsInline className={on ? 'aspect-video max-h-72 w-full rounded-lg border bg-muted object-cover' : 'hidden'} aria-label="Camera preview" />
     {on && <>
       <p className="flex items-center gap-2"><Mic className="size-4" aria-hidden />Speak from the back of the room:</p>
       <div className="h-3 w-full overflow-hidden rounded-full bg-muted" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={level}><div className="h-full bg-primary transition-[width]" style={{ width: `${level}%` }} /></div>
-      <p className="text-muted-foreground">Cameras: {devices.cameras.join(', ') || 'none'}<br />Microphones: {devices.mics.join(', ') || 'none'}</p>
+      <p>Stop the preview before opening Teams or OBS. Switching inputs stops the test.</p>
     </>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
     <Button variant="outline" className="min-h-11" onClick={() => (on||starting ? stop() : void start())}>{on||starting ? 'Stop test' : 'Test camera and microphones'}</Button>

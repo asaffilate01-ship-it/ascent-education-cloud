@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
-import {render,screen,cleanup} from '@testing-library/react';
+import {render,screen,cleanup,fireEvent} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {roleDashboardGuide,otherWorkspaceRoles,moreDashboardIcons} from '@/lib/dashboardRoleExperience';
 import {KNOWN_UNIPATHWAY_ROLES} from '@/lib/roleMembership';
@@ -44,4 +44,21 @@ it('defines a role-specific workflow guide for all 21 roles without adding privi
  }
  expect(otherWorkspaceRoles({role:'student',roles:['student','lecturer','lecturer']})).toEqual(['lecturer']);
  expect(otherWorkspaceRoles({role:'student',roles:['lecturer']})).toEqual([]);
+});
+
+it('preserves service pins for the current role only',()=>{
+ account.role='lecturer';account.roles=['lecturer'];
+ const mount=()=>render(<MemoryRouter initialEntries={['/lecturer']}><WorkspaceShortcuts/></MemoryRouter>);
+ mount();
+ fireEvent.change(screen.getByLabelText(/Pin a service/),{target:{value:'/schedule'}});
+ expect(screen.getByRole('link',{name:'Omniqora timetable review'})).toHaveAttribute('href','/schedule');
+ cleanup();
+ account.role='student';account.roles=['student','lecturer'];
+ render(<MemoryRouter initialEntries={['/student']}><WorkspaceShortcuts/></MemoryRouter>);
+ expect(screen.queryByRole('navigation',{name:'Pinned services'})).toBeNull();
+ cleanup();
+ account.role='lecturer';account.roles=['lecturer'];mount();
+ fireEvent.click(screen.getByRole('button',{name:'Unpin Omniqora timetable review'}));
+ expect(screen.queryByRole('navigation',{name:'Pinned services'})).toBeNull();
+ cleanup();
 });

@@ -12,11 +12,12 @@ type Membership={organisation_id:string;unipathway_employer_organisations:{name:
 type Opportunity={id:string;organisation_id:string;title:string;status:string;opportunity_type:string;city:string|null;role_description:string;created_at:string};
 type Application={id:string;tenant_id:string;opportunity_id:string;status:string;applicant_consent_at:string|null};
 type CandidateDetail={id:string;tenant_id:string;opportunity_id:string;status:string;applicant_consent_at:string;statement:string|null};
-export default function EmployerPortal(){
+type View='all'|'jobs'|'internships'|'candidates';
+export default function EmployerPortal({view='all'}:{view?:View}){
  const {user}=useAuth();
- return <EmployerWorkspace key={`${user?.id}:${user?.tenantId}:${user?.role}:${user?.roles?.join('|')}`} />;
+ return <EmployerWorkspace view={view} key={`${view}:${user?.id}:${user?.tenantId}:${user?.role}:${user?.roles?.join('|')}`} />;
 }
-function EmployerWorkspace(){
+function EmployerWorkspace({view}:{view:View}){
  const {user}=useAuth();const tenant=user?.tenantId;
  const verifiedRole=!!user&&user.role==='employer_partner'&&user.roles?.includes('employer_partner');
  const generation=useRef(0),detailGeneration=useRef(0);
@@ -24,7 +25,7 @@ function EmployerWorkspace(){
  const [privacyReady,setPrivacyReady]=useState(false);
  const [members,setMembers]=useState<Membership[]>([]),[opps,setOpps]=useState<Opportunity[]>([]),[applications,setApplications]=useState<Application[]>([]);
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
- const [organisation,setOrganisation]=useState(''),[title,setTitle]=useState(''),[city,setCity]=useState(''),[kind,setKind]=useState('internship'),[summary,setSummary]=useState(''),[safety,setSafety]=useState(''),[stipend,setStipend]=useState('');
+ const [organisation,setOrganisation]=useState(''),[title,setTitle]=useState(''),[city,setCity]=useState(''),[kind,setKind]=useState(view==='jobs'?'job':'internship'),[summary,setSummary]=useState(''),[safety,setSafety]=useState(''),[stipend,setStipend]=useState('');
  const load=useCallback(async()=>{
   const request=++generation.current;
   const current=()=>request===generation.current;
@@ -45,7 +46,8 @@ function EmployerWorkspace(){
    if(!current())return;
    if(jobs.error)throw new Error('Your organisation’s opportunities could not be loaded. Please try again, or ask the centre to check your employer access.');
    if(!Array.isArray(jobs.data)||jobs.data.some((j:Opportunity)=>!orgs.includes(j.organisation_id)||typeof j.id!=='string'||!j.id))throw Error('Opportunity scope could not be verified.');
-   const ownJobs=jobs.data as Opportunity[];
+   const ownJobs=(jobs.data as Opportunity[]).filter(o=>view==='jobs'?o.opportunity_type==='job':
+     view==='internships'?['internship','workplace_learning'].includes(o.opportunity_type):true);
    // Never fetch applicant rows for every opportunity in a centre.
    // Query only IDs obtained through this user's verified organisation memberships.
    const opportunityIds=ownJobs.map(job=>job.id);
@@ -66,9 +68,13 @@ function EmployerWorkspace(){
    setOrganisation(v=>orgs.includes(v)?v:orgs[0]);
   }catch(e){if(current())setError(e instanceof Error?e.message:'Employer account unavailable.');}
   finally{if(current())setLoading(false);}
- },[user,tenant,verifiedRole]);
+ },[user,tenant,verifiedRole,view]);
  useEffect(()=>{const requests=generation;void load();return()=>{requests.current++;detailGeneration.current++;};},[load,refresh]);
  const counts=useMemo(()=>new Map(opps.map(o=>[o.id,applications.filter(x=>x.opportunity_id===o.id).length])),[opps,applications]);
+ const visible=opps.filter(o=>{
+   if(view==='candidates')return privacyReady && !!counts.get(o.id);
+   return true;
+ });
  async function readCandidate(app:Application){
   const token=++detailGeneration.current;
   setDetail(null);setDetailError('');setDetailBusy(true);
@@ -111,16 +117,16 @@ function EmployerWorkspace(){
    {!loading&&!error&&!members.length&&<div className="rounded-xl border bg-secondary/40 p-6"><Building2 className="size-7 text-success"/><h2 className="mt-2 text-lg font-bold">Organisation approval pending</h2><p className="mt-2 text-sm text-muted-foreground">No verified employer membership is connected to this account yet. Centre staff must check the organisation, representative, agreed role and training commitments before access is granted. Student information remains hidden.</p></div>}
    {!loading&&!error&&members.length>0&&<>
      <section className="grid gap-3 md:grid-cols-3">{[{label:'Verified organisations',value:members.length},{label:'Draft or review roles',value:opps.filter(o=>o.status==='draft'||o.status==='review').length},{label:'Published roles',value:opps.filter(o=>o.status==='published').length}].map(x=><article key={x.label} className="rounded-xl border p-5"><p className="text-sm text-muted-foreground">{x.label}</p><p className="mt-2 text-2xl font-bold">{x.value}</p></article>)}</section>
-     <section className="rounded-xl border bg-card p-5"><h2 className="text-xl font-bold">Submit an opportunity for centre review</h2><p className="mt-2 text-sm text-muted-foreground">Employers can prepare an internship, supervised work experience or job draft. It will not appear to students before centre verification.</p><div className="mt-4 grid gap-4 md:grid-cols-2">
-       <label className="block text-sm font-semibold">Organisation<select className="mt-1 block h-10 w-full rounded-md border bg-background px-3" value={organisation} onChange={e=>setOrganisation(e.target.value)}>{members.map(m=><option key={m.organisation_id} value={m.organisation_id}>{m.unipathway_employer_organisations?.name}</option>)}</select></label>
-       <label className="block text-sm font-semibold">Type<select className="mt-1 block h-10 w-full rounded-md border bg-background px-3" value={kind} onChange={e=>setKind(e.target.value)}><option value="internship">Internship</option><option value="workplace_learning">Workplace learning</option><option value="job">Job</option></select></label>
+     {view!=='candidates'&&<section className="rounded-xl border bg-card p-5"><h2 className="text-xl font-bold">Submit an opportunity for centre review</h2><p className="mt-2 text-sm text-muted-foreground">Employers can prepare an internship, supervised work experience or job draft. It will not appear to students before centre verification.</p><div className="mt-4 grid gap-4 md:grid-cols-2">
+       <label className="block text-sm font-semibold">Organisation<select className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3" value={organisation} onChange={e=>setOrganisation(e.target.value)}>{members.map(m=><option key={m.organisation_id} value={m.organisation_id}>{m.unipathway_employer_organisations?.name}</option>)}</select></label>
+       <label className="block text-sm font-semibold">Type<select className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3" value={kind} onChange={e=>setKind(e.target.value)}> {view!=='jobs'&&<><option value="internship">Internship</option><option value="workplace_learning">Workplace learning</option></>}{view!=='internships'&&<option value="job">Job</option>}</select></label>
        <label className="block text-sm font-semibold">Role title<Input className="mt-1" value={title} onChange={e=>setTitle(e.target.value)}/></label>
        <label className="block text-sm font-semibold">City / region<Input className="mt-1" value={city} onChange={e=>setCity(e.target.value)}/></label>
        <label className="block text-sm font-semibold md:col-span-2">Work duties, educational outcomes and supervision<Textarea className="mt-1" value={summary} onChange={e=>setSummary(e.target.value)}/></label>
        <label className="block text-sm font-semibold">Safety and eligibility requirements<Textarea className="mt-1" value={safety} onChange={e=>setSafety(e.target.value)}/></label>
        <label className="block text-sm font-semibold">Salary/stipend arrangement (confirm in writing)<Textarea className="mt-1" value={stipend} onChange={e=>setStipend(e.target.value)}/></label>
-     </div><Button className="mt-4" disabled={busy} onClick={()=>void submit()}>{busy?'Submitting…':'Save draft for approval'}</Button></section>
-     <section className="rounded-xl border bg-card p-5"><h2 className="text-xl font-bold">Your organisation's opportunities</h2>{!opps.length?<p className="mt-2 text-sm text-muted-foreground">No verified opportunities or drafts are recorded.</p>:<div className="mt-4 grid gap-3 lg:grid-cols-2">{opps.map(o=><article key={o.id} className="rounded-lg border p-4"><BriefcaseBusiness className="size-5 text-success"/><h3 className="mt-2 font-bold">{o.title}</h3><p className="mt-1 text-sm text-muted-foreground">{o.city||'Pakistan'} · {o.opportunity_type.replace(/_/g,' ')} · {o.status}</p><p className="mt-2 text-xs text-muted-foreground">{privacyReady?`Consenting applicant records: ${counts.get(o.id)||0}. Applications are read-only here; employment decisions require the centre's controlled workflow.`:'Applicant records withheld until the protected recruitment service is verified.'}</p><Button className="mt-3 min-h-11" variant="outline" disabled={!privacyReady||!counts.get(o.id)} onClick={()=>selectJob(selectedJob===o.id?'':o.id)} aria-expanded={selectedJob===o.id}>Review applicants</Button></article>)}</div>}</section>
+     </div><Button className="mt-4" disabled={busy} onClick={()=>void submit()}>{busy?'Submitting…':'Save draft for approval'}</Button></section>}
+     <section className="rounded-xl border bg-card p-5"><h2 className="text-xl font-bold">{{all:"Your organisation's opportunities",jobs:'Job posts',internships:'Internships and work experience',candidates:'Roles with consenting applicants'}[view]}</h2>{view==='candidates'&&!privacyReady?<p role="status">Applicant records withheld until the protected recruitment service is verified.</p>:!visible.length?<p className="mt-2 text-sm text-muted-foreground">{view==='candidates'?'No consenting applicants are visible.':'No opportunities match this view.'}</p>:<div className="mt-4 grid gap-3 lg:grid-cols-2">{visible.map(o=><article key={o.id} className="rounded-lg border p-4"><BriefcaseBusiness className="size-5 text-success"/><h3 className="mt-2 font-bold">{o.title}</h3><p className="mt-1 text-sm text-muted-foreground">{o.city||'Pakistan'} · {o.opportunity_type.replace(/_/g,' ')} · {o.status}</p><p className="mt-2 text-xs text-muted-foreground">{privacyReady?`Consenting applicant records: ${counts.get(o.id)||0}. Applications are read-only here; employment decisions require the centre's controlled workflow.`:'Applicant records withheld until the protected recruitment service is verified.'}</p><Button className="mt-3 min-h-11" variant="outline" disabled={!privacyReady||!counts.get(o.id)} onClick={()=>selectJob(selectedJob===o.id?'':o.id)} aria-expanded={selectedJob===o.id}>Review applicants</Button></article>)}</div>}</section>
      {privacyReady&&selectedJob&&<section className="rounded-xl border bg-card p-4 sm:p-5" aria-label="Consented applicants"><h2 className="text-xl font-bold">Applicants for {opps.find(o=>o.id===selectedJob)?.title}</h2><p className="mt-2 text-sm text-muted-foreground">Select one application to review its explicitly consented statement. No unrelated education, health or financial information is requested.</p><div className="mt-3 divide-y">{applications.filter(a=>a.opportunity_id===selectedJob).map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm font-medium">Application {a.id.slice(0,12)}</p><p className="text-xs capitalize text-muted-foreground">{a.status.replace(/_/g,' ')}</p></div><Button variant="outline" disabled={detailBusy} onClick={()=>void readCandidate(a)}>Read application {a.id.slice(0,12)}</Button></div>)}</div>{detailBusy&&<p role="status">Verifying selected application…</p>}{detailError&&<p role="alert" className="text-sm text-destructive">{detailError}</p>}{detail&&<article className="mt-3 rounded-lg border bg-secondary/30 p-4"><h3 className="font-semibold">Consented statement</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm">{detail.statement||'No statement provided.'}</p><Button variant="outline" className="mt-3" onClick={()=>{detailGeneration.current++;setDetail(null);}}>Close statement</Button></article>}</section>}
    </>}
   </div>

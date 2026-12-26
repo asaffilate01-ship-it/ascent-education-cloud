@@ -19,6 +19,7 @@ export function useSupabaseQuery<T extends TableName>(
     orderBy?: { column: string; ascending?: boolean };
     filters?: Array<{ column: string; operator: 'eq' | 'neq' | 'gt' | 'lt' | 'gte' | 'lte' | 'in'; value: any }>;
     enabled?: boolean;
+    retainOnRefresh?: boolean;
   }
 ) {
   const {user} = useAuth();
@@ -37,7 +38,7 @@ export function useSupabaseQuery<T extends TableName>(
       setState({key, data: [], loading: false, error: null});
       return;
     }
-    setState({key, data: [], loading: true, error: null});
+    setState(old=>({key, data: options?.retainOnRefresh && old.key===key ? old.data : [], loading: true, error: null}));
     try {
       const rows: Tables<T>[] = [];
       for (let offset = 0; current(); offset += 250) {

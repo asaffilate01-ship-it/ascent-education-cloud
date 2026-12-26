@@ -1,6 +1,6 @@
 import {render,screen,fireEvent,cleanup,waitFor,act} from '@testing-library/react';
 import {afterEach,beforeEach,it,expect,vi} from 'vitest';
-const mocks=vi.hoisted(()=>({user:{id:'staff-1',tenantId:'centre-1',roles:['centre_director']},rows:vi.fn(),invoke:vi.fn(),rpc:vi.fn()}));
+const mocks=vi.hoisted(()=>({user:{id:'staff-1',tenantId:'centre-1',role:'centre_director',roles:['centre_director']},rows:vi.fn(),invoke:vi.fn(),rpc:vi.fn()}));
 vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:mocks.user})}));
 vi.mock('@/lib/workflowRows',()=>({workflowRows:(...args:unknown[])=>mocks.rows(...args)}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{functions:{invoke:(...args:unknown[])=>mocks.invoke(...args)},rpc:(...args:unknown[])=>mocks.rpc(...args)}}));
@@ -8,7 +8,7 @@ import FactoryOperations from '@/components/progression/FactoryOperations';
 import {factoryQueueState,factoryBatchResult,localProcessingCount,type FactoryQueueEvent} from '@/lib/factoryQueue';
 const now=Date.parse('2026-10-15T12:00:00Z');
 const row=(patch:Partial<FactoryQueueEvent>={}):FactoryQueueEvent=>({id:'event-1',event_type:'lab.completed',status:'pending',attempts:0,processed_at:'2026-10-15T10:00:00Z',created_at:'2026-10-15T10:00:00Z',exported_at:null,lease_until:null,next_attempt_at:'2026-10-15T10:00:00Z',factory_run_id:null,last_error:null,...patch});
-afterEach(cleanup);beforeEach(()=>{vi.clearAllMocks();mocks.user={id:'staff-1',tenantId:'centre-1',roles:['centre_director']};mocks.rows.mockResolvedValue({data:[row()],error:null});});
+afterEach(cleanup);beforeEach(()=>{vi.clearAllMocks();mocks.user={id:'staff-1',tenantId:'centre-1',role:'centre_director',roles:['centre_director']};mocks.rows.mockResolvedValue({data:[row()],error:null});});
 it('matches lease, backoff and attempt limits without implying job completion',()=>{
  expect(factoryQueueState(row({processed_at:null}),now)).toBe('local');expect(factoryQueueState(row(),now)).toBe('ready');expect(factoryQueueState(row({status:'processing',attempts:10,lease_until:'2026-10-15T12:01:00Z'}),now)).toBe('leased');expect(factoryQueueState(row({status:'processing',attempts:10,lease_until:'2026-10-15T11:59:00Z'}),now)).toBe('attention');expect(factoryQueueState(row({status:'failed',next_attempt_at:'2026-10-15T12:01:00Z'}),now)).toBe('backoff');expect(factoryQueueState(row({status:'exported',attempts:10}),now)).toBe('accepted');
 });
@@ -30,3 +30,12 @@ it('discards old-centre rows and suppresses an old-centre operation result',asyn
 it('blocks processors on queue-load errors',async()=>{mocks.rows.mockResolvedValue({data:[],error:{message:'denied'}});render(<FactoryOperations/>);await screen.findByRole('alert');expect(screen.getByRole('button',{name:'Process local signals'})).toBeDisabled();expect(screen.getByRole('button',{name:'Deliver next Factory batch'})).toBeDisabled();});
 it('does not query or expose the queue to learners',()=>{mocks.user.roles=['student'];render(<FactoryOperations/>);expect(mocks.rows).not.toHaveBeenCalled();expect(screen.queryByText('Factory event connection')).not.toBeInTheDocument();});
 it('describes local processing as event ingestion rather than score calculation',async()=>{mocks.rpc.mockResolvedValue({data:2,error:null});render(<FactoryOperations/>);await screen.findByText('lab.completed');fireEvent.click(screen.getByRole('button',{name:'Process local signals'}));await waitFor(()=>expect(screen.getByText(/2 events added to the local event log/)).toHaveTextContent('does not calculate new intelligence scores'));});
+it('does not read the dispatch queue with a dormant director assignment',()=>{
+ mocks.user={...mocks.user,role:'student',roles:['student','centre_director']};
+ render(<FactoryOperations/>);
+ expect(mocks.rows).not.toHaveBeenCalled();
+ expect(mocks.invoke).not.toHaveBeenCalled();
+});
+it('shows fresh events without a retry timestamp as ready after local processing',()=>{
+ expect(factoryQueueState(row({next_attempt_at:null}),now)).toBe('ready');
+});

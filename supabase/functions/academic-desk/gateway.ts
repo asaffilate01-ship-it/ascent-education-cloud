@@ -5,12 +5,12 @@ const id = new RegExp("^" + uuid + "$");
 const read = new RegExp(
   "^/" +
     uuid +
-    "(?:/(?:office|exchange|curriculum|study|payroll|review-batch|series|scorm12|scorm2004|xapi/statements\\?registration=" +
+    "(?:/(?:office|timetable|exchange|curriculum|study|payroll|review-batch|series|scorm12|scorm2004|xapi/statements\\?registration=" +
     uuid +
     "))?$",
 );
 const write = new RegExp(
-  "^/" + uuid + "/(?:office|exchange|assessment|sequence|decisions)$",
+  "^/" + uuid + "/(?:office|timetable|exchange|assessment|sequence|decisions)$",
 );
 export async function handle(
   req: Request,
@@ -57,6 +57,7 @@ export async function handle(
     const post = payload !== undefined;
     if (post ? !write.test(path) : path !== "" && !read.test(path))
       return reject();
+    if (path.endsWith("/timetable") && !["tutor","director"].includes(role)) return reject();
     if (path.endsWith("/review-batch") && !["finance", "director"].includes(role))
       return reject();
     const candidates = bindings.filter(

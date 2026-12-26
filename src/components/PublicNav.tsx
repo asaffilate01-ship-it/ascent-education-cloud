@@ -138,7 +138,7 @@ export default function PublicNav() {
   // Campaign pages already have dedicated contact actions. Keep admissions off tutor forms.
   const teaching = /^\/teach-with-us(?:\/apply)?\/?$/.test(pathname);
   const studying = /^\/study-with-us\/?$/.test(pathname);
-  const school = schoolRoutes.find(s => pathname.replace(/\/$/,'') === '/schools/' + s.slug);
+  const school = schoolRoutes.find(s => pathname.split('/').slice(0,3).join('/') === '/schools/' + s.slug);
   const studyPath = '/study-with-us' + (school ? '?school=' + school.slug : '');
   const directContact = /^\/(schools|tenant\/unipathway\/courses)\/?$/.test(pathname) || teaching || studying || pathname.startsWith('/tuition/') || pathname==='/prospectus' || /^\/(?:(?:jhelum|online)(?:\/(?:tuition|ielts|acca|technology))?)\/?$/.test(pathname);
   const courseSection = !studying && !teaching && isMobileTabActive('/study', pathname);
@@ -204,7 +204,7 @@ export default function PublicNav() {
             {destinationLinks.map(({ label, detail, to }) => <Link key={to} to={to} className="min-w-0 rounded-xl p-3 transition-colors hover:bg-secondary [overflow-wrap:anywhere]"><span className="block text-sm font-bold text-foreground">{label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{detail}</span></Link>)}
           </div></div>}
         </div>
-        <Link to={studyPath} aria-current={studying?'page':undefined} className={linkCls(pathname==='/study-with-us')}>Study with us</Link>
+        <Link to={studyPath} aria-current={studying?'page':undefined} className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold bg-[#1455bd] text-white hover:bg-[#103f91] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary">Study with us</Link>
         <Link to="/teach-with-us" aria-current={teaching?'location':undefined} className="inline-flex min-h-11 items-center rounded-full bg-[#07543e] px-3 text-sm font-bold text-white hover:bg-[#063e32]">Teach with us</Link>
         <Link to="/jobs" aria-current={pathname === '/jobs' || pathname === '/careers' ? 'page' : undefined} className={linkCls(pathname === '/jobs' || pathname === '/careers')}>Careers</Link>
         <Link to="/about" aria-current={pathname === '/about' || pathname === '/tenant/unipathway/about' ? 'page' : undefined} className={linkCls(pathname === '/about' || pathname === '/tenant/unipathway/about')}>About</Link>
@@ -214,7 +214,7 @@ export default function PublicNav() {
       {!teaching && <div className="grid max-w-[calc(100%_-_100px)] grid-cols-2 gap-[6px] text-center text-xs font-bold [overflow-wrap:anywhere] sm:text-sm lg:hidden">
         <Link to={studying ? '#study-enquiry' : studyPath} aria-current={studying ? 'page' : undefined}
           onClick={studying ? e=>{e.preventDefault();setOpen(false);document.getElementById('study-enquiry')?.focus();} : undefined}
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-[10px] text-primary-foreground hover:bg-primary/90 sm:px-4">Study with us</Link>
+          className="inline-flex min-h-11 items-center justify-center rounded-full px-[10px] bg-[#1455bd] text-white hover:bg-[#103f91] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary sm:px-4">Study with us</Link>
         <Link to="/teach-with-us" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#07543e] px-[10px] text-white hover:bg-[#063e32] sm:px-4">Teach with us</Link>
       </div>}
       <Button ref={mobileTrigger} variant="outline" size="icon" className="size-[44px] shrink-0 rounded-full lg:hidden" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="mobile-public-navigation" onClick={() => {setOpen(!open);setCourseQuery('');}}>{open ? <X /> : <Menu />}</Button>
@@ -228,7 +228,7 @@ export default function PublicNav() {
       {courseQuery.trim() && matchingCourses.length === 0 && <p className="mt-3 text-sm">No matches. <button type="button" className="min-h-11 underline font-semibold" onClick={()=>{setCourseQuery('');document.getElementById('mobile-course-search')?.focus();}}>Clear course search</button> or <Link className="underline" to="/contact">Ask an adviser for help</Link>.</p>}
       <CourseDirectory query={courseQuery}/>
 
-      <div className="mb-6 grid grid-cols-2 gap-2">{[['Study with us','/study-with-us'],['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 min-w-0 items-center rounded-xl border bg-card px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
+      <div className="mb-6 grid grid-cols-2 gap-2">{[['Study with us',studyPath],['International study & visa guidance','/international-study'],['Request a consultation','/consultation'],['Contact admissions','/contact'],['Jobs & careers','/jobs'],['Teach with us','/teach-with-us'],['About UniPathway','/about'],['Student sign in','/login']].map(([label,to])=><Link key={to} to={to} className={`flex min-h-12 min-w-0 items-center rounded-xl border px-3 py-2 text-sm font-semibold [overflow-wrap:anywhere] ${to===studyPath?"bg-[#1455bd] text-white hover:bg-[#103f91] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary":to==="/teach-with-us"?"bg-[#07543e] text-white":"bg-card"}`}>{label}</Link>)}</div>
       <details className="mt-6 rounded-xl border p-4"><summary className="cursor-pointer py-2 font-semibold">Explore study-abroad destinations</summary>
       <div className="mt-3 flex flex-wrap gap-2">{destinationLinks.map(({ label, to }) => <Link key={to} to={to} className="inline-flex min-h-11 max-w-full items-center rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold [overflow-wrap:anywhere]">{label}</Link>)}</div>
       </details><div className="mt-7 grid grid-cols-2 gap-2">{[['Learning advice', '/blog'], ['Student admissions', '/apply']].map(([label, to]) => <Link key={to} to={to} className="rounded-2xl border border-border bg-card px-4 py-3 text-sm font-semibold">{label}</Link>)}</div>

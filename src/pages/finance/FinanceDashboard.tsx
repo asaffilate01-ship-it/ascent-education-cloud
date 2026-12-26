@@ -171,7 +171,7 @@ function FinanceWorkspace() {
         <p className="text-sm text-muted-foreground">Read-only access. Ask an authorised finance officer or centre director to record payment evidence.</p> :
         <p className="text-sm text-muted-foreground">{invoice.status === 'refunded' ? 'Refunded invoice' : 'No student payment due'}</p>;
 
-  return <DashboardLayout title="Finance Dashboard" showShortcuts={false} subtitle="Student invoices, payment evidence and recorded commission invoices"
+  return <DashboardLayout title="Finance Dashboard"  subtitle="Student invoices, payment evidence and recorded commission invoices"
     actions={<Button onClick={() => setInvoiceOpen(true)} disabled={!canWrite || loading || !!dataError}><FileText aria-hidden="true"/>New student invoice</Button>}>
     <div className="space-y-5 text-base">
       <p className="max-w-prose text-sm text-muted-foreground">Link each new student invoice to the correct account. A recorded payment reference stays pending until verified; it does not reduce a learner’s balance by itself.</p>
