@@ -1,3 +1,4 @@
+import {workspaceCatalog} from '@/lib/workspaceCatalog';
 import {useSubjects} from '@/components/labs/SubjectDesk';
 import {labVisible} from '@/lib/labs/subjectAccess';
 import { useState } from 'react';
@@ -12,7 +13,7 @@ import {
   ClipboardCheck,
   CreditCard,
   FileText,
-  Grid2X2,
+  Grid2X2, List, Search,
   MessageSquare,
   ShieldCheck,
   Users,
@@ -92,8 +93,24 @@ function RoleActions({
     .map(([label, to], i) => ({ label, to, i }))
     .sort((a, b) => Number(b.to === valid) - Number(a.to === valid));
   const [term,find]=useState('');
+  const [compact,setCompact]=useState(()=>{
+    try {return sessionStorage.getItem(storageKey+'-layout')==='list'} catch {return false}
+  });
   const query=term.trim().toLocaleLowerCase();
-  const matches=[...entries,...visibleMore].filter(({label})=>query.split(/\s+/).every(word=>label.toLocaleLowerCase().includes(word)));
+  const tools: {label:string; to:string; i:number; icon:typeof Grid2X2}[] = [
+    ...entries.map(item=>({...item,icon:icons[guide?.icons[item.i] || 'grid']})),
+    ...visibleMore.map(item=>({...item,icon:icons[moreDashboardIcons[role]?.[item.i] || 'grid']})),
+  ];
+  const seen=new Set(tools.map(item=>item.to));
+  if(query) for(const group of workspaceCatalog[role] || []) {
+    for(const {label,to} of group.items) {
+      if((['/student/managed-labs','/student/labs'].includes(to) && !access.allowed.includes('tech')) || seen.has(to) || !labVisible(to,access.allowed,role)) continue;
+      seen.add(to);
+      tools.push({label,to,i:tools.length,icon:Grid2X2});
+    }
+  }
+  const matches=tools.filter(({label,to})=>query.split(/\s+/).every(word=>
+    (label+' '+to.replace(/[-/]/g,' ')+(to==='/student/trading-lab'?' Quantminster':'')).toLowerCase().includes(word)));
   if (!guide) return null;
   return (
     <section
@@ -121,15 +138,26 @@ function RoleActions({
         </Link>
       </div>
       <div className="my-3">
-        <input type="search" aria-label="Find a dashboard action" placeholder="Find a dashboard action" value={term} onChange={e=>find(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')find('')}} className="min-h-11 w-full rounded-xl border bg-background px-4 text-base focus-visible:ring-2 focus-visible:ring-primary sm:max-w-sm"/>
+        <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-[1_1_12rem]">
+        <Search aria-hidden className="pointer-events-none absolute left-3 top-3 size-5 text-muted-foreground"/>
+        <input type="search" aria-label="Find a dashboard action" placeholder="Find actions" value={term} onChange={e=>find(e.target.value)} onKeyDown={e=>{if(e.key==='Escape')find('')}} className="min-h-11 w-full rounded-xl border bg-background pl-10 pr-2 text-base focus-visible:ring-2 focus-visible:ring-primary"/>
+        </div>
+        <div className="flex rounded-xl border bg-background p-0.5" role="group" aria-label="Quick action layout">
+          {[Grid2X2,List].map((Icon,i)=><button type="button" key={i} aria-label={i?'List view':'Tile view'} title={i?'List view':'Tile view'} aria-pressed={compact===Boolean(i)}
+            className="grid size-11 place-items-center rounded-lg aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={()=>{setCompact(Boolean(i));try{sessionStorage.setItem(storageKey+'-layout',i?'list':'tiles')}catch{/* Temporary layout */}}}>
+            <Icon aria-hidden className="size-5"/>
+          </button>)}
+        </div></div>
         {query&&<div className="mt-2 flex flex-wrap items-center gap-2">
           <span role="status" className="text-sm text-muted-foreground">{matches.length?matches.length+' matching actions':'No matching actions. Try another keyword.'}</span>
-          {matches.map(({label,to},i)=><Link className="inline-flex min-h-11 items-center rounded-xl border bg-card px-3 text-sm font-semibold text-primary hover:bg-accent" key={to+i} to={workspacePath(to,search)}>{label}</Link>)}
+          {matches.map(({label,to,icon:Icon},i)=><Link className="inline-flex min-h-11 items-center rounded-xl border bg-card px-3 text-sm font-semibold text-primary hover:bg-accent" key={to+i} to={workspacePath(to,search)}><Icon aria-hidden className="mr-2 size-4 shrink-0"/>{label}</Link>)}
         </div>}
       </div>
-      <nav
+      {!query && <> <nav
         aria-label="Dashboard quick actions"
-        className="mt-1 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))] md:[grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]"
+        className={compact?"grid gap-2 lg:grid-cols-2":"mt-1 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))] md:[grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr))]"}
       >
         {entries.map(({ label, to, i }) => {
           const Icon = icons[guide.icons[i] || 'grid'];
@@ -137,9 +165,9 @@ function RoleActions({
             <Link
               key={to}
               to={workspacePath(to, search)}
-              className="group relative flex min-h-24 min-w-0 flex-col items-start gap-2 rounded-2xl border bg-background p-3 shadow-sm hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-4 text-sm font-semibold first:border-primary first:bg-primary first:text-primary-foreground hover:border-primary/40 hover:bg-secondary first:hover:bg-primary/90 motion-safe:transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className={`group relative flex min-w-0 gap-2 border bg-background shadow-sm hover:shadow-md motion-safe:hover:-translate-y-0.5 ${compact?"min-h-12 items-center rounded-xl px-3 py-2 pr-10":"min-h-24 flex-col items-start rounded-2xl p-3 sm:p-4"} text-sm font-semibold first:border-primary first:bg-primary first:text-primary-foreground hover:border-primary/40 hover:bg-secondary first:hover:bg-primary/90 motion-safe:transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary group-first:bg-white/20 group-first:text-primary-foreground">
+              <span className="grid size-7 shrink-0 place-items-center text-primary group-first:text-primary-foreground">
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <span className="w-full min-w-0 flex-1 [overflow-wrap:anywhere]">{label}</span>
@@ -183,6 +211,7 @@ function RoleActions({
           </nav>
         </details>
       )}
+      </>}
       <details className="mt-1">
         <summary className="cursor-pointer py-3 text-sm font-semibold">
           Customise quick access

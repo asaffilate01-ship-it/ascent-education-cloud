@@ -28,8 +28,8 @@ function TeachingHome(){
  if(!verified)return <DashboardLayout showShortcuts={false} title="Teaching"><p role="alert">An active lecturer role and verified centre assignment are required.</p></DashboardLayout>;
  if(loading)return <DashboardLayout showShortcuts={false} title="Teaching"><DashboardSkeleton/></DashboardLayout>;
  if(error)return <DashboardLayout showShortcuts={false} title="Teaching"><p role="alert">Your assigned teaching modules could not be verified.</p><Button variant="outline" onClick={()=>void refetch()}>Retry modules</Button></DashboardLayout>;
- return <DashboardLayout showShortcuts={false} title="Teaching" subtitle={'Welcome back, '+(user?.name||'Lecturer')}>
-  <section className="mb-5 rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="lecturer-next-steps">
+ return <DashboardLayout title="Teaching" subtitle={'Welcome back, '+(user?.name||'Lecturer')}>
+  <details className="mb-5 rounded-xl border bg-card p-4"><summary className="cursor-pointer py-2 font-semibold">Teaching tools and delivery checks</summary><section aria-labelledby="lecturer-next-steps">
    <h2 id="lecturer-next-steps" className="text-lg font-semibold">Prepare, deliver and follow up</h2>
    <p className="mt-2 text-sm text-muted-foreground">Classroom delivery, resources and attendance remain separate from independent summative marking and IQA approval.</p>
    <nav aria-label="Teaching quick actions" className="mt-4 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
@@ -42,7 +42,7 @@ function TeachingHome(){
       ['Attendance','/lecturer/attendance'],
     ].map(([label,to])=><Link key={to} to={to} className="flex min-h-12 items-center justify-between gap-2 rounded-lg border bg-background px-3 py-3 text-sm font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><span>{label}</span><ArrowRight className="size-4 shrink-0" aria-hidden="true"/></Link>)}
    </nav>
-  </section>
+  </section></details>
   <TodayTeachingPlan modules={modules}/>
   <section className="rounded-xl border bg-card p-4 sm:p-5" aria-labelledby="lecturer-modules-title">
    <div className="flex flex-wrap items-center justify-between gap-3">

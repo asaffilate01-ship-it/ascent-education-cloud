@@ -338,7 +338,8 @@ function CourseList({ travel = false }: { travel?: boolean }) {
   );
   const name = (c: (typeof options)[number]) =>
     c.title;
-  const rows = options.filter((c) =>
+  const [track,setTrack]=useState("");
+  const rows = options.filter((c) => (!track || c.track===track) &&
     [c.title, name(c), c.code, c.track, c.level, ...c.topics]
       .join(" ")
       .toLowerCase()
@@ -429,6 +430,13 @@ function CourseList({ travel = false }: { travel?: boolean }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <select aria-label="Course track" value={track} onChange={e=>setTrack(e.target.value)} className="min-h-12 w-full min-w-0 rounded-xl border bg-background px-3 sm:w-auto">
+          <option value="">All tracks</option>
+          {[...new Set(options.map(c=>c.track))].map(t=><option key={t} value={t}>{t}</option>)}
+        </select>
+        {(q||track)&&<button type="button" className="min-h-11 px-3 font-semibold underline" onClick={()=>{setTrack("");setQ("")}}>Clear filters</button>}
+      </div>
       <p role="status">
         {rows.length} {"courses"}
       </p>
@@ -481,7 +489,7 @@ export default function SchoolPage({slug,catalogue}: {slug?: string; catalogue?:
           <h1 className="my-5 text-3xl font-bold tracking-tight sm:text-5xl">{school.title}</h1>
           <p className="max-w-3xl text-lg">{school.description}</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link className="py-3 font-semibold underline" to={"/study-with-us?school="+school.slug}>Study with us</Link>
+            <Link className="rounded-full px-5 py-3 font-bold ring-1 ring-white/60 bg-[#1455bd] text-white hover:bg-[#103f91] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary" to={"/study-with-us?school="+school.slug}>Study with us</Link>
             {academy && <Link className="py-3 font-semibold underline" to={"/schools/"+slug+"/courses"}>View course information</Link>}
             {school.path && <Link className="inline-flex min-h-12 items-center font-semibold underline" to={school.path}>
               {school.path.startsWith("/qualifications") ? "Browse qualifications" : "View course details"}

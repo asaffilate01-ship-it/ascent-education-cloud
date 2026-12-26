@@ -1,7 +1,7 @@
 import {render,screen,cleanup} from '@testing-library/react';
 import {afterEach,beforeEach,it,expect,vi} from 'vitest';
 const mocks=vi.hoisted(()=>({rows:vi.fn()}));
-vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'staff-1',tenantId:'centre-1',roles:['centre_director']}})}));
+vi.mock('@/contexts/AuthContext',()=>({useAuth:()=>({user:{id:'staff-1',tenantId:'centre-1',role:'centre_director',roles:['centre_director']}})}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{}}));
 vi.mock('@/components/progression/IntelligenceCalculations',()=>({default:()=>null}));
 vi.mock('@/components/progression/FactoryOperations',()=>({default:()=>null}));

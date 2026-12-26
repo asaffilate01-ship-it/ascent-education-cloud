@@ -553,7 +553,7 @@ export type EducationTables = {
       processed_at: string | null;
       lease_token: string | null;
       lease_until: string | null;
-      next_attempt_at: string;
+      next_attempt_at: string | null;
       factory_run_id: string | null;
     };
     Insert: {
@@ -573,7 +573,7 @@ export type EducationTables = {
       processed_at?: string | null;
       lease_token?: string | null;
       lease_until?: string | null;
-      next_attempt_at?: string;
+      next_attempt_at?: string | null;
       factory_run_id?: string | null;
     };
     Update: {
@@ -593,7 +593,7 @@ export type EducationTables = {
       processed_at?: string | null;
       lease_token?: string | null;
       lease_until?: string | null;
-      next_attempt_at?: string;
+      next_attempt_at?: string | null;
       factory_run_id?: string | null;
     };
     Relationships: [];

@@ -300,7 +300,9 @@ export default function TaskNotebook({
   }
   function draw(e: PointerEvent<HTMLDivElement>, start = false) {
     if (pan || attempt || busy || (pen && e.pointerType !== "pen")) return;
+    if (start && (active.current !== null || e.button !== 0 || e.isPrimary === false)) return;
     const r = e.currentTarget.getBoundingClientRect();
+    if (!r.width || !r.height) return;
     const coord = (n: number, max: number) =>
       Math.max(0, Math.min(max, Math.round(n * max)));
     const point =
@@ -339,7 +341,7 @@ export default function TaskNotebook({
       return;
     }
     if (start) {
-      if (active.current !== null) return;
+
       if (page.ink.length >= 1500) {
         message("This page is full. Add another page to continue drawing.");
         return;
@@ -648,6 +650,12 @@ export default function TaskNotebook({
             }
             onPointerDown={(e) => draw(e, true)}
             onPointerMove={(e) => draw(e)}
+            onPointerUp={e=>{
+              if (active.current !== e.pointerId) return;
+              draw(e);
+              active.current=null;
+            }}
+            onPointerCancel={e=>{if(active.current===e.pointerId) active.current=null}}
             onLostPointerCapture={(e) => {
               if (e.pointerId === active.current) active.current = null;
             }}

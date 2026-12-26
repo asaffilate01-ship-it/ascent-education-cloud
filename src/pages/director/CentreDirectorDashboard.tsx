@@ -75,7 +75,6 @@ function DirectorWorkspace() {
 
   return (
     <DashboardLayout
-      showShortcuts={false}
       title="Centre Director"
       subtitle="Admissions, teaching and centre operations"
       actions={

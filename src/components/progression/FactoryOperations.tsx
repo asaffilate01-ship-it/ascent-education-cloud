@@ -5,7 +5,7 @@ import {Button} from '@/components/ui/button';
 import {workflowRows} from '@/lib/workflowRows';
 import {factoryQueueState,queueLabels,factoryBatchResult,factoryDispatchError,localProcessingCount,type FactoryQueueEvent} from '@/lib/factoryQueue';
 export default function FactoryOperations(){
- const {user}=useAuth();const allowed=user?.roles.some(r=>['superadmin','centre_director'].includes(r));
+ const {user}=useAuth();const allowed=user&&user.roles.includes(user.role)&&['superadmin','centre_director'].includes(user.role);
  return allowed&&user?.tenantId?<Queue key={`${user.tenantId}-${user.id}`} tenant={user.tenantId}/>:null;
 }
 function Queue({tenant}:{tenant:string}){

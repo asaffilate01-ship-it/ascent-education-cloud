@@ -22,6 +22,8 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
    ['Assignments and submissions','/student/assignments','Assigned coursework, deadlines, submitted evidence and attempt history.'],
   ]),
   group('Learn',[
+   ['Lessons','/student/lessons','Continue your published lessons.'],
+   ['Lesson archive','/student/lesson-archive','Find released class recordings.'],
    ['Courses, modules and subjects','/student/courses','Your enrolled programmes and module learning journeys.'],
    ['Materials and recorded lessons','/student/library','Authorised course resources and released recordings.'],
    ['Source-backed study tools','/student/study-tools','Read your own programme, coursework and released resource metadata; no model call.'],
@@ -58,6 +60,8 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
  ],
  lecturer:[group('Teaching and learners',[
   ['Modules and subjects','/lecturer/teaching','Assigned teaching, learning journeys and saved weekly plans.'],
+  ['Course builder','/ai-course-builder','Prepare private course material for review.'],
+  ['Lesson builder','/lecturer/lessons','Manage teaching materials for your modules.'],
   ['IELTS Academy','/lecturer/ielts','Independent preparation lessons, tutorials and authorised tutor feedback.'],
   ['Schedule classes','/lecturer/class-scheduler','Prepare class invitations and delivery times.'],
   ['Confirm class end and release','/lecturer/class-release','Record actual delivery and apply post-class embargo.'],
@@ -86,6 +90,7 @@ export const workspaceCatalog:Record<string,WorkspaceGroup[]>={
   ['IELTS Academy and centre readiness','/director/ielts','Check independent programme provisioning, lecturer reviews and IELTS scheduling readiness.'],
   ['Course content by awarding body','/director/course-content','Review centre programmes, module resources and curriculum coverage.'],
   ['Syllabuses','/director/syllabuses','Review curriculum and board readiness.'],
+  ['Omniqora delivery queue','/director/education-intelligence','Review local processing, delivery receipts and centre signals.'],
   ['Scheduling','/director/schedule','Manage saved teaching schedules.'],
   ['Assessment allocation','/director/assessment-management','Assign independent marking and assessment work.'],
   ['Independent marking queue','/assessor/queue','Review your allocated submissions using the rubric; no automatic grade release.'],
