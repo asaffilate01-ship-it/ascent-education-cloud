@@ -27,6 +27,9 @@ test('director reviews a private lesson and a proposed time without creating a l
  await panel.getByRole('button',{name:/1.*No tutor linked/}).click();
  await panel.getByText(/Bookkeeping · ACC301/).click();
  await expect(panel.getByText('Synthetic example 4')).toBeVisible();
+ await expect(panel.getByText(/Suggested first class/)).toBeVisible();
+ await expect(panel.getByRole('button',{name:'Prepare timetable task'})).toBeVisible();
+ await panel.getByRole('button',{name:/1.*Suggested changes/}).click();
  await panel.getByText(/Qualification title checks/).click();
  await expect(panel.getByText(/601\/9058\/9/)).toBeVisible();
  for(const width of [360,390,768,1440]){

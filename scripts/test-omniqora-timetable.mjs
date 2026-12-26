@@ -1,4 +1,7 @@
 // Entirely synthetic. No live service, accounts or remote database.
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import { mkdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { createHash, randomUUID, randomBytes } from "node:crypto";
@@ -28,7 +31,11 @@ try {
  create table public.user_roles(user_id uuid,tenant_id uuid,role text);
  create table public.module_staff_eligibility(tenant_id uuid,module_id uuid,user_id uuid,active boolean,approved_by uuid,approved_at timestamptz);
  insert into module_staff_eligibility values('${tenant}','${moduleId}','${tutor}',true,'${director}',now());
- create table public.modules(id uuid,tenant_id uuid,lecturer_id uuid,title text default 'English');
+ create table public.programmes(id uuid,tenant_id uuid,status text,awarding_body text);
+ insert into programmes values('${other}','${tenant}','active','Synthetic');
+ create table public.modules(id uuid,tenant_id uuid,lecturer_id uuid,title text default 'English',programme_id uuid default '${other}',status text default 'active');
+ create table public.education_staff_credentials(id uuid,tenant_id uuid,staff_id uuid,status text,verified_by uuid,verified_at timestamptz,evidence_reference text,issued_on date,expires_on date);
+ insert into education_staff_credentials values('${other}','${tenant}','${tutor}','reviewed','${director}',now(),'Synthetic evidence',current_date,current_date+100);
  create table public.teaching_assignments(tenant_id uuid,lecturer_id uuid,module_id uuid,room_or_link text,cohort_reference text,status text,starts_at timestamptz,ends_at timestamptz);
  create table public.scheduled_lectures(id uuid primary key,tenant_id uuid,module_id uuid,lecturer_id uuid,day_of_week smallint,start_time time,end_time time,room text,effective_from date,effective_until date,recurrence text,is_active boolean,updated_at timestamptz default now());
  ${constraints}
@@ -39,8 +46,59 @@ try {
  insert into user_roles values('${tutor}','${tenant}','lecturer'),('${director}','${tenant}','centre_director');
  insert into modules values('${moduleId}','${tenant}','${tutor}');
  insert into scheduled_lectures values('${lecture}','${tenant}','${moduleId}','${tutor}',1,'09:00','09:45','Studio1',current_date+14,current_date+42,'weekly',true);
- ${readFileSync("scripts/activation/omniqora-timetable.sql", "utf8")}
- insert into uni_timetable.binding values('${run}','${tenant}','${lecture}','${moduleId}','${tutor}','${director}',true,now()+interval '5 days',sha256(convert_to('${key}','UTF8')),gen_random_uuid());
+ `);
+  // Rehearse the optional migration with the actual Drizzle driver in a temporary journal.
+  const local = drizzle(db);
+  const migrationsFolder = join(root, "migrations");
+  mkdirSync(join(migrationsFolder, "meta"), { recursive: true });
+  const sql = readFileSync("scripts/activation/omniqora-timetable.sql", "utf8");
+  const name = "0000_timetable_rehearsal";
+  const candidate = join(migrationsFolder, name + ".sql");
+  writeFileSync(
+    join(migrationsFolder, "meta", "_journal.json"),
+    JSON.stringify({
+      version: "7",
+      dialect: "postgresql",
+      entries: [
+        { idx: 0, version: "7", when: 1, tag: name, breakpoints: true },
+      ],
+    }),
+  );
+  writeFileSync(candidate, sql + "\n--> statement-breakpoint\n select 1/0;");
+  await assert.rejects(
+    migrate(local, { migrationsFolder }),
+    /1\/0|division by zero/,
+  );
+  assert.equal(
+    (await db.query("select to_regnamespace('uni_timetable') is null clean"))
+      .rows[0].clean,
+    true,
+  );
+  writeFileSync(candidate, sql);
+  await migrate(local, { migrationsFolder });
+  await migrate(local, { migrationsFolder });
+  const state = (
+    await db.query(`select
+  (select count(*)::int from drizzle.__drizzle_migrations) migrations,
+  (select count(*)::int from uni_timetable.binding) bindings,
+  (select count(*)::int from scheduled_lectures) preserved,
+  (select count(*)::int from pg_policies where tablename='scheduled_lectures' and permissive='RESTRICTIVE') guards,
+  has_table_privilege('authenticated','uni_timetable.review','insert') direct_insert,
+  has_function_privilege('anon','public.uni_timetable_exchange(uuid,uuid,uuid,uuid,uuid,text,jsonb)','execute') anonymous`)
+  ).rows[0];
+  assert.deepEqual(state, {
+    migrations: 1,
+    bindings: 0,
+    preserved: 1,
+    guards: 3,
+    direct_insert: false,
+    anonymous: false,
+  });
+  console.log(
+    "Drizzle rollback, clean retry, re-run, empty installation and existing lecture preservation passed",
+  );
+  await db.exec(`
+ insert into uni_timetable.binding values('${run}','${tenant}','${lecture}','${moduleId}','${tutor}','${director}',true,now()+interval '5 days',sha256(convert_to('${key}','UTF8')),gen_random_uuid(),'${other}');
  insert into uni_timetable.choice values('${choice}','${run}',2,'11:00','Studio2',current_date,current_date+50,gen_random_uuid(),now()+interval '1 day',true);
  set test.member='yes';set test.aal='aal2';`);
   const read = { action: "read" };
@@ -75,6 +133,22 @@ try {
   await db.exec("reset role;update module_staff_eligibility set active=false");
   await assert.rejects(rpc("tutor"), /Eligibility/);
   await db.exec("update module_staff_eligibility set active=true");
+  for (const blocked of [
+    "update modules set status='draft'",
+    "update programmes set status='draft'",
+    "update programmes set awarding_body='UNIPATHWAY_DRAFT'",
+    "update education_staff_credentials set verified_by=staff_id",
+    "update education_staff_credentials set evidence_reference=' '",
+    "update education_staff_credentials set expires_on=current_date+30",
+    "update education_staff_credentials set id=gen_random_uuid()",
+  ]) {
+    await db.exec("begin;" + blocked);
+    await assert.rejects(rpc("tutor"));
+    await db.exec("rollback");
+  }
+  console.log(
+    "Draft programmes, private modules, wrong, self-approved and short-lived credential holds passed",
+  );
   const version = (await rpc("tutor")).version;
   const proposal = {
     action: "propose",
@@ -490,6 +564,9 @@ try {
     publishFixture(true);
     await call("director", decision, 409);
     publishFixture(false);
+    await db.exec("update education_staff_credentials set status='expired'");
+    await call("director", decision, 409);
+    await db.exec("update education_staff_credentials set status='reviewed'");
     config.runs[run].seats = 16;
     await call("director", decision, 409);
     config.runs[run].seats = 12;

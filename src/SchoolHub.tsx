@@ -485,6 +485,7 @@ export default function SchoolPage({slug,catalogue,practice}: {slug?: string; ca
         <Link className="inline-flex min-h-12 items-center underline" to={"/schools/"+slug}>Back to school</Link>
         <h1 className="text-3xl font-semibold">{school?.title}</h1>
         <CourseList key={slug} travel={slug==="travel"} />
+        {slug==="aviation" && <Link className="inline-flex min-h-12 items-center py-3 font-semibold underline" to="/schools/aviation/labs">Try passenger service practice</Link>}
       </> : !school ? <>
         <h1 className="sr-only">UniPathway schools</h1>
         <SchoolDirectory contact />
@@ -502,7 +503,6 @@ export default function SchoolPage({slug,catalogue,practice}: {slug?: string; ca
             {school.path && <Link className="inline-flex min-h-12 items-center font-semibold underline" to={school.path}>
               {school.path.startsWith("/qualifications") ? "Browse qualifications" : "View course details"}
             </Link>}
-            {slug==="aviation" && <Link className="py-3 underline" to="/schools/aviation/labs">Try passenger service practice</Link>}
             {slug === "finance" && <Link className="py-3 underline" to="/trading-academy">Quantminster Academy</Link>}
             {slug === "languages" && <Link className="py-3 underline" to="/german-preparation">German preparation</Link>}
             <Link className="inline-flex min-h-12 items-center rounded-xl bg-background px-5 font-semibold text-foreground" to={registerInterestUrl(school.area)}>

@@ -1,15 +1,18 @@
 -- Optional, separate from schedule-notifications.sql. Empty bindings disable all access.
 -- Requires authenticated institutional access, timetable audit and exclusion constraints.
 create schema uni_timetable;
+--> statement-breakpoint
 revoke all on schema uni_timetable from public,anon,authenticated,service_role;
+--> statement-breakpoint
 
 create table uni_timetable.binding(
  run uuid primary key, tenant uuid not null, lecture uuid unique not null,
  module uuid not null, tutor uuid not null, director uuid not null check(director<>tutor),
  enabled boolean not null default false, expires timestamptz not null,
  credential_digest bytea not null check(length(credential_digest)=32),
- approval uuid not null
+ approval uuid not null, credential uuid not null
 );
+--> statement-breakpoint
 -- Reserved IDs have no public lecture until the director accepts a first slot.
 create table uni_timetable.draft(
  run uuid primary key references uni_timetable.binding,
@@ -18,7 +21,9 @@ create table uni_timetable.draft(
  semester smallint not null check(semester between 1 and 3),
  revision timestamptz not null default clock_timestamp()
 );
+--> statement-breakpoint
 alter table uni_timetable.draft enable row level security;
+--> statement-breakpoint
 -- Each option is a separately verified weekly window for this exact run.
 create table uni_timetable.choice(
  id uuid primary key, run uuid not null references uni_timetable.binding,
@@ -29,6 +34,7 @@ create table uni_timetable.choice(
  evidence uuid not null, expires timestamptz not null, enabled boolean not null default false,
  operation text not null default 'move' check(operation in ('create','move','cancel'))
 );
+--> statement-breakpoint
 create table uni_timetable.review(
  id uuid primary key, run uuid not null references uni_timetable.binding,
  tenant uuid not null, lecture uuid not null, proposer uuid not null, version timestamptz not null,
@@ -36,11 +42,17 @@ create table uni_timetable.review(
  state text not null default 'pending' check(state in ('pending','approved','declined','withdrawn','stale')),
  decided timestamptz, reviewer uuid, applied_version timestamptz, reason text
 );
+--> statement-breakpoint
 create unique index one_open_proposal on uni_timetable.review(run) where state='pending';
+--> statement-breakpoint
 revoke all on all tables in schema uni_timetable from public,anon,authenticated,service_role;
+--> statement-breakpoint
 alter table uni_timetable.binding enable row level security;
+--> statement-breakpoint
 alter table uni_timetable.choice enable row level security;
+--> statement-breakpoint
 alter table uni_timetable.review enable row level security;
+--> statement-breakpoint
 
 -- Ordinary staff edits cannot bypass independent review for a linked class.
 -- Disable a binding explicitly before returning a class to manual control.
@@ -48,14 +60,20 @@ create function uni_timetable.manual_allowed(p_id uuid) returns boolean
 language sql stable security definer set search_path='' as $$
  select not exists(select from uni_timetable.binding where lecture=p_id and enabled)
 $$;
+--> statement-breakpoint
 revoke all on function uni_timetable.manual_allowed(uuid) from public,anon,service_role;
+--> statement-breakpoint
 grant execute on function uni_timetable.manual_allowed(uuid) to authenticated;
+--> statement-breakpoint
 create policy uni_managed_timetable on public.scheduled_lectures as restrictive
  for update to authenticated using (uni_timetable.manual_allowed(id)) with check (uni_timetable.manual_allowed(id));
+--> statement-breakpoint
 create policy uni_managed_creation on public.scheduled_lectures as restrictive
  for insert to authenticated with check (uni_timetable.manual_allowed(id));
+--> statement-breakpoint
 create policy uni_managed_deletion on public.scheduled_lectures as restrictive
  for delete to authenticated using (uni_timetable.manual_allowed(id));
+--> statement-breakpoint
 
 create function public.uni_timetable_exchange(p_run uuid,p_tenant uuid,p_lecture uuid,p_tutor uuid,p_director uuid,p_role text,p_command jsonb)
 returns jsonb language plpgsql security definer set search_path='' set lock_timeout='1500ms' as $$
@@ -90,7 +108,18 @@ begin
  elsif (l.tenant_id,l.module_id,l.lecturer_id) is distinct from (b.tenant,b.module,b.tutor) then
    raise exception 'Class mismatch';
  end if;
- select m.title into strict title from public.modules m where m.tenant_id=b.tenant and m.id=b.module and m.lecturer_id=b.tutor for share;
+ select m.title into strict title from public.modules m join public.programmes p
+   on p.id=m.programme_id and p.tenant_id=m.tenant_id
+   where m.tenant_id=b.tenant and m.id=b.module and m.lecturer_id=b.tutor
+     and p.status::text='active' and m.status::text='active' and p.awarding_body::text<>'UNIPATHWAY_DRAFT' for share of m,p;
+ -- Tie the reviewed credential to the exact run. Do not infer qualification from a role.
+ perform 1 from public.education_staff_credentials c where c.tenant_id=b.tenant
+   and c.id=b.credential and c.staff_id=b.tutor and c.status='reviewed'
+   and c.verified_by<>b.tutor and c.verified_at<=clock_timestamp()
+   and nullif(btrim(c.evidence_reference),'') is not null
+   and (c.issued_on is null or c.issued_on<=today)
+   and (c.expires_on is null or c.expires_on>=greatest(today,l.effective_until)) for share;
+ if not found then raise exception 'Tutor credential does not cover the term'; end if;
  cutover:=greatest(l.effective_from,today+1);
  perform 1 from public.module_staff_eligibility where tenant_id=b.tenant and module_id=b.module
     and user_id=b.tutor and active and approved_by<>b.tutor and approved_at<=now() for share;
@@ -209,8 +238,11 @@ begin
  return jsonb_build_object('run',p_run,'tenant',b.tenant,'lecture',l.id,'version',l.updated_at,
     'current',current_slot,'history',history,'choices',choices,'receipt',receipt);
 end $$;
+--> statement-breakpoint
 revoke all on function public.uni_timetable_exchange(uuid,uuid,uuid,uuid,uuid,text,jsonb) from public,anon,service_role;
+--> statement-breakpoint
 grant execute on function public.uni_timetable_exchange(uuid,uuid,uuid,uuid,uuid,text,jsonb) to authenticated;
+--> statement-breakpoint
 
 -- Optional owner-run reconciliation. No actor impersonation or booking writes.
 create function uni_timetable.reconcile() returns integer language plpgsql
@@ -233,6 +265,14 @@ begin
       or case when r.proposed->>'operation'='create' then l.id is not null or d.revision is distinct from r.version
          else l.is_active is not true or l.updated_at is distinct from r.version
            or (l.tenant_id,l.module_id,l.lecturer_id) is distinct from (b.tenant,b.module,b.tutor) end
+      or not exists(select from public.modules m join public.programmes p on p.id=m.programme_id and p.tenant_id=m.tenant_id
+        where m.tenant_id=b.tenant and m.id=b.module and m.lecturer_id=b.tutor and m.status::text='active'
+        and p.status::text='active' and p.awarding_body::text<>'UNIPATHWAY_DRAFT')
+      or not exists(select from public.education_staff_credentials c where c.tenant_id=b.tenant and c.id=b.credential
+        and c.staff_id=b.tutor and c.status='reviewed' and c.verified_by<>b.tutor and c.verified_at<=now()
+        and nullif(btrim(c.evidence_reference),'') is not null
+        and (c.issued_on is null or c.issued_on<=(now() at time zone 'Asia/Karachi')::date)
+        and (c.expires_on is null or c.expires_on>=coalesce(l.effective_until,d.ends)))
       or not exists(select from public.module_staff_eligibility e where e.tenant_id=b.tenant and e.module_id=b.module
         and e.user_id=b.tutor and e.active and e.approved_by<>b.tutor and e.approved_at<=now())
       or not exists(select from public.user_roles u where u.tenant_id=b.tenant and u.user_id=b.tutor and u.role='lecturer')
@@ -244,4 +284,5 @@ begin
  get diagnostics affected=row_count;
  return affected;
 end $$;
+--> statement-breakpoint
 revoke all on function uni_timetable.reconcile() from public,anon,authenticated,service_role;
