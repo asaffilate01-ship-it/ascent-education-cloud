@@ -28,5 +28,5 @@ export default function PublicFooter({ teaching = false }: { teaching?: boolean 
 }
 
 function FooterCol({ title, links }: { title: string; links: string[][] }) {
-  return <div><h3 className="text-label text-foreground">{title}</h3><ul className="mt-4 grid gap-2.5 text-sm text-muted-foreground">{links.map(([l, to]) => <li key={to + l}><Link to={to} className="transition-colors hover:text-foreground">{l}</Link></li>)}</ul></div>;
+  return <div><h3 className="text-label text-foreground">{title}</h3><ul className="mt-4 grid gap-2.5 text-sm text-muted-foreground">{links.map(([l, to]) => <li key={to + l}><Link to={to} className={to === '/study-with-us' ? 'inline-flex min-h-11 items-center rounded-full bg-[#1455bd] px-4 font-bold text-white' : to === '/teach-with-us' ? 'inline-flex min-h-11 items-center rounded-full bg-[#07543e] px-4 font-bold text-white' : 'transition-colors hover:text-foreground'}>{l}</Link></li>)}</ul></div>;
 }

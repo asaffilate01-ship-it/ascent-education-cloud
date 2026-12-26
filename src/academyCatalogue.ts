@@ -499,3 +499,5 @@ export const academyCatalogue = [
     "track": "IT support"
   }
 ];
+
+export const isTravelCourse = (id: number) => [2, 3, 8, 10, 12, 13, 16, 17, 19, 22, 23, 25].includes(id);
