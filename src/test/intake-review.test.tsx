@@ -10,7 +10,7 @@ afterEach(()=>{cleanup();vi.clearAllMocks()});
 const p={tenant_id:'a',id:'p',course_number:'UP-L3-ACC',title:'Accounting',status:'active',awarding_body:'IAB'};
 const m={tenant_id:'a',id:'m',programme_id:'p',code:'ACC301',title:'Bookkeeping',status:'active'};
 const row={batch,tenant_id:'a',programme_id:'p',module_id:'m',programme_code:p.course_number,module_code:m.code,module_title:m.title,
- lesson_sections:Array.from({length:5},()=>({label:'Example',text:'Synthetic'})),room:'MAIN20',capacity:20,proposed_on:'2027-01-04',start_time:'09:00:00',end_time:'10:30:00'};
+ lesson_sections:['Opening · 10 min','Tutor explanation · 15 min','Paired exercise · 20 min','Tutor key','Evidence to retain'].map((label,i)=>({label,text:'Synthetic'+i})),room:'MAIN20',capacity:20,proposed_on:'2027-01-04',start_time:'09:00:00',end_time:'10:30:00'};
 it('matches only the original programme, title, tenant, room and time',()=>{
  expect(checkedProposals([row],'a',[p],[m])).toEqual([row]);
  for(const change of [{module_code:'BUS407'},{tenant_id:'b'},{module_title:'Other'},{programme_id:'q'},{room:'unknown'},{capacity:10},{proposed_on:'2027-01-10'},{end_time:'09:30'},{lesson_sections:[]}]){
@@ -48,7 +48,9 @@ it('passes shared-room proposals across programmes to review while preserving pr
 it('rejects a changed January source or destination and excludes the proposed room and time',async()=>{
  const {prepareLesson}=await import('@/lib/learning/lessonPreparation');
  const valid=prepareLesson('a',m.id,[p],[m],[row]);
- expect(valid.body).toContain('Synthetic');
+ expect(valid.body).toContain('Synthetic0');
+ expect(valid.body).not.toMatch(/Synthetic[134]/);
+ expect(valid.retained).toBe(3);
  expect(valid.body).not.toMatch(/MAIN20|09:00|2027-01/);
  for(const changes of [{tenant_id:'b'},{programme_id:'other'},{module_id:'b'},{module_code:'BUS407'},{lesson_sections:[]}]){
  expect(()=>prepareLesson('a',m.id,[p],[m],[{...row,...changes}])).toThrow();

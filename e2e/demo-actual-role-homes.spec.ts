@@ -293,7 +293,7 @@ test('academic director can prepare January content without booking, approving o
  const m={id:'m',tenant_id:tenant,programme_id:p.id,code:'ACC301',title:'Bookkeeping',status:'active',lecturer_id:null};
  const fixture=await academicRecords(context,'centre_director',{programmes:[p],modules:[m],student_enrolments:[],scheduled_lectures:[],unipathway_lessons:[],
  uni_teaching_review_queue:[{batch:'jan-2027-v1',tenant_id:tenant,programme_id:p.id,module_id:m.id,programme_code:p.course_number,module_code:m.code,module_title:m.title,
- lesson_sections:Array.from({length:5},(_,i)=>({label:'Step '+i,text:'Synthetic example '+i})),room:'MAIN20',capacity:20,proposed_on:'2027-01-04',start_time:'09:00:00',end_time:'10:30:00'}]});
+ lesson_sections:Array.from({length:5},(_,i)=>({label:['Opening · 10 min','Tutor key','Worked solution · 10 min','Evidence to retain','Exit ticket · 10 min'][i],text:'Synthetic example '+i})),room:'MAIN20',capacity:20,proposed_on:'2027-01-04',start_time:'09:00:00',end_time:'10:30:00'}]});
  fixture.rpc.set('uni_course_studio',r=>({body:r.body?.p_action==='modules'?{modules:[m]}:{admin:true,manager:true,items:[],members:[]}}));
  await page.setViewportSize({width:390,height:900});
  await page.goto('/director/programmes?school=finance');await dismissConsent(page);
@@ -306,7 +306,7 @@ test('academic director can prepare January content without booking, approving o
  await page.getByRole('button',{name:'Preview proposed lesson'}).click();
  await page.getByRole('button',{name:'Prepare unsaved draft'}).click();
  await expect(page.getByLabel('Course material',{exact:true})).toHaveValue(/Synthetic example 4/);
- await expect(page.getByLabel('Course material',{exact:true})).not.toHaveValue(/MAIN20|2027-01-04/);
+ await expect(page.getByLabel('Course material',{exact:true})).not.toHaveValue(/MAIN20|2027-01-04|Synthetic example [123]/);
  expect(fixture.requests.filter(r=>r.name==='uni_course_studio').map(r=>r.body?.p_action)).toEqual(['modules','view']);
  expect(fixture.requests.filter(r=>['scheduled_lectures','uni_teaching_review_queue','unipathway_lessons'].includes(r.name)&&!['GET','OPTIONS','HEAD'].includes(r.method))).toEqual([]);
 });

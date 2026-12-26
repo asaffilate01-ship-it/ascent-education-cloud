@@ -1,3 +1,4 @@
+import TutorWindowCheck from './TutorWindowCheck';
 import CandidateNotes from './CandidateNotes';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -106,6 +107,7 @@ function Matching({
         ))}
       </ul>
       <p>{a.restrictions}</p>
+      <TutorWindowCheck key={item.id} form={a}/>
       <h4 className="font-bold">Proposed teaching allocation</h4>
       {!p&&Object.entries(criteria).some(([k,v])=>k!=='unit'&&k!=='state'&&!!v)&&<p className="rounded-xl bg-card p-3">Exact teaching choices and pay limits from your search are suggested below. Verify availability and the approved band before saving.</p>}
       {p && (
