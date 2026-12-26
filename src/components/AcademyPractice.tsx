@@ -70,10 +70,12 @@ export default function AcademyPractice({
   const tasks = exercises[subject];
   const [index, setIndex] = useState(0),
     [answer, setAnswer] = useState<number | null>(null);
+  const [retry,record]=useState<number[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const task = tasks[index],
     passed = answer === task?.correct;
   function go(next: number) {
+    if(next===0)record([]);
     setAnswer(null);
     setIndex(next);
     heading.current?.focus();
@@ -107,6 +109,11 @@ export default function AcademyPractice({
       <h2 ref={heading} tabIndex={-1} className="my-2 text-xl font-bold">
         {task?.title ?? "You completed the practice set"}
       </h2>
+      {!task&&<div className="my-4 space-y-2">
+        <p className="font-semibold">Correct without a retry · {tasks.length-retry.length} of {tasks.length}</p>
+        {retry.map(i=><div key={i} className="rounded-lg border p-3 text-sm"><strong>{tasks[i].title}</strong><p>{tasks[i].why}</p></div>)}
+        <p>{subject==='aviation'?'Try writing a concise passenger update from the final board.':'Keep a practice journal of the fictional prices, costs and assumptions.'}</p>
+      </div>}
       {task ? (
         <>
           <p className="mb-4">{task.prompt}</p>
@@ -117,7 +124,10 @@ export default function AcademyPractice({
                 type="button"
                 className="min-h-12 rounded-xl border px-4 py-3 text-left font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary aria-pressed:border-primary aria-pressed:bg-primary/10"
                 aria-pressed={i === answer}
-                onClick={() => setAnswer(i)}
+                onClick={() => {
+                  if(i!==task.correct&&!retry.includes(index))record([...retry,index]);
+                  setAnswer(i);
+                }}
               >
                 {option}
               </button>

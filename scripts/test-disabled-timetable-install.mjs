@@ -33,6 +33,9 @@ try {
       "insert into drizzle.__drizzle_migrations(hash,created_at) values($1,$2)",
       [m.hash, m.folderMillis],
     );
+  const inventory=readFileSync('scripts/review/timetable-installation.sql','utf8');
+  const check=async()=> (await db.query(inventory)).rows[0].installation;
+  assert.equal(await check(),'awaiting_0098');
   const before = await columns();
   const local = drizzle(db);
   const install = () =>
@@ -59,6 +62,12 @@ try {
       .rows[0].n,
     0,
   );
+  assert.equal(await check(),'installed_check_bindings');
+  await db.exec('begin; drop policy uni_managed_creation on public.scheduled_lectures');
+  assert.equal(await check(),'investigate');
+  await db.exec('rollback;begin; grant execute on function public.uni_timetable_exchange(uuid,uuid,uuid,uuid,uuid,text,jsonb) to anon');
+  assert.equal(await check(),'investigate');
+  await db.exec('rollback');
   await db.exec("begin;set local role authenticated");
   assert.equal(
     (

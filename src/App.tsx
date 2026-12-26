@@ -75,6 +75,7 @@ const SuperadminPlatform = lazy(() => import("./pages/superadmin/SuperadminPlatf
 // Director
 const CentreDirectorDashboard = lazy(() => import("./pages/director/CentreDirectorDashboard"));
 const TechLabAssignments = lazy(() => import("./pages/director/TechLabAssignments"));
+const CourseFactory = lazy(() => import("./pages/director/CourseFactory"));
 const ProgrammeManagement = lazy(() => import("./pages/director/ProgrammeManagement"));
 const StaffManagement = lazy(() => import("./pages/director/StaffManagement"));
 const StaffAccessManager = lazy(() => import("./pages/office/StaffAccessManager"));
@@ -520,6 +521,7 @@ function AppRoutes() {
         <Route path="/admissions/guardian-support" element={<Admissions><GuardianStaffDesk /></Admissions>} />
         <Route path="/director" element={<Director><CentreDirectorDashboard /></Director>} />
         <Route path="/director/admissions" element={<Director><AdmissionsCRM /></Director>} />
+        <Route path="/director/course-factory" element={<Director><CourseFactory /></Director>} />
         <Route path="/director/programmes" element={<Director><ProgrammeManagement /></Director>} />
         <Route path="/director/course-content" element={<Director><CourseContentHub /></Director>} />
         <Route path="/director/specifications" element={<Director><CourseSpecifications /></Director>} />

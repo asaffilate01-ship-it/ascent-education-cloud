@@ -44,8 +44,11 @@ const proposed: Record<string, Record<FeeMode, number>> = {
   crypto: { online: 20000, centre: 30000 },
   energy: { online: 25000, centre: 35000 },
 };
+export function tradingRate(id: string, mode: FeeMode) {
+  return Object.hasOwn(proposed,id) ? proposed[id][mode] : undefined;
+}
 export function tradingPrice(id: string, mode: FeeMode) {
-  const rate = proposed[id]?.[mode];
+  const rate = tradingRate(id,mode);
   return rate
     ? 'Proposed PKR ' + rate.toLocaleString('en-GB') + ' per course'
     : id === 'foundation'

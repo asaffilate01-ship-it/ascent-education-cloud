@@ -203,3 +203,19 @@ it('offers course guidance across every school and quotes for unpriced options',
   fireEvent.click(first.getByText('Request a fee quote'));
   expect(screen.getByRole('dialog')).toHaveTextContent('itemised fee quote');
 });
+
+it('keeps course comparisons across filters and uses the selected mode for budgeting', async()=>{
+  sessionStorage.clear();
+  render(<MemoryRouter initialEntries={['/find-a-course?school=languages']}><CourseFinder /></MemoryRouter>);
+  const card=within(screen.getByRole('heading',{name:'IELTS preparation'}).closest('article')!);
+  fireEvent.click(card.getByText('Add to shortlist'));
+  fireEvent.click(card.getByText('Study plan, costs and careers'));
+  expect(await card.findByText(/Estimated tuition PKR 14,000/)).toBeVisible();
+  fireEvent.click(card.getByRole('button',{name:/In class/}));
+  expect(card.getByText(/Estimated tuition PKR 18,000/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText('School or academy'),{target:{value:'beauty'}});
+  const comparison=within(screen.getByRole('region',{name:'Course comparison'}));
+  expect(comparison.getByText('IELTS preparation')).toBeVisible();
+  fireEvent.click(comparison.getByText('Clear shortlist'));
+  expect(screen.queryByRole('region',{name:'Course comparison'})).toBeNull();
+});
