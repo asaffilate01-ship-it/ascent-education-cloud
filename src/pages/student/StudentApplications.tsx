@@ -89,13 +89,25 @@ function ApplicationsWorkspace(){
       :filtered.length===0?<p className="mt-5 rounded-xl border bg-card p-5">No linked applications match this search. Clear the search or change the stage filter.</p>
       :<section className="mt-5 space-y-3" aria-label="Your linked application records">
         {shown.map(row=>{
-          const info=steps[row.stage||'']||unknown;
+          const info=Object.prototype.hasOwnProperty.call(steps,row.stage||'')?steps[row.stage||'']:unknown;
           const date=readableDate(row.updated_at||row.created_at);
           return <article key={row.id} className="min-w-0 rounded-xl border bg-card p-4 sm:p-5">
             <p className="text-xs font-semibold text-success">{info.label}</p>
             <h2 className="mt-2 break-words text-lg font-semibold">{row.programme_name||'Programme to be confirmed'}</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{info.detail}</p>
             <p className="mt-3 text-xs text-muted-foreground">Reference: <span className="break-all">{row.id}</span>{date?` · Last recorded ${date} (Pakistan time)`:''}</p>
+            {info!==unknown&&<div className="mt-3 flex flex-wrap gap-2">
+              {row.stage==='deposit_paid'&&<Link className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-semibold" to="/student/finance">Check invoices and receipts</Link>}
+              {row.stage!=='enrolled'&&<Link className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-semibold" to="/messaging">Open my inbox</Link>}
+              {info.view==='offers'&&<details className="w-full rounded-xl bg-secondary px-3 text-sm">
+                <summary className="min-h-11 cursor-pointer py-3 font-semibold">What to check before paying</summary>
+                <ul className="list-disc space-y-2 pb-4 pl-5">
+                 <li>Match the written offer to your programme, centre, study format and intake.</li>
+                 <li>Confirm any outstanding documents, deadlines and entry conditions with admissions.</li>
+                 <li>Check tuition, exam fees, refund terms and the official invoice. Ask finance to reconcile any existing deposit before paying again.</li>
+                </ul>
+               </details>}
+            </div>}
             {row.stage==='enrolled'&&<Link className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4" to="/student/courses">Check my active enrolments</Link>}
           </article>;
         })}

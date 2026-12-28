@@ -1,3 +1,4 @@
+import PlaybackTools from '@/components/learning/PlaybackTools';
 import LessonChecks from '@/components/learning/LessonChecks';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -154,6 +155,7 @@ function LearningWorkspace() {
      onLoadedMetadata={e => { if (saved?.position_seconds) e.currentTarget.currentTime = Math.min(saved.position_seconds, e.currentTarget.duration || 0); }}
      onTimeUpdate={e => { if (Date.now() - last.current > 15000) { last.current = Date.now(); void save(e.currentTarget.currentTime); } }}
      onPause={e => void save(e.currentTarget.currentTime)} />}
+    {selected.video_url && online && <PlaybackTools video={video} key={JSON.stringify([selected.id,selected.revision])}/>}
     {selected.video_url && online && <p className="text-sm text-muted-foreground">Playback position saves every 15 seconds and when paused. If video fails to load, use the transcript below.</p>}
     {online&&selected.status==='published'&&<LessonChecks key={selected.id+':'+selected.revision} lesson={selected} video={video}/>}
     <div className="whitespace-pre-wrap break-words text-base leading-7">{selected.body}</div>

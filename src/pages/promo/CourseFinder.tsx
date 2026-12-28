@@ -1,3 +1,4 @@
+import {ImportComparison} from '@/components/school/ComparisonTransfer';
 import {useShortlist,type Shortlist} from '@/hooks/useShortlist';
 import {Comparison,PlanningTools} from '@/components/school/StudyPlanner';
 import { feeLabel } from '@/lib/studentFees';
@@ -488,6 +489,7 @@ export default function CourseFinder() {
               <TuitionPricing mode={mode} />
             </details>
           )}
+          <ImportComparison list={list} courses={courses}/>
           <Comparison list={list}/>
           <div className="grid gap-4 md:grid-cols-2">
             {displayed.map((c) => (

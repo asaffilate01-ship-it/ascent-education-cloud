@@ -1,3 +1,4 @@
+import PlaybackTools from '@/components/learning/PlaybackTools';
 import {useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {useAuth} from '@/contexts/AuthContext';
@@ -34,6 +35,7 @@ function ScopedClassRecordingPlayer({path,title,onClose,recordingId,account}:{
   {loading&&<p role="status">Checking recording access…</p>}
   {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
   {url&&<video ref={video} aria-label={`Recording: ${title}`} src={url} controls playsInline preload="metadata" className="max-h-[65vh] w-full rounded-lg bg-black" onTimeUpdate={e=>{if(e.currentTarget===video.current&&e.currentTarget.readyState>=1&&Number.isFinite(e.currentTarget.currentTime)){position.current=e.currentTarget.currentTime;if(Date.now()-lastSave.current>=5000)persist();}}} onPause={()=>persist()} onEnded={()=>{position.current=0;persist();}} onLoadedMetadata={e=>{const v=e.currentTarget;if(position.current>0&&Number.isFinite(v.duration))v.currentTime=Math.min(position.current,Math.max(0,v.duration-0.1));}} onError={()=>setError('Playback stopped or the access link expired. Refresh playback access to retry from your current position.')}/ >}
+  {url&&<PlaybackTools video={video} key={JSON.stringify([account?.id,account?.tenantId,path,refresh])}/>}
   <Button variant="outline" disabled={loading} onClick={()=>{if(video.current&&Number.isFinite(video.current.currentTime))position.current=video.current.currentTime;setRefresh(n=>n+1);}}>Refresh playback access</Button>
   {recordingId&&<Button variant="outline" disabled={loading||!url} onClick={()=>{position.current=0;if(video.current)video.current.currentTime=0;persist();}}>Start again</Button>}
   {saveStatus&&<p role="status" className="text-sm text-muted-foreground">{saveStatus}</p>}
