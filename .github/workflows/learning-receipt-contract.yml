@@ -1,11 +1,42 @@
 name: Portable learning receipt contract
 on:
   pull_request:
-    branches: [main]
+    branches:
+    - main
+    paths:
+    - .github/workflows/learning-receipt-contract.yml
+    - package*.json
+    - src/**
+    - supabase/**
+    - scripts/**
+    - integrations/**
+    - adapters/**
+    - contracts/**
+    - tests/**
+    - verification/**
+    - packages/**
   push:
-    branches: [main]
+    branches:
+    - main
+    paths:
+    - .github/workflows/learning-receipt-contract.yml
+    - package*.json
+    - src/**
+    - supabase/**
+    - scripts/**
+    - integrations/**
+    - adapters/**
+    - contracts/**
+    - tests/**
+    - verification/**
+    - packages/**
+
 permissions:
   contents: read
+concurrency:
+  group: ci-learning-receipt-contract-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   contract:
     runs-on: ubuntu-latest
