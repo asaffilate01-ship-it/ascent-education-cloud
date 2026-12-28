@@ -6,6 +6,8 @@ export const studyTools=[
  {id:'list_my_programmes',label:'My programmes',description:'Your active programme enrolments',path:'/student/courses'},
  {id:'list_my_coursework_deadlines',label:'Coursework deadlines',description:'Published coursework and submission dates',path:'/student/assignments'},
  {id:'list_my_published_materials',label:'Released study resources',description:'Available course material metadata',path:'/student/materials'},
+ {id:'list_my_next_class',label:'Next class',description:'Earliest current or upcoming session',path:'/student/classroom'},
+ {id:'list_my_timetable',label:'Class timetable',description:'Current and upcoming sessions in your enrolled modules',path:'/student/classroom'},
 ] as const;
 export type StudyEvidence=ReturnType<typeof validateStudentToolEvidence>;
 export function readStudyEvidence(value:unknown,tool:StudentReadTool):StudyEvidence{
@@ -15,6 +17,8 @@ export function studyEvidencePath(tool:StudentReadTool,row:Record<string,unknown
  const path=studyTools.find(t=>t.id===tool)?.path||'/student/courses';
  if(tool==='list_my_programmes')return path;
  const id=row.moduleId;
+ if(path==='/student/classroom'&&typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id)&&typeof row.recordId==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(row.recordId))
+  return path+'?'+new URLSearchParams({module:id,session:row.recordId});
  return typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id)?path+'?'+new URLSearchParams({module:id}):path;
 }
 

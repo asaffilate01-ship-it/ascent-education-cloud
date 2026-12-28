@@ -329,6 +329,9 @@ test('January 2027 campaign closes and preserves both enquiry routes',async({pag
  await page.addInitScript(()=>localStorage.setItem('cookie_consent_v2',JSON.stringify({essential:true,analytics:false,marketing:false,timestamp:'2026-12-02T00:00:00.000Z'})));
  await page.goto('/');
  const popup=page.getByRole('dialog',{name:'Starting from January 2027'});
+ const trigger=page.getByRole('button',{name:/January 2027 · Enrolment/});
+ await expect(trigger).toBeVisible();await expect(popup).toHaveCount(0);
+ await trigger.click();
  await expect(popup).toBeVisible();await expect(popup.getByRole('button',{name:'Close January 2027 announcement'})).toBeVisible();
  await expect(popup.getByText('Part-time tutors')).toBeVisible();
  await popup.getByRole('button',{name:'Close January 2027 announcement'}).click();await expect(popup).toHaveCount(0);

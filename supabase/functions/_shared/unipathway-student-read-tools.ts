@@ -7,6 +7,8 @@ export const STUDENT_READ_TOOLS = [
   'list_my_programmes',
   'list_my_coursework_deadlines',
   'list_my_published_materials',
+  'list_my_timetable',
+  'list_my_next_class',
 ] as const;
 export type StudentReadTool = typeof STUDENT_READ_TOOLS[number];
 export const MAX_SCOPED_RECORDS = 100;
@@ -66,10 +68,31 @@ const AGENT_SOURCE_TABLE: Record<StudentReadTool,string>={
  list_my_programmes:'programmes',
  list_my_coursework_deadlines:'unipathway_assessment_briefs',
  list_my_published_materials:'unipathway_module_materials',
+ list_my_timetable:'live_class_sessions',
+ list_my_next_class:'live_class_sessions',
 };
+const classFields=new Set(['recordId','moduleId','title','startsAt','endsAt']);
+function validClassTime(value:unknown):value is string{
+ if(typeof value!=='string'||!/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:0\d|1[0-3]):[0-5]\d|[+-]14:00)$/.test(value))return false;
+ return Number.isFinite(Date.parse(value))&&new Date(value.slice(0,10)+'T00:00:00Z').toISOString().slice(0,10)===value.slice(0,10);
+}
+export function classEvidenceRows(rows:Record<string,unknown>[],tenant:string,modules:string[],asOf:string){
+ const seen=new Set<string>();
+ if(!tenant||!validClassTime(asOf)||rows.length>MAX_OUTPUT_RECORDS)throw Error('Unverified timetable');
+ return rows.map(r=>{
+  if(r.tenant_id!==tenant||typeof r.module_id!=='string'||!modules.includes(r.module_id)||
+    typeof r.id!=='string'||seen.has(r.id)||!['scheduled','live'].includes(String(r.status))||
+    !validClassTime(r.starts_at)||!validClassTime(r.ends_at)||Date.parse(r.ends_at)<=Math.max(Date.parse(r.starts_at),Date.parse(asOf)))
+    throw Error('Unverified class');
+  seen.add(r.id);
+  return {recordId:r.id,moduleId:r.module_id,title:r.title,startsAt:r.starts_at,endsAt:r.ends_at};
+ }).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt)||a.recordId.localeCompare(b.recordId));
+}
 const AGENT_FIELDS:Record<StudentReadTool,ReadonlySet<string>>={
  list_my_programmes:new Set(['recordId','title','level','catalogueStatus','awardingBody']),
  list_my_coursework_deadlines:new Set(['recordId','moduleId','title','dueAt','submissionCutoff']),
+ list_my_timetable:classFields,
+ list_my_next_class:classFields,
  list_my_published_materials:new Set(['recordId','moduleId','title','kind']),
 };
 export function studentToolEvidenceResponse(
@@ -89,6 +112,9 @@ export function studentToolEvidenceResponse(
     throw Error('Invalid student evidence reference');
   }
   seen.add(value.recordId);
+  if((tool==='list_my_timetable'||tool==='list_my_next_class')&&(
+    (tool==='list_my_next_class'&&items.length>1)||!validClassTime(value.startsAt)||!validClassTime(value.endsAt)||
+    Date.parse(value.endsAt)<=Math.max(Date.parse(value.startsAt),Date.parse(asOf))))throw Error('Invalid class evidence');
   const allowed=AGENT_FIELDS[tool],filtered:Record<string,unknown>={};
   if([...allowed].some(key=>!Object.prototype.hasOwnProperty.call(value,key))||
      typeof value.title!=='string'||!value.title.trim()||

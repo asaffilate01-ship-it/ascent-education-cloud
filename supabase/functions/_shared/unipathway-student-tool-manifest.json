@@ -47,6 +47,36 @@
         "idempotentHint": true,
         "openWorldHint": false
       }
+    },
+    {
+      "name": "list_my_timetable",
+      "description": "Read scheduled and live class times in active enrolled modules. No joining credentials or invitation decisions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_my_next_class",
+      "description": "Read the earliest current or upcoming class time in active enrolled modules. Confirm access in the classroom.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
     }
   ]
 }

@@ -1,3 +1,5 @@
+import StudyReminder from '@/components/StudyReminder';
+import {classTiming} from '@/lib/classTiming';
 import {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {db} from '@/lib/db';
@@ -82,7 +84,7 @@ export default function StudentLearningAgenda({tenant, student, moduleIds}: {ten
     return <article className="rounded-lg border p-3 space-y-1" key={brief.id}>
     <p className="break-words font-medium">{brief.title}</p>
     <p className="text-sm text-muted-foreground">Due {formatPakistanAcademicDate(brief.due_at)} · Final cutoff {formatPakistanAcademicDate(brief.submission_cutoff)}</p>
-    {actionable&&<p className={`text-sm leading-relaxed ${timing.priority==='final-cutoff'||timing.priority==='verify'?'text-destructive':'text-muted-foreground'}`}>
+    {actionable&&<StudyReminder kind="deadline" start={brief.due_at}/>}{actionable&&<p className={`text-sm leading-relaxed ${timing.priority==='final-cutoff'||timing.priority==='verify'?'text-destructive':'text-muted-foreground'}`}>
       <span className="font-semibold">{timing.label}.</span> {timing.detail}
     </p>}
     <p className="text-xs text-muted-foreground">{actionable?'A displayed deadline does not confirm permission to submit. The coursework page rechecks current eligibility.':'You cannot currently submit this task. Review the cutoff, remaining attempts and centre guidance.'}</p>
@@ -102,7 +104,7 @@ export default function StudentLearningAgenda({tenant, student, moduleIds}: {ten
       <p className="text-xs text-muted-foreground">A separate approved class invitation and classroom permissions are still required to join. These listings do not create Teams meetings.</p>
       {!invited?<p role="status">Checking enrolled module sessions…</p>:invited.error?<p role="alert">Your enrolled module sessions could not be verified. Refresh to retry.</p>:<>
         {!visibleClasses.length&&<p className="text-sm text-muted-foreground">No upcoming sessions are visible for your active enrolled modules.</p>}
-        {visibleClasses.map(session=><article className="rounded-lg border p-3" key={session.id}><p className="font-medium">{session.title}</p><p className="text-sm text-muted-foreground">{new Date(session.starts_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'})}</p><Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to={'/student/classroom?'+new URLSearchParams({module:session.module_id,session:session.id})}>Check classroom invitation and access →</Link></article>)}
+        {visibleClasses.map(session=><article className="rounded-lg border p-3" key={session.id}><p className="text-xs font-semibold text-primary">{classTiming(session.starts_at,session.ends_at,now)}</p><p className="font-medium">{session.title}</p><p className="text-sm text-muted-foreground">{new Date(session.starts_at).toLocaleString('en-PK',{timeZone:'Asia/Karachi'})}</p><Link className="inline-flex min-h-11 items-center text-sm font-semibold underline" to={'/student/classroom?'+new URLSearchParams({module:session.module_id,session:session.id})}>Check classroom invitation and access →</Link><StudyReminder kind="class" start={session.starts_at} end={session.ends_at}/></article>)}
         {visibleClasses.length===5&&invited.data.length>5&&<p className="text-sm text-muted-foreground">Showing the next five sessions. Open the classroom to check all permitted sessions.</p>}
       </>}
     </section>

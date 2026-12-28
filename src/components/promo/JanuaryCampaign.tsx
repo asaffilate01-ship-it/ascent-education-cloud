@@ -5,7 +5,7 @@ import {ArrowRight,BookOpen,BriefcaseBusiness,Check,GraduationCap,MapPin,Monitor
 import BrandLogo from '@/components/BrandLogo';
 import SocialBrandIcon from '@/components/SocialBrandIcon';
 import {getConsent} from '@/components/CookieConsent';
-import {CAMPAIGN_KEY,CAMPAIGN_DURATION_MS,campaignContact,campaignCourses,campaignTutorSubjects,campaignEnquiryUrl,campaignWhatsApp} from '@/lib/januaryCampaign';
+import {CAMPAIGN_KEY,campaignContact,campaignCourses,campaignTutorSubjects,campaignEnquiryUrl,campaignWhatsApp} from '@/lib/januaryCampaign';
 const socials=[
  {brand:'Facebook',href:'https://www.facebook.com/unipathwayofficial'},
  {brand:'Instagram',href:'https://www.instagram.com/unipathwayofficial/'},
@@ -37,7 +37,7 @@ function CampaignContent({modal=false,onNavigate}:{modal?:boolean;onNavigate?:()
    </div>
    <p className="relative flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-bold uppercase tracking-wide sm:text-sm"><span className="inline-flex items-center gap-1"><MapPin className="size-4 text-[#087d3a]" aria-hidden="true"/> In class in Jhelum</span><span aria-hidden="true">·</span><span className="inline-flex items-center gap-1"><Video className="size-4 text-[#087d3a]" aria-hidden="true"/> Online across Pakistan</span></p>
   </header>
-  {modal&&<Dialog.Description className="sr-only">Explore student enrolment and academic recruitment starting from January 2027. This announcement closes automatically after 15 seconds; both options remain available below the homepage hero.</Dialog.Description>}
+  {modal&&<Dialog.Description className="sr-only">Explore student enrolment and academic recruitment starting from January 2027. Both options remain available below the homepage hero.</Dialog.Description>}
   <div className="grid min-w-0 gap-px bg-[#d7b96c] md:grid-cols-2">
    <section className="relative isolate flex min-w-0 flex-col overflow-hidden bg-gradient-to-br from-[#092744] via-[#103655] to-[#063e32] p-3 text-white sm:p-5 lg:p-6" aria-label="Student enrolment">
     <div className="relative">
@@ -79,6 +79,8 @@ function CampaignContent({modal=false,onNavigate}:{modal?:boolean;onNavigate?:()
 }
 export default function JanuaryCampaign(){
  const [open,setOpen]=useState(false);
+ const [visible,setVisible]=useState(false);
+ const trigger=useRef<HTMLButtonElement>(null);
  const {hash,search}=useLocation();
  const shown=useRef(false),banner=useRef<HTMLElement>(null),closedByAction=useRef(false);
  useEffect(()=>{
@@ -86,19 +88,27 @@ export default function JanuaryCampaign(){
   const show=()=>{
    // Respect deep links and existing study filters; the banner remains available.
    if(shown.current||hash||new URLSearchParams(search).has('q')||new URLSearchParams(search).has('area')||!getConsent())return;
-   try{if(sessionStorage.getItem(CAMPAIGN_KEY)==='1'){shown.current=true;return;}sessionStorage.setItem(CAMPAIGN_KEY,'1');}catch{/* Session storage may be unavailable; still show once per mount. */}
-   shown.current=true;closedByAction.current=false;setOpen(true);
+   try{if(sessionStorage.getItem(CAMPAIGN_KEY)==='1'){shown.current=true;return;}}catch{/* Session storage may be unavailable; still show once per mount. */}
+   shown.current=true;setVisible(true);
   };
   show();window.addEventListener('unipathway:cookie-consent-changed',show);
   return()=>window.removeEventListener('unipathway:cookie-consent-changed',show);
  },[hash,search]);
- useEffect(()=>{if(!open)return;const timer=window.setTimeout(()=>setOpen(false),CAMPAIGN_DURATION_MS);return()=>window.clearTimeout(timer);},[open]);
+ function dismiss(){
+  setVisible(false);
+  try{sessionStorage.setItem(CAMPAIGN_KEY,'1');}catch{/* Session storage is optional. */}
+  banner.current?.focus({preventScroll:true});
+ }
  return <>
+  {visible&&<aside aria-label="January intake" className="mx-auto flex max-w-7xl items-center justify-between gap-2 bg-secondary px-4 py-1 text-sm">
+    <button ref={trigger} className="min-h-11 text-left font-semibold underline underline-offset-4" onClick={()=>{closedByAction.current=false;setOpen(true);}}>January 2027 · Enrolment and teaching opportunities</button>
+    <button aria-label="Dismiss January notice" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-background" onClick={dismiss}><X aria-hidden="true" className="size-5"/></button>
+  </aside>}
   <section id="january-2027-campaign" ref={banner} tabIndex={-1} aria-label="January 2027 enrolment and recruitment" className="mx-auto max-w-7xl scroll-mt-24 px-3 py-5 sm:px-6 sm:py-8"><CampaignContent/></section>
   <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Portal>
    <Dialog.Overlay className="fixed inset-0 z-[90] bg-[#071e1a]/75 backdrop-blur-[2px]"/>
-   <Dialog.Content onCloseAutoFocus={e=>{e.preventDefault();if(!closedByAction.current)banner.current?.focus({preventScroll:true});}} className="fixed left-1/2 top-1/2 z-[91] max-h-[min(92dvh,900px)] w-[calc(100%-1rem)] max-w-6xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[1.5rem] bg-[#fbf8f0] shadow-2xl outline-none sm:w-[calc(100%-3rem)]">
-    <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[#d9c7a4] bg-white px-3 py-1.5 text-[#102e2a] sm:px-5"><p className="text-xs font-semibold">Starting from January 2027 · closes in 15 seconds</p><Dialog.Close aria-label="Close January 2027 announcement" className={'grid size-11 shrink-0 place-items-center rounded-full border border-[#d9c7a4] hover:bg-[#edf4ed] '+focus}><X className="size-5" aria-hidden="true"/></Dialog.Close></div>
+   <Dialog.Content onCloseAutoFocus={e=>{e.preventDefault();if(!closedByAction.current)trigger.current?.focus({preventScroll:true});}} className="fixed left-1/2 top-1/2 z-[91] max-h-[min(92dvh,900px)] w-[calc(100%-1rem)] max-w-6xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[1.5rem] bg-[#fbf8f0] shadow-2xl outline-none sm:w-[calc(100%-3rem)]">
+    <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[#d9c7a4] bg-white px-3 py-1.5 text-[#102e2a] sm:px-5"><p className="text-xs font-semibold">Starting from January 2027</p><Dialog.Close aria-label="Close January 2027 announcement" className={'grid size-11 shrink-0 place-items-center rounded-full border border-[#d9c7a4] hover:bg-[#edf4ed] '+focus}><X className="size-5" aria-hidden="true"/></Dialog.Close></div>
     <CampaignContent modal onNavigate={()=>{closedByAction.current=true;setOpen(false);}}/>
    </Dialog.Content>
   </Dialog.Portal></Dialog.Root>

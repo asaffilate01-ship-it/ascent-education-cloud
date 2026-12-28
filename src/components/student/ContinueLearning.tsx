@@ -1,3 +1,4 @@
+import RevisionSession from './RevisionSession';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen } from 'lucide-react';
@@ -84,5 +85,6 @@ export default function ContinueLearning({ modules }: { modules: Module[] }) {
         </div>
         <p className="text-xs text-muted-foreground md:col-span-2">{completed} of {current.lessons.length} current lessons completed across your enrolled modules. <Link className="inline-flex min-h-11 items-center underline underline-offset-4" to="/student/downloads">Manage saved learning and unsynced progress</Link></p>
       </article>}
+    {verified&&current&&!current.error&&<RevisionSession key={key} lessons={current.lessons} progress={current.progress}/>}
   </section>;
 }
