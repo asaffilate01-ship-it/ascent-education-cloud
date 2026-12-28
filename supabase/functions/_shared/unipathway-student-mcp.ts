@@ -3,6 +3,9 @@ export const MCP_VERSION='2026-07-28';
 const versionKey='io.modelcontextprotocol/protocolVersion';
 const serverInfo={'io.modelcontextprotocol/serverInfo':{name:'unipathway-student-tools',version:'1.0.0'}};
 const descriptors:Record<StudentReadTool,string>={
+ list_my_timetable:'Read scheduled and live class times in active enrolled modules. No joining credentials or invitation decisions.',
+ list_my_next_class:'Read the earliest current or upcoming class time in active enrolled modules. Confirm access in the classroom.',
+
  list_my_programmes:'Read your active programme catalogue records; not proof of accreditation or admission.',
  list_my_coursework_deadlines:'Read published coursework deadlines in your enrolled modules; no grades.',
  list_my_published_materials:'Read released material metadata in your enrolled modules; no file URLs.',

@@ -4,7 +4,7 @@ import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.99.1';
 import {
  MAX_SCOPED_RECORDS,MAX_OUTPUT_RECORDS,activeOwnProgrammeIds,ownModuleIds,
  parseStudentReadToolRequest,verifiedStudentMembership,visibleDeadlineItems,visibleMaterialItems,
- studentToolEvidenceResponse,
+ classEvidenceRows,studentToolEvidenceResponse,
 } from '../_shared/unipathway-student-read-tools.ts';
 import {boundedStudentToolBody,parseStudentMcpRequest,studentMcpResult,studentMcpUnavailable} from '../_shared/unipathway-student-mcp.ts';
 
@@ -94,6 +94,20 @@ Deno.serve(async req=>{
   if(modules.data.some(r=>r.tenant_id!==tenantId||!programmeIds.includes(r.programme_id)||typeof r.id!=='string'))return unavailable();
   const moduleIds=ownModuleIds(modules.data,tenantId,programmeIds);
   if(!moduleIds.length)return empty();
+
+  if(tool==='list_my_timetable'||tool==='list_my_next_class'){
+   const sessions=await client.from('live_class_sessions')
+    .select('id,tenant_id,module_id,status,title,starts_at,ends_at')
+    .eq('tenant_id',tenantId).in('module_id',moduleIds)
+    .in('status',['scheduled','live']).gt('ends_at',nowIso)
+    .order('starts_at',{ascending:true}).order('id',{ascending:true})
+    .limit(tool==='list_my_next_class'?1:MAX_OUTPUT_RECORDS+1);
+   if(sessions.error||!Array.isArray(sessions.data))return unavailable();
+   if(sessions.data.length>MAX_OUTPUT_RECORDS)return tooMany();
+   const items=classEvidenceRows(sessions.data,tenantId,moduleIds,nowIso);
+   return evidence(studentToolEvidenceResponse(tool,items,nowIso,
+    'Class times only. Check the classroom for a current invitation and permission to join.'));
+  }
 
   if(tool==='list_my_coursework_deadlines'){
    const briefs=await client.from('unipathway_assessment_briefs')

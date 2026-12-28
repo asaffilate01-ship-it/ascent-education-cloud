@@ -1,3 +1,4 @@
+import {ExportComparison} from './ComparisonTransfer';
 import type {Shortlist} from '@/hooks/useShortlist';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -11,6 +12,7 @@ export function Comparison({list}:{list:Shortlist}){
   <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-bold">Your shortlist · {list.items.length}/3</h2>
    <button className="min-h-11 underline" onClick={list.clear}>Clear shortlist</button></div>
   <p className="mb-3 text-sm">Check the fee period before comparing. All figures are estimates.</p>
+  <ExportComparison key={JSON.stringify(list.keys)} items={list.items}/>
   <div className="grid gap-3 md:grid-cols-3">{list.items.map(c=>{
     const rates=studyRates(c);
     return <div className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4 text-sm [overflow-wrap:anywhere]" key={studyKey(c)}>

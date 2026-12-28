@@ -146,7 +146,7 @@ describe('source references for future read-only student MCP/agent adapters',()=
   expect(reply.sourceRefs).toEqual([{recordType:'unipathway_module_materials',recordId:'safe'}]);
   expect(Object.keys(reply.items[0])).toEqual(['recordId','moduleId','title','kind']);
   const endpoint=readFileSync('supabase/functions/unipathway-student-read-tools/index.ts','utf8');
-  expect((endpoint.match(/studentToolEvidenceResponse\(/g)||[]).length).toBe(4);
+  expect((endpoint.match(/studentToolEvidenceResponse\(/g)||[]).length).toBe(5);
   expect(endpoint).toContain("UNIPATHWAY_STUDENT_READ_TOOLS_ENABLED')!=='true'");
  });
 });

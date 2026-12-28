@@ -1,3 +1,5 @@
+import {nativeTabs,nativeSection} from '@/lib/nativeTabs';
+import {isNativeApp} from '@/lib/native';
 import {workspacePath} from '@/lib/workspaceContext';
 import {useMobileBarHeight} from '@/hooks/useMobileBarHeight';
 import {activeRoleVerified} from '@/lib/roleMembership';
@@ -183,10 +185,12 @@ export default function MobileBottomNav() {
   const visible=!loading&&!!user&&activeRoleVerified(user)&&!isPublicMobilePath(pathname);
   const bar=useMobileBarHeight(visible);
   if (!visible||!user) return null;
-  const items=getBottomNavItems(user.role,pathname);
+  const regular=getBottomNavItems(user.role,pathname);
+  const native=isNativeApp();
+  const items:BottomNavItem[]=native?nativeTabs(user.role,regular):regular;
 
   const services=(workspaceCatalog[user.role]||[]).flatMap(group=>group.items.map(item=>item.to));
-  const active=activeWorkspaceTab(user.role,items.map(item=>item.path),pathname,services);
+  const active=(native?nativeSection(user.role,pathname):undefined)??activeWorkspaceTab(user.role,items.map(item=>item.path),pathname,services);
   return (
     <nav ref={bar} aria-label="Dashboard mobile tabs" className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-white/95 shadow-[0_-8px_28px_rgba(11,45,91,0.08)] backdrop-blur-xl dark:bg-card/95 lg:hidden">
       <div className="mobile-tab-items mx-auto max-w-2xl items-stretch gap-[2px] pl-[max(4px,env(safe-area-inset-left))] pr-[max(4px,env(safe-area-inset-right))] pt-[4px] pb-[max(6px,env(safe-area-inset-bottom))]">

@@ -1,3 +1,4 @@
+import DeliveryChecks from '@/components/DeliveryChecks';
 import ApplicationReviewQueue from '@/components/admissions/ApplicationReviewQueue';
 import {Link} from 'react-router-dom';
 import {useAuth} from '@/contexts/AuthContext';
@@ -98,6 +99,7 @@ function DirectorWorkspace() {
         <StatCard label="Invoices" value={String(invoices.length)} icon={FileCheck} />
       </div>
       <section aria-label="Centre enrolment verification" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"><p role="status" className="min-w-0 flex-1 text-muted-foreground">{coverage?coverage.enrolments+' visible active enrolment records. Each learner is counted once in the centre and once within each programme they attend. Counts are limited by authorised visibility and do not establish paid fees or course completion.':'Active learner and programme references could not be fully verified. Counts are unavailable; no stored counters have been substituted.'}</p><Button variant="outline" onClick={()=>{void enrolments.refetch();void progRefresh();}}>Recheck learner counts</Button></section>
+      <DeliveryChecks/>
       <ApplicationReviewQueue kind="student" />
       <ApplicationReviewQueue kind="lecturer" />
       <nav aria-label="Centre launch actions" className="mb-4 flex flex-wrap gap-2">{[["Centre launch plan","/director/readiness"],["Compare school records","/director/programmes"],["Review tutor applications","/office/recruitment"],["Check trial requests","/admissions/trial-requests"]].map(([label,to])=><Link key={to} to={to} className="inline-flex min-h-11 items-center rounded-xl border bg-card px-4 text-sm font-semibold hover:bg-accent">{label}</Link>)}</nav>

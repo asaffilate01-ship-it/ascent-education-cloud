@@ -1,3 +1,4 @@
+import RevisionSession from './RevisionSession';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen } from 'lucide-react';
@@ -68,7 +69,15 @@ export default function ContinueLearning({ modules }: { modules: Module[] }) {
     {!verified ? <p role="alert" className="mt-4 text-sm">An active, verified Student role and assigned centre are required to load your learning progress.</p>
       : !current ? <p role="status" className="mt-4 text-sm text-muted-foreground">Checking your published lessons and saved progress…</p>
       : current.error ? <div className="mt-4 space-y-3"><p role="alert" className="text-sm">Your lessons and saved progress could not be verified. Try again to continue.</p><Button className="min-h-11" variant="outline" onClick={() => setRefresh(value => value + 1)}>Retry learning progress</Button></div>
-      : !modules.length ? <p className="mt-4 text-sm text-muted-foreground">No modules are available for your active enrolments.</p>
+      : !modules.length ? <div className="mt-4 rounded-xl border border-primary/15 bg-primary/5 p-4">
+          <p className="font-semibold">No modules are available for your active enrolments.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Already applied? Check your application or ask admissions to confirm your course access.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button asChild className="min-h-11"><Link to="/student/applications">Track my application</Link></Button>
+            <Button asChild variant="outline" className="min-h-11"><Link to="/messaging">Open inbox</Link></Button>
+            <Link to="/find-a-course" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold underline">Compare courses</Link>
+          </div>
+        </div>
       : !target ? <div className="mt-4 space-y-3"><h3 className="font-semibold">No published lessons yet</h3><p className="text-sm text-muted-foreground">Open a module to check its classes and materials.</p>
         <ul className="divide-y">{modules.slice(0, 3).map(item => <li key={item.id}><Link className="flex min-h-11 items-center justify-between gap-3 py-3 text-sm font-medium underline underline-offset-4" to={`/student/module?${new URLSearchParams({ module: item.id })}`}><span className="min-w-0 break-words">Open {item.title} module</span><ArrowRight className="size-4 shrink-0" aria-hidden="true" /></Link></li>)}</ul></div>
       : <article className="mt-5 grid gap-5 border-t border-border/60 pt-5 md:grid-cols-[minmax(0,1fr)_auto]">
@@ -84,5 +93,6 @@ export default function ContinueLearning({ modules }: { modules: Module[] }) {
         </div>
         <p className="text-xs text-muted-foreground md:col-span-2">{completed} of {current.lessons.length} current lessons completed across your enrolled modules. <Link className="inline-flex min-h-11 items-center underline underline-offset-4" to="/student/downloads">Manage saved learning and unsynced progress</Link></p>
       </article>}
+    {verified&&current&&!current.error&&<RevisionSession key={key} lessons={current.lessons} progress={current.progress}/>}
   </section>;
 }

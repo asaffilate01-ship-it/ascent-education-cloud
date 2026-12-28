@@ -9,7 +9,8 @@ export function useShortlist(items:StudyItem[]){
   setKeys(next);
   try{sessionStorage.setItem(storeKey,JSON.stringify(next))}catch{/* Remain usable in memory. */}
  }
- return {keys,items:keys.map(key=>items.find(item=>studyKey(item)===key)!),clear:()=>update([]),
+ return {keys,items:itemsForKeys(keys,items),clear:()=>update([]),
+  replace:(incoming:StudyItem[])=>update(restoreChoices(JSON.stringify(incoming.map(studyKey)),items)),
   toggle:(item:StudyItem)=>{
    const key=studyKey(item);
    if(keys.includes(key))update(keys.filter(k=>k!==key));
@@ -17,3 +18,8 @@ export function useShortlist(items:StudyItem[]){
   }};
 }
 export type Shortlist=ReturnType<typeof useShortlist>;
+
+function itemsForKeys(keys:string[],items:StudyItem[]){
+ const index=new Map(items.map(item=>[studyKey(item),item]));
+ return keys.flatMap(key=>index.has(key)?[index.get(key)!]:[]);
+}
