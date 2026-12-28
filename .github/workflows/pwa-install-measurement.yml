@@ -1,0 +1,58 @@
+name: PWA installation measurement
+on:
+  pull_request:
+    paths:
+      - 'vite.config.ts'
+      - 'public/purge-private-cache.js'
+      - 'src/lib/appServiceWorker.ts'
+      - 'src/components/learning/**'
+      - 'src/offline.tsx'
+      - 'scripts/pwa-install-benchmark.mjs'
+      - 'e2e/pwa-subject-isolation.spec.ts'
+      - '.github/workflows/pwa-install-measurement.yml'
+permissions:
+  contents: read
+jobs:
+  constrained-link:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: https://unipathway-browser-ci.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: synthetic-not-a-real-key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: baseline
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build original production bundle
+        working-directory: baseline
+        run: npm ci --ignore-scripts && npm run build
+      - name: Build proposed production bundle
+        working-directory: candidate
+        run: npm ci --ignore-scripts && npm run build
+      - name: Install local Chromium
+        working-directory: candidate
+        run: npx playwright install --with-deps chromium
+      - name: Compare cold worker downloads and verify recovery
+        working-directory: candidate
+        run: |
+          set -o pipefail
+          node scripts/pwa-install-benchmark.mjs ../baseline/dist dist | tee pwa-install-evidence.log
+      - name: Existing role shells and subject boundaries (synthetic)
+        working-directory: candidate
+        run: npx playwright test e2e/demo-actual-role-homes.spec.ts e2e/pwa-subject-isolation.spec.ts --workers=2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pwa-install-evidence
+          path: |
+            candidate/pwa-install-evidence.log
+            candidate/test-results/
