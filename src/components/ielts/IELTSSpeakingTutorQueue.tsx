@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {Headphones,Loader2,ShieldCheck} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -15,6 +15,7 @@ type Row={
 };
 const choices=Array.from({length:19},(_,i)=>i/2);
 export default function IELTSSpeakingTutorQueue({tenant}:{tenant:string}){
+ const selection=useRef(0);
  const [rows,setRows]=useState<Row[]>([]);
  const [names,setNames]=useState<Record<string,string>>({});
  const [loading,setLoading]=useState(true);
@@ -43,29 +44,35 @@ export default function IELTSSpeakingTutorQueue({tenant}:{tenant:string}){
  useEffect(()=>{void load();},[load]);
  async function choose(row:Row){
   if(busy)return;
+  const token=++selection.current;
   setSelected(row);setAudioUrl('');setPlayed(false);setError('');
   setFeedback(row.teacher_feedback||'');
   setScores({
    fluency_band:row.fluency_band,lexical_band:row.lexical_band,
    grammar_band:row.grammar_band,pronunciation_band:row.pronunciation_band
   });
+  try {
   const r=await db.storage.from('ielts-speaking').createSignedUrl(row.storage_path,120);
+  if(token!==selection.current)return;
   if(r.error||!r.data?.signedUrl){setError('The private audio is currently unavailable. Do not score a recording you cannot listen to.');return;}
   setAudioUrl(r.data.signedUrl);
+  }catch{if(token===selection.current)setError("Unable to open this recording. Please retry.");}
  }
  async function review(){
   if(!selected||busy)return;
-  if(!audioUrl||!played){setError('Listen to the student audio before assessing speaking.');return;}
+  if(!audioUrl||!played){setError('Play the complete recording before assessing speaking.');return;}
   if(feedback.trim().length<10){setError('Please include specific feedback of at least ten characters.');return;}
   const partial=Object.values(scores).filter(x=>x!==null).length;
   if(partial!==0&&partial!==4){setError('Complete all four criteria or leave all four unscored.');return;}
   if(partial===4&&estimate===null){setError('Each criterion must use a valid half-band step.');return;}
   setBusy(true);setError('');
-  const update=await db.from('ielts_speaking_recordings')
-   .update({...scores,teacher_feedback:feedback.trim()}).eq('id',selected.id).eq('tenant_id',tenant);
-  setBusy(false);
-  if(update.error){setError(update.error.message);return;}
+  try {
+  const request=db.from('ielts_speaking_recordings')
+   .update({...scores,teacher_feedback:feedback.trim()}).eq('id',selected.id).eq('tenant_id',tenant).eq('student_id',selected.student_id).eq('storage_path',selected.storage_path);
+  const update=await (selected.reviewed_at===null?request.is('reviewed_at',null):request.eq('reviewed_at',selected.reviewed_at)).select('id').single();
+  if(update.error||update.data?.id!==selected.id)throw Error();
   setSelected(null);setAudioUrl('');setPlayed(false);await load();
+  }catch{setError("Review could not be confirmed. Refresh and check for a newer decision.");}finally{setBusy(false);}
  }
  return <section className="rounded-xl border p-4 sm:p-6 space-y-4" aria-label="Speaking recording tutor queue">
   <div className="flex gap-3"><Headphones className="w-5 h-5 text-primary shrink-0"/>
@@ -83,7 +90,7 @@ export default function IELTSSpeakingTutorQueue({tenant}:{tenant:string}){
   {selected&&<div className="rounded-xl bg-secondary/60 p-4 space-y-4">
     <h4 className="font-semibold">Human review — {names[selected.student_id]||'student recording'}</h4>
     {audioUrl?<div>
-      <audio key={audioUrl} controls src={audioUrl} className="w-full" onPlay={()=>setPlayed(true)} aria-label="Listen to student Speaking evidence"/>
+      <audio key={audioUrl} controls src={audioUrl} className="w-full" onEnded={e=>{const a=e.currentTarget;setPlayed(a.played.length===1&&a.played.start(0)<0.25&&a.played.end(0)>=a.duration-0.25)}} aria-label="Listen to student Speaking evidence"/>
       <p className="text-xs text-muted-foreground mt-2">Signed playback access expires shortly. Select the recording again if it expires.</p>
     </div>:<p className="text-sm">Private audio could not be loaded yet; assessment is disabled.</p>}
     <div className="grid sm:grid-cols-2 gap-3">
