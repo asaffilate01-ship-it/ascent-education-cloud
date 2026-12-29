@@ -36,8 +36,18 @@ export default function LabTeachingConsole() {
   const {user}=useAuth();
   if(!user?.id||!user.tenantId||!activeRoleVerified(user)||!['lecturer','programme_leader','centre_director','superadmin'].includes(user.role))return <DashboardLayout title="Live labs"><p role="alert">Verified teaching role and centre required.</p></DashboardLayout>;
   if (!access.allowed.length||(!sessionId&&selected!==null&&!access.allowed.some(k=>k===selected)))return <DashboardLayout title="Teaching labs"><AccessNotice status={access.status}/></DashboardLayout>;
-  const key=JSON.stringify([user.id,user.tenantId,user.role,user.roles,sessionId,selected,access.allowed]);
+  const key=JSON.stringify([user.id,user.tenantId,user.role,user.roles,sessionId,selected,params.get("ielts"),access.allowed]);
   return sessionId ? <SessionMonitor allowed={access.allowed} member={user.id} key={key} sessionId={sessionId} tenant={user.tenantId} /> : <SessionList member={user.id} allowed={access.allowed} initial={access.allowed.find(k=>k===selected)??(access.allowed.length===1?access.allowed[0]:null)} key={key} tenant={user.tenantId} />;
+}
+
+function useLessonPreset() {
+  const [params] = useSearchParams();
+  const number = params.get('ielts');
+  if (params.get('subject') !== 'language' || !number || !/^([1-9]|1[0-9]|2[0-4])$/.test(number)) return null;
+  const id = 'en-ielts-class-' + number;
+  const mode = promptById(id)?.language === 'en' ? 'speaking' as const :
+    sentenceById(id)?.language === 'en' ? 'dictation' as const : null;
+  return mode ? { number, id, mode, suffix: '?subject=language&ielts=' + number } : null;
 }
 
 function SessionList({tenant,initial,allowed,member}:{tenant:string;initial:LabKind|null;allowed:LabKind[];member:string}) {
@@ -45,7 +55,8 @@ function SessionList({tenant,initial,allowed,member}:{tenant:string;initial:LabK
   const [sessions, setSessions] = useState<LiveSession[] | null>(null);
   const [error, setError] = useState('');
   const kind=initial;
-  const [title, setTitle] = useState('');
+  const preset = useLessonPreset();
+  const [title, setTitle] = useState(preset ? 'IELTS class ' + preset.number + ' · ' + preset.mode : '');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if(!kind)return;let active=true;
@@ -62,7 +73,7 @@ function SessionList({tenant,initial,allowed,member}:{tenant:string;initial:LabK
     const { data, error: e } = await supabase.rpc('open_interactive_lab', { p_kind: kind, p_title: title.trim() });
     setBusy(false);
     if (e || !data || data.tenant_id!==tenant || data.kind!==kind || typeof data.id!=='string') { toast.error('Lab creation could not be confirmed. Refresh before retrying.'); return; }
-    navigate(`/labs/teach/${data.id}`);
+    navigate(`/labs/teach/${data.id}${preset?.suffix ?? ''}`);
   };
   if(!kind)return <DashboardLayout title="Choose a teaching lab" subtitle="Select the class you are teaching today."><SubjectCards role="lecturer"/></DashboardLayout>;
   const liveRows = sessions?.filter(s => s.status === 'live') || [];
@@ -88,7 +99,7 @@ function SessionList({tenant,initial,allowed,member}:{tenant:string;initial:LabK
       {!sessions && !error && <p role="status">Loading sessions…</p>}
       {sessions && <>
         <h2 className="mb-2 font-semibold">Live now</h2>
-        {liveRows.length ? <ul className="mb-6 grid gap-3 md:grid-cols-2">{liveRows.map(s => <li key={s.id}><Link to={`/labs/teach/${s.id}`} className="block rounded-xl border bg-card p-4 hover:border-primary">
+        {liveRows.length ? <ul className="mb-6 grid gap-3 md:grid-cols-2">{liveRows.map(s => <li key={s.id}><Link to={`/labs/teach/${s.id}${s.kind === "language" ? preset?.suffix ?? "" : ""}`} className="block rounded-xl border bg-card p-4 hover:border-primary">
           <p className="text-xs font-semibold uppercase tracking-wide text-primary">{s.kind === 'tech' ? 'Tech lab' : 'Language lab'} · code {s.join_code}</p>
           <p className="mt-1 font-semibold">{s.title}</p>
           <p className="text-sm text-muted-foreground">Opened {new Date(s.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
@@ -110,9 +121,10 @@ function SessionMonitor({ sessionId,tenant,allowed,member }: { sessionId: string
   const [projector, setProjector] = useState(false);
   const [busy, setBusy] = useState(false);
   const [exercise, setExercise] = useState(TECH_EXERCISES[0].id);
-  const [mode, setMode] = useState<'repeat' | 'dictation' | 'speaking'>('repeat');
+  const preset = useLessonPreset();
+  const [mode, setMode] = useState<'repeat' | 'dictation' | 'speaking'>(preset?.mode ?? 'repeat');
   const [language,selectLanguage]=useState('en');
-  const [selection,setItem]=useState('');
+  const [selection,setItem]=useState(preset?.id ?? '');
   const prompts=SPEAKING_PROMPTS.filter(p=>p.language===language);
   const sentences=DRILL_SENTENCES.filter(p=>p.language===language);
   const options=mode==='speaking'?prompts:sentences;

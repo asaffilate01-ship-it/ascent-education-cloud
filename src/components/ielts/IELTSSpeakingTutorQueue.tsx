@@ -14,7 +14,7 @@ type Row={
  reviewed_at:string|null;created_at:string;
 };
 const choices=Array.from({length:19},(_,i)=>i/2);
-export default function IELTSSpeakingTutorQueue({tenant}:{tenant:string}){
+export default function IELTSSpeakingTutorQueue({tenant,reviewer}:{tenant:string;reviewer?:string|null}){
  const selection=useRef(0);
  const [rows,setRows]=useState<Row[]>([]);
  const [names,setNames]=useState<Record<string,string>>({});
@@ -60,6 +60,7 @@ export default function IELTSSpeakingTutorQueue({tenant}:{tenant:string}){
  }
  async function review(){
   if(!selected||busy)return;
+  if(!reviewer||selected.student_id===reviewer){setError('A different tutor must review this recording.');return;}
   if(!audioUrl||!played){setError('Play the complete recording before assessing speaking.');return;}
   if(feedback.trim().length<10){setError('Please include specific feedback of at least ten characters.');return;}
   const partial=Object.values(scores).filter(x=>x!==null).length;

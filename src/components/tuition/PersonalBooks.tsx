@@ -5,7 +5,9 @@ const button =
   "min-h-11 rounded-xl border bg-background px-4 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-60";
 export default function PersonalBooks({
   role,
+  lessonTitle,
 }: {
+  lessonTitle?: string;
   role: "student" | "lecturer";
 }) {
   const [expanded, show] = useState(false),
@@ -63,6 +65,7 @@ export default function PersonalBooks({
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
+            {lessonTitle && <button type="button" className={button} disabled={loading} onClick={() => void load(lessonTitle)}>Open {lessonTitle} notebook</button>}
             <button
               type="button"
               className={button}

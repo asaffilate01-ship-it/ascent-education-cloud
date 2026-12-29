@@ -286,7 +286,7 @@ function IELTSWorkspace() {
            :<p className="text-xs text-muted-foreground">No numerical practice band is available for this text-based reflection.</p>}
            <div className="flex gap-2"><Button disabled={busy} onClick={()=>void saveReview()}>Save feedback</Button><Button variant="outline" onClick={()=>setReview(null)}>Cancel</Button></div>
          </div>}
-       </section><IELTSSpeakingTutorQueue tenant={tenant}/></div>:<div className="grid gap-5 lg:grid-cols-[260px_1fr]">
+       </section><IELTSSpeakingTutorQueue tenant={tenant} reviewer={student} key={tenant+'-'+student}/></div>:<div className="grid gap-5 lg:grid-cols-[260px_1fr]">
          <nav className="surface-card p-3 space-y-1 self-start" aria-label="IELTS weekly curriculum">
            <p className="text-xs uppercase font-semibold text-muted-foreground tracking-wider px-2 py-2">Eight-week curriculum</p>
            {IELTS_UNITS.map(unit=><button key={unit.week} type="button" onClick={()=>setSelectedWeek(unit.week)}
@@ -302,7 +302,7 @@ function IELTSWorkspace() {
            <IELTSWeekStudio week={selectedWeek} track={activeTrack} teacher={teacher}/>
            {!teacher&&selectedWeek===2&&<IELTSListeningLab available={!!activePlan&&!busy} onSave={saveListeningDrill}/>}
            {!teacher&&selectedWeek===3&&<IELTSReadingLab track={activeTrack} available={!!activePlan&&!busy} onSave={saveReadingDrill}/>} 
-            {!teacher&&selectedWeek===6&&student&&<IELTSSpeakingPractice key={`${tenant}-${student}`} tenant={tenant} student={student} track={activeTrack} enabled={!!activePlan&&!busy}/>}
+            {!teacher&&student&&<IELTSSpeakingPractice key={`${tenant}-${student}-${activeTrack}`} tenant={tenant} student={student} track={activeTrack} enabled={!!activePlan&&!busy}/>}
            <div className="space-y-2"><h4 className="font-semibold">Lesson notes</h4><p className="text-sm leading-7 whitespace-pre-wrap">{selectedUnit.teachingNotes}</p></div>
            <div className="rounded-xl bg-secondary/60 p-4 space-y-3"><h4 className="font-semibold">Original {activeTrack==='academic'?'Academic':'General Training'} practice task</h4><p className="text-sm leading-7 whitespace-pre-wrap">{unitPrompt(selectedUnit,activeTrack)}</p></div>
            {teacher?<div className="rounded-xl border p-4 space-y-2"><h4 className="font-semibold">Teacher checklist</h4><ul className="list-disc pl-5 space-y-2 text-sm">{selectedUnit.teacherChecklist.map(x=><li key={x}>{x}</li>)}</ul></div>
