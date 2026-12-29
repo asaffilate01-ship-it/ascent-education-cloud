@@ -49,6 +49,12 @@ export const DRILL_SENTENCES: DrillSentence[] = [
   {"id": "it-campus-1", "language": "it", "topic": "At the station", "level": "A2", "text": "Da quale binario parte il treno?"},
   {"id": "it-campus-2", "language": "it", "topic": "After class", "level": "A2", "text": "Mi puoi prestare i tuoi appunti dopo la lezione?"},
   {"id": "it-campus-3", "language": "it", "topic": "A change of plan", "level": "B1", "text": "Ho perso l’autobus, quindi ho deciso di andare a piedi in biblioteca."},
+  {"id": "en-ielts-class-2", "language": "en", "topic": "IELTS class 2", "level": "B2", "text": "The pottery room is available on Thursday and members pay twenty pounds."},
+  {"id": "en-ielts-class-7", "language": "en", "topic": "IELTS class 7", "level": "B2", "text": "Walk to the fountain, turn right and pass the ticket desk."},
+  {"id": "en-ielts-class-11", "language": "en", "topic": "IELTS class 11", "level": "B2", "text": "Customers will join the pilot, but the final sample must be traders."},
+  {"id": "en-ielts-class-15", "language": "en", "topic": "IELTS class 15", "level": "B2", "text": "Growth increased only on plots with deep soil."},
+  {"id": "en-ielts-class-19", "language": "en", "topic": "IELTS class 19", "level": "B2", "text": "The final bill was five thousand four hundred pounds, excluding insurance."},
+  {"id": "en-ielts-class-22", "language": "en", "topic": "IELTS class 22", "level": "B2", "text": "The demonstration has moved from the basement to the attic because of flooding."},
 ];
 
 export const SPEAKING_PROMPTS: SpeakingPrompt[] = [
@@ -68,6 +74,12 @@ export const SPEAKING_PROMPTS: SpeakingPrompt[] = [
   {"id": "fr-journey-b1", "language": "fr", "part": "B1 · A change of plan", "prompt": "Racontez un voyage qui ne s’est pas passé comme prévu. Comment avez-vous résolu le problème ?", "prepSeconds": 30, "speakSeconds": 90},
   {"id": "es-journey-b1", "language": "es", "part": "B1 · A change of plan", "prompt": "Describe un viaje que no salió como esperabas. ¿Cómo resolviste el problema?", "prepSeconds": 30, "speakSeconds": 90},
   {"id": "it-journey-b1", "language": "it", "part": "B1 · A change of plan", "prompt": "Racconta un viaggio che non è andato come previsto. Come hai risolto il problema?", "prepSeconds": 30, "speakSeconds": 90},
+  {"id": "en-ielts-class-1", "language": "en", "part": "IELTS class 1", "prompt": "Where do you usually study? Give a reason and a specific example.", "prepSeconds": 10, "speakSeconds": 45},
+  {"id": "en-ielts-class-6", "language": "en", "part": "IELTS class 6", "prompt": "Correct a listener who heard Thursday. Say that you booked the small room for Friday.", "prepSeconds": 10, "speakSeconds": 45},
+  {"id": "en-ielts-class-10", "language": "en", "part": "IELTS class 10", "prompt": "Describe a skill you learned from another person. Explain who helped you, where you practised, what went wrong and why you remember the lesson.", "prepSeconds": 60, "speakSeconds": 120},
+  {"id": "en-ielts-class-14", "language": "en", "part": "IELTS class 14", "prompt": "Should employers pay for all staff training? Consider a qualification that staff can use elsewhere.", "prepSeconds": 10, "speakSeconds": 45},
+  {"id": "en-ielts-class-18", "language": "en", "part": "IELTS class 18", "prompt": "Is convenience always worth paying for? Compare delivery in a city with delivery in a remote village.", "prepSeconds": 10, "speakSeconds": 45},
+  {"id": "en-ielts-class-24", "language": "en", "part": "IELTS class 24", "prompt": "Describe a place where you concentrated well. Include its location, features, the task and why it worked.", "prepSeconds": 60, "speakSeconds": 120},
 ];
 
 export const CONVERSATIONS: ConversationScenario[] = [

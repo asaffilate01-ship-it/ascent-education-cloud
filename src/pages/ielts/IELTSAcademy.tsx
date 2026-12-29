@@ -19,6 +19,7 @@ import IELTSReadinessPanel from '@/components/ielts/IELTSReadinessPanel';
 import IELTSMockRehearsals from '@/components/ielts/IELTSMockRehearsals';
 import IELTSClassAgenda from '@/components/ielts/IELTSClassAgenda';
 import IELTSCentreSetup from '@/components/ielts/IELTSCentreSetup';
+import IELTSClassroom from '@/components/ielts/IELTSClassroom';
 import IELTSWeekStudio from '@/components/ielts/IELTSWeekStudio';
 import IELTSPersonalDiagnostic from '@/components/ielts/IELTSPersonalDiagnostic';
 import IELTSFeedbackHistory from '@/components/ielts/IELTSFeedbackHistory';
@@ -188,10 +189,12 @@ function IELTSWorkspace() {
     if(band!==null&&(!Number.isFinite(band)||band<0||band>9||!Number.isInteger(band*2)))return toast.error('Choose a valid band estimate.');
     setBusy(true);
     try{
-      const result=await db.from('ielts_practice_submissions')
+      if(review.student_id===student) return toast.error("You cannot review your own submission.");
+      const request=db.from('ielts_practice_submissions')
         .update({teacher_feedback:feedback.trim(),teacher_band:band})
-        .eq('id',review.id).eq('tenant_id',tenant);
-      if(result.error)throw result.error;
+        .eq('id',review.id).eq('tenant_id',tenant).eq('student_id',review.student_id);
+      const result=await (review.reviewed_at===null ? request.is('reviewed_at',null) : request.eq('reviewed_at',review.reviewed_at)).select('id').single();
+      if(result.error||result.data?.id!==review.id)throw Error('Review could not be verified. Refresh and check for a newer decision.');
       toast.success('Tutor feedback saved');setReview(null);await reload();
     }catch(e){toast.error((e as Error).message||'Could not save assessment');}
     finally{setBusy(false);}
@@ -207,7 +210,7 @@ function IELTSWorkspace() {
            <p className="text-xs uppercase font-semibold tracking-widest text-primary">Learn · Practise · Improve</p>
            <h2 className="text-2xl font-bold">Prepare with purpose. Practise with feedback.</h2>
            <p className="text-sm text-muted-foreground">Eight guided weeks across Listening, Reading, Writing and Speaking. Learn online and use your UniPathway live classes for human coaching. IELTS exam booking is through an authorised test provider.</p>
-           <Button variant="outline" size="sm" asChild><Link to={teacher?'/lecturer/classroom':'/student/classroom'}>Open live classroom</Link></Button>
+           <Button variant="outline" size="sm" asChild><Link to={teacher?'/live-classroom':'/student/classroom'}>Open live classroom</Link></Button>
          </div>
          <div className="rounded-xl bg-secondary/70 p-4 text-sm space-y-1">
            <p className="font-medium">Independent exam preparation</p>
@@ -232,6 +235,18 @@ function IELTSWorkspace() {
          <IELTSStudyEvidence/>
          <IELTSStudyCredential/>
        </div>}
+       {(teacher || activePlan) && student && <IELTSClassroom
+         key={JSON.stringify([tenant,student,activeTrack,user?.role])}
+         track={activeTrack} teacher={teacher} role={user?.role}
+         onSubmit={async (week,skill,text)=>{
+           if(!activePlan||teacher||busy||activePlan.student_id!==student||activePlan.tenant_id!==tenant)throw Error();
+           const {data,error}=await db.from('ielts_practice_submissions').insert({
+             tenant_id:tenant,student_id:student,track:activeTrack,unit_week:week,skill,answer_text:text
+           }).select('id,tenant_id,student_id,track,unit_week,skill,answer_text,submitted_at,teacher_feedback,teacher_band,reviewed_at').single();
+           if(error||!data?.id||data.tenant_id!==tenant||data.student_id!==student||data.track!==activeTrack)throw Error();
+           setSubmissions(rows=>[data as Submission,...rows.filter(row=>row.id!==data.id)].slice(0,100));
+         }}
+       />}
        <div id="ielts-learning-workspace" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 scroll-mt-24">
          {IELTS_SKILLS.map(skill=>{const Icon=skillIcons[skill.key];return <div key={skill.key} className="surface-card p-4 space-y-2"><Icon className="w-5 h-5 text-primary" /><h3 className="font-semibold">{skill.label}</h3><p className="text-sm">{skill.time}</p><p className="text-xs text-muted-foreground">{skill.format}</p></div>;})}
        </div>
