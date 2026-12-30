@@ -61,6 +61,13 @@ export function PackageReview({ school, de }: { school: string; de: boolean }) {
           <p>
             SCORM {result.version} · {result.launches}{" "}
             {t("launch resources", "Startressourcen")} · {result.title}
+            {result.aatLessons > 0 && (
+              <span className="mt-2 block font-medium">
+                {t("AAT file matched", "AAT-Datei geprüft")} · {result.aatLessons} × 90 min.
+                {" "}{t("Private review only. Academic approval pending.",
+                  "Nur zur internen Prüfung. Fachliche Freigabe steht aus.")}
+              </span>
+            )}
           </p>
         )}
       </div>
