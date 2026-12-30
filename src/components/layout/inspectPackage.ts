@@ -197,7 +197,7 @@ export async function inspect(file: File, school: string) {
   if (/AAT-R2-/i.test(title)) {
     const code = title.split(" · ")[1];
     check(school === "UniPathway" && title.startsWith(school + " · ") &&
-      Object.hasOwn(aatEditions, code) && resources.length === 1);
+      Object.prototype.hasOwnProperty.call(aatEditions, code) && resources.length === 1);
     const [lessons, legacy, modern] = aatEditions[code];
     const hash = await crypto.subtle.digest("SHA-256", bytes);
     const fingerprint = Array.from(new Uint8Array(hash), (n) =>
