@@ -10,7 +10,7 @@ async function fingerprint(bytes: ArrayBuffer) {
 export async function matchMicrosoft(school: string, catalogue: Blob, candidate: Blob) {
   if (school !== "UniPathway" || catalogue.size > 500000 || candidate.size > 33554432) throw Error();
   const index = await catalogue.arrayBuffer();
-  if (await fingerprint(index) !== edition) throw Error();
+  if (![edition, "7d8da0c186b84128048f9c8f02b41aca463b9a59db85b0de89f613e68e89acb6"].includes(await fingerprint(index))) throw Error();
   const rows: Entry[] = JSON.parse(new TextDecoder().decode(index));
   const target = await fingerprint(await candidate.arrayBuffer());
   for (const row of rows) {
