@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 type Entry = { org: string; exam: string; classes: number; scope: string; hashes: Record<string, string> };
-const edition = "893d9be71af0facba634f0a6cd874cc9663fce7e473ca87bc4f7deeab675714d";
+const edition = "8aba923ba2630e4fffc90eeab216d7e6e8265c2b748319e185cc0b414a8024f7";
 const formats = { scorm12: "SCORM 1.2", scorm2004: "SCORM 2004", xapi: "xAPI", cmi5: "cmi5" };
 async function fingerprint(bytes: ArrayBuffer) {
   const hash = await crypto.subtle.digest("SHA-256", bytes);

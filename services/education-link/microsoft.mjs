@@ -5,7 +5,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex')
 // Recheck staff membership and MFA in the caller. Returns draft data only.
 export function microsoftDraft(client,tenant,release,catalogue){
  assert.deepEqual(client.scope(),{org:'unipathway',tenant})
- assert.equal(sha(catalogue),'893d9be71af0facba634f0a6cd874cc9663fce7e473ca87bc4f7deeab675714d')
+ assert.equal(sha(catalogue),'8aba923ba2630e4fffc90eeab216d7e6e8265c2b748319e185cc0b414a8024f7')
  const inbox=client.inbox(),event=inbox.find(x=>x.id===release)
  assert(event?.stage==='approved'&&!inbox.some(x=>x.course===event.course&&x.revision>event.revision))
  const row=JSON.parse(catalogue).find(x=>x.id===event.course&&x.org==='unipathway')
