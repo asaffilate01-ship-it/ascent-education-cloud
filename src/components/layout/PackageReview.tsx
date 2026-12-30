@@ -1,3 +1,4 @@
+import { MicrosoftReview } from "./MicrosoftReview";
 import { useRef, useState } from "react";
 import { inspect } from "./inspectPackage";
 export function PackageReview({ school, de }: { school: string; de: boolean }) {
@@ -17,6 +18,7 @@ export function PackageReview({ school, de }: { school: string; de: boolean }) {
           "SCORM-ZIP auf diesem Gerät prüfen",
         )}
       </summary>
+      <MicrosoftReview key={school} school={school} de={de} />
       <p className="my-3">
         {t(
           "Check the manifest and preview local studio slide text. No scripts run, no upload or course changes. This does not verify compliance or usage rights.",
