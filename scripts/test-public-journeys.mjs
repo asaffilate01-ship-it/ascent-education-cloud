@@ -105,6 +105,10 @@ try {
         await page.getByLabel('Course interest (optional)').inputValue(),
         id,
       );
+      await page.getByRole('link', { name: 'Compare course fees' }).click();
+      assert.equal(new URL(page.url()).searchParams.get('option'), id);
+      await page.getByRole('link', { name: 'Request an introductory lesson' }).click();
+      assert.equal(await page.getByLabel('Course interest (optional)').inputValue(), id);
       await page.getByLabel('Preferred time window').selectOption('evening');
       await page.getByRole('link', { name: 'Review enquiry' }).click();
       const review = new URL(page.url());

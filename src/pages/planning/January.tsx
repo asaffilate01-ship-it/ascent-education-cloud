@@ -367,6 +367,13 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
   login.set("mode", mode);
   login.set("request", kind);
   const prefix = paper ? paper + " · " : "";
+  // New families can contact admissions without creating a learner account.
+  const admissions = new URLSearchParams({
+    subject: "Course Enquiry",
+    area: feeProgrammes.find((programme) => programme.id === group)!.area,
+    course: prefix + option.label,
+    mode: mode === "hybrid" ? "blended" : mode,
+  });
   function reset() {
     pick("");
     agree(false);
@@ -600,8 +607,11 @@ function Family({ member, signedIn }: { member?: Member; signedIn: boolean }) {
                       Sign in to continue
                     </Link>
                   </Button>{" "}
-                  <Link className="underline" to="/register">
-                    Create an account
+                  <Link
+                    className="underline"
+                    to={"/contact?" + admissions.toString() + "#contact-form"}
+                  >
+                    Ask admissions without creating an account
                   </Link>
                 </div>
               )

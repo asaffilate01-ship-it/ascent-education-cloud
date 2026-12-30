@@ -79,3 +79,12 @@ it('shows the proposed Python course fee and keeps confirmation separate from en
  expect(url.searchParams.get('fee_option')).toBe('python');
  expect(url.searchParams.has('price')).toBe(false);
 });
+
+it.each([['aws','centre'],['python','online']] as const)('preserves the selected %s fee option in the introductory lesson link',(option,mode)=>{
+ render(<MemoryRouter initialEntries={['/fees?programme=technology&option='+option+'&mode='+mode+'&market=jhelum&channel=google']}><JanuaryFeeGuide/></MemoryRouter>);
+ const url=new URL(screen.getByRole('link',{name:'Request an introductory lesson'}).getAttribute('href')!,'https://unipathway.pk');
+ expect(url.pathname).toBe('/free-trial');
+ expect(url.searchParams.get('intro_course')).toBe(option);
+ expect(url.searchParams.get('mode')).toBe(mode);
+ expect(url.searchParams.get('channel')).toBe('google');
+});

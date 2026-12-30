@@ -135,6 +135,17 @@ it("carries only catalogue fields through sign-in and never redirects staff", as
     .getAttribute("href")!;
   const link = new URL(href, "https://example.test");
   expect(link.pathname).toBe("/login");
+  const admissionHref = screen.getByRole("link", {
+    name: "Ask admissions without creating an account",
+  }).getAttribute("href")!;
+  const admission = new URL(admissionHref, "https://example.test");
+  expect(admission.pathname).toBe("/contact");
+  expect(admission.hash).toBe("#contact-form");
+  expect(admission.searchParams.get("area")).toBe("accounting");
+  expect(admission.searchParams.get("course")).toContain("TX");
+  expect(admission.searchParams.get("mode")).toBe("blended");
+  expect(admissionHref).not.toMatch(/Private|invalid/);
+  expect(screen.queryByRole("link", { name: "Create an account" })).toBeNull();
   expect(href).not.toMatch(/Private|invalid/);
   expect((screen.getByLabelText(/ACCA paper/) as HTMLSelectElement).value).toBe(
     "TX",
