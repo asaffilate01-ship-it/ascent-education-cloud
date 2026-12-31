@@ -701,6 +701,13 @@
       "when": 1798718800001,
       "tag": "0099_course_inbox_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798729600000,
+      "tag": "0100_protected_study_access",
+      "breakpoints": true
     }
   ]
 }
