@@ -694,6 +694,13 @@
       "when": 1798292624695,
       "tag": "0098_disabled_omniqora_timetable",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798718800001,
+      "tag": "0099_course_inbox_pages",
+      "breakpoints": true
     }
   ]
 }
