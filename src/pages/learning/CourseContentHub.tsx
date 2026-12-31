@@ -1,3 +1,4 @@
+import { DraftDesk } from '@/components/DraftDesk'
 import {programmeSchool,teachingSchools} from '@/lib/schoolRoutes';
 import ContentStudio from '@/components/layout/ContentStudio';
 import FormativeQuestionLibrary from '@/components/learning/FormativeQuestionLibrary';
@@ -90,6 +91,7 @@ function ContentWorkspace({programme,school,proposal,unit}:{unit:string;programm
  return <DashboardLayout title="Course content library" subtitle="Organise qualified teaching resources by board, programme and module">
   <div className="space-y-6">
    {!permitted?<section role="alert" className="rounded-xl border p-5">A verified centre assignment and an active teaching or curriculum-management role are required.</section>:<>
+    {manager&&user?.tenantId&&<DraftDesk key={user.id+user.tenantId} school="unipathway" />}
     {user?.tenantId&&["centre_director","programme_leader"].includes(user.role)&&<div className="rounded-2xl border bg-card px-5 pb-4"><ContentStudio key={user.id+user.tenantId+user.role+refresh} role={user.role} proposal={proposal&&programme?{tenant,programme,module:proposal}:undefined} scope={scope} scopeUnavailable={!!scope&&(loading||!!error)}/></div>}
     <section className="rounded-2xl border bg-card p-5 sm:p-7" aria-labelledby="content-library-intro">
      <div className="flex flex-wrap items-start justify-between gap-4">
