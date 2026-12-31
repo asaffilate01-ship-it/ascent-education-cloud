@@ -70,7 +70,7 @@ function verified(x: Detail, d: Edition, n: number) {
     textFits(l?.title,150,2) &&
     sections.every(([k]) => textFits(l[k],3000)) &&
     Array.isArray(l.slides) &&
-    l.slides.length === 6 &&
+    l.slides.length >= 3 && l.slides.length <= 30 &&
     l.slides.every(
       (s) =>
         s && [s.title, s.body, s.support].every((v) => textFits(v,400)),
@@ -89,6 +89,7 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
   const [rows, list] = useState<Edition[]>(),
     [course, select] = useState<Edition>(),
     [page, setPage] = useState<Detail>();
+  const [slideTotal,setSlideTotal]=useState(0);
   const [overview, setOverview] = useState<ReturnType<typeof reconcileClassChecks>>();
   const [progress, setProgress] = useState(0);
   const dedicated = code === "UP-SCH-TUITION-0478";
@@ -142,15 +143,7 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
       if (live.current) setBusy(false);
     }
   }
-  function load() {
-    show(true);
-    void run(async () => {
-      setOverview(undefined);
-      list(undefined);
-      select(undefined);
-      setPage(undefined);
-      confirm(false);
-      const r = await call<Edition[]>("list");
+  function validateRows(r: Edition[]) {
       if (
         !Array.isArray(r) ||
         new Set(r.map(v=>v?.id)).size!==r.length ||
@@ -171,6 +164,37 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
         )
       )
         throw Error();
+  }
+  function older() {
+    if (!rows?.length || !more) return
+    const previous = rows
+    void run(async () => {
+      const next = await call<Edition[]>("list",{before:previous[previous.length-1].id})
+      validateRows(next)
+      const joined = [...previous,...next]
+      if (new Set(joined.map(row=>row.id)).size!==joined.length) {
+        setMore(false)
+        say(t("No additional page available. Check receiver version.","Keine weitere Seite verfügbar. Empfangsversion prüfen."))
+        return
+      }
+      setMore(next.length===100)
+      list(joined)
+    })
+  }
+  const [more, setMore] = useState(false)
+  const [query, setQuery] = useState("")
+  function load() {
+    show(true);
+    void run(async () => {
+      setOverview(undefined);
+      list(undefined);
+      select(undefined);
+      setPage(undefined);
+      confirm(false);
+      const r = await call<Edition[]>("list");
+      validateRows(r);
+      setQuery("")
+      setMore(r.length===100)
       list(r);
     });
   }
@@ -195,6 +219,7 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
       confirm(false);
       setOverview(undefined);
       const checks: ClassCheck[] = [];
+      let totalSlides=0;
       let currentPage: Detail | undefined;
       for (let ordinal=1; ordinal<=d.count; ordinal++) {
         if (!live.current) return;
@@ -202,10 +227,12 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
         const detail = await call<Detail>("read",{event:d.id,revision:d.revision,ordinal});
         if (!verified(detail,d,ordinal)) throw Error();
         if (page?.ordinal===ordinal) currentPage=detail;
+        totalSlides+=detail.lesson.slides.length;
         checks.push({ordinal,title:detail.lesson.title,draft:detail.draft});
       }
       const checked=reconcileClassChecks(checks,d.count,d.copied);
       setPage(currentPage);
+      setSlideTotal(totalSlides);
       setOverview(checked);
       say("Class structure and local copies checked. Academic approval and the central release are separate.");
     });
@@ -315,7 +342,9 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
           )}
           <fieldset className="min-w-0 space-y-4" disabled={busy || disabled}>
             <div className="grid gap-2 sm:grid-cols-2">
-              {rows?.map((d) => (
+              {rows && rows.length>10 && <input type="search" className="min-h-11 rounded border bg-background px-3" aria-label={t("Search loaded drafts","Geladene Entwürfe suchen")} placeholder={t("Search loaded drafts","Geladene Entwürfe suchen")} value={query} onChange={e=>setQuery(e.target.value)}/>}
+              {rows && more && <button type="button" className={button} onClick={older}>{t("Load older drafts","Ältere Entwürfe laden")}</button>}
+              {rows?.filter(d=>(d.title+" "+d.version).toLowerCase().includes(query.trim().toLowerCase())).map((d) => (
                 <button
                   key={d.id}
                   type="button"
@@ -342,7 +371,7 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
                   {mismatch && <p role="alert" className="font-semibold text-destructive">{mismatch}</p>}
                   <button type="button" className={button} onClick={()=>checkEdition(course)}>Check all classes</button>
                   {overview && <>
-                    <p className="font-semibold">{overview.length} {overview.length===1?"class":"classes"} · {overview.length*6} slides · {overview.filter(x=>!x.copied).length} without a local copy</p>
+                    <p className="font-semibold">{overview.length} {overview.length===1?"class":"classes"} · {slideTotal} slides · {overview.filter(x=>!x.copied).length} without a local copy</p>
                     <ol aria-label="Edition classes" className="max-h-64 space-y-1 overflow-auto">
                       {overview.map(row=><li key={row.ordinal}>
                         <button type="button" className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-2 text-left hover:bg-accent aria-current:border-primary" aria-current={page.ordinal===row.ordinal?"step":undefined} onClick={()=>read(course,row.ordinal)}>
@@ -384,7 +413,7 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
                   aria-live="polite"
                 >
                   <span className="font-semibold">
-                    {t("Slide", "Folie")} {slide + 1} / 6
+                    {t("Slide", "Folie")} {slide + 1} / {page.lesson.slides.length}
                   </span>
                   <h5 className="font-bold" dir="auto">
                     {current.title}
@@ -407,7 +436,7 @@ function Review({ target, label, code, role, changed, disabled }: Props) {
                     <button
                       type="button"
                       className={button}
-                      disabled={slide === 5}
+                      disabled={slide >= page.lesson.slides.length - 1}
                       onClick={() => move(slide + 1)}
                     >
                       {t("Next slide", "Weiter")}
