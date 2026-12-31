@@ -1,3 +1,4 @@
+import {microsoftIndex, configuredCatalogues} from './microsoft.mjs';
 // Server-only. Call through a trusted local staff backend, never from client input.
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomUUID } from "node:crypto";
@@ -13,7 +14,7 @@ const check = (v) => {
   if (!v) throw Error("Education link refused scope, revision or payload");
 };
 export function link(
-  { org, tenant, origin, key, path, subjects = [], reviewers = [], expires },
+  { org, tenant, origin, key, path, subjects = [], reviewers = [], microsoftCatalogues = [], expires },
   send = fetch,
   now = Date.now,
 ) {
@@ -29,6 +30,7 @@ export function link(
   check(subjects.every(uuid) && reviewers.every(uuid));
   const grants = new Set(subjects),
     staff = new Set(reviewers);
+  const verify = microsoftIndex(microsoftCatalogues);
   const db = new DatabaseSync(path);
   const run = (q, ...a) => db.prepare(q).run(...a),
     one = (q, ...a) => db.prepare(q).get(...a);
@@ -74,6 +76,12 @@ export function link(
     check(b.org === org && b.tenant === tenant);
     return b.data;
   }
+  function verifyContent(course, content, revision) {
+    const history = db.prepare(
+      "SELECT json_extract(content,'$.version') AS version FROM inbox WHERE course=? AND revision<?",
+    ).all(course, revision);
+    return verify(course, content, history.map(x => x.version));
+  }
   function stage(x) {
     check(
       uuid(x.id) &&
@@ -89,6 +97,7 @@ export function link(
       ),
     );
     tx(() => {
+      verifyContent(x.course, x.content, x.revision);
       const old = one("SELECT * FROM inbox WHERE id=?", x.id);
       if (old) {
         check(
@@ -143,6 +152,11 @@ export function link(
             row.revision,
           ),
       );
+      if (accept) {
+        const content = JSON.parse(row.content);
+        check(hash(content) === row.digest);
+        verifyContent(row.course, content, row.revision);
+      }
       const stage = accept ? "approved" : "returned";
       run(
         "UPDATE inbox SET stage=?,reviewer=?,decision_at=? WHERE id=?",
@@ -186,13 +200,21 @@ export function link(
     validate(id,release,subject,type,value,module)
     tx(() => enqueue(id, { release, subject, type, value, module }));
   }
-  async function cycle() {
-    let errors = 0;
+  async function cycle(limit = 1) {
+    check(Number.isSafeInteger(limit) && limit >= 1 && limit <= 20);
+    const seen = new Set();
+    let errors = 0, drained = false;
     try {
-      const x = await post("pending");
-      if (x) {
+      while (seen.size < limit) {
+        const x = await post("pending");
+        if (x === null) {
+          drained = true;
+          break;
+        }
+        check(x && !seen.has(x.id));
         stage(x);
         check((await post("ack", { id: x.id, digest: x.digest })).id === x.id);
+        seen.add(x.id);
       }
     } catch {
       errors++;
@@ -222,7 +244,7 @@ export function link(
       errors ? null : now(),
       errors,
     );
-    return status();
+    return { ...status(), staged: seen.size, drained };
   }
   function status() {
     return {
@@ -235,6 +257,12 @@ export function link(
   }
   return {
     scope:()=>{check(Date.parse(expires)>now());return {org,tenant}},
+    verifyDraft: (row, body) => {
+      check(Date.parse(expires)>now() && hash(body)===row.digest);
+      check(one("SELECT id FROM inbox WHERE course=? AND stage='approved' AND id=? AND revision=? AND digest=? AND NOT EXISTS (SELECT 1 FROM inbox WHERE course=? AND revision>?)",
+        row.course,row.id,row.revision,row.digest,row.course,row.revision));
+      return verifyContent(row.course,body,row.revision);
+    },
     confirmed:(id)=>one("select sent from transfers where id=?",id)?.sent===1,
     validate,
     cycle,
@@ -247,7 +275,7 @@ export function link(
     inbox: () =>
       db
         .prepare(
-          "SELECT id,course,revision,digest,stage FROM inbox ORDER BY rowid DESC",
+          "SELECT id,course,revision,digest,stage,json_extract(content,'$.version') AS version FROM inbox ORDER BY rowid DESC",
         )
         .all(),
     read: (id, reviewer) => {
@@ -274,6 +302,7 @@ if (
   const e = process.env;
   if (e.EDU_LINK_ENABLED !== "true") throw Error("Link disabled");
   const client = link({
+    microsoftCatalogues: configuredCatalogues(e),
     org: e.EDU_ORG,
     tenant: e.EDU_TENANT,
     key: e.EDU_LINK_KEY,
