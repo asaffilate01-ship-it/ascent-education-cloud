@@ -28,3 +28,24 @@ it('keeps the attempt and answers available when submission fails, then retries'
  fireEvent.click(screen.getByRole('button',{name:'Submit Quiz'}));
  await waitFor(()=>expect(mocks.toast.success).toHaveBeenCalledWith('Quiz submitted. Results are withheld by your teacher.'));
 });
+
+it('rejects a mismatched receipt and retries the current answers after reconnect',async()=>{
+ await start();
+ mocks.rpc.mockResolvedValue({data:{attempt_id:'attempt',saved_answers:{q1:'B'},expired:false,completed_at:null},error:null});
+ fireEvent.click(screen.getByRole('radio',{name:'A'}));
+ await screen.findByRole('button',{name:'Retry saving answers'});
+ mocks.rpc.mockResolvedValue({data:{attempt_id:'attempt',saved_answers:{q1:'A'},expired:false,completed_at:null},error:null});
+ fireEvent(window,new Event('online'));
+ await screen.findByText('Answers saved');
+ expect(mocks.rpc).toHaveBeenLastCalledWith('save_quiz_answers',{p_attempt_id:'attempt',p_answers:{q1:'A'}});
+});
+it('keeps the selected answer when the connection drops and allows manual retry',async()=>{
+ await start();
+ mocks.rpc.mockRejectedValue(new Error('offline'));
+ fireEvent.click(screen.getByRole('radio',{name:'B'}));
+ const retry=await screen.findByRole('button',{name:'Retry saving answers'});
+ expect(screen.getByRole('radio',{name:'B'})).toBeChecked();
+ mocks.rpc.mockResolvedValue({data:{attempt_id:'attempt',saved_answers:{q1:'B'},expired:false,completed_at:null},error:null});
+ fireEvent.click(retry);
+ await screen.findByText('Answers saved');
+});

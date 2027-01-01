@@ -385,6 +385,11 @@ function Planner({ route }: { route: SchoolRoute }) {
                 {subjects.join(' and ')} · {board.replaceAll('_', ' ')} ·{' '}
                 {mode === 'online' ? 'Online' : 'Jhelum'}
               </p>
+              <div className="rounded-xl border bg-secondary p-4 text-sm">
+                <h3 className="font-bold">Choose a trial time</h3>
+                <p className="mt-2">Signed-in students and verified guardians can reserve a published place. If no slot suits, request a lesson below.</p>
+                <a className="inline-flex min-h-11 items-center font-semibold underline" href="#trial-times">See the trial timetable</a>
+              </div>
               <RegisterInterest
                 selection={{
                   title: 'School tuition · ' + year.label,
@@ -416,6 +421,9 @@ function Planner({ route }: { route: SchoolRoute }) {
                 <Link to="/scholarships" className="underline">
                   Explore funding eligibility
                 </Link>
+              </p>
+              <p>
+                <Link to="/school-partners" className="underline">Discuss a programme for your school</Link>
               </p>
             </div>
           )}
