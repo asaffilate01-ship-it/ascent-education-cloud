@@ -22,7 +22,10 @@ export default function ParentDashboard(){
  if(pathname==='/parent/progress')return <ParentResults key={identity}/>;
  const view=pathname==='/parent/messages'?'communication':pathname==='/parent/attendance'?'attendance':pathname==='/parent/schedule'?'schedule':'all';
  return <DashboardLayout title={parentPages.find(p=>p[1]===pathname)?.[0]||'Parent portal'} subtitle="Your learner’s shared updates"><div className="text-sm"><ParentNavigation/><a href="/january" className="inline-flex min-h-11 items-center font-bold underline">Family fees and trial requests</a>
- {view==='all'&&<TrialAgenda key={identity}/>}{view==='all'?<ParentWeeklyOverview key={identity}/>:<GuardianActivity key={`${identity}:${view}`} view={view}/>}
+ {view==='all'&&<section className="my-4 grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-2" aria-label="Family tuition planning">
+ <a href="/tuition/plan" className="block rounded-xl bg-secondary p-4"><strong className="underline">Plan subjects and fees</strong><p className="mt-2">Compare weekly hours and ask for a trial in Jhelum or online.</p></a>
+ <a href="/scholarships" className="block rounded-xl bg-secondary p-4"><strong className="underline">Explore funding support</strong><p className="mt-2">Review eligibility and the application process before committing.</p></a>
+ </section>}{view==='all'&&<TrialAgenda key={identity}/>}{view==='all'?<ParentWeeklyOverview key={identity}/>:<GuardianActivity key={`${identity}:${view}`} view={view}/>}
  </div></DashboardLayout>;
 }
 function ParentResults(){
