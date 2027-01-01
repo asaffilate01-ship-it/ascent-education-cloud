@@ -56,6 +56,10 @@ interface Attempt {
 
 export default function QuizDashboard() {
   const { user } = useAuth();
+  return <QuizWorkspace key={JSON.stringify([user?.id,user?.role,user?.tenantId])}/>;
+}
+function QuizWorkspace(){
+  const {user}=useAuth();
   const isStaff = ['lecturer', 'centre_director', 'programme_leader', 'superadmin'].includes(user?.role || '');
 
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
@@ -72,6 +76,11 @@ export default function QuizDashboard() {
   const [attemptId, setAttemptId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
+  const [retry,setRetry]=useState(0);
+  const [failed,setFailed]=useState(false);
+  const confirmed=useRef<Record<string,string>>({});
+  const mounted=useRef(true);
+  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[]);
   const deadline = useRef(0);
   const answersRef = useRef<Record<string,string>>({});
   const submitting = useRef(false);
@@ -171,7 +180,7 @@ export default function QuizDashboard() {
       const {data,error}=await db.rpc('start_quiz_attempt',{p_quiz_id:quiz.id});
       if (error) throw error;
       setQuestions(data.questions);setAttemptId(data.attempt_id);
-      answersRef.current=data.answers||{};setQuizAnswers(answersRef.current);
+      confirmed.current=answersRef.current=data.answers||{};setFailed(false);setQuizAnswers(answersRef.current);
       const remaining=Math.max(0,new Date(data.expires_at).getTime()-new Date(data.server_now).getTime());
       deadline.current=Date.now()+remaining;setQuizTimer(Math.ceil(remaining/1000));
       setSaveStatus('Answers saved');setTakingQuiz(quiz);
@@ -183,12 +192,16 @@ export default function QuizDashboard() {
     if (!attemptId || submitting.current) return;
     submitting.current=true;setBusy(true);
     try {
-      await saveQueue.current;
+      await saveQueue.current.catch(()=>{});
+      if(!mounted.current)return;
       const {data,error}=await db.rpc('submit_quiz_attempt',{p_attempt_id:attemptId,p_answers:answersRef.current});
       if (error) throw error;
       toast.success(data.results_visible?`Quiz submitted! Score: ${data.percentage}%`:'Quiz submitted. Results are withheld by your teacher.');
-      setTakingQuiz(null);setAttemptId(null);void fetchData();
-    } catch { toast.error('Submission was not confirmed. Your attempt remains open; please retry.'); }
+      confirmed.current=answersRef.current;setTakingQuiz(null);setAttemptId(null);void fetchData();
+    } catch {
+      if(answersRef.current!==confirmed.current)setRetry(n=>n+1);
+      toast.error('Submission was not confirmed. Keep this page open and retry.');
+    }
     finally { submitting.current=false;setBusy(false); }
   },[attemptId]);
 
@@ -201,18 +214,48 @@ export default function QuizDashboard() {
     if (takingQuiz && quizTimer===0) void submitQuiz();
   },[takingQuiz,quizTimer,submitQuiz]);
   useEffect(()=>{
-    if (!attemptId || !takingQuiz || submitting.current || quizTimer===0) return;
-    setSaveStatus('Saving answers…');
-    const timer=setTimeout(()=>{
-      const snapshot=quizAnswers;
+    if(!attemptId)return;
+    const warn=(event:BeforeUnloadEvent)=>{
+      if(confirmed.current===answersRef.current)return;
+      event.preventDefault();event.returnValue=true;
+    };
+    const reconnect=()=>{if(confirmed.current!==answersRef.current)setRetry(n=>n+1)};
+    window.addEventListener('beforeunload',warn);
+    window.addEventListener('online',reconnect);
+    return ()=>{window.removeEventListener('beforeunload',warn);window.removeEventListener('online',reconnect)};
+  },[attemptId]);
+  useEffect(()=>{
+    if(!attemptId||!takingQuiz||submitting.current||confirmed.current===quizAnswers)return;
+    let current=true;
+    const snapshot=quizAnswers;
+    const active=()=>current&&mounted.current&&!submitting.current&&snapshot===answersRef.current;
+    const persist=()=>{
       saveQueue.current=saveQueue.current.catch(()=>{}).then(async()=>{
-        const {error}=await db.rpc('save_quiz_answers',{p_attempt_id:attemptId,p_answers:snapshot});
-        setSaveStatus(error?'Answers not saved. Check your connection and submit before time runs out.':'Answers saved');
+        if(!active())return;
+        try{
+          if(Date.now()>=deadline.current)throw Error();
+          const {error,data}=await db.rpc('save_quiz_answers',{p_attempt_id:attemptId,p_answers:snapshot});
+          if(!active())return;
+          const saved=data?.saved_answers;
+          if(error||data?.attempt_id!==attemptId||data.expired!==false||data.completed_at!==null||
+            !saved||typeof saved!=='object'||Array.isArray(saved)||Object.keys(saved).length!==Object.keys(snapshot).length||
+            !Object.entries(snapshot).every(([id,value])=>saved[id]===value))throw Error();
+          confirmed.current=snapshot;
+          setFailed(false);setSaveStatus('Answers saved');
+        }catch{
+          if(!active())return;
+          setFailed(true);setSaveStatus('Save unconfirmed. Keep this page open and retry before time runs out.');
+        }
       });
-    },350);
-    return()=>clearTimeout(timer);
-  },[quizAnswers,attemptId,takingQuiz]);
+    };
+    setFailed(false);setSaveStatus('Saving answers…');
+    const timer=setTimeout(persist,Math.min(350,Math.max(0,deadline.current-Date.now()-1500)));
+    const hide=()=>{if(document.visibilityState==='hidden'&&snapshot!==confirmed.current){clearTimeout(timer);persist()}};
+    document.addEventListener('visibilitychange',hide);
+    return ()=>{current=false;clearTimeout(timer);document.removeEventListener('visibilitychange',hide)};
+  },[quizAnswers,attemptId,takingQuiz,retry]);
   const answer=(id:string,value:string)=>{
+    if(submitting.current||Date.now()>=deadline.current)return;
     answersRef.current={...answersRef.current,[id]:value};setQuizAnswers(answersRef.current);
   };
 
@@ -254,7 +297,9 @@ export default function QuizDashboard() {
               )}
             </div>
           ))}
-          <p role="status" className="text-sm text-muted-foreground">{saveStatus}</p><p className="text-xs text-muted-foreground">Answers are saved as you work. When time expires, only answers received by the server before the deadline are marked. Short answers ignore letter case and surrounding spaces.</p>
+          <p role="status" className="text-sm text-muted-foreground">{saveStatus}</p>
+          {failed&&quizTimer>0&&<Button variant="outline" disabled={busy} onClick={()=>setRetry(n=>n+1)}>Retry saving answers</Button>}
+          <p className="my-2 text-sm">{questions.filter(q=>quizAnswers[q.id]?.trim()).length} of {questions.length} answered. To change devices, wait for save confirmation, close this attempt on this device and choose Resume attempt on the other device. The clock keeps running.</p><p className="text-xs text-muted-foreground">Answers are saved as you work. When time expires, only answers received by the server before the deadline are marked. Short answers ignore letter case and surrounding spaces.</p>
           <Button disabled={busy} className="w-full" onClick={submitQuiz}>{busy ? 'Submitting…' : 'Submit Quiz'}</Button>
         </div>
       </DashboardLayout>

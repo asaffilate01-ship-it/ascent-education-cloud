@@ -6,7 +6,7 @@ import {
 import {
   tuitionBase,
   tuitionQuote,
-  tuitionSchedule,
+  tuitionSchedule, sessionsPerWeek, sessionMinutes,
   tuitionSummary,
 } from '@/lib/tuitionPricing';
 import { RegisterInterest } from '@/components/enquiry/FamilyInterest';
@@ -316,10 +316,8 @@ function Planner({ route }: { route: SchoolRoute }) {
                     {m === 'online' ? <Monitor /> : <School />}
                     {m === 'online' ? 'Online' : 'Jhelum centre'}
                     <span className="text-sm font-normal">
-                      {total
-                        ? amount(
-                            tuitionQuote(subjects.length, year[m])!.monthly,
-                          ) + ' / month'
+                      {rate && tuitionQuote(subjects.length,year[m])
+                        ? amount(year[m]) + ' / month'
                         : 'Request a quote'}
                     </span>
                   </button>
@@ -387,6 +385,11 @@ function Planner({ route }: { route: SchoolRoute }) {
                 {subjects.join(' and ')} · {board.replaceAll('_', ' ')} ·{' '}
                 {mode === 'online' ? 'Online' : 'Jhelum'}
               </p>
+              <div className="rounded-xl border bg-secondary p-4 text-sm">
+                <h3 className="font-bold">Choose a trial time</h3>
+                <p className="mt-2">Signed-in students and verified guardians can reserve a published place. If no slot suits, request a lesson below.</p>
+                <a className="inline-flex min-h-11 items-center font-semibold underline" href="#trial-times">See the trial timetable</a>
+              </div>
               <RegisterInterest
                 selection={{
                   title: 'School tuition · ' + year.label,
@@ -418,6 +421,9 @@ function Planner({ route }: { route: SchoolRoute }) {
                 <Link to="/scholarships" className="underline">
                   Explore funding eligibility
                 </Link>
+              </p>
+              <p>
+                <Link to="/school-partners" className="underline">Discuss a programme for your school</Link>
               </p>
             </div>
           )}
@@ -461,11 +467,17 @@ function Planner({ route }: { route: SchoolRoute }) {
             {subjects.join(' + ') || 'Choose one to four subjects'}
           </p>
           {subjects.length > 0 && <p className="mt-2 text-sm">{summary}</p>}
+          {rate && subjects.length>0 && <section className="mt-4 border-t pt-4" aria-live="polite">
+            <h3 className="font-bold">Time to set aside each week</h3>
+            <p className="mt-1 text-sm">{subjects.length*sessionsPerWeek*sessionMinutes/60} hours of lessons, plus independent practice.</p>
+            <ul className="mt-3 divide-y text-sm">{subjects.map(subject=><li key={subject} className="flex flex-wrap justify-between gap-2 py-2"><strong>{subject}</strong><span>{sessionsPerWeek} × {sessionMinutes} min</span></li>)}</ul>
+            <p className="mt-2 text-sm">Ask admissions to confirm the days and Pakistan start times for each subject before paying.</p>
+          </section>}
           <div className="my-5 space-y-2 border-y py-4" aria-live="polite">
-            {total ? (
+            {total && quote ? (
               <>
                 <strong className="block text-2xl tabular-nums">
-                  {amount(quote!.monthly)}{' '}
+                  {amount(quote.monthly)}{' '}
                   <small className="text-sm">/ month</small>
                 </strong>
                 <label>

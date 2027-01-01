@@ -129,6 +129,7 @@ function Times({ track, mode, staff, member }: Props & { member: boolean }) {
     ask('');
     say('Checking availability…');
     let success = '';
+    let changedId: string | undefined;
     try {
       if (action !== 'list') {
         const { data, error } = await db.rpc('school_trial_change', {
@@ -137,6 +138,7 @@ function Times({ track, mode, staff, member }: Props & { member: boolean }) {
           ...values,
         });
         if (error || !uuid.test(data) || (id && id !== data)) throw Error();
+        changedId = data;
         success = (
           {
             reserve: 'Trial reserved.',
@@ -153,6 +155,11 @@ function Times({ track, mode, staff, member }: Props & { member: boolean }) {
       });
       if (error || !validTimes(data)) throw Error();
       const future = data.filter((x) => Date.parse(x.starts) > Date.now());
+      const changed = future.find(slot=>slot.id===changedId);
+      if ((action==='reserve' && !changed?.mine) ||
+          (action==='cancel' && changed?.mine) ||
+          (action==='withdraw' && changed) ||
+          (action==='publish' && !changed)) throw Error();
       if (active.current) {
         set(future);
         say(
@@ -166,7 +173,7 @@ function Times({ track, mode, staff, member }: Props & { member: boolean }) {
         set([]);
         say(
           success
-            ? success + ' Refresh to check the timetable.'
+            ? 'The change was received but the timetable could not be confirmed. Check your bookings with admissions before repeating it.'
             : action === 'list'
               ? 'Availability could not be verified. Use the trial request for staff confirmation.'
               : 'Change unverified. Refresh before trying again or contact admissions.',
@@ -179,7 +186,7 @@ function Times({ track, mode, staff, member }: Props & { member: boolean }) {
   }
   return (
     <section
-      id="trial-times"
+      id="trial-times" tabIndex={-1}
       className="scroll-mt-28 space-y-3 rounded-2xl border bg-card p-5 text-sm print:hidden"
     >
       <h2 className="text-xl font-bold">Trial timetable</h2>
@@ -282,6 +289,7 @@ function Times({ track, mode, staff, member }: Props & { member: boolean }) {
               (s.available || s.mine || staff ? (
                 confirm === s.id ? (
                   <div className="flex flex-wrap gap-2">
+                    <p className="w-full font-medium">{action==='reserve'?'Reserve one place':action==='cancel'?'Cancel this reservation':'Withdraw this trial'} · {when} ({zone}) · {mode==='centre'?'Jhelum centre':'Online'}</p>
                     <Button
                       disabled={busy}
                       onClick={() => void run(action, s.id)}
