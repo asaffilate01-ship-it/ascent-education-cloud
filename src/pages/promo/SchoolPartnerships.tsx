@@ -1,3 +1,4 @@
+import SchoolProgramme from '@/components/SchoolProgramme';
 import PublicHero from '@/components/PublicHero';
 import PageContents from '@/components/PageContents';
 import { Link } from 'react-router-dom';
@@ -14,6 +15,7 @@ export default function SchoolPartnerships(){
   <main className="mx-auto max-w-7xl space-y-12 px-5 py-12 sm:px-8">
    <PublicHero topic="study"><p className="text-label text-success">UniPathway school partnerships</p><h1 className="mt-3 max-w-4xl text-3xl font-extrabold text-[#0B2D5B] dark:text-white sm:text-5xl">More learning opportunities for your school.</h1><p className="mt-5 max-w-4xl leading-relaxed text-slate-700 dark:text-slate-300">Give your students access to extra subject tuition and education guidance. Keep your existing school software: Ilmvero is optional. Contact us to discuss a partnership and how parent-approved referrals work.</p><div className="mt-6 flex flex-wrap gap-3"><Button asChild><Link to="/contact">Enquire about school partnership <ArrowRight className="ml-2 size-4"/></Link></Button><Button variant="outline" asChild><Link to="/tuition">Online and in-centre tuition</Link></Button></div></PublicHero>
 <PageContents/>
+   <SchoolProgramme/>
 
    <section className="grid gap-4 md:grid-cols-3">{[
     {icon:School,title:'Optional Ilmvero software',copy:'School and campus operations, attendance, timetables, fees, parents, teachers, exams and available learning tools, subject to the agreed licence.'},

@@ -104,6 +104,13 @@ export default function FamilyPathway({ slug }: { slug?: string }) {
             <TuitionPricing full />
           </div>
         )}
+        {!route&&<section aria-label="Choose a tuition route" className="mx-auto grid max-w-7xl gap-4 px-5 py-7 sm:grid-cols-3 sm:px-8">
+          {[
+            ['/tuition/matric','Matric','Plan Classes 9 and 10 around your board and subjects.'],
+            ['/tuition/o-levels','O Level','Match a Cambridge subject to your exam series.'],
+            ['/tuition/exam-revision','Exam revision','Build a short plan around mock results and exam dates.']
+          ].map(([path,title,detail])=><Link key={path} to={path} className="group flex flex-col justify-between rounded-2xl border bg-card p-5 text-foreground transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring"><div><h2 className="text-xl font-bold">{title}</h2><p className="mt-2 text-sm leading-6">{detail}</p></div><span className="mt-5 inline-flex items-center gap-2 font-semibold text-primary">Choose subjects <ArrowRight className="size-4" aria-hidden="true"/></span></Link>)}
+        </section>}
         <SchoolDirectory />
         <section className="mx-auto max-w-7xl px-5 pb-12 sm:px-8 print:hidden">
           <p className="text-label text-muted-foreground">
