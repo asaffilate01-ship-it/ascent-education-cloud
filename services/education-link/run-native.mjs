@@ -1,3 +1,4 @@
+import {configuredCatalogues} from './microsoft.mjs';
 // Separate opt-in worker. The host supplies pg and a dedicated database role.
 import { link } from "./link.mjs";
 import { nativeStore } from "./native.mjs";
@@ -21,6 +22,7 @@ const db = new Client({
   statement_timeout: 15000,
 });
 const worker = link({
+  microsoftCatalogues: configuredCatalogues(e),
   org: e.EDU_ORG,
   tenant: e.EDU_TENANT,
   key: e.EDU_LINK_KEY,
@@ -36,11 +38,11 @@ try {
   const store = await nativeStore(db, worker, { install });
   if (!install)
     do {
-      const transport = await worker.cycle();
-      const database = await store.sync();
+      const transport = await worker.cycle(20);
+      const database = await store.sync({ importDrafts: transport.drained });
       console.log(JSON.stringify({ database, transport }));
       if (!process.argv.includes("--watch")) {
-        if (database.held || transport.held || transport.failures)
+        if (!transport.drained || database.held || transport.held || transport.failures)
           process.exitCode = 1;
         break;
       }

@@ -48,21 +48,40 @@ export async function nativeStore(db, worker, { install = false } = {}) {
     );
   }
   await bound();
-  async function sync() {
+  async function sync({ importDrafts = true } = {}) {
     await bound();
     let imported = 0,
       queued = 0,
       received = 0,
       held = 0;
     const courses = new Set();
-    for (const row of worker.inbox()) {
+    for (const row of importDrafts ? worker.inbox().sort((a,b)=>b.revision-a.revision) : []) {
       if (courses.has(row.course)) continue;
       courses.add(row.course);
       if (row.stage !== "approved") continue;
       const body = worker.read(row.id);
+      // Verify the original wire digest before converting flat, pinned lessons.
+      const ms = worker.verifyDraft(row, body);
+      if (ms) {
+        // A restored SQLite inbox may have lost the latest local revision.
+        // A higher sequence number alone cannot reverse a recorded upgrade.
+        const prior = await one(
+          "select revision,release,content->>'version' as version from education_private.drafts where course=$1 order by revision desc limit 1",
+          [row.course],
+        );
+        if (prior) {
+          ok(Number(prior.revision) < row.revision ||
+            (Number(prior.revision) === row.revision && prior.release === row.id));
+          ok(prior.version === body.version ||
+            (body.version.startsWith("MS4-") && prior.version === "MS3-" + body.version.slice(4)));
+        }
+      }
+      const draft = ms ? { ...body, modules: body.modules.map((lesson,i)=>({
+        number:i+1, lesson, assets:[]
+      })) } : body;
       ok(
         body.title &&
-          body.modules.every((m, i) => m.number === i + 1 && m.lesson) &&
+          draft.modules.every((m, i) => m.number === i + 1 && m.lesson) &&
           hash(body) === row.digest,
       );
       const out = await one(
@@ -73,7 +92,7 @@ export async function nativeStore(db, worker, { install = false } = {}) {
           row.revision,
           row.digest,
           body.title,
-          JSON.stringify(body),
+          JSON.stringify(draft),
         ],
       );
       if (out) imported++;
@@ -81,10 +100,10 @@ export async function nativeStore(db, worker, { install = false } = {}) {
         ok(
           (
             await one(
-              "select digest from education_private.drafts where release=$1",
-              [row.id],
+              "select digest from education_private.drafts where release=$1 and course=$2 and revision=$3 and content=$4::jsonb",
+              [row.id,row.course,row.revision,JSON.stringify(draft)],
             )
-          ).digest === row.digest,
+          )?.digest === row.digest,
         );
     }
     for (const r of await query(
